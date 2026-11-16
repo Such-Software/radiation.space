@@ -1,0 +1,688 @@
+{
+  "sections": [
+    {
+      "id": "gcr",
+      "title": "Galactic cosmic rays",
+      "rows": [
+        {
+          "used_for": "Proton LIS (`lis_proton_vp2015`)",
+          "refs": ["vos_potgieter_2015"],
+          "detail": "",
+          "basis": "primary"
+        },
+        {
+          "used_for": "LIS for Z = 2–28 (`BON14` table: γ, δ, j0)",
+          "refs": ["oneill_2015", "golge_2015"],
+          "detail": "NASA/TP-2015-218569; Table 1 as printed in the ICRC 2015 version (NTRS 20150016022)",
+          "basis": "primary (NASA TP)"
+        },
+        {
+          "used_for": "Electron LIS",
+          "refs": ["potgieter_nndanganeni_2013"],
+          "detail": "Eq. 2",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Force-field modulation",
+          "refs": ["gleeson_axford_1968", "usoskin_2005"],
+          "detail": "Formalism of Usoskin et al. (2005)",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Monthly φ, 1951–2016 (`data/phi_usoskin2017_monthly.csv`)",
+          "refs": ["usoskin_2017"],
+          "detail": "Table 2. Updates: https://cosmicrays.oulu.fi/phi/",
+          "basis": "primary dataset"
+        },
+        {
+          "used_for": "Radial gradient calibration (2.7 %/AU at 1.6–1.8 GV)",
+          "refs": ["de_simone_2011"],
+          "detail": "",
+          "basis": "primary measurement"
+        },
+        {
+          "used_for": "Heliopause distance (122 AU)",
+          "refs": ["stone_2013"],
+          "detail": "Voyager 1 crossing at 121.6 AU",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Validation data",
+          "refs": ["aguilar_2015"],
+          "detail": "Supplemental Table I",
+          "basis": "primary measurement"
+        }
+      ]
+    },
+    {
+      "id": "sep",
+      "title": "Solar energetic particles",
+      "rows": [
+        {
+          "used_for": "Band-function method",
+          "refs": ["tylka_dietrich_2009", "band_1993"],
+          "detail": "",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Band parameters for GLE 42, 43, 59, 62, 65, 69, 70",
+          "refs": ["hu_semones_2022"],
+          "detail": "Table A.1 (compiling Tylka & Dietrich fits). R0 exponents lost their minus signs in text extraction; values used reproduce GOES fluences, see validation.",
+          "basis": "secondary compilation of primary fits"
+        },
+        {
+          "used_for": "Band formula (continuity form)",
+          "refs": ["raukunen_2018"],
+          "detail": "Eq. 1",
+          "basis": "primary"
+        },
+        {
+          "used_for": "GOES peak >10 MeV pfu and >10/>30 MeV fluences for SC23 events",
+          "refs": ["caltech_sampex_top30_sep"],
+          "detail": "\"Top 30 SEP events of solar cycle 23\", Caltech/SAMPEX data center (Mewaldt; Cane et al. 2006 list)",
+          "basis": "primary data table"
+        },
+        {
+          "used_for": "Aug 1972 integral fluences",
+          "refs": ["jiggens_2014"],
+          "detail": "Table 1 (data column; King 1974 column for >100 MeV)",
+          "basis": "secondary compilation"
+        },
+        {
+          "used_for": "Aug 1972 exponential above 100 MeV, J(>E)=7.9e9 exp((30−E)/26.5)",
+          "refs": ["king_1974"],
+          "detail": "NTRS 19740002645; formula checked against the tabulated >30, >60, >100 MeV values",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Aug 1972 peak (>1e6 cm⁻² s⁻¹ above 10 MeV)",
+          "refs": ["ecss_e_st_10_04c"],
+          "detail": "Annex I.2.4.2",
+          "basis": "standard"
+        },
+        {
+          "used_for": "SWPC record peak (43,500 pfu, Mar 1991)",
+          "refs": ["noaa_swpc"],
+          "detail": "swpc.noaa.gov",
+          "basis": "primary"
+        },
+        {
+          "used_for": "SEP heavy-ion abundances (gradual events, O = 1000)",
+          "refs": ["reames_2014"],
+          "detail": "Table 1; H from the Reames (1995a) column of that table",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Radial scaling of fluence (r⁻² inside 1 AU, flat outside)",
+          "refs": ["ecss_e_st_10_04c"],
+          "detail": "§9.2.2d",
+          "basis": "standard"
+        },
+        {
+          "used_for": "Radial scaling of peak flux (r⁻²·⁷ inside 1 AU)",
+          "refs": ["lario_2006", "cao_2025"],
+          "detail": "Lario et al. (2006): Helios/IMP-8 multi-parameter fits (COSPAR 2006 / ApJ 653, 1531). Cross-check: Cao et al. (2025), R⁻³·⁷…R⁻² with PSP/SolO",
+          "basis": "primary"
+        }
+      ]
+    },
+    {
+      "id": "trapped",
+      "title": "Trapped radiation",
+      "rows": [
+        {
+          "used_for": "Trapped protons",
+          "refs": ["sawyer_vette_1976"],
+          "detail": "NSSDC/WDC-A-R&S 76-06",
+          "basis": "primary model"
+        },
+        {
+          "used_for": "Trapped electrons",
+          "refs": ["vette_1991"],
+          "detail": "NSSDC/WDC-A-R&S 91-24",
+          "basis": "primary model"
+        },
+        {
+          "used_for": "Model evaluation, IGRF, McIlwain L",
+          "refs": ["irbem", "spacepy"],
+          "detail": "IRBEM library via SpacePy 0.7",
+          "basis": "code"
+        },
+        {
+          "used_for": "Native field epochs (AP8MIN 1964, AP8MAX 1970, AE8 ~JC60)",
+          "refs": ["ecss_e_st_10_04c", "heynderickx_1996"],
+          "detail": "ECSS §9.2.1.1b, Table 9-1; Heynderickx et al. (1996): modern field ⇒ unrealistic secular flux increase at LEO",
+          "basis": "standard + primary"
+        },
+        {
+          "used_for": "LEO trapped-proton correction ×2 above 15 MeV below 2000 km (±25 %); SAA drift 0.3°/yr west",
+          "refs": ["armstrong_colborn_2000"],
+          "detail": "SAIC-TN-99020 (NTRS 20000021571): APEX, CRRES, NOAA, LDEF, DMSP flux/dose/activation data",
+          "basis": "primary (NASA contractor report)"
+        },
+        {
+          "used_for": "Context: AP8MIN at <600 km overestimates low-E, underestimates >30 MeV",
+          "refs": ["heynderickx_1999"],
+          "detail": "PSB97 model",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Context: AP8 orbit averages reliable to ~×2; LDEF low by ×2",
+          "refs": ["crememc_ap8_accuracy"],
+          "detail": "CREME-MC help \"AP8 Accuracy\" (Vanderbilt)",
+          "basis": "review"
+        },
+        {
+          "used_for": "AP9/AE9 replacement path (user-supplied spectra)",
+          "refs": ["afrl_irene"],
+          "detail": "vdl.afrl.af.mil/programs/ae9ap9; Windows binary on registration, source on request",
+          "basis": "model"
+        },
+        {
+          "used_for": "Dose-depth",
+          "refs": ["seltzer_1994", "irbem"],
+          "detail": "NIST IR 5477 (via IRBEM)",
+          "basis": "primary"
+        }
+      ]
+    },
+    {
+      "id": "geomagnetic",
+      "title": "Geomagnetic shielding",
+      "rows": [
+        {
+          "used_for": "Rc = 14.5 GV / L² (Störmer, vertical)",
+          "refs": ["baldini_2014", "smart_shea_2009"],
+          "detail": "Smart & Shea; as given in the Baldini (2014) review, arXiv:1407.7631 Eq. 33",
+          "basis": "primary/review"
+        },
+        {
+          "used_for": "Kp shift, ~0.75° invariant latitude per Kp step",
+          "refs": ["shea_smart_2015"],
+          "detail": "Invited abstract \"Geomagnetic cutoff rigidity values are a valuable tool…\"",
+          "basis": "primary (abstract)"
+        },
+        {
+          "used_for": "No shielding above L = 5",
+          "refs": ["ecss_e_st_10_04c"],
+          "detail": "§9.2.4 (Stassinopoulos & King) and Annex I.4",
+          "basis": "standard"
+        },
+        {
+          "used_for": "Penumbra sigmoid 1/(1+(R/Rc)^−12) (p, ions), exponent 6 for e±",
+          "refs": ["cumani_2019"],
+          "detail": "",
+          "basis": "secondary compilation"
+        },
+        {
+          "used_for": "Magnetopause",
+          "refs": ["shue_1997"],
+          "detail": "",
+          "basis": "primary"
+        }
+      ]
+    },
+    {
+      "id": "albedo",
+      "title": "Atmospheric secondaries (LEO)",
+      "rows": [
+        {
+          "used_for": "Albedo-neutron spectral shape (h→0) and the 'kole2015' option",
+          "refs": ["kole_2015"],
+          "detail": "",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Albedo-neutron cutoff dependence + normalization (fit anchors: 0.28 and 0.035 n cm⁻² s⁻¹ at 1–10 MeV for Pc ≤ 0.3 and ≥ 12 GV; 1–10 MeV fraction 0.50–0.54)",
+          "refs": ["jenkins_1971"],
+          "detail": "OGO-6, Jun–Sep 1969",
+          "basis": "primary measurement"
+        },
+        {
+          "used_for": "Independent checks: 0.06 / 0.43 / 0.58 n cm⁻² s⁻¹ at 0 / 45 / 60°",
+          "refs": ["salyut6_neutrons_1988"],
+          "detail": "Salyut-6 neutron monitors 1975–80 (MSU/ISTINA record 1217027)",
+          "basis": "primary measurement"
+        },
+        {
+          "used_for": "Independent check: 0.36 ± 0.06 n cm⁻² s⁻¹ (thermal–20 MeV) at 42° near solar minimum",
+          "refs": ["intriligator_1968"],
+          "detail": "",
+          "basis": "primary measurement"
+        },
+        {
+          "used_for": "Independent check: OGO-6 total leakage 0.08 / 0.80 at 0° / 70°; latitude ratio 7.4",
+          "refs": ["chupp_1970"],
+          "detail": "NSSDC-ID-69-051A-18-PM; Ifedili record (scite)",
+          "basis": "primary measurement"
+        },
+        {
+          "used_for": "Independent check: ×3.7 between Rc 4.5 and 15.5 GV (includes local production)",
+          "refs": ["morris_1995", "weidenspointner_1998"],
+          "detail": "COMPTEL/CGRO",
+          "basis": "primary measurement"
+        },
+        {
+          "used_for": "Inverse-square scaling of albedo neutrons from 100 km",
+          "refs": ["ecss_e_st_10_04c"],
+          "detail": "Annex I.5 (QARM-based method)",
+          "basis": "standard"
+        },
+        {
+          "used_for": "Albedo hard X-rays <1.85 MeV",
+          "refs": ["sazonov_2007", "cumani_2019"],
+          "detail": "Formula as compiled in Cumani et al. (2019)",
+          "basis": "primary via compilation"
+        },
+        {
+          "used_for": "Reflected CXB albedo A(E)",
+          "refs": ["churazov_2008", "cumani_2019"],
+          "detail": "Via Cumani et al. (2019)",
+          "basis": "primary via compilation"
+        },
+        {
+          "used_for": "Albedo γ 1.85–200 MeV, secondary p/e⁻/e⁺",
+          "refs": ["mizuno_2004", "cumani_2019"],
+          "detail": "SAS-2, AMS-01 based; via Cumani et al. (2019); proton cut-off-power-law exponent checked for continuity at 100 MeV",
+          "basis": "primary via compilation"
+        },
+        {
+          "used_for": "Albedo γ > 200 MeV",
+          "refs": ["abdo_2009", "cumani_2019"],
+          "detail": "Fermi-LAT Earth limb; via Cumani et al. (2019)",
+          "basis": "primary via compilation"
+        }
+      ]
+    },
+    {
+      "id": "photons",
+      "title": "Photons",
+      "rows": [
+        {
+          "used_for": "Cosmic X/γ background 3 keV–100 GeV",
+          "refs": ["gruber_1999", "churazov_2007"],
+          "detail": "Formula as reproduced in Churazov et al. (2007), Eq. 2",
+          "basis": "primary"
+        },
+        {
+          "used_for": "CXB normalization caveat (+8–10 %)",
+          "refs": ["churazov_2007", "ajello_2008"],
+          "detail": "",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Solar T_eff = 5772 K, R☉ = 695 700 km, TSI = 1361 W m⁻²",
+          "refs": ["prsa_2016", "kopp_lean_2011"],
+          "detail": "IAU 2015 Resolution B3",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Flare temperature vs GOES class",
+          "refs": ["feldman_1996", "battaglia_2005"],
+          "detail": "Relation F = 3.5×10^(0.185 T₆ − 9) W m⁻² as quoted in Battaglia et al. (2005), Eq. 1",
+          "basis": "primary via quotation"
+        }
+      ]
+    },
+    {
+      "id": "plasma",
+      "title": "Plasma",
+      "rows": [
+        {
+          "used_for": "Solar wind means at 1 AU, r⁻² density, Te ∝ r⁻⁰·⁶⁴",
+          "refs": ["ecss_e_st_10_04c"],
+          "detail": "Table 8-2 and §8.1.5",
+          "basis": "standard"
+        },
+        {
+          "used_for": "α/p temperature ratio (median 1.94)",
+          "refs": ["wilson_2018"],
+          "detail": "",
+          "basis": "primary"
+        },
+        {
+          "used_for": "GEO worst-case bi-Maxwellian",
+          "refs": ["ecss_e_st_10_04c"],
+          "detail": "Table 8-1",
+          "basis": "standard"
+        }
+      ]
+    },
+    {
+      "id": "acr",
+      "title": "Anomalous cosmic rays",
+      "rows": [
+        {
+          "used_for": "ACR O spectrum at ~1 AU (fit to 9–13 and 13–28 MeV/n intensities, 1975–77)",
+          "refs": ["marquardt_2018"],
+          "detail": "Table 1",
+          "basis": "primary measurement"
+        },
+        {
+          "used_for": "ACR composition (He 5000, N 120, O 1000, Ne 70, Ar 4.2, Si 1.7, Mg 1.2, S 0.6; C < 10)",
+          "refs": ["reames_1999"],
+          "detail": "Table 1",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Solar-cycle scaling ∝ (NM rate)²⁵",
+          "refs": ["leske_2005", "usoskin_2017"],
+          "detail": "NM–φ relation φ = A/N + B: Usoskin et al. (2017) Eq. 4",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Cross-checks of the scaling: ×~500 min→max; ×100+ suppression 2001–03",
+          "refs": ["tylka_1997", "leske_2005"],
+          "detail": "CREME96; Leske et al. (2005)",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Cap at the 1975–77 level for deeper minima",
+          "refs": ["leske_2013", "rankin_2022"],
+          "detail": "Leske et al. (2013): 2009 ACRs did not exceed earlier qA>0 levels; Rankin et al. (2022): SC24/25 ≈ SC20/21 at 1 AU",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Radial gradients 49 / 35 / 13 / 4 %/AU",
+          "refs": ["rankin_2022", "cummings_1987"],
+          "detail": "Rankin et al. (2022) Table 1 compiling Marquardt 2018, Webber 1977/1981, Cummings 1990/2009, Marsden 1999; Cummings et al. (1987) ICRC 20 for >21 AU",
+          "basis": "primary + compilation"
+        },
+        {
+          "used_for": "Q = 1 below 20 MeV/n; trapped ACRs omitted",
+          "refs": ["tylka_1997"],
+          "detail": "CREME96 (SAMPEX charge-state results)",
+          "basis": "primary"
+        }
+      ]
+    },
+    {
+      "id": "jovian",
+      "title": "Jovian electrons",
+      "rows": [
+        {
+          "used_for": "1 AU normalization: 1 MeV Jovian ~350 vs galactic ~4 e⁻ m⁻² s⁻¹ sr⁻¹ MeV⁻¹; equal at ~30 MeV",
+          "refs": ["nndanganeni_potgieter_2018"],
+          "detail": "3D model of Jovian + Galactic electrons, 1 MeV–50 GeV",
+          "basis": "model calibrated to observations"
+        },
+        {
+          "used_for": "Spectral shape E⁻¹·⁶³ exp(−E/9.4 MeV) (source at the Jovian magnetosphere: 1.029×10⁴ at 1 MeV)",
+          "refs": ["vogt_2018"],
+          "detail": "Eq. 11 (fit to Pioneer 10 and Ulysses flybys)",
+          "basis": "primary fit"
+        },
+        {
+          "used_for": "1 AU spectrum ~E⁻¹·⁵ to 10 MeV, cut-off by ~20–30 MeV; 13-month seasons",
+          "refs": ["moses_1987", "chenette_1980"],
+          "detail": "ISEE-3 (Moses 1987)",
+          "basis": "primary measurement"
+        },
+        {
+          "used_for": "Quiet-time 1–6 MeV variability ×10; connection seasons",
+          "refs": ["mewaldt_1976"],
+          "detail": "",
+          "basis": "primary measurement"
+        },
+        {
+          "used_for": "Planet positions (Earth, Jupiter, others)",
+          "refs": ["standish_williams_1992"],
+          "detail": "Table 1 (1800–2050)",
+          "basis": "standard"
+        },
+        {
+          "used_for": "Max/min connection ratio 4, radial gradient 0.80 /AU (log-linear to the Vogt source value)",
+          "refs": [],
+          "detail": "this package",
+          "basis": "assumption"
+        }
+      ]
+    },
+    {
+      "id": "solar_neutrons",
+      "title": "Solar-flare neutrons",
+      "rows": [
+        {
+          "used_for": "Emission spectrum Q(E) = 1.293×10³⁰ E^(3/8) exp[−(E/0.016)^(1/4)] sr⁻¹ MeV⁻¹ (1982 Jun 3)",
+          "refs": ["chupp_1990", "bieber_2005"],
+          "detail": "Chupp (1990), as given in Bieber et al. (2005), Eq. 1",
+          "basis": "primary"
+        },
+        {
+          "used_for": "2003 Oct 28 = 0.93 × Chupp",
+          "refs": ["bieber_2005"],
+          "detail": "",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Cross-check: 1982 Jun 3 emissivity ≈ 10 × 2.2×10²⁸ sr⁻¹ above 50 MeV",
+          "refs": ["chupp_1998"],
+          "detail": "Dunphy, P.P. et al., as reported in this NASA grant report (1991 Jun 11 upper limit)",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Neutron lifetime 878.4 s",
+          "refs": ["pdg_2024"],
+          "detail": "",
+          "basis": "standard"
+        },
+        {
+          "used_for": "Emission duration for 'peak' mode (65 s impulsive + >1000 s extended)",
+          "refs": ["forrest_1986"],
+          "detail": "COSPAR proceedings",
+          "basis": "primary"
+        }
+      ]
+    },
+    {
+      "id": "flare_emission",
+      "title": "Flare hard X-rays and γ-ray lines",
+      "rows": [
+        {
+          "used_for": "F_GOES = 1.8×10⁻⁵ F35^0.83; photon index γ = 3.0 F35^−0.13 (peak non-thermal flux at 35 keV)",
+          "refs": ["battaglia_2005"],
+          "detail": "",
+          "basis": "primary"
+        },
+        {
+          "used_for": "2.223 MeV line flux = 1.35 (F_SXR / erg cm⁻² s⁻¹)^3.02",
+          "refs": ["shih_2009", "mittal_2026"],
+          "detail": "Fit to the Shih et al. (2009) RHESSI flares, given in arXiv:2607.11716 (Eq. 7)",
+          "basis": "secondary fit to primary data"
+        },
+        {
+          "used_for": "0.511 MeV = 0.65 F₂.₂₂₃^1.22",
+          "refs": ["vestrand_1999", "mittal_2026"],
+          "detail": "SMM/GRS data of Vestrand et al. (1999), as fitted in arXiv:2607.11716 (Eq. 8)",
+          "basis": "secondary fit to primary data"
+        },
+        {
+          "used_for": "2.223 / nuclear de-excitation ≈ 0.4 in nuclear-line flares",
+          "refs": ["share_2025"],
+          "detail": "§C: weak-flare ratio 0.01 is 40× below the 25 line flares",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Line split (4.44 C, 6.13 O, 1.63 Ne, 1.37 Mg, 1.78 Si, 0.85 Fe, 0.45 α–α)",
+          "refs": ["share_murphy_1995"],
+          "detail": "Approximate SMM averages after Share & Murphy (1995)",
+          "basis": "approximate"
+        },
+        {
+          "used_for": "Check: 2003 Oct 28 2.223 MeV fluence ~1400 ph cm⁻²",
+          "refs": ["kiener_2006"],
+          "detail": "INTEGRAL/SPI",
+          "basis": "primary"
+        }
+      ]
+    },
+    {
+      "id": "trapped_acr",
+      "title": "Trapped anomalous cosmic rays",
+      "rows": [
+        {
+          "used_for": "Trapped N, O, Ne >15 MeV/n near L = 2, of interplanetary ACR origin; N/O, Ne/O, C/O below interplanetary",
+          "refs": ["cummings_1993", "selesnick_1995"],
+          "detail": "",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Trapped ≈ 100 × interplanetary intensity; both ×5 from 1992 to 1997; ~1e-5–1e-4 cm⁻² s⁻¹ sr⁻¹ (MeV/n)⁻¹",
+          "refs": ["leske_1999"],
+          "detail": "SAMPEX/MAST, ACE/SIS",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Solar-cycle dependence follows the interplanetary source",
+          "refs": ["selesnick_2000"],
+          "detail": "",
+          "basis": "primary"
+        },
+        {
+          "used_for": "Not included: 1–4 MeV/n trapped ACR at L ~ 2.3",
+          "refs": ["mazur_2000"],
+          "detail": "",
+          "basis": "primary"
+        }
+      ]
+    },
+    {
+      "id": "shielding",
+      "title": "Spacecraft shielding (Geant4)",
+      "rows": [
+        {
+          "used_for": "Transport: Geant4 11.4.1, QBBC reference physics list, 0.1 mm production cut",
+          "refs": ["geant4_2003", "geant4_2006", "geant4_2016"],
+          "detail": "",
+          "basis": "code"
+        },
+        {
+          "used_for": "Python bindings",
+          "refs": ["geant4_pybind"],
+          "detail": "geant4_pybind 0.1.3",
+          "basis": "code"
+        },
+        {
+          "used_for": "Data sets: EMLOW 8.8, PARTICLEXS 4.2, PhotonEvaporation 6.1.3, RadioactiveDecay 6.1.4, ENSDFSTATE 3.0, SAIDDATA 2.0, ABLA 3.3, INCL 1.3",
+          "refs": ["geant4_data_sets"],
+          "detail": "Geant4 collaboration (via conda-forge packages)",
+          "basis": "data"
+        },
+        {
+          "used_for": "Ion stopping: proton S (Geant4) × Barkas effective charge Z[1 − exp(−125βZ^−2/3)]²",
+          "refs": ["barkas_1963"],
+          "detail": "",
+          "basis": "standard"
+        },
+        {
+          "used_for": "Electron collision stopping power, density-effect parameters",
+          "refs": ["icru_37", "sternheimer_1984"],
+          "detail": "",
+          "basis": "standard"
+        },
+        {
+          "used_for": "Quality factor Q(L)",
+          "refs": ["icrp_60"],
+          "detail": "",
+          "basis": "standard"
+        },
+        {
+          "used_for": "Validation: GCR dose in transit to Mars (Si 0.332 ± 0.023, plastic 0.461 ± 0.092 mGy/day; 1.84 ± 0.33 mSv/day)",
+          "refs": ["zeitlin_2013", "guo_2015"],
+          "detail": "",
+          "basis": "primary measurement"
+        },
+        {
+          "used_for": "Validation: absorbed dose in the Columbus module of the ISS, 195 to 360 µGy/day across 11 locations, and a mean quality factor of 3.3 ± 0.1",
+          "refs": ["berger_2016"],
+          "detail": "DOSIS passive dosimeters",
+          "basis": "primary measurement"
+        }
+      ]
+    },
+    {
+      "id": "dose_ladder",
+      "title": "Dose ladder references (3D explorer, \"Dose here\" panel)",
+      "rows": [
+        {
+          "used_for": "Banana ≈ 0.1 µSv committed dose (K-40)",
+          "refs": [],
+          "detail": "Conventional ballpark used in radiation-protection outreach, not a measurement",
+          "basis": "rule of thumb"
+        },
+        {
+          "used_for": "Chest X-ray (PA) 0.02 mSv; chest CT 6.1 mSv",
+          "refs": ["mettler_2008"],
+          "detail": "",
+          "basis": "review of measurements"
+        },
+        {
+          "used_for": "NY–LA round-trip flight 0.03 mSv",
+          "refs": ["bardo_brown_2008"],
+          "detail": "Table 2",
+          "basis": "review"
+        },
+        {
+          "used_for": "US natural background 3.1 mSv/yr",
+          "refs": ["ncrp_160"],
+          "detail": "",
+          "basis": "standard"
+        },
+        {
+          "used_for": "Deep-space GCR inside MSL: 1.84 mSv/day",
+          "refs": ["zeitlin_2013"],
+          "detail": "",
+          "basis": "primary measurement"
+        },
+        {
+          "used_for": "US occupational limit 50 mSv/yr TEDE",
+          "refs": ["cfr_10_20_1201"],
+          "detail": "",
+          "basis": "regulation"
+        },
+        {
+          "used_for": "NASA career limit 600 mSv effective dose",
+          "refs": ["nasa_std_3001"],
+          "detail": "Vol. 1 Rev. B (2022)",
+          "basis": "standard"
+        },
+        {
+          "used_for": "ARS above ~0.7 Gy acute; LD50/60 ~2.5–5 Gy without treatment",
+          "refs": ["cdc_ars"],
+          "detail": "",
+          "basis": "guidance"
+        },
+        {
+          "used_for": "Total-ionizing-dose hardness levels M 3 krad(Si) … H 1 Mrad(Si)",
+          "refs": ["mil_prf_38535"],
+          "detail": "RHA designators",
+          "basis": "standard"
+        },
+        {
+          "used_for": "Si/water dose ratios (0.80 ions, 0.84 e±, 0.90 γ, ~0.05 n)",
+          "refs": [],
+          "detail": "Bethe stopping-power ratio (Z/A and I = 75 vs 173 eV); photon μ_en/ρ ratio near 1 MeV; Si neutron kerma vs tissue (order of magnitude)",
+          "basis": "derived"
+        }
+      ]
+    }
+  ],
+  "not_modeled": [
+    {
+      "topic": "Trapped protons >400 MeV, AE9/AP9 statistics",
+      "pointer": "AE9/AP9-IRENE (AFRL)."
+    },
+    {
+      "topic": "Probabilistic mission fluences for SEPs",
+      "pointer": "ESP/PSYCHIC (Xapsos), SAPPHIRE (Jiggens 2018), Raukunen et al. 2018."
+    },
+    {
+      "topic": "Jupiter's radiation belts",
+      "pointer": "GIRE3 / JOSE."
+    },
+    {
+      "topic": "Detailed spacecraft geometry",
+      "pointer": "Supply GDML to `python -m spacerad.g4 run`."
+    }
+  ]
+}

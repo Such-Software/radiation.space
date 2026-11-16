@@ -1,0 +1,185 @@
+{
+  "note": "One entry per modeled component: the method in a sentence, what it was checked against, and how far to trust it. The wiki renders these; the apps link to the pages named here.",
+  "models": [
+    {
+      "id": "gcr_protons",
+      "name": "Galactic cosmic-ray protons",
+      "page": "galactic-cosmic-rays",
+      "method": "Force-field modulation of the Vos & Potgieter (2015) local interstellar spectrum, with the modulation potential φ on the Usoskin et al. (2017) scale.",
+      "checked_against": "AMS-02 proton flux, 2011 to 2013.",
+      "expect": "Within 10 % above 3 GV. 12 to 35 % high at 1 to 3 GV with the neutron-monitor φ; within 10 % if φ is refit to 670 MV.",
+      "refs": ["vos_potgieter_2015", "gleeson_axford_1968", "usoskin_2017", "aguilar_2015"]
+    },
+    {
+      "id": "gcr_nuclei",
+      "name": "Galactic cosmic-ray nuclei, Z = 2 to 28",
+      "page": "galactic-cosmic-rays",
+      "method": "Force-field modulation of the Badhwar-O'Neill 2014 local interstellar spectra.",
+      "checked_against": "HELIOS oxygen at 52 to 83 MeV/n.",
+      "expect": "About 20 % high.",
+      "refs": ["oneill_2015", "marquardt_2018"]
+    },
+    {
+      "id": "gcr_radial",
+      "name": "Cosmic rays against distance from the Sun",
+      "page": "galactic-cosmic-rays",
+      "method": "φ falls linearly with distance, calibrated to a 2.7 %/AU proton gradient at 1.7 GV.",
+      "checked_against": "",
+      "expect": "Fine from 0.3 to 5 AU, coarse beyond.",
+      "refs": ["de_simone_2011"]
+    },
+    {
+      "id": "acr",
+      "name": "Anomalous cosmic rays",
+      "page": "anomalous-cosmic-rays",
+      "method": "Oxygen fitted to HELIOS, 1975 to 1977; other elements by fixed ratios; intensity as the neutron-monitor rate to the 25th power; radial gradients of 49, 35, 13 and 4 %/AU.",
+      "checked_against": "The factor of about 500 between solar minimum and maximum in CREME96.",
+      "expect": "A factor 2 at solar minimum, 3 near maximum. The shape below 9 MeV/n is assumed.",
+      "refs": ["marquardt_2018", "reames_1999", "leske_2005", "rankin_2022", "tylka_1997"]
+    },
+    {
+      "id": "sep",
+      "name": "Solar energetic particles",
+      "page": "solar-energetic-particles",
+      "method": "Band-function fits to the fluence of ground-level events; August 1972 from tabulated fluences; peak flux by scaling to the GOES peak above 10 MeV; heavy ions by gradual-event abundances.",
+      "checked_against": "GOES fluences above 10 and 30 MeV.",
+      "expect": "A factor 0.7 to 1.4 on fluence. Peak spectra ignore how the spectrum evolves during an event.",
+      "refs": ["tylka_dietrich_2009", "hu_semones_2022", "king_1974", "reames_2014"]
+    },
+    {
+      "id": "trapped",
+      "name": "Trapped protons and electrons",
+      "page": "radiation-belts",
+      "method": "AP8 and AE8 through IRBEM on their native field epochs, with the South Atlantic Anomaly drifted 0.3° per year; low-orbit protons above 15 MeV doubled.",
+      "checked_against": "The flight data compiled by Armstrong & Colborn (2000), ±25 %.",
+      "expect": "±25 % above 15 MeV below 2000 km. A factor 2 to 3 below 15 MeV and in medium Earth orbit.",
+      "refs": ["sawyer_vette_1976", "vette_1991", "armstrong_colborn_2000", "irbem"]
+    },
+    {
+      "id": "trapped_acr",
+      "name": "Trapped anomalous cosmic rays",
+      "page": "radiation-belts",
+      "method": "One hundred times the interplanetary anomalous oxygen in a shell at L = 2 ± 0.12; nitrogen and neon at half their interplanetary ratios.",
+      "checked_against": "SAMPEX, 1992 to 1998.",
+      "expect": "A factor 3. The dependence on altitude and field strength is assumed.",
+      "refs": ["leske_1999", "cummings_1993", "selesnick_1995"]
+    },
+    {
+      "id": "cutoff",
+      "name": "Geomagnetic cutoff",
+      "page": "geomagnetic-shielding",
+      "method": "Størmer cutoff, 14.5 GV / L², on IGRF McIlwain L; shifted 0.75° of latitude per Kp step; open above L = 5.",
+      "checked_against": "Smart & Shea trajectory-traced grids.",
+      "expect": "10 to 20 % in cutoff rigidity.",
+      "refs": ["smart_shea_2009", "shea_smart_2015", "ecss_e_st_10_04c"]
+    },
+    {
+      "id": "albedo_neutrons",
+      "name": "Albedo neutrons",
+      "page": "atmospheric-secondaries",
+      "method": "Kole et al. (2015) spectral shape; cutoff and solar-cycle dependence from a cosmic-ray yield integral fitted to OGO-6; averaged over the visible disk; inverse-square from 100 km.",
+      "checked_against": "Salyut-6, a balloon flight and the OGO-6 total leakage flux.",
+      "expect": "Within about 25 % of Salyut-6 and the balloon flight; about a third below the OGO-6 total leakage flux.",
+      "refs": ["kole_2015", "jenkins_1971", "ecss_e_st_10_04c"]
+    },
+    {
+      "id": "albedo_photons",
+      "name": "Albedo photons and charged secondaries",
+      "page": "atmospheric-secondaries",
+      "method": "Formulas of Sazonov, Churazov, Mizuno and Abdo as compiled by Cumani et al. (2019).",
+      "checked_against": "",
+      "expect": "A factor 2. The charged secondaries are the low-latitude set.",
+      "refs": ["cumani_2019", "sazonov_2007", "churazov_2008", "mizuno_2004", "abdo_2009"]
+    },
+    {
+      "id": "cxb",
+      "name": "Cosmic X-ray and gamma-ray background",
+      "page": "photons",
+      "method": "The analytic fit of Gruber et al. (1999).",
+      "checked_against": "INTEGRAL and Swift-BAT, which sit 8 to 10 % higher.",
+      "expect": "About 10 %.",
+      "refs": ["gruber_1999", "churazov_2007", "ajello_2008"]
+    },
+    {
+      "id": "sun",
+      "name": "The quiet Sun and flare soft X-rays",
+      "page": "photons",
+      "method": "A 5772 K blackbody scaled to 1361 W/m²; flares as an isothermal continuum with the temperature set by the GOES class.",
+      "checked_against": "",
+      "expect": "Infrared and visible only for the quiet Sun. A factor 2 below 10 keV for flares.",
+      "refs": ["prsa_2016", "kopp_lean_2011", "feldman_1996"]
+    },
+    {
+      "id": "flare_hxr",
+      "name": "Flare hard X-rays",
+      "page": "solar-flares",
+      "method": "A power law at peak, with the flux at 35 keV and the index from the GOES class.",
+      "checked_against": "",
+      "expect": "A factor 3. Measured from 15 to 100 keV and extrapolated to 10 MeV.",
+      "refs": ["battaglia_2005"]
+    },
+    {
+      "id": "flare_lines",
+      "name": "Flare gamma-ray lines",
+      "page": "solar-flares",
+      "method": "The 2.223 MeV line from the GOES class; the 0.511 MeV line from the 2.223 MeV line; de-excitation lines as 2.223 / 0.4, split by Solar Maximum Mission averages.",
+      "checked_against": "The INTEGRAL/SPI fluence of 2003 October 28.",
+      "expect": "A factor 3 to 10 for any one flare.",
+      "refs": ["shih_2009", "vestrand_1999", "share_2025", "share_murphy_1995", "kiener_2006"]
+    },
+    {
+      "id": "solar_neutrons",
+      "name": "Solar-flare neutrons",
+      "page": "solar-neutrons",
+      "method": "The Chupp (1990) emission spectrum of 1982 June 3, times 0.93 for 2003 October 28, with decay in flight.",
+      "checked_against": "The fluence above 50 MeV of 1982 June 3.",
+      "expect": "A factor 2 for these two events. Other flares are unknown.",
+      "refs": ["bieber_2005", "pdg_2024"]
+    },
+    {
+      "id": "jovian",
+      "name": "Jovian electrons",
+      "page": "jovian-electrons",
+      "method": "350 E⁻¹·⁶³ exp(−(E − 1)/9.4) electrons m⁻² s⁻¹ sr⁻¹ MeV⁻¹ at 1 AU, with a 13-month magnetic connection computed from the planets' positions.",
+      "checked_against": "The ISEE-3 spectral shape.",
+      "expect": "A factor 2 to 3 on average, with swings of a factor 10.",
+      "refs": ["nndanganeni_potgieter_2018", "vogt_2018", "moses_1987"]
+    },
+    {
+      "id": "plasma",
+      "name": "Solar wind and geostationary plasma",
+      "page": "plasma",
+      "method": "ECSS mean solar wind, falling as r⁻²; the ECSS worst-case bi-Maxwellian at geostationary orbit.",
+      "checked_against": "",
+      "expect": "Typical values for the wind; a design worst case at geostationary orbit.",
+      "refs": ["ecss_e_st_10_04c", "wilson_2018"]
+    },
+    {
+      "id": "shielding",
+      "name": "Shielding",
+      "page": "shielding",
+      "method": "Geant4 11.4.1 with the QBBC physics list: a spherical aluminum shell under isotropic irradiation, 0.3 to 30 g/cm².",
+      "checked_against": "The MSL/RAD cruise dose, and SHIELDOSE-2 for protons.",
+      "expect": "See the validation results.",
+      "refs": ["geant4_2003", "geant4_2016", "zeitlin_2013"]
+    },
+    {
+      "id": "dose_fold",
+      "name": "Dose from the Geant4 fold",
+      "page": "dose",
+      "method": "Charged-particle fluence times stopping power, with the ICRP 60 quality factor; neutrons and photons as the mean dose in a water sphere of 15 cm radius.",
+      "checked_against": "MSL/RAD in cruise and the DOSIS dosimeters on the ISS.",
+      "expect": "A factor 2 to 3. The mean quality factor is low because target fragments made inside the body are left out.",
+      "refs": ["icrp_60", "icru_37", "zeitlin_2013", "berger_2016"]
+    },
+    {
+      "id": "dose_shieldose",
+      "name": "Dose against depth (Python engine only)",
+      "page": "dose",
+      "method": "SHIELDOSE-2 for electrons, bremsstrahlung and protons.",
+      "checked_against": "",
+      "expect": "No heavy ions or neutrons, so deep-shielding cosmic-ray dose is underestimated.",
+      "refs": ["seltzer_1994"]
+    }
+  ]
+}
