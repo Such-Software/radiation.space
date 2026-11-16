@@ -1,0 +1,170 @@
+"""Reference values from the Python engine for the browser model's parity test.
+
+Produces ``model/test/fixtures/python_reference.json``:
+
+* ``meta``: this generator and the versions that produced the numbers;
+* ``cases``: named environments, each with a description and the exact Python expression that
+  was evaluated (the expressions below are executed as written, so the record cannot drift from
+  the computation);
+* ``integrals``: band integrals of the omnidirectional flux over [lo, hi] (MeV, MeV/n for
+  nuclei) for one species and one component of a case, in cm^-2 s^-1. ``component`` is null for
+  the sum over components;
+* ``dose``: dose and dose-equivalent rates behind shielding (``spacerad.shielding.dose``).
+
+The JavaScript test evaluates the same cases with the browser model and compares. The tolerance
+belongs to that test, not to this file.
+
+Inputs: the ``spacerad`` package, including AP8/AE8 through IRBEM and the Geant4 response
+matrices in ``spacerad/data/shield``. Runtime: about 5 seconds. Needs numpy, scipy and
+SpacePy 0.7. The output is deterministic.
+
+    python scripts/build_parity_fixture.py                # writes <repo>/model/test/fixtures/python_reference.json
+    python scripts/build_parity_fixture.py --out /tmp/x   # writes /tmp/x/python_reference.json
+"""
+import argparse
+import json
+import os
+from datetime import datetime, timezone
+
+import numpy as np
+
+from _paths import REPO_DIR
+import spacerad
+from spacerad import Conditions, Orbit, orbit_average, interplanetary, shielding
+
+GENERATOR = 'engine/scripts/build_parity_fixture.py'
+DEFAULT_OUT = os.path.join(REPO_DIR, 'model', 'test', 'fixtures', 'python_reference.json')
+D = datetime(2025, 1, 1, tzinfo=timezone.utc)
+
+# name: (description, Python expression evaluated with the names imported above)
+CASES = {
+    'r1': ('ISS-like orbit (400 km, 51.6 deg), one-day average, solar minimum belts, Halloween 2003 SEP peak',
+           "orbit_average(Orbit.circular(400, 51.6), Conditions(date=D, phi_MV=600, kp=2, trapped_solar='min', "
+           "sep_event='sep2003_oct28'))[0]"),
+    'r2': ('Interplanetary space at 1.5 AU, Halloween 2003 SEP peak with an X1 flare',
+           "interplanetary(1.5, Conditions(date=D, phi_MV=600, sep_event='sep2003_oct28', flare='X1'))"),
+    'r3': ('Interplanetary space at 5.2 AU, quiet Sun, longitude-averaged Jovian electrons',
+           "interplanetary(5.2, Conditions(date=D, phi_MV=480))"),
+    'r4': ('600 km, 65 deg circular orbit: trapped anomalous cosmic rays and Jovian electrons only',
+           "orbit_average(Orbit.circular(600, 65), Conditions(date=D, phi_MV=480, kp=2, "
+           "components=('trapped_acr', 'jovian')))[0]"),
+    'r5': ('Interplanetary space at 1 AU, X5 flare with solar neutrons of the 1982 June 3 event',
+           "interplanetary(1.0, Conditions(date=D, phi_MV=450, flare='X5', solar_neutrons='1982jun03'))"),
+    'r6': ('Quiet interplanetary space at 1 AU behind 10 g/cm2 of aluminum',
+           "shielding.fold(interplanetary(1.0, Conditions(date=D, phi_MV=450)), 10.0)"),
+    'r7': ('Quiet interplanetary space at 1 AU behind 1 g/cm2 of aluminum',
+           "shielding.fold(interplanetary(1.0, Conditions(date=D, phi_MV=450)), 1.0)"),
+    'r8': ('Quiet interplanetary space at 1 AU behind 30 g/cm2 of aluminum',
+           "shielding.fold(interplanetary(1.0, Conditions(date=D, phi_MV=450)), 30.0)"),
+}
+
+# (name, case, species, lo, hi, component or None for the total)
+INTEGRALS = [
+    # the original set, kept in order
+    ('ISS GCR p>10', 'r1', 'H', 10, 1e5, 'gcr'),
+    ('ISS SEP p>10', 'r1', 'H', 10, 1e5, 'sep'),
+    ('ISS trapped p 10-400', 'r1', 'H', 10, 400, 'trapped'),
+    ('ISS trapped e 1-7', 'r1', 'e-', 1, 7, 'trapped'),
+    ('ISS albedo n all', 'r1', 'n', 1e-6, 1e3, 'albedo'),
+    ('ISS ACR O', 'r1', 'O', 1, 100, 'acr'),
+    ('ISS Jovian e>1', 'r1', 'e-', 1, 100, 'jovian'),
+    ('1.5 AU SEP p>10', 'r2', 'H', 10, 1e5, 'sep'),
+    ('1.5 AU GCR Fe>10', 'r2', 'Fe', 10, 1e5, 'gcr'),
+    ('1.5 AU flare 1-10 keV', 'r2', 'gamma', 1e-3, 1e-2, 'flare'),
+    ('5.2 AU ACR O', 'r3', 'O', 1, 100, 'acr'),
+    ('5.2 AU Jovian e>1', 'r3', 'e-', 1, 100, 'jovian'),
+    ('600/65 trapped ACR O', 'r4', 'O', 8, 100, 'trapped_acr'),
+    ('600/65 trapped ACR N', 'r4', 'N', 8, 100, 'trapped_acr'),
+    ('1 AU solar n >10', 'r5', 'n', 10, 1e4, 'solar_n'),
+    ('1 AU X5 HXR 20-100 keV', 'r5', 'gamma', 0.02, 0.1, 'flare_hxr'),
+    ('1 AU X5 lines', 'r5', 'gamma', 0.3, 10, 'flare_lines'),
+    ('10 g/cm2 p>10', 'r6', 'H', 10, 1e5, None),
+    ('10 g/cm2 n>1', 'r6', 'n', 1, 1e5, None),
+    ('10 g/cm2 gamma>0.1', 'r6', 'gamma', 0.1, 1e5, None),
+    ('10 g/cm2 e->1', 'r6', 'e-', 1, 1e5, None),
+    ('10 g/cm2 He>10', 'r6', 'He', 10, 1e5, None),
+    ('10 g/cm2 Fe>10', 'r6', 'Fe', 10, 1e5, None),
+    # components the original set did not reach
+    ('ISS trapped e 0.04-7', 'r1', 'e-', 0.04, 7, 'trapped'),
+    ('ISS albedo gamma 10 keV-10 MeV', 'r1', 'gamma', 0.01, 10, 'albedo'),
+    ('ISS albedo gamma >10 MeV', 'r1', 'gamma', 10, 1e4, 'albedo'),
+    ('ISS CXB 10 keV-10 MeV', 'r1', 'gamma', 0.01, 10, 'cxb'),
+    ('ISS secondary p 10-1000', 'r1', 'H', 10, 1e3, 'secondary'),
+    ('ISS secondary e- 10-1000', 'r1', 'e-', 10, 1e3, 'secondary'),
+    ('ISS secondary e+ 10-1000', 'r1', 'e+', 10, 1e3, 'secondary'),
+    ('ISS GCR e- >100', 'r1', 'e-', 100, 1e5, 'gcr'),
+    ('ISS GCR He>10', 'r1', 'He', 10, 1e5, 'gcr'),
+    ('ISS GCR O>10', 'r1', 'O', 10, 1e5, 'gcr'),
+    ('ISS sunlight 1-10 eV', 'r1', 'gamma', 1e-6, 1e-5, 'solar'),
+    ('1.5 AU GCR He>10', 'r2', 'He', 10, 1e5, 'gcr'),
+    ('1.5 AU GCR O>10', 'r2', 'O', 10, 1e5, 'gcr'),
+    ('1.5 AU sunlight 1-10 eV', 'r2', 'gamma', 1e-6, 1e-5, 'solar'),
+    ('1.5 AU solar wind p 0.3-10 keV', 'r2', 'H', 3e-4, 1e-2, 'solar_wind'),
+    ('1.5 AU solar wind He 0.3-10 keV/n', 'r2', 'He', 3e-4, 1e-2, 'solar_wind'),
+    ('1.5 AU solar wind e- 1-100 eV', 'r2', 'e-', 1e-6, 1e-4, 'solar_wind'),
+    ('5.2 AU CXB 10 keV-10 MeV', 'r3', 'gamma', 0.01, 10, 'cxb'),
+    ('5.2 AU GCR p>10', 'r3', 'H', 10, 1e5, 'gcr'),
+    ('5.2 AU GCR e- 10-10000', 'r3', 'e-', 10, 1e4, 'gcr'),
+    ('5.2 AU ACR He 1-100', 'r3', 'He', 1, 100, 'acr'),
+    ('1 AU X5 soft X 1-10 keV', 'r5', 'gamma', 1e-3, 1e-2, 'flare'),
+    ('1 g/cm2 p>10', 'r7', 'H', 10, 1e5, None),
+    ('1 g/cm2 n>1', 'r7', 'n', 1, 1e5, None),
+    ('30 g/cm2 p>10', 'r8', 'H', 10, 1e5, None),
+    ('30 g/cm2 n>1', 'r8', 'n', 1, 1e5, None),
+]
+
+# (name, case, target material)
+DOSES = [
+    ('10 g/cm2 dose', 'r6', 'water'),
+    ('1 g/cm2 dose', 'r7', 'water'),
+    ('30 g/cm2 dose', 'r8', 'water'),
+]
+
+
+def build():
+    """Evaluate every case and return the fixture as a JSON-serializable dict."""
+    import scipy
+    import spacepy
+    if not spacerad.trapped.HAVE_IRBEM:
+        raise SystemExit('build_parity_fixture.py needs SpacePy (IRBEM) for the trapped-belt cases: pip install spacepy')
+    names = dict(D=D, Conditions=Conditions, Orbit=Orbit, orbit_average=orbit_average,
+                 interplanetary=interplanetary, shielding=shielding)
+    results = {k: eval(expr, names) for k, (_, expr) in CASES.items()}
+    integrals = []
+    for name, case, sp, lo, hi, comp in INTEGRALS:
+        value = float(results[case].binned([lo, hi], sp, comp)[0])
+        if not value > 0:
+            raise SystemExit('%s: the reference integral is %r; a parity check against zero proves nothing' % (name, value))
+        integrals.append(dict(name=name, case=case, species=sp, lo=lo, hi=hi, component=comp, value=value))
+    dose = []
+    for name, case, material in DOSES:
+        d = shielding.dose(results[case], material)
+        k = 86400 * 1e3
+        dose.append(dict(name=name, case=case, material=material, mGy_day=d['mGy_day'], mSv_day=d['mSv_day'],
+                         charged_mGy_day=d['charged_Gy_s'] * k, neutral_mGy_day=d['neutral_Gy_s'] * k))
+    return dict(
+        meta=dict(generator=GENERATOR, engine_version=spacerad.__version__, numpy=np.__version__,
+                  scipy=scipy.__version__, spacepy=spacepy.__version__,
+                  units='integrals: cm^-2 s^-1 over [lo, hi] in MeV (MeV/n for nuclei); dose: per day'),
+        cases={k: dict(description=desc, python=expr) for k, (desc, expr) in CASES.items()},
+        integrals=integrals, dose=dose)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--out', default=None, help='output file or directory (default: %s)'
+                    % os.path.relpath(DEFAULT_OUT, REPO_DIR))
+    a = ap.parse_args(argv)
+    path = DEFAULT_OUT if a.out is None else os.path.expanduser(a.out)
+    if os.path.isdir(path):
+        path = os.path.join(path, 'python_reference.json')
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    fixture = build()
+    with open(path, 'w') as f:
+        json.dump(fixture, f, indent=2)
+        f.write('\n')
+    print('wrote %s: %d integrals, %d doses' % (path, len(fixture['integrals']), len(fixture['dose'])))
+
+
+if __name__ == '__main__':
+    main()
