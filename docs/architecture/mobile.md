@@ -22,7 +22,8 @@ already on the GPU, and the model answers in milliseconds.
   can hover, so none gets stuck open.
 - **Safe areas.** The viewport covers display cutouts, and fixed bars respect the insets.
 - **A web app manifest**, so the site can be added to a home screen.
-- **Self-containment.** Relative links, bundled fonts and libraries, no cross-origin request.
+- **Self-containment.** Relative links, bundled fonts and libraries, and no cross-origin request
+  other than the optional analytics script, which an app shell build should leave out.
 
 Verified so far in a desktop browser engine at phone size with touch emulation: the layout, the
 sheets, and dropping a dose pin by touch. Not yet verified on a physical phone.

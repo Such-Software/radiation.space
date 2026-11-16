@@ -37,10 +37,12 @@ used for validation belong to the collaborations that published them and are cit
 
 ## Privacy
 
-The site is a set of static files. It sets no cookies, runs no analytics, and loads nothing
-from any other site. The 3D explorer keeps two flags in your browser's local storage, to
-remember that you have seen the welcome card and the population cards. Clearing site data
-removes them.
+The site is a set of static files and sets no cookies.
+
+{{analytics-notice}}
+
+The 3D explorer keeps two flags in your browser's local storage, to remember that you have seen
+the welcome card and the population cards. Clearing site data removes them.
 
 ## Disclaimer
 

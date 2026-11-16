@@ -5,13 +5,16 @@
  *   node tools/site-check.mjs [DIR]     DIR defaults to SITE_OUT or dist
  *
  *   - No page loads a script, stylesheet, image, font or frame from another origin. Ordinary
- *     links to papers and standards are fine; resources are not.
- *   - Every hosted page declares the content security policy that enforces the same thing.
+ *     links to papers and standards are fine; resources are not. The one exception is the
+ *     analytics script, and only when site/analytics.json configures it.
+ *   - Every hosted page declares exactly the content security policy that enforces the same thing.
+ *   - The one-file offline copies never carry analytics.
  *   - Every local link and resource in a page exists in the output.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { walk, repoRoot } from './lib/files.mjs';
+import { loadAnalytics, contentSecurityPolicy } from './lib/site.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const OUT = path.resolve(process.argv[2] || process.env.SITE_OUT || path.join(ROOT, 'dist'));
@@ -20,6 +23,8 @@ if (!fs.existsSync(path.join(OUT, 'index.html'))) {
   process.exit(1);
 }
 
+const analytics = loadAnalytics(ROOT);
+const policy = contentSecurityPolicy(analytics);
 const errors = [];
 const files = walk(OUT, '.', () => true).map((f) => f.replace(/^\.\//, ''));
 const RESOURCE =
@@ -28,15 +33,20 @@ const RESOURCE =
 for (const rel of files.filter((f) => f.endsWith('.html'))) {
   const html = fs.readFileSync(path.join(OUT, rel), 'utf8');
   const offline = rel.startsWith('download/');
-  if (!offline && !/<meta http-equiv="Content-Security-Policy" content="default-src 'self'/.test(html))
-    errors.push(`${rel}: no content security policy`);
+  if (!offline && !html.includes(`<meta http-equiv="Content-Security-Policy" content="${policy}"`))
+    errors.push(`${rel}: does not declare the expected content security policy`);
+  if (offline && analytics && html.includes(analytics.script_url))
+    errors.push(`${rel}: a one-file copy must not carry analytics`);
   // Inline scripts and styles hold bundled library code; only markup is scanned for resources.
   const markup = html
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, (s) => s.match(/^<script\b[^>]*>/i)[0])
     .replace(/<style>[\s\S]*?<\/style>/gi, '');
   for (const m of markup.matchAll(RESOURCE)) {
     const [tag, name, , url] = m;
-    if (/^(https?:)?\/\//.test(url)) errors.push(`${rel}: <${name}> loads ${url} from another origin`);
+    // The one cross-origin resource a page may load is this deployment's configured analytics script.
+    if (analytics && name === 'script' && url === analytics.script_url) {
+      if (offline) errors.push(`${rel}: a one-file copy must not carry analytics`);
+    } else if (/^(https?:)?\/\//.test(url)) errors.push(`${rel}: <${name}> loads ${url} from another origin`);
     else if (!/^(data:|blob:|#)/.test(url) && !(name === 'link' && /rel=["']canonical/.test(tag)))
       local(rel, url);
   }
@@ -72,6 +82,9 @@ if (errors.length) {
   process.exit(1);
 }
 const bytes = files.reduce((n, f) => n + fs.statSync(path.join(OUT, f)).size, 0);
+const crossOrigin = analytics
+  ? `one cross-origin resource (analytics at ${analytics.origin})`
+  : 'no cross-origin resources';
 console.log(
-  `site-check: ${files.length} files, ${(bytes / 1e6).toFixed(1)} MB, no cross-origin resources, all local links resolve`,
+  `site-check: ${files.length} files, ${(bytes / 1e6).toFixed(1)} MB, ${crossOrigin}, all local links resolve`,
 );

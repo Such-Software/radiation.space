@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { buildWiki } from './lib/wiki.mjs';
 import { repoRoot } from './lib/files.mjs';
+import { loadAnalytics, sharedHead as buildHead } from './lib/site.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const args = process.argv.slice(2);
@@ -83,32 +84,9 @@ async function bundle(entry) {
   return result.outputFiles[0].text;
 }
 
-/**
- * Head elements shared by every hosted page. `root` is the relative path from the page to the
- * site root ('' or '../'). The content security policy allows this origin only.
- */
-function sharedHead(root, { title, description }) {
-  const csp = [
-    "default-src 'self'",
-    "script-src 'self'",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "connect-src 'self'",
-    "object-src 'none'",
-    "base-uri 'none'",
-    "form-action 'none'",
-  ].join('; ');
-  return [
-    `<meta http-equiv="Content-Security-Policy" content="${csp}">`,
-    `<meta name="description" content="${description}">`,
-    '<meta name="theme-color" content="#05070b">',
-    `<meta property="og:title" content="${title}">`,
-    `<meta property="og:description" content="${description}">`,
-    '<meta property="og:type" content="website">',
-    `<link rel="icon" href="${root}favicon.svg" type="image/svg+xml">`,
-    `<link rel="manifest" href="${root}manifest.webmanifest">`,
-  ].join('\n');
-}
+const analytics = loadAnalytics(ROOT);
+/** Head elements for a hosted page, with this build's analytics setting applied. */
+const sharedHead = (root, page) => buildHead(root, page, analytics);
 
 function fill(html, values) {
   let out = html;
@@ -201,7 +179,7 @@ const wikiCss = emitHashed(
   'css',
   `${read('site/styles/tokens.css')}\n${read('site/styles/wiki.css')}`,
 );
-const wiki = buildWiki({ root: ROOT, site, cssHref: wikiCss, sharedHead, emit });
+const wiki = buildWiki({ root: ROOT, site, cssHref: wikiCss, sharedHead, emit, analytics });
 
 for (const name of fs.readdirSync(path.join(ROOT, 'site/static')))
   fs.copyFileSync(path.join(ROOT, 'site/static', name), path.join(OUT, name));
@@ -217,3 +195,6 @@ for (const a of apps)
     `  ${a.id.padEnd(9)} script ${kb(a.js).padStart(8)}   one-file copy ${kb(a.offlineBytes).padStart(8)}`,
   );
 console.log(`  wiki      ${wiki.pages} pages, ${wiki.citations} citations resolved`);
+console.log(
+  `  analytics ${analytics ? `${analytics.provider} at ${analytics.origin}, reporting from ${analytics.domains.join(', ')}` : 'none'}`,
+);

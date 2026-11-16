@@ -4,6 +4,15 @@ Notable changes to radiation.space. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Optional analytics: one cookieless, self-hosted Umami script, declared in
+  `site/analytics.json` and off without it. The content security policy opens only that origin,
+  the tag reports only from the listed hostnames and honors Do Not Track, the one-file copies
+  never carry it, and the wiki's privacy section states what the build does.
+
 ## [0.1.0] - 2026-11-15
 
 The first structured version. It carries the models and both explorers over from the prototype,

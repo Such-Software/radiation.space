@@ -11,6 +11,7 @@
  *   {{references}}             the full bibliography, with where each work is used
  *   {{data-manifest}}          the precomputed tables and how each was produced
  *   {{not-modeled}}            what is left out and where to go instead, from data/provenance.json
+ *   {{analytics-notice}}       what this build does about analytics, from site/analytics.json
  *   {{figure: <path> | <caption>}}   an image from the repository, with its caption
  *   {{include: <repo path>}}   a generated Markdown file, for example the validation results
  *
@@ -21,6 +22,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { marked } from 'marked';
 import { loadRefs, escapeHtml } from './refs.mjs';
+import { analyticsNotice } from './site.mjs';
 
 const slug = (text) =>
   text
@@ -44,7 +46,7 @@ function frontMatter(source, page) {
   return { meta, body: source.slice(m[0].length) };
 }
 
-export function buildWiki({ root, site, cssHref, sharedHead, emit }) {
+export function buildWiki({ root, site, cssHref, sharedHead, emit, analytics = null }) {
   const dir = path.join(root, 'site/wiki');
   const refs = loadRefs(root);
   const models = JSON.parse(fs.readFileSync(path.join(root, 'data/models.json'), 'utf8'));
@@ -160,6 +162,9 @@ export function buildWiki({ root, site, cssHref, sharedHead, emit }) {
       const name = path.basename(file);
       emit(`wiki/figures/${name}`, fs.readFileSync(path.join(root, file)));
       return `<figure><img src="figures/${name}" alt="${escapeHtml(caption)}" loading="lazy"><figcaption>${inline(caption)}</figcaption></figure>`;
+    },
+    'analytics-notice'() {
+      return `<p>${inline(analyticsNotice(analytics))}</p>`;
     },
     'not-modeled'() {
       return (

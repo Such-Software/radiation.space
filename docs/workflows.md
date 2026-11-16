@@ -87,6 +87,27 @@ Verification: `node tools/data-manifest.mjs --check` passes, and the parity test
 
 Never edit a table by hand. The hash check exists to catch exactly that.
 
+## Turn analytics on or off
+
+The site runs no analytics unless `site/analytics.json` exists:
+
+```json
+{
+  "provider": "umami",
+  "script_url": "https://stats.example.org/script.js",
+  "website_id": "00000000-0000-0000-0000-000000000000",
+  "domains": ["example.org"]
+}
+```
+
+`domains` lists the hostnames that may report; a preview, a local build or a copy hosted
+elsewhere stays silent. Delete the file to turn analytics off. If you host your own copy of this
+site, replace the file with your own or delete it, so that your visitors are not counted by us.
+
+Verification: `make site` prints the analytics line, `make check` confirms that every hosted
+page declares the matching policy and that the one-file copies carry nothing, and the wiki's
+privacy section states what the build does.
+
 ## Cut a release
 
 1. Set the version in `package.json` and `engine/pyproject.toml`; they must agree.
