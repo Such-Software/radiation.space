@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}}</title>
+    {{head}}
+    <link rel="stylesheet" href="{{css}}" />
+  </head>
+  <body>
+    <div class="app">
+      <aside>
+        <!--online-->
+        <nav class="sitelinks" aria-label="Site">
+          <a href="{{root}}">3D view</a><a href="{{root}}wiki/">How it works</a>
+        </nav>
+        <!--/online-->
+        <h1>Spectrum explorer</h1>
+        <p class="sub">
+          Particle and photon spectra from LEO to interplanetary space, outside or inside a spacecraft. Every
+          model is sourced; see the notes below the tables.
+        </p>
+
+        <fieldset>
+          <legend>Where</legend>
+          <div class="seg" role="group" aria-label="Regime">
+            <button id="reg-orbit" aria-pressed="true">Earth orbit</button>
+            <button id="reg-ip" aria-pressed="false">Interplanetary</button>
+          </div>
+          <div id="orbit-ctrls" style="display: flex; flex-direction: column; gap: 8px">
+            <label for="otype"
+              >Orbit
+              <select id="otype">
+                <option value="circ">Circular</option>
+                <option value="geo">GEO (75°W)</option>
+                <option value="molniya">Molniya 600×39 500 km, 63.4°</option>
+                <option value="gto">GTO 300×35 786 km, 27°</option>
+              </select></label
+            >
+            <div class="row" id="circ-ctrls">
+              <label for="alt">Altitude (km)<select id="alt"></select></label>
+              <label for="inc">Inclination<select id="inc"></select></label>
+            </div>
+            <div class="chips" id="orbit-chips">
+              <button class="chip" data-a="400" data-i="51.6">ISS</button>
+              <button class="chip" data-a="800" data-i="98">SSO 800</button>
+              <button class="chip" data-a="500" data-i="28.5">Hubble-like</button>
+              <button class="chip" data-a="1400" data-i="51.6">1400 km</button>
+              <button class="chip" data-a="20200" data-i="51.6">GPS-like</button>
+            </div>
+          </div>
+          <div id="ip-ctrls" style="display: none; flex-direction: column; gap: 8px">
+            <label for="rau"
+              >Heliocentric distance <span class="val" id="rau-v"></span>
+              <input type="range" id="rau" min="-0.52" max="1.48" step="0.005" value="0"
+            /></label>
+            <div class="chips">
+              <button class="chip" data-r="0.39">Mercury orbit</button
+              ><button class="chip" data-r="0.72">Venus orbit</button>
+              <button class="chip" data-r="1">1 AU / L1</button
+              ><button class="chip" data-r="1.52">Mars orbit</button>
+              <button class="chip" data-r="5.2">Jupiter orbit</button>
+            </div>
+            <span class="hint"
+              >Free space at that distance: planetary fields and atmospheres are not modeled.</span
+            >
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Solar cycle</legend>
+          <label for="phi"
+            >Modulation potential φ <span class="val" id="phi-v"></span>
+            <input type="range" id="phi" min="300" max="1300" step="10" value="600"
+          /></label>
+          <div class="chips">
+            <button class="chip" data-phi="390">2009 minimum</button
+            ><button class="chip" data-phi="480">typical min</button>
+            <button class="chip" data-phi="650">moderate</button
+            ><button class="chip" data-phi="900">typical max</button>
+            <button class="chip" data-phi="1100">extreme max</button>
+          </div>
+          <label class="check" for="acr"
+            ><input type="checkbox" id="acr" checked /> Anomalous cosmic rays (He, N, O, Ne…)</label
+          >
+          <label class="check" for="jov"
+            ><input type="checkbox" id="jov" checked /> Jovian electrons (0.2–30 MeV)</label
+          >
+          <label for="date"
+            >Date <span class="hint">sets Jupiter–observer magnetic connection</span
+            ><input type="date" id="date" value="2025-01-01"
+          /></label>
+          <div id="trap-ctrls" style="display: flex; flex-direction: column; gap: 8px">
+            <label>Trapped belt model</label>
+            <div class="seg" role="group" aria-label="AP8/AE8 epoch">
+              <button id="sol-min" aria-pressed="true">AP8/AE8 MIN</button
+              ><button id="sol-max" aria-pressed="false">MAX</button>
+            </div>
+            <label class="check" for="tcorr"
+              ><input type="checkbox" id="tcorr" checked /> Flight-data correction for LEO protons (×2 above
+              15 MeV)</label
+            >
+            <label for="nmodel"
+              >Albedo neutrons<select id="nmodel">
+                <option value="ogo6">Calibrated to OGO-6 / Salyut-6 data</option>
+                <option value="kole2015">Kole et al. 2015 as published</option>
+              </select></label
+            >
+          </div>
+        </fieldset>
+
+        <fieldset id="geo-fs">
+          <legend>Geomagnetic activity</legend>
+          <label for="kp"
+            >Kp <span class="val" id="kp-v"></span
+            ><input type="range" id="kp" min="0" max="9" step="1" value="2"
+          /></label>
+          <label class="check" for="stormer"
+            ><input type="checkbox" id="stormer" /> Apply Störmer cutoff above L = 5 too</label
+          >
+          <label class="check" for="geow"
+            ><input type="checkbox" id="geow" /> Add ECSS worst-case GEO hot plasma</label
+          >
+        </fieldset>
+
+        <fieldset>
+          <legend>Solar events</legend>
+          <label for="sep"
+            >Solar particle event<select id="sep">
+              <option value="">None (quiet)</option>
+            </select></label
+          >
+          <div class="row">
+            <label for="sepmode"
+              >Spectrum<select id="sepmode">
+                <option value="peak">Peak flux</option>
+                <option value="average">Event average</option>
+                <option value="fluence">Event fluence</option>
+              </select></label
+            >
+            <label for="sephr"
+              >Duration (h)<input type="number" id="sephr" value="48" min="1" step="1"
+            /></label>
+          </div>
+          <label for="flare"
+            >Solar flare, GOES class <span class="hint">soft + hard X-rays, γ lines</span
+            ><select id="flare">
+              <option value="">None</option>
+              <option>C1</option>
+              <option>M1</option>
+              <option>X1</option>
+              <option>X5</option>
+              <option>X10</option>
+              <option>X28</option>
+            </select></label
+          >
+          <label for="sneut"
+            >Solar-flare neutrons<select id="sneut">
+              <option value="">None</option>
+              <option value="1982jun03">1982 Jun 3 (X8; Chupp 1990 spectrum)</option>
+              <option value="2003oct28">2003 Oct 28 (X17; 0.93 × 1982)</option>
+            </select></label
+          >
+        </fieldset>
+
+        <fieldset>
+          <legend>Inside a spacecraft</legend>
+          <label for="shield"
+            >Aluminum wall (spherical, isotropic)<select id="shield">
+              <option value="0">None: free-space spectra</option>
+            </select></label
+          >
+          <span class="hint" id="shield-hint"
+            >Geant4 11.4 (QBBC) response matrices: primaries are slowed and absorbed; neutrons, γ, e±, π, μ
+            and fragments produced in the wall are added.</span
+          >
+        </fieldset>
+      </aside>
+
+      <main>
+        <div class="meta" id="meta"></div>
+        <div class="tiles" id="tiles"></div>
+        <div class="flags" id="flags"></div>
+
+        <section class="card">
+          <div class="cardhead">
+            <h2 id="chart-title">Differential spectrum</h2>
+            <div class="tabs" role="tablist" id="tabs"></div>
+          </div>
+          <div id="chart"></div>
+        </section>
+
+        <section class="card">
+          <div class="cardhead">
+            <h2>Flux per energy bin <span class="meta" id="bin-unit"></span></h2>
+            <div class="row" style="flex: 0 1 560px; align-items: end">
+              <label for="edges" style="flex: 4"
+                >Bin edges (MeV, or MeV/n for nuclei)<input type="text" id="edges"
+              /></label>
+              <button class="btn" id="copy" style="flex: 0 0 auto">Copy CSV</button>
+            </div>
+          </div>
+          <div class="tablewrap"><table id="bins"></table></div>
+        </section>
+
+        <section class="card">
+          <div class="cardhead">
+            <h2>Nuclei Z = 1–28 above a threshold</h2>
+            <label for="zthr" style="flex-direction: row; align-items: center; gap: 8px"
+              >E &gt; <input type="number" id="zthr" value="10" style="width: 90px" /> MeV/n</label
+            >
+          </div>
+          <div class="tablewrap"><table id="ztab"></table></div>
+        </section>
+
+        <section class="card">
+          <h2 style="margin-bottom: 10px">What is modeled, and how well</h2>
+          <div class="notes">
+            <p>
+              Every curve comes from a published model or measurement, and each has a stated accuracy. The
+              orange notes above the chart name the caveats that apply to the scenario you have chosen.
+            </p>
+            <!--online-->
+            <p>
+              <a href="{{root}}wiki/models.html">How far to trust each component</a> ·
+              <a href="{{root}}wiki/reading-the-numbers.html">Units and conventions</a> ·
+              <a href="{{root}}wiki/validation.html">Validation against measurements</a> ·
+              <a href="{{root}}wiki/references.html">All sources</a> ·
+              <a href="{{root}}wiki/limits.html">What is not modeled</a>
+            </p>
+            <!--/online-->
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <p class="foot">
+      radiation.space {{version}} ({{revision}}). Estimates for learning and early trade studies. Not for
+      mission design or medical decisions.
+    </p>
+    <script src="{{js}}"></script>
+  </body>
+</html>
