@@ -1,0 +1,58 @@
+# Features
+
+> Status: stable · Updated 2026-11-15 · Applies to: the whole repository
+
+Everything the project does that a user or a developer can see, each with the document that
+owns it. A feature without an owner document is hidden; add the row when you add the feature.
+
+## The model
+
+| Feature                            | What it does                                                              | Owner                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Scenario evaluation                | Spectra of every population for an Earth orbit or a heliocentric distance | `model/src/evaluate.js`; wiki: Units and conventions                      |
+| Galactic and anomalous cosmic rays | Z = 1 to 28 and electrons, with solar modulation and radial dependence    | wiki: Galactic cosmic rays, Anomalous cosmic rays                         |
+| Solar events                       | Reference particle events, flare photons, solar neutrons                  | wiki: Solar energetic particles, Solar flares, Solar-flare neutrons       |
+| Near-Earth populations             | Trapped belts, geomagnetic cutoff, atmospheric secondaries                | wiki: The radiation belts, Geomagnetic shielding, Atmospheric secondaries |
+| Other populations                  | Jovian electrons, cosmic background, quiet Sun, plasma                    | wiki: Jovian electrons, Photons, Plasma                                   |
+| Shielding fold                     | Spectra behind 0.3 to 30 g/cm² of aluminum                                | wiki: Shielding                                                           |
+| Dose                               | Absorbed dose and dose equivalent, by species                             | wiki: Dose                                                                |
+| Caveat flags                       | Notes that apply to the chosen scenario, returned with the result         | wiki: Units and conventions                                               |
+| Command-line tool                  | CSV of binned or differential spectra, and dose                           | [reference/cli.md](reference/cli.md)                                      |
+
+## The explorers
+
+| Feature              | What it does                                                             | Owner                                                          |
+| -------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| 3D explorer          | Populations as tracers from the heliosphere to low orbit; tour; presets  | wiki: Using the explorers, What the 3D view draws              |
+| Probe                | Spectra at a body, on an orbit or at a pinned point                      | wiki: Using the explorers                                      |
+| Dose here            | Dose to a person and a chip at any point, on a ladder of reference doses | wiki: Dose                                                     |
+| Solar event playback | Photons, neutrons and protons leaving the Sun at their true speeds       | wiki: What the 3D view draws                                   |
+| Small-screen layout  | Side panels as bottom sheets below 760 px; touch-sized targets           | [architecture/mobile.md](architecture/mobile.md)               |
+| Scripted views       | Starting state from the address, for links and screenshots               | wiki: Using the explorers                                      |
+| Spectrum explorer    | Spectra, editable energy bins, nuclei table, CSV copy                    | wiki: Using the explorers                                      |
+| One-file copies      | Each explorer as a single file that works without a network              | [architecture/overview.md](architecture/overview.md#the-build) |
+
+## Trust and provenance
+
+| Feature           | What it does                                                                          | Owner                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Reference catalog | One entry per cited work, with its record checked against the publisher               | [workflows.md](workflows.md#add-or-correct-a-reference)                                  |
+| Reference audit   | Fails on a broken or unused citation; generates the where-used table                  | [reference/references.md](reference/references.md)                                       |
+| Model registry    | Method, validation and expected accuracy of each component, rendered by the wiki      | `data/models.json`; wiki: How far to trust each component                                |
+| Table provenance  | Description, generator, tools and hash of each precomputed table                      | [workflows.md](workflows.md#rebuild-a-precomputed-table)                                 |
+| Validation        | Comparisons with measurements, regenerated by script                                  | [../engine/validation/VALIDATION_RESULTS.md](../engine/validation/VALIDATION_RESULTS.md) |
+| Parity tests      | The browser model held to the Python engine                                           | [architecture/overview.md](architecture/overview.md#two-engines-one-answer)              |
+| Site checks       | No cross-origin resource, a content security policy on every page, no dead local link | [architecture/overview.md](architecture/overview.md#the-build)                           |
+
+## The Python engine
+
+| Feature              | What it does                                                           | Owner                                      |
+| -------------------- | ---------------------------------------------------------------------- | ------------------------------------------ |
+| Any orbit, any point | Orbit averages and point evaluations through IRBEM                     | [../engine/README.md](../engine/README.md) |
+| Dose against depth   | SHIELDOSE-2 through IRBEM                                              | [../engine/README.md](../engine/README.md) |
+| Geant4 runs          | Response matrices for a new wall, or a direct run on your own geometry | [../engine/GEANT4.md](../engine/GEANT4.md) |
+
+## Reusable checklist
+
+- [ ] Every shipped feature has a row and an owner that says how to use and verify it.
+- [ ] A removed feature has its row removed in the same change.
