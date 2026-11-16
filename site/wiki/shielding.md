@@ -7,7 +7,7 @@ updated: 2026-11-15
 
 ## What a wall does
 
-Shielding is not a filter. A wall stops low-energy particles outright and slows the rest. But
+A wall stops low-energy particles outright and slows the rest. But
 an energetic proton or nucleus that hits a nucleus in the wall breaks it up, and the fragments
 come out the far side: neutrons, gamma rays, pions, lighter nuclei. Electrons radiate X-rays as
 they stop.

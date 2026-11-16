@@ -1,5 +1,5 @@
 ---
-title: How far to trust each component
+title: Accuracy of each component
 nav: Summary of models
 summary: Every component in one table, with what it is, what it was checked against, and the accuracy to expect.
 status: draft
@@ -14,7 +14,7 @@ updated: 2026-11-15
 
 - **A percentage** means the model agrees with independent measurements to about that much over
   the stated range.
-- **A factor** means the truth may lie that many times above or below. A factor 3 is a real
+- **A factor** means the true value may lie that many times above or below. A factor 3 is a real
   spread of nearly an order of magnitude from end to end.
 - **"Assumed"** means the value is ours, chosen to be reasonable, with no measurement behind it.
 - **An empty "Checked against"** means we have not compared the component with anything

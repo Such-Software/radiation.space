@@ -1,6 +1,6 @@
 ---
 title: Validation
-summary: The models compared with measurements they were not fitted to, including the comparisons that came out badly.
+summary: The models compared with measurements they were not fitted to.
 status: draft
 updated: 2026-11-15
 ---
@@ -11,7 +11,7 @@ The tables below are produced by a script in the Python reference engine and cop
 unedited, so they cannot drift from the code. Where a row is marked as a fit anchor, the model
 was adjusted to match it, and agreement there proves nothing. The other rows are independent.
 
-Three things are unresolved, and we would rather say so than hide them.
+Three discrepancies are unresolved:
 
 - **Low-energy cosmic-ray protons run high.** With the modulation potential taken from neutron
   monitors, protons at 1 to 3 GV are 12 to 35 % above AMS-02. Refitting the potential closes the

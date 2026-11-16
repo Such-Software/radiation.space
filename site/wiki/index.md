@@ -1,5 +1,5 @@
 ---
-title: The space radiation environment, estimated honestly
+title: radiation.space
 nav: Overview
 summary: radiation.space estimates the particles and photons of space, from the heliosphere down to low Earth orbit, and shows where every number comes from.
 status: draft
@@ -10,27 +10,26 @@ updated: 2026-11-15
 
 Space is full of fast particles: cosmic rays from the galaxy, protons thrown out by solar storms,
 electrons and protons trapped in Earth's magnetic field, and the neutrons and gamma rays that all
-of these knock out of the atmosphere. radiation.space puts numbers on them. Pick a place, a date
+of these knock out of the atmosphere. radiation.space estimates them. Pick a place, a date
 and a level of solar activity, and it returns the energy spectrum of each population, what gets
 through a spacecraft wall, and the dose to a person or a chip behind it.
 
-There are three ways in:
+It has three parts:
 
 - **[The 3D explorer](../)** shows the populations as moving tracers from the edge of the
   heliosphere down to a spacecraft in low orbit. Click anywhere for the dose there.
 - **[The spectrum explorer](../explorer/)** gives the numbers: differential spectra, fluxes in
   energy bins you choose, and CSV to copy out.
-- **This wiki** explains how each number is computed, what it rests on, and how far to trust it.
+- **This wiki** explains how each number is computed, what it rests on, and its expected accuracy.
 
-## What "estimate" means here
+## Accuracy
 
-These are guesstimates, and we mean that precisely. Each model is a published formula, a fit to
-measurements, or a standard, simple enough to run in a browser. Most are good to tens of percent;
-some are good to a factor of 2 or 3; a few are honest placeholders. The
-[summary of models](models.md) says which is which, and the [validation](validation.md) page shows
-the comparisons against measurements, including the ones that did not come out well.
+Each model is a published formula, a fit to measurements, or a standard, simple enough to run in
+a browser. Most are good to tens of percent; some to a factor of 2 or 3; a few are rough
+placeholders. The [summary of models](models.md) says which is which, and the
+[validation](validation.md) page has the comparisons against measurements.
 
-Three habits keep it honest:
+## Sources and caveats
 
 - **Every number has a source.** Constants, fits and reference values are cited by entry in one
   [catalog of references](references.md), which records whether each bibliographic record has

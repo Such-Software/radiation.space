@@ -1,7 +1,7 @@
 ---
 title: What the 3D view draws
 nav: What the 3D view draws
-summary: The 3D explorer turns intensities into moving points. This page says what the points mean, and where the picture is a picture and not a measurement.
+summary: How the 3D explorer turns intensities into moving points, and which parts of the view are to scale.
 status: draft
 updated: 2026-11-15
 ---
@@ -16,7 +16,7 @@ what you see.
   do not see ten times more points. Tracer density follows the logarithm of intensity over the
   top three decades of each population. The legend gives the real numbers: omnidirectional
   fluxes integrated over each energy band.
-- **Speed is honest only for events.** Steady populations move at display speeds chosen to be
+- **Speed is to scale only for events.** Steady populations move at display speeds chosen to be
   watchable, since real speeds run from 400 km/s to the speed of light. Event populations
   (solar particles, flare photons, solar neutrons) move at their true speeds on the simulation
   clock, which is why light arrives eight minutes after a flare and protons later.

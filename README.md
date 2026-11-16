@@ -12,11 +12,10 @@ It is three things built on one model:
   spacecraft in low orbit. Click anywhere for the dose there.
 - **A spectrum explorer.** Differential spectra and fluxes in energy bins you choose, for any
   orbit on a grid or any distance from the Sun, outside or inside an aluminum wall.
-- **A wiki.** How each number is computed, what it rests on, and how far to trust it.
+- **A wiki.** How each number is computed, what it rests on, and its expected accuracy.
 
 Every constant, fit and reference value is cited from one catalog of 104 works. The models are
-compared with measurements they were not fitted to, and the comparisons that came out badly are
-published with the rest.
+compared with measurements they were not fitted to.
 
 These are estimates for learning and early trade studies, good to tens of percent in the best
 cases and to a factor of 2 or 3 in the worst. They are not a substitute for a mission radiation

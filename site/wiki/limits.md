@@ -1,7 +1,7 @@
 ---
 title: What is not modeled
 nav: Limits
-summary: The things this model leaves out, so that you know when to stop trusting it and where to go instead.
+summary: What the model leaves out, and where to go instead.
 status: draft
 updated: 2026-11-15
 ---

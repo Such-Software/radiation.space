@@ -1,6 +1,6 @@
 ---
 title: Dose
-summary: From particle spectra to what a person or a chip absorbs, and how the "dose here" panel puts that next to doses you already know.
+summary: From particle spectra to what a person or a chip absorbs, and how the "dose here" panel compares it with familiar reference doses.
 status: draft
 updated: 2026-11-15
 ---

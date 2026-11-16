@@ -91,5 +91,4 @@ also `pi` and `mu`.
 
 Each result carries a list of notes that apply to that scenario and no other: an extrapolation
 beyond 5 AU, a population held at its low-latitude value, an event with no recorded peak. The
-explorers show them next to the numbers. Read them; they are the difference between a number and
-a number you can use.
+explorers show them next to the numbers.

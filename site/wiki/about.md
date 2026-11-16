@@ -1,7 +1,7 @@
 ---
 title: License, credits and privacy
 nav: License and credits
-summary: Who made this, what you may do with it, whose work it stands on, and what it does not collect.
+summary: License, third-party credits, and what the site collects.
 status: draft
 updated: 2026-11-15
 ---
