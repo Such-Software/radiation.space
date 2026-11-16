@@ -1,0 +1,1682 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import {
+  PLANETS,
+  helio,
+  orbitPath,
+  lonDeg,
+  R_E_AU,
+  R_SUN_AU,
+  OMEGA_SUN,
+  AU_KM,
+  fmtDate,
+  rng,
+  isoDir,
+  OBLIQ,
+  R_E_KM,
+} from './astro.js';
+import { ORBIT_DEFS, ORBIT_BY_KEY, kep, meanAnom, period } from './orbits.js';
+import {
+  isotropicCloud,
+  radialWeights,
+  bandIntensity,
+  solarWind,
+  parkerSpiral,
+  jovianElectrons,
+  sepEvent,
+  flarePhotons,
+  solarNeutrons,
+} from './helio.js';
+import { EarthSystem, zSphere } from './earth.js';
+import { ROWS, PRESETS, TOUR } from './layers.js';
+import { initTips, showTipAt, hideTip, remember, fmt, esc, wikiLink } from './ui.js';
+import { Probe } from './probe.js';
+import { DosePanel } from './dose.js';
+import * as SR from '../../../model/index.js';
+
+const $ = (id) => document.getElementById(id);
+const D2R = Math.PI / 180;
+
+// ------------------------------------------------------------------ renderer, scene, camera
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  logarithmicDepthBuffer: true,
+  preserveDrawingBuffer: true,
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setClearColor(0x05070b);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, 1e-9, 2e5);
+camera.up.set(0, 0, 1);
+camera.position.set(1.2, -2.2, 1.1);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.zoomSpeed = 1.6;
+controls.rotateSpeed = 0.6;
+controls.minDistance = 1e-6;
+controls.maxDistance = 400;
+scene.add(new THREE.AmbientLight(0xffffff, 0.16));
+const sunLight = new THREE.PointLight(0xffffff, 3.2, 0, 0);
+scene.add(sunLight);
+
+// ------------------------------------------------------------------ state
+const params = new URLSearchParams(location.search);
+const st = {
+  ms: params.get('t') ? Date.parse(params.get('t')) : Date.UTC(2026, 10, 14, 12, 0, 0),
+  rate: +(params.get('rate') || 60),
+  playing: params.get('pause') ? false : true,
+  flow: 0,
+  scripted: [...params.keys()].length > 0,
+  focus: params.get('focus') || 'earth',
+  orbit: params.get('orbit') || 'c_400_51.6',
+  follow: null,
+  pin: null,
+  magnify: true,
+  phi: +(params.get('phi') || 600),
+  solar: 'min',
+  Dp: 2.0,
+  Bz: 0.0,
+  animate: true,
+  event: { key: 'sep2003_oct28', flare: 'X17', west: 60, neutrons: true, on: false, t0: 0 },
+  on: new Set(),
+  ctx: new Set((params.get('ctx') || 'spiral,orbits,field,mp,sats,labels,stars').split(',')),
+};
+
+// ------------------------------------------------------------------ Sun, planets, orbits, stars
+const world = new THREE.Group();
+scene.add(world); // heliocentric objects, shifted by -origin
+const sunMat = new THREE.ShaderMaterial({
+  uniforms: { uT: { value: 0 } },
+  vertexShader: `#include <common>
+#include <logdepthbuf_pars_vertex>
+varying vec3 vN; varying vec3 vP; void main(){ vN = normalize(normalMatrix * normal); vP = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  #include <logdepthbuf_vertex>
+}`,
+  fragmentShader: `#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform float uT; varying vec3 vN; varying vec3 vP;
+float h(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
+void main(){
+  #include <logdepthbuf_fragment>
+  float mu = clamp(abs(vN.z), 0.0, 1.0);
+  float limb = 0.35 + 0.65 * pow(mu, 0.45);
+  vec3 q = normalize(vP) * 9.0;
+  float g = 0.65 * n3(q + uT * 0.02) + 0.35 * n3(q * 2.3 - uT * 0.03);
+  vec3 c = mix(vec3(1.0, 0.55, 0.18), vec3(1.0, 0.92, 0.7), g) * limb;
+  gl_FragColor = vec4(c, 1.0);
+}`,
+});
+const sun = new THREE.Mesh(new THREE.SphereGeometry(R_SUN_AU, 64, 32), sunMat);
+world.add(sun);
+const glowTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  gr.addColorStop(0, 'rgba(255,220,160,0.9)');
+  gr.addColorStop(0.15, 'rgba(255,170,80,0.35)');
+  gr.addColorStop(1, 'rgba(255,140,40,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
+})();
+const sunGlow = new THREE.Sprite(
+  new THREE.SpriteMaterial({
+    map: glowTex,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    transparent: true,
+  }),
+);
+world.add(sunGlow);
+
+const bodies = {};
+for (const p of PLANETS) {
+  if (p.key === 'earth') continue;
+  const g = new THREE.Group();
+  const mesh = new THREE.Mesh(
+    zSphere(1, 48, 24),
+    new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.95, metalness: 0 }),
+  );
+  g.add(mesh);
+  if (p.key === 'saturn') {
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(1.24, 2.27, 96),
+      new THREE.MeshBasicMaterial({
+        color: 0xcdbb8f,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.55,
+      }),
+    );
+    ring.rotation.x = 26.7 * D2R;
+    g.add(ring);
+  }
+  world.add(g);
+  bodies[p.key] = { def: p, group: g, r_AU: p.r_km / AU_KM };
+}
+const orbitLines = new THREE.Group();
+world.add(orbitLines);
+function buildOrbits() {
+  orbitLines.clear();
+  for (const p of PLANETS) {
+    const pts = orbitPath(p.key, st.ms, 512).map((v) => new THREE.Vector3(...v));
+    const l = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color: 0x5d6470, transparent: true, opacity: 0.55, depthWrite: false }),
+    );
+    l.frustumCulled = false;
+    orbitLines.add(l);
+  }
+}
+buildOrbits();
+const stars = (() => {
+  const r = rng(99),
+    n = 6000,
+    pos = new Float32Array(n * 3),
+    col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const d = isoDir(r),
+      R = 2e4;
+    pos.set(
+      d.map((x) => x * R),
+      3 * i,
+    );
+    const b = 0.25 + 0.75 * Math.pow(r(), 6);
+    col.set([b, b * (0.9 + 0.1 * r()), b * (0.85 + 0.2 * r())], 3 * i);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const m = new THREE.Points(
+    g,
+    new THREE.PointsMaterial({ size: 1.4, sizeAttenuation: false, vertexColors: true, depthWrite: false }),
+  );
+  m.frustumCulled = false;
+  return m;
+})();
+scene.add(stars);
+
+const spiral = parkerSpiral({});
+world.add(spiral);
+const earth = new EarthSystem();
+scene.add(earth.root);
+
+// ------------------------------------------------------------------ population layers
+const layers = {}; // id|band -> {obj, kind, ...}
+function bandKey(row, b) {
+  return row.id + '|' + b;
+}
+
+function buildLayer(row, b) {
+  const band = row.bands[b],
+    seed = 100 + ROWS.indexOf(row) * 10 + b,
+    color = row.color;
+  let obj = null,
+    info = {};
+  switch (row.kind) {
+    case 'iso': {
+      obj = isotropicCloud({ color, seed, size: 1.7 + 0.35 * b });
+      const fn = (r) => bandIntensity(row.Z, band.lo, band.hi, st.phi, r, row.src);
+      const rw = radialWeights(fn);
+      obj.material.uniforms.uW.value = rw.w;
+      info.flux1AU = 4 * Math.PI * fn(1.0);
+      world.add(obj);
+      break;
+    }
+    case 'sw':
+      obj = solarWind({ color, seed });
+      world.add(obj);
+      info.note = 'n ∝ r⁻², 400 km/s';
+      break;
+    case 'jov':
+      obj = jovianElectrons({ color, seed, speed: 0.6 + 0.6 * b });
+      info.flux1AU = 4 * Math.PI * bandIntensity(0, band.lo, band.hi, st.phi, 1.0, 'jov');
+      world.add(obj);
+      break;
+    case 'sep':
+      obj = sepEvent({ color, seed, beta: band.beta });
+      world.add(obj);
+      break;
+    case 'flare':
+      obj = flarePhotons({ color, seed, duration: band.dur, size: 1.6 + 0.4 * b });
+      world.add(obj);
+      break;
+    case 'sn':
+      obj = solarNeutrons({ color, seed });
+      world.add(obj);
+      break;
+    case 'trapped':
+      obj = earth.trappedLayer(row.sp, [band.lo, band.hi], st.solar, { color, seed });
+      info.jmax = obj.userData.jmax;
+      break;
+    case 'albedo':
+      obj = earth.albedoLayer(st.phi, { color, seed });
+      break;
+    case 'cutoff':
+      obj = earth.cutoffLayer(band.R, { color, seed });
+      break;
+  }
+  layers[bandKey(row, b)] = {
+    obj,
+    row,
+    b,
+    info,
+    born: performance.now(),
+    base: obj.material.uniforms.uOpacity.value,
+  };
+}
+function dropLayer(key) {
+  const L = layers[key];
+  if (!L) return;
+  L.obj.parent && L.obj.parent.remove(L.obj);
+  L.obj.geometry.dispose();
+  L.obj.material.dispose();
+  delete layers[key];
+}
+function setLayer(row, b, on) {
+  const key = bandKey(row, b);
+  if (on) {
+    st.on.add(key);
+    if (!layers[key]) buildLayer(row, b);
+  } else {
+    st.on.delete(key);
+    dropLayer(key);
+  }
+}
+function clearLayers() {
+  for (const key of [...st.on]) {
+    dropLayer(key);
+    st.on.delete(key);
+  }
+}
+function setLayers(spec) {
+  clearLayers();
+  for (const [id, bands] of Object.entries(spec)) {
+    const row = ROWS.find((r) => r.id === id);
+    for (const b of bands) setLayer(row, b, true);
+  }
+}
+function rebuild(filter) {
+  // rebuild layers whose content depends on phi / AP8 epoch
+  for (const key of [...st.on]) {
+    const [id, b] = key.split('|');
+    const row = ROWS.find((r) => r.id === id);
+    if (filter(row)) {
+      dropLayer(key);
+      buildLayer(row, +b);
+    }
+  }
+}
+const rowOn = (row) => row.bands.some((_, b) => st.on.has(bandKey(row, b)));
+
+// ------------------------------------------------------------------ focus and camera flights
+const origin = [0, 0, 0];
+let flight = null;
+const NAV = [
+  { key: 'sun', name: 'Sun', color: '#ffc46b' },
+  ...PLANETS.map((p) => ({ key: p.key, name: p.name, color: '#' + p.color.toString(16).padStart(6, '0') })),
+];
+const bodyPos = (key) => (key === 'sun' ? [0, 0, 0] : helio(key, st.ms));
+const bodyRadiusAU = (key) => (key === 'sun' ? R_SUN_AU : key === 'earth' ? R_E_AU : bodies[key].r_AU);
+const defaultDist = (key) =>
+  key === 'earth' ? 30 * R_E_AU : key === 'sun' ? 3.2 : Math.max(90 * bodyRadiusAU(key), 0.004);
+const dirFrom = (az, el) =>
+  new THREE.Vector3(
+    Math.cos(el * D2R) * Math.cos(az * D2R),
+    Math.cos(el * D2R) * Math.sin(az * D2R),
+    Math.sin(el * D2R),
+  );
+function flyTo(key, { dist, az, el, instant = false } = {}) {
+  if (st.follow) {
+    st.follow = null;
+    prevU = null;
+    probe.setFollowing(false);
+  }
+  st.pin = null;
+  st.focus = key;
+  const d1 = dist || defaultDist(key);
+  const dir1 = az !== undefined ? dirFrom(az, el ?? 20) : camera.position.clone().normalize();
+  if (instant) {
+    const o = bodyPos(key);
+    origin[0] = o[0];
+    origin[1] = o[1];
+    origin[2] = o[2];
+    camera.position.copy(dir1.multiplyScalar(d1));
+    flight = null;
+  } else
+    flight = {
+      t: 0,
+      o0: [...origin],
+      d0: camera.position.length(),
+      d1,
+      dir0: camera.position.clone().normalize(),
+      dir1,
+    };
+  probe.setLocation(key);
+  syncNav();
+}
+
+// ------------------------------------------------------------------ labels (clickable)
+const labelBox = $('labels'),
+  labelEls = {};
+function label(key, text) {
+  if (!labelEls[key]) {
+    const d = document.createElement('div');
+    d.className = 'lbl';
+    d.textContent = text;
+    d.onclick = () => flyTo(key);
+    d.dataset.tip = `<b>${text}</b><br><span class="m">Click to fly there</span>`;
+    labelBox.appendChild(d);
+    labelEls[key] = d;
+  }
+  return labelEls[key];
+}
+const tmpV = new THREE.Vector3();
+function project(rel) {
+  tmpV.set(rel[0], rel[1], rel[2]).project(camera);
+  return {
+    x: (tmpV.x * 0.5 + 0.5) * canvas.clientWidth,
+    y: (-tmpV.y * 0.5 + 0.5) * canvas.clientHeight,
+    ok: tmpV.z < 1 && Math.abs(tmpV.x) < 1.1 && Math.abs(tmpV.y) < 1.1,
+  };
+}
+function placeLabel(key, text, rel) {
+  const el = label(key, text),
+    p = project(rel),
+    vis = st.ctx.has('labels') && p.ok;
+  el.style.display = vis ? 'block' : 'none';
+  el.classList.toggle('focus', key === st.focus);
+  if (vis) el.style.transform = `translate(${p.x + 8}px, ${p.y - 9}px)`;
+}
+
+// ------------------------------------------------------------------ probe
+const probe = new Probe($('probe'), () => st);
+probe.orbit = st.orbit;
+probe.onOrbitSelect = (k) => selectOrbit(k, { quiet: true });
+probe.onOrbitHover = (k) => {
+  chipHover = k;
+};
+probe.onFollow = (k) => {
+  if (st.follow) stopFollow();
+  else follow(k);
+};
+probe.onSlow = (k) => setRate(followRate(k));
+const dose = new DosePanel($('dose'));
+probe.onResult = (raw, where, flags, evi) => dose.update(raw, where, flags, evi);
+dose.onStartEvent = () => $('go').click();
+probe.onDose = () => {
+  closeCard();
+  dose.toggle();
+};
+probe.onUnpin = () => clearPin();
+
+// ------------------------------------------------------------------ 3D hover and click picking
+let pointer = null,
+  down = null,
+  hovered = null,
+  pickables = [];
+canvas.addEventListener('pointermove', (e) => {
+  pointer = { x: e.clientX, y: e.clientY, still: 0 };
+  if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) down.drag = true;
+});
+canvas.addEventListener('pointerleave', () => {
+  pointer = null;
+  hovered = null;
+  hideTip();
+  canvas.classList.remove('pick');
+});
+canvas.addEventListener('pointerdown', (e) => {
+  down = { x: e.clientX, y: e.clientY, drag: false };
+  $('datepop').classList.remove('open');
+  dismissHint();
+});
+canvas.addEventListener('wheel', dismissHint, { passive: true });
+canvas.addEventListener('dblclick', () => {
+  // move closer to the focus (or fly to the body under the cursor)
+  if (hovered && hovered.ring) {
+    follow(hovered.key);
+    return;
+  }
+  if (hovered && hovered.key !== st.focus) {
+    flyTo(hovered.key);
+    return;
+  }
+  const d = camera.position.length();
+  flyTo(st.focus, { dist: Math.max(d * 0.35, bodyRadiusAU(st.focus) * 1.3) });
+});
+let hintTimer = null;
+function dismissHint() {
+  $('hint').classList.add('gone');
+  clearTimeout(hintTimer);
+}
+canvas.addEventListener('pointerup', (e) => {
+  if (down && !down.drag) {
+    if (hovered) activate(hovered);
+    else dropPin(e.clientX, e.clientY);
+  }
+  down = null;
+});
+function activate(h) {
+  if (h.ring) {
+    selectOrbit(h.key);
+    return;
+  }
+  flyTo(h.key);
+}
+function hoverText(h, pos) {
+  if (h.ring) return ringText(h.key);
+  const p = pos[h.key],
+    r = Math.hypot(...p),
+    e = pos.earth,
+    dE = Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]);
+  const lines = [`<b>${h.name}</b>`];
+  if (h.key !== 'sun')
+    lines.push(
+      `<span class="k">${r.toFixed(2)} AU</span> from the Sun · light ${((r * 499.0) / 60).toFixed(1)} min`,
+    );
+  if (h.key !== 'earth' && h.key !== 'sun')
+    lines.push(`<span class="k">${dE.toFixed(2)} AU</span> from Earth`);
+  if (h.key === 'jupiter') {
+    const c = SR.jovConn(st.ms, 1, null);
+    lines.push(`Jovian-electron connection to Earth today: ×${c.toFixed(2)} (1 = average)`);
+  }
+  if (h.key === 'earth') lines.push('Magnetosphere, belts, albedo, cosmic-ray cutoff');
+  if (h.key === 'sun') lines.push('Source of the wind, flares and SEPs');
+  lines.push(`<span class="m">${h.key === st.focus ? 'In focus' : 'Click to fly here'}</span>`);
+  return lines.join('<br>');
+}
+
+// ------------------------------------------------------------------ spacecraft orbits: select, label, follow
+// Rings are the targets (they hold still); the moving dots are only markers. Click a ring to put the
+// probe on it, double-click (or "Follow") to ride along.
+let prevU = null,
+  chipHover = null,
+  ringHover = null,
+  prevSE = 1;
+const ringProj = {}; // per ring: projected pick points {x, y, d, ok}
+const sat3 = new THREE.Vector3(),
+  q3 = new THREE.Quaternion();
+function satEcl(key, ms, scale) {
+  // spacecraft offset from Earth's center, ecliptic axes
+  const v = kep(ORBIT_BY_KEY[key], meanAnom(ORBIT_BY_KEY[key], ms)),
+    c = Math.cos(OBLIQ),
+    s = Math.sin(OBLIQ);
+  return [v[0] * scale, (v[1] * c - v[2] * s) * scale, (v[1] * s + v[2] * c) * scale];
+}
+const followRate = (key) => {
+  const P = period(ORBIT_BY_KEY[key]);
+  let r = 1;
+  for (const R of RATES) if (P / R >= 60) r = R;
+  return r;
+};
+const perTxt = (P) => (P < 7200 ? (P / 60).toFixed(0) + ' min' : (P / 3600).toFixed(1) + ' h');
+function ringText(key) {
+  const o = ORBIT_BY_KEY[key],
+    nz = probe.norm(o, st.solar),
+    sel = key === st.orbit;
+  return (
+    `<b>${esc(o.label)}</b><br>${o.info}<br>` +
+    `Period ${perTxt(period(o))} · orbit average <span class="k">p&gt;10 MeV ${fmt(nz.ip)}</span>, <span class="k">e⁻&gt;0.5 MeV ${fmt(nz.ie)}</span> cm⁻² s⁻¹<br>` +
+    `<span class="m">${sel ? (st.follow === key ? 'Following. Esc stops.' : 'The probe is on this orbit. Double-click or press F to follow it.') : 'Click: put the probe on this orbit · Double-click: follow it'}</span>`
+  );
+}
+function selectOrbit(key, { quiet = false } = {}) {
+  if (!ORBIT_BY_KEY[key]) return;
+  st.orbit = key;
+  if (st.pin) {
+    st.pin = null;
+    probe.setLocation('earth');
+  }
+  probe.setOrbit(key);
+  if (st.focus !== 'earth' && !st.follow) flyTo('earth');
+  if (st.follow && st.follow !== key) follow(key);
+  if (!quiet) {
+    probe.open();
+    flash($('probe'));
+  }
+}
+function follow(key, { instant = false } = {}) {
+  const o = ORBIT_BY_KEY[key];
+  if (!o) return;
+  if (st.orbit !== key) {
+    st.orbit = key;
+    probe.setOrbit(key);
+  }
+  if (st.focus !== 'earth') {
+    st.focus = 'earth';
+    probe.setLocation('earth');
+  }
+  st.follow = key;
+  prevU = null;
+  if (st.rate > followRate(key)) setRate(followRate(key));
+  const p0 = satEcl(key, st.ms, 1),
+    p1 = satEcl(key, st.ms + 1000, 1),
+    r = Math.hypot(...p0);
+  const u = new THREE.Vector3(...p0).normalize(),
+    v = new THREE.Vector3(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]).normalize();
+  const dir1 = u.multiplyScalar(0.62).addScaledVector(v, -0.78).normalize(); // behind and above the spacecraft
+  const d1 = Math.max(0.3, 0.16 * r) * R_E_AU;
+  if (instant) {
+    flight = null;
+    camera.position.copy(dir1.multiplyScalar(d1));
+  } else
+    flight = {
+      t: 0,
+      o0: [...origin],
+      d0: camera.position.length(),
+      d1,
+      dir0: camera.position.clone().normalize(),
+      dir1,
+    };
+  probe.setFollowing(true);
+  probe.open();
+  syncNav();
+}
+function stopFollow() {
+  if (!st.follow) return;
+  flyTo('earth', { dist: 12 * R_E_AU });
+}
+function ringLabel(key) {
+  const id = 'orb:' + key;
+  if (!labelEls[id]) {
+    const d = document.createElement('div');
+    d.className = 'lbl olbl';
+    d.textContent = ORBIT_BY_KEY[key].name;
+    d.onclick = () => selectOrbit(key);
+    d.ondblclick = () => follow(key);
+    d.onpointerenter = () => {
+      chipHover = key;
+      d.dataset.tip = ringText(key);
+    };
+    d.onpointerleave = () => {
+      chipHover = null;
+    };
+    labelBox.appendChild(d);
+    labelEls[id] = d;
+  }
+  return labelEls[id];
+}
+// Project every ring's pick points once per frame (used for hover, labels and Earth occlusion)
+function projectRings(earthScr) {
+  const W = canvas.clientWidth,
+    H = canvas.clientHeight,
+    camP = camera.position;
+  for (const s of earth.sats) {
+    s.line.updateMatrixWorld(true);
+    const out = (ringProj[s.o.key] = []);
+    for (const pt of s.pick) {
+      sat3.copy(pt).applyMatrix4(s.line.matrixWorld);
+      const d = sat3.distanceTo(camP);
+      sat3.project(camera);
+      const x = (sat3.x * 0.5 + 0.5) * W,
+        y = (-sat3.y * 0.5 + 0.5) * H;
+      const hid = earthScr && Math.hypot(x - earthScr.x, y - earthScr.y) < earthScr.r && d > earthScr.d;
+      out.push({ x, y, ok: sat3.z < 1 && !hid });
+    }
+  }
+}
+function pickRing(px, py) {
+  let best = null,
+    bd = 1e9;
+  for (const [key, pts] of Object.entries(ringProj)) {
+    const lim = key === ringHover ? 14 : 9;
+    for (let k = 0; k < pts.length; k++) {
+      const a = pts[k],
+        b = pts[(k + 1) % pts.length];
+      if (!a.ok || !b.ok) continue;
+      const dx = b.x - a.x,
+        dy = b.y - a.y,
+        L2 = dx * dx + dy * dy,
+        t = L2 > 0 ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / L2)) : 0;
+      const d = Math.hypot(px - a.x - t * dx, py - a.y - t * dy);
+      if (d < lim && d < bd) {
+        bd = d;
+        best = key;
+      }
+    }
+  }
+  return best;
+}
+
+// ------------------------------------------------------------------ click empty space: pin a point, show the dose there
+// Near Earth the point lies on the plane through Earth's center facing the camera and is fixed to the
+// rotating Earth (same place over the ground); further out it lies on the ecliptic plane.
+const pinRay = new THREE.Raycaster(),
+  pinNdc = new THREE.Vector2(),
+  pinPlane = new THREE.Plane(),
+  pinHit = new THREE.Vector3();
+function dropPin(px, py) {
+  if (flight) return;
+  pinNdc.set((px / canvas.clientWidth) * 2 - 1, -(py / canvas.clientHeight) * 2 + 1);
+  pinRay.setFromCamera(pinNdc, camera);
+  const camDist = camera.position.length();
+  let pin = null;
+  if (st.focus === 'earth' && camDist < 150 * R_E_AU * prevSE) {
+    earth.root.updateMatrixWorld(true);
+    const c = earth.root.getWorldPosition(new THREE.Vector3());
+    pinPlane.setFromNormalAndCoplanarPoint(camera.position.clone().sub(c).normalize(), c);
+    if (!pinRay.ray.intersectPlane(pinPlane, pinHit)) return;
+    const g = earth.geo.worldToLocal(pinHit.clone()),
+      rg = g.length();
+    if (rg < 1.02) {
+      showTipAt(
+        '<b>That is the ground</b><br><span class="m">The atmosphere is not modeled. Click in space around Earth to pin a point.</span>',
+        px,
+        py,
+      );
+      return;
+    }
+    pin = { kind: 'near', g: [g.x, g.y, g.z] };
+  } else {
+    pinPlane.set(new THREE.Vector3(0, 0, 1), origin[2]); // ecliptic: world z = -origin z
+    if (!pinRay.ray.intersectPlane(pinPlane, pinHit)) return;
+    const p = [pinHit.x + origin[0], pinHit.y + origin[1], pinHit.z + origin[2]],
+      r = Math.hypot(...p);
+    if (r < 0.05 || r > 60) return;
+    pin = { kind: 'helio', p };
+  }
+  st.pin = pin;
+  probe.setPin(pin);
+  probe.open();
+  placePin();
+  if (!dose.isOpen) {
+    closeCard();
+    dose.open();
+  }
+  hideTip();
+  dismissHint();
+}
+function clearPin() {
+  if (!st.pin) return;
+  st.pin = null;
+  probe.setLocation(st.focus);
+  if (st.focus === 'earth') probe.setOrbit(st.orbit);
+}
+const pinV = new THREE.Vector3();
+function placePin() {
+  const mk = $('pinmk');
+  if (!st.pin) {
+    mk.style.display = 'none';
+    return;
+  }
+  if (st.pin.kind === 'near') {
+    pinV.set(...st.pin.g);
+    earth.geo.localToWorld(pinV);
+  } else pinV.set(st.pin.p[0] - origin[0], st.pin.p[1] - origin[1], st.pin.p[2] - origin[2]);
+  const pr = project([pinV.x, pinV.y, pinV.z]);
+  mk.style.display = pr.ok ? 'block' : 'none';
+  if (pr.ok) mk.style.transform = `translate(${pr.x}px, ${pr.y}px)`;
+}
+
+// Hovering empty space near Earth: L shell, altitude, AP8/AE8 flux and cosmic-ray cutoff at that point
+// (on the plane through Earth's center facing the camera).
+const ray = new THREE.Raycaster(),
+  ndc = new THREE.Vector2(),
+  plane = new THREE.Plane(),
+  hit = new THREE.Vector3();
+function spaceReadout() {
+  ndc.set((pointer.x / canvas.clientWidth) * 2 - 1, -(pointer.y / canvas.clientHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const c = earth.root.position,
+    n = camera.position.clone().sub(c).normalize();
+  plane.setFromNormalAndCoplanarPoint(n, c);
+  if (!ray.ray.intersectPlane(plane, hit)) return null;
+  earth.root.updateMatrixWorld(true);
+  const m = earth.magE.worldToLocal(hit.clone()),
+    g = earth.geo.worldToLocal(hit.clone());
+  const r = m.length(),
+    rg = g.length();
+  if (rg < 1.0 || r > 14) return null;
+  const lam = Math.asin(m.z / r),
+    cl = Math.cos(lam),
+    L = r / (cl * cl),
+    bb0 = Math.sqrt(1 + 3 * Math.sin(lam) ** 2) / cl ** 6;
+  const sol = st.solar;
+  const jp = earth.localFlux(`p_${sol}_10_100`, L, bb0) + earth.localFlux(`p_${sol}_100_400`, L, bb0);
+  const je = earth.localFlux(`e_${sol}_0.5_2`, L, bb0) + earth.localFlux(`e_${sol}_2_7`, L, bb0);
+  const cg = Math.sqrt(m.x * m.x + m.y * m.y) / r,
+    Rc = (14.5 * cg ** 4) / (r * r),
+    Ep = (Math.sqrt(Rc * Rc + 0.938 ** 2) - 0.938) * 1000;
+  const alt = (rg - 1) * 6371.2;
+  if (L > 15)
+    return (
+      `<b>This point</b> <span class="m">(on the plane through Earth facing you)</span><br>` +
+      `${alt < 1e5 ? Math.round(alt).toLocaleString('en-US') + ' km' : rg.toFixed(1) + ' R_E'} out · mag. lat ${(lam / D2R).toFixed(0)}°<br>` +
+      `Outside the closed dipole field (L &gt; 15): no trapped belts, and cosmic rays and solar particles arrive essentially unshielded.<br>` +
+      `<span class="m">Beyond ~10 R_E sunward the real field is the magnetosheath or the open tail lobes, not a dipole.</span>`
+    );
+  return (
+    `<b>This point</b> <span class="m">(on the plane through Earth facing you)</span><br>` +
+    `<span class="k">L = ${L.toFixed(2)}</span> · ${alt < 1e5 ? Math.round(alt).toLocaleString('en-US') + ' km' : rg.toFixed(1) + ' R_E'} altitude · mag. lat ${(lam / D2R).toFixed(0)}°<br>` +
+    `Trapped p &gt; 10 MeV: ${jp > 0 ? `<span class="k">${fmt(jp)}</span> cm⁻² s⁻¹` : '<span class="m">none (outside the AP8 belt)</span>'}<br>` +
+    `Trapped e⁻ &gt; 0.5 MeV: ${je > 0 ? `<span class="k">${fmt(je)}</span> cm⁻² s⁻¹` : '<span class="m">none (outside the AE8 belt)</span>'}<br>` +
+    `<span class="m">AP8/AE8 ${sol.toUpperCase()}, dipole B/B0 = ${bb0.toFixed(1)}</span><br>` +
+    `Cosmic-ray cutoff ${Rc.toFixed(2)} GV: protons above ${Ep < 1 ? (Ep * 1000).toFixed(0) + ' keV' : Ep < 1000 ? Ep.toFixed(0) + ' MeV' : (Ep / 1000).toFixed(1) + ' GeV'} reach here`
+  );
+}
+
+// ------------------------------------------------------------------ cards: spotlight, tour, welcome
+const card = $('card');
+let tour = null;
+const seen = new Set(JSON.parse(remember.get('seen') || '[]'));
+function closeCard() {
+  card.classList.remove('open');
+  card.innerHTML = '';
+}
+const cardObserver = new MutationObserver(() => {
+  $('hint').style.visibility = card.classList.contains('open') ? 'hidden' : 'visible';
+});
+cardObserver.observe(card, { attributes: true, attributeFilter: ['class'] });
+function flash(el) {
+  el.classList.remove('pulse');
+  void el.offsetWidth;
+  el.classList.add('pulse');
+}
+function rowNumbers(row) {
+  const band = (b) => row.bands[b];
+  switch (row.kind) {
+    case 'iso':
+      return (
+        row.bands
+          .map(
+            (bd, b) =>
+              `${bd.label}: ${fmt(4 * Math.PI * bandIntensity(row.Z, bd.lo, bd.hi, st.phi, 1.0, row.src))}`,
+          )
+          .join(' · ') +
+        ' cm⁻² s⁻¹ at 1 AU (φ = ' +
+        st.phi +
+        ' MV)'
+      );
+    case 'jov':
+      return (
+        row.bands
+          .map(
+            (bd) => `${bd.label}: ${fmt(4 * Math.PI * bandIntensity(0, bd.lo, bd.hi, st.phi, 1.0, 'jov'))}`,
+          )
+          .join(' · ') + ' cm⁻² s⁻¹ at 1 AU (13-month average)'
+      );
+    case 'sw':
+      return '~5 protons cm⁻³ and 2×10⁸ cm⁻² s⁻¹ at 1 AU, 400 km/s; density ∝ r⁻²';
+    case 'trapped':
+      return (
+        'Peak equatorial flux (AP8/AE8 ' +
+        st.solar.toUpperCase() +
+        '): ' +
+        row.bands
+          .map((bd, b) => {
+            const L = layers[bandKey(row, b)];
+            return bd.label + (L ? ': ' + fmt(L.info.jmax) : '');
+          })
+          .join(' · ') +
+        ' cm⁻² s⁻¹'
+      );
+    case 'sep':
+    case 'flare':
+    case 'sn':
+      return `Event: ${SR.EVENTS[st.event.key].label}; flare ${st.event.flare} at ${st.event.west >= 0 ? 'W' : 'E'}${Math.abs(st.event.west)}`;
+    case 'albedo':
+      return 'Yield from the OGO-6-anchored albedo model, scaled with the local cutoff and φ';
+    case 'cutoff':
+      return 'Vertical Störmer cutoff R_c = 14.5 cos⁴λ / r² GV (dipole)';
+  }
+  return band(0) ? '' : '';
+}
+function applyView(v) {
+  if (!v) return;
+  if (v.rate) setRate(v.rate);
+  if (v.event && !st.event.on) startEvent();
+  flyTo(v.focus, { dist: v.dist, az: v.az, el: v.el });
+}
+function spotlight(row, { auto = false } = {}) {
+  if (tour) return;
+  openGroup(row.section);
+  card.innerHTML = `<button class="x" aria-label="Close">×</button>
+    <div class="ct"><span class="sw" style="background:${row.color}"></span>${esc(row.name)}<span class="ck">${row.section}</span></div>
+    <p>${row.info}</p><div class="num">${rowNumbers(row)}</div>
+    ${wikiLink(row.wiki, 'Model, assumptions and sources')}
+    <div class="acts"><span class="dots"></span>${auto ? '' : '<button class="btn sm" id="c-go">Take me there</button>'}
+      <button class="btn sm acc" id="c-ok">${auto ? 'Got it' : 'Close'}</button></div>`;
+  card.classList.add('open');
+  card.querySelector('.x').onclick = closeCard;
+  card.querySelector('#c-ok').onclick = closeCard;
+  const go = card.querySelector('#c-go');
+  if (go)
+    go.onclick = () => {
+      if (!rowOn(row)) {
+        setLayer(row, Math.min(1, row.bands.length - 1), true);
+        syncUI();
+      }
+      applyView(row.view);
+    };
+  if (auto) applyView(row.view);
+  seen.add(row.id);
+  remember.set('seen', JSON.stringify([...seen]));
+}
+function tourStep(i) {
+  if (i < 0) return;
+  if (i >= TOUR.length) {
+    endTour();
+    return;
+  }
+  tour = { i };
+  const s = TOUR[i];
+  document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse'));
+  if (!s.keep) {
+    setLayers(s.layers || {});
+    if (s.ctx) {
+      st.ctx = new Set(s.ctx);
+      document.querySelectorAll('[data-ctx]').forEach((cb) => {
+        cb.checked = st.ctx.has(cb.dataset.ctx);
+      });
+    }
+    if (s.event) {
+      if (!st.event.on) startEvent();
+    } else stopEvent();
+    if (s.rate) setRate(s.rate);
+    probe.setShield(s.shield || 0);
+    if (s.focus === 'earth') probe.setOrbit('c_400_51.6');
+    flyTo(s.focus, { dist: s.dist, az: s.az, el: s.el });
+    st.playing = true;
+  }
+  if (s.highlight) {
+    const el = $(s.highlight);
+    flash(el);
+    if (s.highlight === 'probe') probe.open();
+  }
+  card.innerHTML = `<button class="x" aria-label="Exit tour" data-tip="Exit the tour (Esc)">×</button>
+    <div class="ct">${esc(s.title)}<span class="ck">${i + 1} / ${TOUR.length}</span></div><p>${s.text}</p>
+    <div class="acts"><span class="dots">${TOUR.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span>
+      ${i > 0 ? '<button class="btn sm" id="c-back">Back</button>' : ''}
+      <button class="btn sm acc" id="c-next">${i === TOUR.length - 1 ? 'Start exploring' : 'Next →'}</button></div>`;
+  card.classList.add('open');
+  card.querySelector('.x').onclick = endTour;
+  card.querySelector('#c-next').onclick = () => tourStep(i + 1);
+  const bk = card.querySelector('#c-back');
+  if (bk) bk.onclick = () => tourStep(i - 1);
+  syncUI();
+}
+function endTour() {
+  tour = null;
+  closeCard();
+  remember.set('welcomed', '1');
+  TOUR.forEach((_, k) => k);
+  for (const r of ROWS) if (rowOn(r)) seen.add(r.id);
+  remember.set('seen', JSON.stringify([...seen]));
+  syncUI();
+}
+function welcome() {
+  const s = TOUR[0];
+  card.innerHTML = `<button class="x" aria-label="Close">×</button><div class="ct">${esc(s.title)}</div><p>${s.text}</p>
+    <div class="acts"><span class="dots"></span><button class="btn sm" id="c-own">Explore on my own</button><button class="btn sm acc" id="c-tour">Take the tour</button></div>`;
+  card.classList.add('open');
+  const own = () => {
+    closeCard();
+    remember.set('welcomed', '1');
+    flash($('left'));
+  };
+  card.querySelector('.x').onclick = own;
+  card.querySelector('#c-own').onclick = own;
+  card.querySelector('#c-tour').onclick = () => {
+    remember.set('welcomed', '1');
+    tourStep(0);
+  };
+}
+
+// ------------------------------------------------------------------ time
+const RATES = [1, 60, 600, 3600, 21600, 86400, 432000, 2592000, 31557600];
+const RATE_TXT = [
+  '1 s/s',
+  '1 min/s',
+  '10 min/s',
+  '1 h/s',
+  '6 h/s',
+  '1 day/s',
+  '5 days/s',
+  '30 days/s',
+  '1 yr/s',
+];
+function setRate(r) {
+  st.rate = r;
+  syncBar();
+}
+function stepRate(d) {
+  let i = RATES.findIndex((x) => x >= st.rate);
+  if (i < 0) i = RATES.length - 1;
+  setRate(RATES[Math.max(0, Math.min(RATES.length - 1, i + d))]);
+}
+function setTime(ms) {
+  st.ms = ms;
+  buildOrbits();
+  probe.dirty = true;
+  syncBar();
+}
+function startEvent() {
+  st.event.on = true;
+  st.event.t0 = st.ms;
+  st.event.lonSrc = (lonDeg(helio('earth', st.ms)) + st.event.west) * D2R;
+  probe.dirty = true;
+  syncUI();
+}
+function stopEvent() {
+  st.event.on = false;
+  probe.dirty = true;
+  syncUI();
+}
+
+// ------------------------------------------------------------------ UI build and sync
+function bandTip(row, b) {
+  const bd = row.bands[b];
+  let q = '';
+  if (row.kind === 'iso')
+    q = fmt(4 * Math.PI * bandIntensity(row.Z, bd.lo, bd.hi, st.phi, 1.0, row.src)) + ' cm⁻² s⁻¹ at 1 AU';
+  if (row.kind === 'jov')
+    q = fmt(4 * Math.PI * bandIntensity(0, bd.lo, bd.hi, st.phi, 1.0, 'jov')) + ' cm⁻² s⁻¹ at 1 AU';
+  return (
+    `<b>${esc(row.short || row.name)} · ${esc(bd.label)}</b>${bd.tip ? '<br>' + bd.tip : ''}${q ? '<br><span class="k">' + q + '</span>' : ''}` +
+    `<br><span class="m">${seen.has(row.id) ? 'Click to toggle' : 'Click to show, with a short tour of this population'}</span>`
+  );
+}
+const GROUP_TIP = {
+  Heliosphere:
+    '<b>Heliosphere</b><br>Always present: the solar wind, galactic and anomalous cosmic rays, and electrons from Jupiter, from the Sun out past Neptune.',
+  'Solar event':
+    '<b>Solar event</b><br>Only exists during a flare. Open this group, pick a measured SEP event and a flare, and press <b>Start event</b>: photons, neutrons and protons then leave the Sun at their true speeds.',
+  Earth:
+    "<b>Earth</b><br>Earth's magnetosphere: the AP8/AE8 radiation belts, albedo neutrons from cosmic rays hitting the atmosphere, and where the field lets cosmic rays in.",
+};
+function openGroup(sect, open = true) {
+  const g = document.querySelector(`#matrix .grp[data-sect="${sect}"]`);
+  if (!g) return;
+  g.classList.toggle('open', open);
+  g.querySelector('.gh').setAttribute('aria-expanded', open);
+}
+function buildUI() {
+  initTips();
+  // navigation bar
+  $('nav').innerHTML = NAV.map(
+    (n, i) =>
+      `<button data-k="${n.key}" data-tip="<b>${n.name}</b><br><span class='m'>Fly here · key ${i}</span>"><span class="dot" style="background:${n.color}"></span>${n.name}</button>`,
+  ).join('');
+  $('nav').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (b) flyTo(b.dataset.k);
+  };
+  // matrix: one collapsible group per section (collapsed by default), each with its own explanation
+  let h = '',
+    sect = '';
+  for (const row of ROWS) {
+    if (row.section !== sect) {
+      if (sect) h += '</div></div>';
+      sect = row.section;
+      h += `<div class="grp" data-sect="${sect}"><button class="gh" aria-expanded="false" data-tip="${esc(GROUP_TIP[sect])}"><span class="car">▸</span>${sect}<span class="gdots"></span>${sect === 'Solar event' ? '<span class="run" id="evsum" hidden>running</span>' : ''}<span class="gn"></span></button><div class="gb">`;
+    }
+    h += `<div class="mrow" data-row="${row.id}" style="--rc:${row.color}"><div class="nm"><span class="sw" style="background:${row.color}"></span>
+      <span class="name" data-tip="<b>${esc(row.name)}</b><br>${esc(row.info.split('. ')[0])}.<br><span class='m'>Click to toggle the whole row</span>">${row.name}</span>
+      <button class="info" data-id="${row.id}" aria-label="About ${esc(row.name)}" data-tip="What am I looking at?">i</button></div><div class="bands">`;
+    row.bands.forEach((bd, b) => {
+      h += `<button class="chip" data-row="${row.id}" data-b="${b}" aria-pressed="false">${bd.label}</button>`;
+    });
+    h += '</div></div>';
+  }
+  h += '</div></div>';
+  $('matrix').innerHTML = h;
+  $('matrix').querySelector('.grp[data-sect="Solar event"] .gb').prepend($('evctl'));
+  $('evctl').insertAdjacentHTML(
+    'afterbegin',
+    '<div class="eh">These populations only exist during a flare. Pick a measured event and a flare, then press Start.</div>',
+  );
+  $('matrix').onclick = (e) => {
+    const gh = e.target.closest('.gh');
+    if (gh) {
+      openGroup(gh.parentElement.dataset.sect, gh.getAttribute('aria-expanded') !== 'true');
+      return;
+    }
+    const chip = e.target.closest('.chip'),
+      info = e.target.closest('.info'),
+      name = e.target.closest('.name');
+    if (info) {
+      spotlight(ROWS.find((r) => r.id === info.dataset.id));
+      return;
+    }
+    let row,
+      turnedOn = false;
+    if (chip) {
+      row = ROWS.find((r) => r.id === chip.dataset.row);
+      const b = +chip.dataset.b;
+      turnedOn = !st.on.has(bandKey(row, b));
+      setLayer(row, b, turnedOn);
+    } else if (name) {
+      row = ROWS.find((r) => r.id === name.closest('.mrow').dataset.row);
+      if (rowOn(row)) row.bands.forEach((_, b) => setLayer(row, b, false));
+      else {
+        setLayer(row, Math.min(1, row.bands.length - 1), true);
+        turnedOn = true;
+      }
+    } else return;
+    if (turnedOn && row.event && !st.event.on) startEvent();
+    if (turnedOn && !seen.has(row.id) && !tour && (!st.scripted || params.get('spot')))
+      spotlight(row, { auto: true });
+    syncUI();
+  };
+  $('matrix').onpointerover = (e) => {
+    const c = e.target.closest('.chip');
+    if (c)
+      c.dataset.tip = bandTip(
+        ROWS.find((r) => r.id === c.dataset.row),
+        +c.dataset.b,
+      );
+  };
+  $('presets').innerHTML = Object.entries(PRESETS)
+    .map(([k, p]) => `<button class="btn sm" data-p="${k}" data-tip="${esc(p.tip || '')}">${k}</button>`)
+    .join('');
+  $('presets').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (b) applyPreset(b.dataset.p);
+  };
+  $('alloff').onclick = () => {
+    clearLayers();
+    syncUI();
+  };
+  // transport bar
+  $('play').onclick = () => {
+    st.playing = !st.playing;
+    syncBar();
+  };
+  $('slower').onclick = () => stepRate(-1);
+  $('faster').onclick = () => stepRate(1);
+  $('rate').oninput = (e) => setRate(RATES[+e.target.value]);
+  $('now').onclick = () => setTime(Date.now());
+  $('clock').onclick = () => {
+    $('date').value = new Date(st.ms).toISOString().slice(0, 16);
+    $('datepop').classList.toggle('open');
+  };
+  $('dateok').onclick = () => {
+    const t = Date.parse($('date').value + 'Z');
+    if (isFinite(t)) setTime(t);
+    $('datepop').classList.remove('open');
+  };
+  $('evx').onclick = stopEvent;
+  // conditions
+  $('phi').value = st.phi;
+  $('phi').oninput = (e) => {
+    st.phi = +e.target.value;
+    $('phiv').textContent = st.phi + ' MV';
+  };
+  $('phi').onchange = () => {
+    rebuild((r) => ['iso', 'jov', 'albedo'].includes(r.kind));
+    probe.dirty = true;
+    legend();
+  };
+  $('solar').onchange = (e) => {
+    st.solar = e.target.value;
+    rebuild((r) => r.kind === 'trapped');
+    probe.dirty = true;
+    legend();
+  };
+  $('dp').oninput = (e) => {
+    st.Dp = +e.target.value;
+    $('dpv').textContent = st.Dp.toFixed(1) + ' nPa';
+    earth._magnetopause(st.Dp, st.Bz);
+  };
+  $('bz').oninput = (e) => {
+    st.Bz = +e.target.value;
+    $('bzv').textContent = st.Bz.toFixed(0) + ' nT';
+    earth._magnetopause(st.Dp, st.Bz);
+  };
+  $('magnify').onchange = (e) => {
+    st.magnify = e.target.checked;
+  };
+  $('anim').onchange = (e) => {
+    st.animate = e.target.checked;
+  };
+  // event
+  const ev = $('event');
+  ev.innerHTML = Object.entries(SR.EVENTS)
+    .map(([k, e]) => `<option value="${k}">${e.label}</option>`)
+    .join('');
+  ev.value = st.event.key;
+  ev.onchange = (e) => {
+    st.event.key = e.target.value;
+    probe.dirty = true;
+    syncUI();
+  };
+  $('flare').value = st.event.flare;
+  $('flare').onchange = (e) => {
+    st.event.flare = e.target.value;
+    probe.dirty = true;
+    syncUI();
+  };
+  $('west').oninput = (e) => {
+    st.event.west = +e.target.value;
+    $('westv').textContent = (st.event.west >= 0 ? 'W' : 'E') + Math.abs(st.event.west);
+  };
+  $('go').onclick = () => {
+    if (!ROWS.some((r) => r.event && rowOn(r))) {
+      setLayer(
+        ROWS.find((r) => r.id === 'sep'),
+        0,
+        true,
+      );
+      setLayer(
+        ROWS.find((r) => r.id === 'sep'),
+        1,
+        true,
+      );
+      setLayer(
+        ROWS.find((r) => r.id === 'flare'),
+        0,
+        true,
+      );
+      setLayer(
+        ROWS.find((r) => r.id === 'sn'),
+        0,
+        true,
+      );
+    }
+    if (st.rate > 3600) setRate(600);
+    startEvent();
+    if (!seen.has('sep'))
+      spotlight(
+        ROWS.find((r) => r.id === 'sep'),
+        { auto: true },
+      );
+    else if (st.focus !== 'sun') flyTo('sun', { dist: 2.4, az: 285, el: 55 });
+  };
+  $('stop').onclick = stopEvent;
+  // display
+  document.querySelectorAll('[data-ctx]').forEach((cb) => {
+    cb.checked = st.ctx.has(cb.dataset.ctx);
+    cb.onchange = () => {
+      cb.checked ? st.ctx.add(cb.dataset.ctx) : st.ctx.delete(cb.dataset.ctx);
+    };
+  });
+  $('shot').onclick = () => {
+    renderer.render(scene, camera);
+    const a = document.createElement('a');
+    a.download = 'spacerad3d.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  };
+  // header
+  $('tourbtn').onclick = () => tourStep(0);
+  $('helpbtn').onclick = () => $('help').classList.add('open');
+  $('helpx').onclick = () => $('help').classList.remove('open');
+  $('help').onclick = (e) => {
+    if (e.target === $('help')) $('help').classList.remove('open');
+  };
+  syncUI();
+}
+function syncNav() {
+  document
+    .querySelectorAll('#nav button')
+    .forEach((b) => b.setAttribute('aria-current', b.dataset.k === st.focus));
+}
+function syncBar() {
+  $('play').textContent = st.playing ? '❚❚' : '▶';
+  $('play').dataset.tip = (st.playing ? 'Pause' : 'Play') + ' the clock <kbd>Space</kbd>';
+  const i = RATES.indexOf(st.rate);
+  $('speed').textContent = i >= 0 ? RATE_TXT[i] : st.rate + ' s/s';
+  $('rate').value = i >= 0 ? i : RATES.findIndex((r) => r >= st.rate);
+}
+function syncUI() {
+  document
+    .querySelectorAll('#matrix .chip')
+    .forEach((b) => b.setAttribute('aria-pressed', st.on.has(b.dataset.row + '|' + b.dataset.b)));
+  document
+    .querySelectorAll('#matrix .mrow')
+    .forEach((r) => r.classList.toggle('on', rowOn(ROWS.find((x) => x.id === r.dataset.row))));
+  $('popcount').textContent = st.on.size ? st.on.size + ' on' : '';
+  $('phiv').textContent = st.phi + ' MV';
+  $('evsum').hidden = !st.event.on;
+  document.querySelectorAll('#matrix .grp').forEach((g) => {
+    const rows = ROWS.filter((r) => r.section === g.dataset.sect && rowOn(r));
+    g.querySelector('.gdots').innerHTML = rows.map((r) => `<i style="background:${r.color}"></i>`).join('');
+    g.querySelector('.gn').textContent = rows.length ? rows.length + ' on' : 'off';
+  });
+  $('stop').disabled = !st.event.on;
+  $('evbadge').classList.toggle('on', st.event.on);
+  syncBar();
+  syncNav();
+  legend();
+}
+function applyPreset(name, fly = true) {
+  const p = PRESETS[name];
+  setLayers(p.layers);
+  if (p.rate) setRate(p.rate);
+  if (p.event) startEvent();
+  else stopEvent();
+  if (p.focus)
+    flyTo(p.focus, {
+      dist: p.dist,
+      az: p.dist ? (p.focus === 'earth' ? 205 : 255) : undefined,
+      el: p.el,
+      instant: !fly,
+    });
+  probe.dirty = true;
+  syncUI();
+}
+function legend() {
+  const groups = new Map();
+  for (const key of st.on) {
+    const L = layers[key];
+    if (!L) continue;
+    const { row, b, info } = L;
+    if (!groups.has(row.id)) groups.set(row.id, { row, items: [] });
+    groups.get(row.id).items.push({ b, info });
+  }
+  const out = [];
+  for (const { row, items } of groups.values()) {
+    items.sort((p, q) => p.b - q.b);
+    let q = '';
+    if (items[0].info.flux1AU !== undefined)
+      q = items.map((i) => fmt(i.info.flux1AU)).join(' · ') + ' cm⁻² s⁻¹ @1 AU';
+    else if (items[0].info.jmax !== undefined)
+      q = 'peak ' + items.map((i) => fmt(i.info.jmax)).join(' · ') + ' cm⁻² s⁻¹';
+    else if (items[0].info.note) q = items[0].info.note;
+    else if (row.event) q = st.event.on ? 'T+' + hms((st.ms - st.event.t0) / 1000) : 'start an event';
+    out.push(
+      `<div class="li" data-row="${row.id}" data-tip="<b>${esc(row.name)}</b><br>${esc(row.info.split('. ')[0])}.<br><span class='m'>Click to hide</span>"><span class="sw" style="background:${row.color}"></span><b>${row.short || row.name}</b><span class="bd">${items.map((i) => row.bands[i.b].label).join(', ')}</span><span class="q">${q}</span></div>`,
+    );
+  }
+  $('legend').innerHTML = out.length
+    ? out.join('') +
+      '<div class="note">Density ∝ log intensity. Numbers are omnidirectional band fluxes.</div>'
+    : '';
+}
+$('legend').onclick = (e) => {
+  const li = e.target.closest('.li');
+  if (!li) return;
+  const row = ROWS.find((r) => r.id === li.dataset.row);
+  row.bands.forEach((_, b) => setLayer(row, b, false));
+  hideTip();
+  syncUI();
+};
+const hms = (s) => {
+  s = Math.max(0, s);
+  const d = Math.floor(s / 86400),
+    h = Math.floor((s % 86400) / 3600),
+    m = Math.floor((s % 3600) / 60);
+  return (d ? d + 'd ' : '') + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+};
+const distTxt = (d) =>
+  d > 0.05
+    ? d.toFixed(d < 1 ? 2 : 1) + ' AU'
+    : (d * AU_KM) / 6371.2 < 2000
+      ? ((d * AU_KM) / 6371.2).toFixed(1) + ' Earth radii'
+      : (d * AU_KM).toExponential(2) + ' km';
+
+// ------------------------------------------------------------------ frame loop
+function resize() {
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight;
+  if (
+    canvas.width !== Math.floor(w * renderer.getPixelRatio()) ||
+    canvas.height !== Math.floor(h * renderer.getPixelRatio())
+  ) {
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+}
+let last = performance.now(),
+  lastOrbitRebuild = st.ms,
+  tick = 0;
+const smooth = (k) => k * k * (3 - 2 * k);
+function frame(now) {
+  const dt = Math.max(0, Math.min((now - last) / 1000, 0.1));
+  last = now;
+  tick++;
+  if (st.playing) st.ms += dt * st.rate * 1000;
+  if (st.animate) st.flow += dt;
+  if (Math.abs(st.ms - lastOrbitRebuild) > 30 * 86400e3) {
+    buildOrbits();
+    lastOrbitRebuild = st.ms;
+  }
+  resize();
+
+  const pos = { sun: [0, 0, 0] };
+  for (const p of PLANETS) pos[p.key] = helio(p.key, st.ms);
+  let tgt = pos[st.focus];
+  let satOff = null;
+  if (st.follow) {
+    satOff = satEcl(st.follow, st.ms, R_E_AU * prevSE);
+    tgt = [tgt[0] + satOff[0], tgt[1] + satOff[1], tgt[2] + satOff[2]];
+  }
+  if (flight) {
+    flight.t = Math.min(1, flight.t + dt / 1.8);
+    const k = smooth(flight.t);
+    for (let i = 0; i < 3; i++) origin[i] = flight.o0[i] + (tgt[i] - flight.o0[i]) * k;
+    const d = Math.exp(Math.log(flight.d0) + (Math.log(flight.d1) - Math.log(flight.d0)) * k);
+    camera.position.copy(flight.dir0.clone().lerp(flight.dir1, k).normalize().multiplyScalar(d));
+    controls.enabled = false;
+    if (flight.t >= 1) {
+      flight = null;
+      controls.enabled = true;
+    }
+  } else {
+    origin[0] = tgt[0];
+    origin[1] = tgt[1];
+    origin[2] = tgt[2];
+  }
+  if (satOff) {
+    // chase camera: rotate the view with the spacecraft around Earth
+    const u = new THREE.Vector3(...satOff).normalize();
+    if (prevU && !flight) camera.position.applyQuaternion(q3.setFromUnitVectors(prevU, u));
+    prevU = u;
+  }
+  world.position.set(-origin[0], -origin[1], -origin[2]);
+  sunLight.position.set(-origin[0], -origin[1], -origin[2]);
+  const camDist = camera.position.length();
+  controls.minDistance = st.follow ? 3e-7 : bodyRadiusAU(st.focus) * 1.15;
+  const camW = [camera.position.x + origin[0], camera.position.y + origin[1], camera.position.z + origin[2]];
+  const dist = (p) => Math.hypot(p[0] - camW[0], p[1] - camW[1], p[2] - camW[2]);
+  const mag = (key, R) => (st.magnify ? Math.max(1, (0.006 * dist(pos[key])) / R) : 1);
+
+  const sSun = st.magnify ? Math.max(1, (0.0035 * dist([0, 0, 0])) / R_SUN_AU) : 1;
+  sun.scale.setScalar(sSun);
+  sunGlow.scale.setScalar(R_SUN_AU * sSun * 9);
+  sunMat.uniforms.uT.value = st.flow;
+  const dispR = { sun: R_SUN_AU * sSun };
+  for (const [key, B] of Object.entries(bodies)) {
+    const p = pos[key],
+      m = mag(key, B.r_AU);
+    B.group.position.set(p[0], p[1], p[2]);
+    B.group.scale.setScalar(B.r_AU * m);
+    dispR[key] = B.r_AU * m;
+  }
+  const eP = pos.earth,
+    sunDir = [-eP[0], -eP[1], -eP[2]];
+  const sE = st.magnify ? Math.max(1, (0.006 * dist(eP)) / R_E_AU) : 1;
+  dispR.earth = R_E_AU * sE;
+  earth.update(st.ms, sunDir, eP, origin, sE * R_E_AU, st.playing ? st.rate * 0.6 : 0);
+  prevSE = sE;
+  const near = sE < 40;
+  earth.context.field.visible = st.ctx.has('field') && near;
+  earth.context.mp.visible = st.ctx.has('mp') && near;
+  earth.context.orbits.visible = st.ctx.has('sats') && near;
+  orbitLines.visible = st.ctx.has('orbits');
+  orbitLines.children.forEach((l) => {
+    l.material.opacity = 0.55 * Math.min(1, Math.max(0.15, (Math.log10(camDist) + 2.5) / 1.2));
+  });
+  const helioFade = Math.min(1, Math.max(0, (Math.log10(camDist) + 2.3) / 1.0));
+  spiral.visible = st.ctx.has('spiral') && helioFade > 0.02;
+  spiral.rotation.z = ((OMEGA_SUN * st.ms) / 1000) % (2 * Math.PI);
+  spiral.children.forEach((l) => {
+    l.material.opacity = 0.3 * helioFade;
+  });
+  stars.visible = st.ctx.has('stars');
+  const holeR = (earth.mp ? earth.mp.r0 * 1.15 : 11) * sE * R_E_AU;
+
+  // Earth-system tracers: dimmer overall, and fading as the system shrinks on screen (zoomed out, the
+  // magnified belts would otherwise pile up into an opaque white blob over the SEP and flare particles)
+  const eRpx =
+    (((6.6 * R_E_AU * sE) / Math.max(dist(eP), 1e-12) / Math.tan((camera.fov * D2R) / 2)) *
+      canvas.clientHeight) /
+    2;
+  const earthFade = 0.8 * Math.min(1, Math.max(0.05, Math.pow(eRpx / 250, 1.5)));
+  const tau = st.event.on ? (st.ms - st.event.t0) / 1000 : 0;
+  const lonSrc = st.event.lonSrc || 0,
+    src = new THREE.Vector3(Math.cos(lonSrc), Math.sin(lonSrc), 0);
+  for (const L of Object.values(layers)) {
+    const u = L.obj.material.uniforms;
+    u.uOrigin.value.set(origin[0], origin[1], origin[2]);
+    u.uFlow.value = st.flow;
+    u.uTau.value = tau;
+    u.uHole.value.set(eP[0], eP[1], eP[2], holeR);
+    u.uOpacity.value =
+      L.base * smooth(Math.min(1, (now - L.born) / 900)) * (L.row.section === 'Earth' ? earthFade : 1);
+    if (u.uR) u.uR.value = 1.4 * camDist;
+    if (u.uJup) u.uJup.value.set(...pos.jupiter);
+    if (u.uOn) u.uOn.value = st.event.on ? 1 : 0;
+    if (u.uLonSrc) u.uLonSrc.value = lonSrc;
+    if (u.uSrc) u.uSrc.value.copy(src);
+  }
+
+  // labels, picking targets
+  pickables = [];
+  const H = canvas.clientHeight,
+    tanH = Math.tan((camera.fov * D2R) / 2);
+  const addPick = (key, name, rel, R, extra = {}) => {
+    const p = project(rel);
+    if (!p.ok) return;
+    const d = Math.hypot(...rel.map((v, i) => v - camera.position.getComponent(i)));
+    pickables.push(Object.assign({ key, name, x: p.x, y: p.y, r: ((R / (d * tanH)) * H) / 2 }, extra));
+  };
+  placeLabel('sun', 'Sun', [-origin[0], -origin[1], -origin[2]]);
+  addPick('sun', 'Sun', [-origin[0], -origin[1], -origin[2]], dispR.sun);
+  for (const p of PLANETS) {
+    const q = pos[p.key],
+      rel = [q[0] - origin[0], q[1] - origin[1], q[2] - origin[2]];
+    placeLabel(p.key, p.name, rel);
+    addPick(p.key, p.name, rel, dispR[p.key]);
+  }
+  // spacecraft orbits: styling, dot size (a few px at any zoom), ring projection, labels and the live marker
+  const orbOn = earth.context.orbits.visible;
+  earth.styleOrbits(st.orbit, ringHover || chipHover);
+  earth.root.updateMatrixWorld(true);
+  const eScr = pickables.find((c) => c.key === 'earth');
+  const earthScr = eScr
+    ? { x: eScr.x, y: eScr.y, r: eScr.r, d: earth.root.getWorldPosition(sat3).distanceTo(camera.position) }
+    : null;
+  for (const s of earth.sats) {
+    s.m.getWorldPosition(sat3);
+    const d = sat3.distanceTo(camera.position);
+    s.m.scale.setScalar(s.k * Math.min(1, (d * 0.0028) / (0.03 * R_E_AU * sE)));
+  }
+  if (orbOn) projectRings(earthScr);
+  else for (const k in ringProj) delete ringProj[k];
+  for (const o of ORBIT_DEFS) {
+    const el = ringLabel(o.key),
+      pts = ringProj[o.key],
+      show =
+        orbOn &&
+        st.ctx.has('labels') &&
+        ((o.key === st.orbit && !st.follow) || o.key === (ringHover || chipHover));
+    let bp = null;
+    if (show) for (const q of pts) if (q.ok && (!bp || q.x > bp.x)) bp = q;
+    el.style.display = bp ? 'block' : 'none';
+    el.classList.toggle('hov', o.key === (ringHover || chipHover));
+    if (bp) el.style.transform = `translate(${bp.x + 6}px, ${bp.y - 9}px)`;
+  }
+  const mk = $('scmark'),
+    selSat = earth.sats.find((s) => s.o.key === st.orbit);
+  let mkOn = false;
+  if (orbOn && selSat) {
+    selSat.m.getWorldPosition(sat3);
+    const d = sat3.distanceTo(camera.position),
+      pr = project([sat3.x, sat3.y, sat3.z]);
+    const hid = earthScr && Math.hypot(pr.x - earthScr.x, pr.y - earthScr.y) < earthScr.r && d > earthScr.d;
+    if (pr.ok && !hid) {
+      mkOn = true;
+      mk.style.transform = `translate(${pr.x}px, ${pr.y}px)`;
+      mk.firstChild.textContent = st.follow ? ORBIT_BY_KEY[st.orbit].name : '';
+    }
+  }
+  mk.style.display = mkOn ? 'block' : 'none';
+  placePin();
+  if (!pointer || (down && down.drag)) ringHover = null;
+  if (pointer && !(down && down.drag) && !flight) {
+    let best = null,
+      bd = 1e9;
+    for (const c of pickables) {
+      const d = Math.hypot(c.x - pointer.x, c.y - pointer.y),
+        lim = Math.max(c.r + 6, 16);
+      if (d < lim && d - c.r < bd) {
+        bd = d - c.r;
+        best = c;
+      }
+    }
+    // orbit rings beat the focused Earth itself (its globe is not a useful click target while in focus)
+    const ring =
+      orbOn && (!best || (best.key === 'earth' && st.focus === 'earth'))
+        ? pickRing(pointer.x, pointer.y)
+        : null;
+    ringHover = ring;
+    if (ring) best = { ring: true, key: ring };
+    hovered = best;
+    canvas.classList.toggle('pick', !!best);
+    const here = !best && st.focus === 'earth' && sE < 1.5 && camDist < 120 * R_E_AU ? spaceReadout() : null;
+    if (best) showTipAt(best.ring ? ringText(best.key) : hoverText(best, pos), pointer.x, pointer.y);
+    else if (here && pointer.still > 6) showTipAt(here, pointer.x, pointer.y);
+    else if (tick % 2 === 0) hideTip();
+    pointer.still = (pointer.still || 0) + 1;
+  }
+
+  // HUD
+  if (tick % 6 === 1) {
+    $('clock').textContent = fmtDate(st.ms);
+    const sc = [];
+    if (sE > 1.01) sc.push('Earth system ×' + Math.round(sE));
+    if (sSun > 1.01) sc.push('Sun ×' + Math.round(sSun));
+    $('scale').textContent =
+      (sc.length ? sc.join(' · ') + ' (magnified to stay visible) · ' : 'true scale · ') +
+      distTxt(camDist) +
+      ' from ' +
+      (st.follow
+        ? 'the spacecraft · following ' + ORBIT_BY_KEY[st.follow].name + ' (Esc to stop)'
+        : NAV.find((n) => n.key === st.focus).name);
+    if (st.event.on) {
+      $('evtxt').textContent = 'Event T+' + hms(tau);
+    }
+  }
+  if (tick % 30 === 0) legend();
+  if (params.get('debug') && tick % 30 === 0)
+    document.body.dataset.rings = JSON.stringify(
+      Object.fromEntries(
+        Object.entries(ringProj).map(([k, v]) => [
+          k,
+          v.filter((q, i) => i % 15 === 0 && q.ok).map((q) => [Math.round(q.x), Math.round(q.y)]),
+        ]),
+      ),
+    );
+  probe.tick();
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === 'Escape') {
+    if ($('help').classList.contains('open')) $('help').classList.remove('open');
+    else if (tour) endTour();
+    else if (card.classList.contains('open')) closeCard();
+    else if (st.pin) clearPin();
+    else if (dose.isOpen) dose.close();
+    else stopFollow();
+    $('datepop').classList.remove('open');
+    return;
+  }
+  if (tour && e.key === 'ArrowRight') {
+    tourStep(tour.i + 1);
+    return;
+  }
+  if (tour && e.key === 'ArrowLeft') {
+    tourStep(tour.i - 1);
+    return;
+  }
+  if (e.code === 'Space') {
+    st.playing = !st.playing;
+    syncBar();
+    e.preventDefault();
+  } else if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('hide-panels');
+  else if (e.key === 't' || e.key === 'T') tourStep(0);
+  else if (e.key === 'd' || e.key === 'D') {
+    closeCard();
+    dose.toggle();
+  } else if (e.key === 'f' || e.key === 'F') {
+    if (st.follow) stopFollow();
+    else follow(st.orbit);
+  } else if (e.key === '?') $('help').classList.toggle('open');
+  else if (e.key === ',') stepRate(-1);
+  else if (e.key === '.') stepRate(1);
+  else if (/^[0-8]$/.test(e.key)) flyTo(NAV[+e.key].key);
+});
+
+if (params.get('debug'))
+  window.addEventListener('error', (e) => {
+    document.body.dataset.err = (e.message || '') + ' @' + (e.lineno || '') + ':' + (e.colno || '');
+  });
+
+// ------------------------------------------------------------------ small screens
+// Below 760 px the two side panels become bottom sheets, opened from a tab bar and shown one at
+// a time. A card or the dose panel closes them, so the 3D view is never fully covered.
+const smallScreen = window.matchMedia('(max-width: 760px)');
+function setSheet(name) {
+  document.body.dataset.sheet = name;
+  $('m-layers').setAttribute('aria-pressed', String(name === 'left'));
+  $('m-probe').setAttribute('aria-pressed', String(name === 'probe'));
+}
+$('m-layers').onclick = () => setSheet(document.body.dataset.sheet === 'left' ? '' : 'left');
+$('m-probe').onclick = () => setSheet(document.body.dataset.sheet === 'probe' ? '' : 'probe');
+for (const id of ['card', 'dose'])
+  new MutationObserver(() => {
+    if (smallScreen.matches && $(id).classList.contains('open')) setSheet('');
+  }).observe($(id), { attributes: true, attributeFilter: ['class'] });
+smallScreen.addEventListener('change', () => setSheet(''));
+setSheet('');
+
+// ------------------------------------------------------------------ boot
+buildUI();
+applyPreset(params.get('preset') || 'Overview', false);
+if (params.get('focus') || params.get('dist') || params.get('az')) {
+  const d = params.get('dist') ? +params.get('dist') : undefined;
+  flyTo(params.get('focus') || st.focus, {
+    dist: d,
+    az: params.get('az') ? +params.get('az') : 215,
+    el: params.get('el') ? +params.get('el') : 22,
+    instant: true,
+  });
+} else if (!params.get('preset')) flyTo(st.focus, { dist: 30 * R_E_AU, az: 215, el: 22, instant: true });
+if (params.get('event')) {
+  st.event.key = params.get('event');
+  startEvent();
+  if (params.get('tau')) st.event.t0 = st.ms - +params.get('tau') * 1000;
+}
+if (params.get('flow')) st.flow = +params.get('flow');
+if (params.get('rate')) setRate(+params.get('rate'));
+if (params.get('pause')) {
+  st.playing = false;
+  syncBar();
+}
+if (st.scripted && !params.get('hint')) $('hint').classList.add('gone');
+else hintTimer = setTimeout(dismissHint, 14000);
+if (params.get('tour')) tourStep(+params.get('tour'));
+else if (params.get('welcome') || (!st.scripted && !remember.get('welcomed'))) welcome();
+if (params.get('follow')) follow(params.get('follow'), { instant: true });
+if (params.get('group'))
+  params
+    .get('group')
+    .split(',')
+    .forEach((g) => openGroup(g));
+if (params.get('dose'))
+  setTimeout(() => {
+    closeCard();
+    dose.open();
+  }, 300);
+if (params.get('pin'))
+  setTimeout(() => {
+    const [x, y] = params.get('pin').split(',').map(Number);
+    dropPin(x, y);
+  }, 400);
+if (params.get('spot'))
+  spotlight(
+    ROWS.find((r) => r.id === params.get('spot')),
+    { auto: false },
+  );
+if (params.get('help')) $('help').classList.add('open');
+if (params.get('hover')) {
+  const [x, y] = params.get('hover').split(',').map(Number);
+  pointer = { x, y, still: 100 };
+}
+requestAnimationFrame(frame);
+// Handles for scripted screenshots and debugging; present only when the address asks for them.
+if (params.get('debug')) window.radiationSpace = { state: st, flyTo, ringProjection: ringProj };

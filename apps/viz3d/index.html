@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{{title}}</title>
+    <!--online-->
+    <meta name="radiation-space-wiki" content="{{root}}wiki/" />
+    <!--/online-->
+    {{head}}
+    <link rel="stylesheet" href="{{css}}" />
+  </head>
+  <body>
+    <canvas
+      id="c"
+      tabindex="0"
+      aria-label="3D view of the solar system with radiation populations. Click a planet to fly to it."
+    ></canvas>
+    <div id="labels"></div>
+    <div id="scmark"><span></span></div>
+    <div id="pinmk" aria-hidden="true">
+      <svg width="20" height="26" viewBox="0 0 20 26">
+        <path
+          d="M10 25 C10 25 2 15 2 9.5 A8 8 0 0 1 18 9.5 C18 15 10 25 10 25 Z"
+          fill="#ffcf7a"
+          stroke="#1a1408"
+          stroke-width="1.2"
+        />
+        <circle cx="10" cy="9.5" r="3.2" fill="#1a1408" />
+      </svg>
+    </div>
+
+    <nav id="nav" aria-label="Fly to"></nav>
+    <div id="scale"></div>
+
+    <div class="panel" id="left">
+      <div class="head">
+        <h1>Space radiation in 3D</h1>
+        <button
+          class="btn sm acc"
+          id="tourbtn"
+          data-tip="<b>Guided tour</b><br>About two minutes, with camera moves. <kbd>T</kbd>"
+        >
+          Tour
+        </button>
+        <button class="btn icon" id="helpbtn" data-tip="Controls and keyboard shortcuts <kbd>?</kbd>">
+          ?
+        </button>
+      </div>
+      <p class="sub">
+        Open a group and click a band to switch it on; the first time, it gets its own short tour. Click a
+        planet to fly there, or empty space to see the dose there.
+      </p>
+      <!--online-->
+      <nav class="sitelinks" aria-label="Site">
+        <a
+          href="{{root}}explorer/"
+          data-tip="Spectra at any orbit or distance, with your own energy bins and CSV export"
+          >Spectra</a
+        >
+        <a
+          href="{{root}}wiki/"
+          data-tip="How every number is computed, where it comes from and how far to trust it"
+          >How it works</a
+        >
+        <a href="{{root}}wiki/references.html" data-tip="Every paper, standard and dataset behind the models"
+          >Sources</a
+        >
+      </nav>
+      <!--/online-->
+
+      <details open id="d-pop">
+        <summary>Populations <span class="badge" id="popcount"></span></summary>
+        <div class="sec">
+          <div id="presets"></div>
+          <div id="matrix"></div>
+          <div class="row" style="margin-top: 4px">
+            <button class="btn sm" id="alloff" data-tip="Switch every population off">Clear all</button
+            ><span></span>
+          </div>
+        </div>
+      </details>
+
+      <details id="d-cond">
+        <summary>Conditions</summary>
+        <div class="sec">
+          <label
+            data-tip="<b>Solar modulation potential φ</b><br>How hard the solar wind pushes galactic cosmic rays back. ~300–450 MV at solar minimum (more cosmic rays), 900–1300 MV at maximum."
+            >Solar modulation φ <span class="val" id="phiv"></span
+            ><input type="range" id="phi" min="300" max="1300" step="10" value="600"
+          /></label>
+          <label
+            data-tip="AP8/AE8 come in solar-minimum and solar-maximum versions. At maximum the hotter upper atmosphere erodes the inner proton belt."
+            >Trapped belts<select id="solar">
+              <option value="min">AP8/AE8 MIN</option>
+              <option value="max">AP8/AE8 MAX</option>
+            </select></label
+          >
+          <label
+            data-tip="<b>Solar-wind dynamic pressure</b><br>A gust (CME) compresses the magnetopause from ~10 toward ~6 Earth radii (Shue et al. 1997)."
+            >Solar-wind pressure <span class="val" id="dpv">2.0 nPa</span
+            ><input type="range" id="dp" min="0.5" max="20" step="0.5" value="2"
+          /></label>
+          <label
+            data-tip="<b>Interplanetary field Bz</b><br>Southward (negative) Bz couples the solar wind into the magnetosphere and erodes the dayside magnetopause."
+            >IMF Bz <span class="val" id="bzv">0 nT</span
+            ><input type="range" id="bz" min="-20" max="10" step="1" value="0"
+          /></label>
+        </div>
+      </details>
+
+      <details id="d-disp">
+        <summary>Display</summary>
+        <div class="sec">
+          <div class="checks">
+            <label
+              data-tip="Interplanetary magnetic field lines for a 400 km/s wind, co-rotating with the Sun"
+              ><input type="checkbox" data-ctx="spiral" /> Parker spiral</label
+            >
+            <label data-tip="Planet orbits (JPL Keplerian elements)"
+              ><input type="checkbox" data-ctx="orbits" /> Planet orbits</label
+            >
+            <label data-tip="Dipole field lines, L = 1.2–8, tilted and offset like Earth's real dipole"
+              ><input type="checkbox" data-ctx="field" /> Earth's field</label
+            >
+            <label
+              data-tip="Magnetopause (Shue 1997) and bow shock outlines; they respond to the Conditions sliders"
+              ><input type="checkbox" data-ctx="mp" /> Magnetopause</label
+            >
+            <label data-tip="The probe's seven reference spacecraft orbits, from ISS-like to GTO"
+              ><input type="checkbox" data-ctx="sats" /> Spacecraft orbits</label
+            >
+            <label data-tip="Body names. Click a name to fly there."
+              ><input type="checkbox" data-ctx="labels" /> Labels</label
+            >
+            <label><input type="checkbox" data-ctx="stars" /> Stars</label>
+            <label data-tip="Freeze the particle motion (the clock keeps running)"
+              ><input type="checkbox" id="anim" checked /> Animate</label
+            >
+            <label
+              data-tip="Keep the Sun, the planets and the Earth system at least a few pixels across. The factor shows under the navigation bar. It drops to true scale as you zoom in."
+              ><input type="checkbox" id="magnify" checked /> Magnify bodies</label
+            >
+          </div>
+          <button class="btn sm" id="shot" data-tip="Save the current view as PNG">Save PNG</button>
+        </div>
+      </details>
+      <p class="foot">
+        radiation.space {{version}} <span class="rev">({{revision}})</span>. Estimates for learning and early
+        trade studies, good to a factor of a few. Not for mission design or medical decisions.
+      </p>
+    </div>
+
+    <div class="panel" id="probe"></div>
+    <div class="panel" id="dose" role="dialog" aria-label="Dose here"></div>
+    <div id="legend"></div>
+    <div id="evctl" class="evctl">
+      <label
+        data-tip="Measured event whose proton spectrum (peak or fluence) the probe uses. Band fits to GOES data."
+        >Reference SEP event<select id="event"></select
+      ></label>
+      <div class="row">
+        <label
+          data-tip="GOES soft X-ray class. It sets the thermal soft X-rays, the hard X-ray power law (Battaglia 2005) and the γ-line fluxes."
+          >Flare class<select id="flare">
+            <option>M1</option>
+            <option>X1</option>
+            <option>X5</option>
+            <option>X10</option>
+            <option selected>X17</option>
+            <option>X28</option>
+          </select></label
+        >
+        <label
+          data-tip="Where on the Sun the flare sits, as seen from Earth. Around W60 the Parker field line runs straight to Earth (good connection). East-limb flares send their protons elsewhere."
+          >Flare site <span class="val" id="westv">W60</span
+          ><input type="range" id="west" min="-90" max="90" step="5" value="60"
+        /></label>
+      </div>
+      <div class="row">
+        <button
+          class="btn acc"
+          id="go"
+          data-tip="Flare goes off now. Photons, neutrons and protons leave the Sun at their true speeds on the simulation clock."
+        >
+          Start event</button
+        ><button class="btn" id="stop">Stop</button>
+      </div>
+    </div>
+
+    <div id="mtabs" role="toolbar" aria-label="Panels">
+      <button class="btn" id="m-layers" aria-pressed="false">Layers</button>
+      <button class="btn" id="m-probe" aria-pressed="false">Probe</button>
+    </div>
+
+    <div id="bar">
+      <button class="btn" id="now" data-tip="Jump to the current date and time">Now</button>
+      <button class="btn" id="slower" data-tip="Slower <kbd>,</kbd>">«</button>
+      <button class="btn" id="play" data-tip="Play / pause the clock <kbd>Space</kbd>">❚❚</button>
+      <input
+        type="range"
+        id="rate"
+        min="0"
+        max="8"
+        step="1"
+        aria-label="Clock speed"
+        data-tip="<b>Clock speed</b><br>From real time (1 s/s) to a year per second. Particle motion is drawn at display speed either way; this moves the planets, Earth's rotation, the spacecraft and solar-event particles."
+      />
+      <button class="btn" id="faster" data-tip="Faster <kbd>.</kbd>">»</button>
+      <span id="speed"></span>
+      <span id="clock" data-tip="Click to set the date (1800–2050)"></span>
+      <span id="evbadge"
+        ><span id="evtxt"></span
+        ><button id="evx" aria-label="Stop event" data-tip="Stop the event">✕</button></span
+      >
+    </div>
+    <div class="panel" id="datepop">
+      <input type="datetime-local" id="date" /><button class="btn sm" id="dateok">Set</button>
+    </div>
+
+    <div class="panel" id="card" role="dialog" aria-live="polite"></div>
+    <div id="hint">
+      Drag to orbit · scroll to zoom · double-click to move closer · click a planet to fly there · click empty
+      space for the dose there · <kbd>?</kbd> help
+    </div>
+    <div id="tip" role="tooltip"></div>
+
+    <div id="help" role="dialog" aria-label="Help">
+      <div class="box">
+        <h2>Getting around</h2>
+        <table>
+          <tr>
+            <td>drag</td>
+            <td>orbit the camera around the focused body</td>
+          </tr>
+          <tr>
+            <td>scroll / pinch</td>
+            <td>zoom, from 100 AU down to a few hundred km</td>
+          </tr>
+          <tr>
+            <td>right-drag</td>
+            <td>pan</td>
+          </tr>
+          <tr>
+            <td>click a planet</td>
+            <td>fly there (planets, names, the Sun)</td>
+          </tr>
+          <tr>
+            <td>orbit rings</td>
+            <td>
+              near Earth, hover a ring for its orbit; click to put the probe on it (live flux along the orbit
+              appears in the probe); double-click to follow the spacecraft
+            </td>
+          </tr>
+          <tr>
+            <td>double-click</td>
+            <td>move closer to the focused body (or fly to the body under the cursor)</td>
+          </tr>
+          <tr>
+            <td>hover</td>
+            <td>
+              explanations for every control and body. Near Earth, rest the cursor anywhere for the local L
+              shell, belt flux and cosmic-ray cutoff.
+            </td>
+          </tr>
+          <tr>
+            <td><kbd>0</kbd>–<kbd>8</kbd></td>
+            <td>fly to the Sun (0) or Mercury through Neptune (1–8)</td>
+          </tr>
+          <tr>
+            <td><kbd>Space</kbd></td>
+            <td>play / pause</td>
+          </tr>
+          <tr>
+            <td><kbd>,</kbd> <kbd>.</kbd></td>
+            <td>slower / faster</td>
+          </tr>
+          <tr>
+            <td>click empty space</td>
+            <td>pin a point there: the probe and the dose panel show what a person and a chip would get</td>
+          </tr>
+          <tr>
+            <td><kbd>D</kbd></td>
+            <td>
+              dose panel: person and silicon chip, bare and inside a spacecraft, by particle type, on a log
+              ladder of reference doses
+            </td>
+          </tr>
+          <tr>
+            <td><kbd>F</kbd></td>
+            <td>follow the selected spacecraft (camera rides along, clock slows); <kbd>Esc</kbd> stops</td>
+          </tr>
+          <tr>
+            <td><kbd>T</kbd></td>
+            <td>guided tour; <kbd>←</kbd> <kbd>→</kbd> step, <kbd>Esc</kbd> exit</td>
+          </tr>
+          <tr>
+            <td><kbd>H</kbd></td>
+            <td>hide all panels (screenshots)</td>
+          </tr>
+          <tr>
+            <td><kbd>?</kbd></td>
+            <td>this help</td>
+          </tr>
+        </table>
+        <p class="hint" style="margin: 12px 0 0">
+          Tracer density follows the log of intensity over the top ~3 decades of each population. Steady
+          populations move at display speeds. Event particles move at their true speeds on the simulation
+          clock. Numbers in the legend and the probe are model fluxes.
+        </p>
+        <div style="text-align: right; margin-top: 10px"><button class="btn" id="helpx">Close</button></div>
+      </div>
+    </div>
+    <script src="{{js}}"></script>
+  </body>
+</html>
