@@ -1,0 +1,16 @@
+# Dependencies and build output
+node_modules/
+dist/
+package-lock.json
+
+# Generated tables and fixtures: written by their generators, never reformatted.
+data/orbit_data.json
+data/shield_data.json
+data/trapped.json
+model/test/fixtures/
+
+# Generated reference documents
+docs/reference/
+
+# The Python engine has its own conventions.
+engine/

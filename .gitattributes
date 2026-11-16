@@ -1,0 +1,11 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.woff2 binary
+*.npz binary
+
+# Generated tables: one long line each, so a textual diff says nothing useful.
+data/orbit_data.json -diff
+data/shield_data.json -diff
+data/trapped.json -diff

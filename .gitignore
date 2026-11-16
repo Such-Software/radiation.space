@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Build output. The site builds into dist/ unless SITE_OUT points elsewhere.
+dist/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+engine/build/
+
+# Interrupted Geant4 matrix builds
+*.partial.npz
+
+# Operating system and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
