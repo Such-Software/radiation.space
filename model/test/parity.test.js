@@ -1,0 +1,94 @@
+/**
+ * Parity with the Python reference engine.
+ *
+ * The reference values in fixtures/python_reference.json are produced by
+ * engine/scripts/build_parity_fixture.py from identical inputs. The scenarios below must stay in
+ * step with the `cases` recorded in that file.
+ *
+ * Tolerances: 5 % in free space. Trapped particles carry the interpolation of the precomputed
+ * orbit tables; shielded cases carry the 0.06 dex quantization of the packed response matrices,
+ * so they get 6 %.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as SR from '../index.js';
+import { ORBITS, SHIELD, orbit, fixture } from './helpers.js';
+
+const REF = fixture('python_reference.json');
+const DATE = Date.UTC(2025, 0, 1);
+const onOrbit = (key, extra) =>
+  SR.evaluate({
+    where: 'orbit',
+    orbit: orbit(key),
+    EP: ORBITS.EP,
+    EE: ORBITS.EE,
+    kp: 2,
+    openL5: true,
+    dateMs: DATE,
+    ...extra,
+  });
+const quiet1AU = () => SR.evaluate({ where: 'ip', r_AU: 1.0, phi: 450, dateMs: DATE });
+
+const CASES = {
+  r1: () => onOrbit('c_400_51.6', { phi: 600, solar: 'min', sep: 'sep2003_oct28', sepMode: 'peak' }),
+  r2: () =>
+    SR.evaluate({
+      where: 'ip',
+      r_AU: 1.5,
+      phi: 600,
+      sep: 'sep2003_oct28',
+      sepMode: 'peak',
+      flare: 'X1',
+      dateMs: DATE,
+    }),
+  r3: () => SR.evaluate({ where: 'ip', r_AU: 5.2, phi: 480, dateMs: DATE }),
+  r4: () => onOrbit('c_600_65', { phi: 480, solar: 'min' }),
+  r5: () =>
+    SR.evaluate({
+      where: 'ip',
+      r_AU: 1.0,
+      phi: 450,
+      flare: 'X5',
+      solarNeutrons: '1982jun03',
+      sepMode: 'peak',
+      dateMs: DATE,
+    }),
+  r6: () => SR.shield(quiet1AU(), 10, SHIELD),
+  r7: () => SR.shield(quiet1AU(), 1, SHIELD),
+  r8: () => SR.shield(quiet1AU(), 30, SHIELD),
+};
+const SHIELDED = new Set(['r6', 'r7', 'r8']);
+const cache = {};
+const run = (id) => {
+  assert.ok(CASES[id], `fixture case "${id}" has no scenario in this test; add it to CASES`);
+  return (cache[id] ??= CASES[id]());
+};
+const within = (value, ref, tol, what) =>
+  assert.ok(
+    Math.abs(value / ref - 1) < tol,
+    `${what}: model ${value.toPrecision(4)} vs Python ${ref.toPrecision(4)} (${((value / ref - 1) * 100).toFixed(1)} %, limit ${tol * 100} %)`,
+  );
+
+test('the fixture records its generator and engine version', () => {
+  assert.equal(REF.meta.generator, 'engine/scripts/build_parity_fixture.py');
+  assert.ok(REF.meta.engine_version, 'engine_version missing');
+  assert.ok(REF.integrals.length > 0, 'no integrals in the fixture');
+});
+
+for (const c of REF.integrals) {
+  test(`integral flux: ${c.name}`, () => {
+    const res = run(c.case);
+    const F = c.component ? res.data[c.species]?.[c.component] : SR.total(res, c.species);
+    assert.ok(F, `${c.species}/${c.component} is missing from the model result`);
+    const value = SR.integrate(res.E, F, c.lo, c.hi);
+    within(value, c.value, SHIELDED.has(c.case) ? 0.06 : 0.05, c.name);
+  });
+}
+
+for (const d of REF.dose) {
+  test(`dose: ${d.name}`, () => {
+    const got = SR.dose(run(d.case), SHIELD, ['sep', 'solar_n'], false);
+    within(got.mGy_day, d.mGy_day, 0.06, `${d.name} absorbed dose`);
+    within(got.mSv_day, d.mSv_day, 0.06, `${d.name} dose equivalent`);
+  });
+}

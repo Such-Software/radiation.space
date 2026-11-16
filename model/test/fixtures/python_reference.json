@@ -1,0 +1,516 @@
+{
+  "meta": {
+    "generator": "engine/scripts/build_parity_fixture.py",
+    "engine_version": "0.1.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "spacepy": "0.7.0",
+    "units": "integrals: cm^-2 s^-1 over [lo, hi] in MeV (MeV/n for nuclei); dose: per day"
+  },
+  "cases": {
+    "r1": {
+      "description": "ISS-like orbit (400 km, 51.6 deg), one-day average, solar minimum belts, Halloween 2003 SEP peak",
+      "python": "orbit_average(Orbit.circular(400, 51.6), Conditions(date=D, phi_MV=600, kp=2, trapped_solar='min', sep_event='sep2003_oct28'))[0]"
+    },
+    "r2": {
+      "description": "Interplanetary space at 1.5 AU, Halloween 2003 SEP peak with an X1 flare",
+      "python": "interplanetary(1.5, Conditions(date=D, phi_MV=600, sep_event='sep2003_oct28', flare='X1'))"
+    },
+    "r3": {
+      "description": "Interplanetary space at 5.2 AU, quiet Sun, longitude-averaged Jovian electrons",
+      "python": "interplanetary(5.2, Conditions(date=D, phi_MV=480))"
+    },
+    "r4": {
+      "description": "600 km, 65 deg circular orbit: trapped anomalous cosmic rays and Jovian electrons only",
+      "python": "orbit_average(Orbit.circular(600, 65), Conditions(date=D, phi_MV=480, kp=2, components=('trapped_acr', 'jovian')))[0]"
+    },
+    "r5": {
+      "description": "Interplanetary space at 1 AU, X5 flare with solar neutrons of the 1982 June 3 event",
+      "python": "interplanetary(1.0, Conditions(date=D, phi_MV=450, flare='X5', solar_neutrons='1982jun03'))"
+    },
+    "r6": {
+      "description": "Quiet interplanetary space at 1 AU behind 10 g/cm2 of aluminum",
+      "python": "shielding.fold(interplanetary(1.0, Conditions(date=D, phi_MV=450)), 10.0)"
+    },
+    "r7": {
+      "description": "Quiet interplanetary space at 1 AU behind 1 g/cm2 of aluminum",
+      "python": "shielding.fold(interplanetary(1.0, Conditions(date=D, phi_MV=450)), 1.0)"
+    },
+    "r8": {
+      "description": "Quiet interplanetary space at 1 AU behind 30 g/cm2 of aluminum",
+      "python": "shielding.fold(interplanetary(1.0, Conditions(date=D, phi_MV=450)), 30.0)"
+    }
+  },
+  "integrals": [
+    {
+      "name": "ISS GCR p>10",
+      "case": "r1",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "gcr",
+      "value": 0.503905259501871
+    },
+    {
+      "name": "ISS SEP p>10",
+      "case": "r1",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "sep",
+      "value": 2635.4878121112006
+    },
+    {
+      "name": "ISS trapped p 10-400",
+      "case": "r1",
+      "species": "H",
+      "lo": 10,
+      "hi": 400,
+      "component": "trapped",
+      "value": 29.57384574572355
+    },
+    {
+      "name": "ISS trapped e 1-7",
+      "case": "r1",
+      "species": "e-",
+      "lo": 1,
+      "hi": 7,
+      "component": "trapped",
+      "value": 304.68714326246965
+    },
+    {
+      "name": "ISS albedo n all",
+      "case": "r1",
+      "species": "n",
+      "lo": 1e-06,
+      "hi": 1000.0,
+      "component": "albedo",
+      "value": 0.4246537352208589
+    },
+    {
+      "name": "ISS ACR O",
+      "case": "r1",
+      "species": "O",
+      "lo": 1,
+      "hi": 100,
+      "component": "acr",
+      "value": 6.38066478926768e-05
+    },
+    {
+      "name": "ISS Jovian e>1",
+      "case": "r1",
+      "species": "e-",
+      "lo": 1,
+      "hi": 100,
+      "component": "jovian",
+      "value": 0.0019402431221474561
+    },
+    {
+      "name": "1.5 AU SEP p>10",
+      "case": "r2",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "sep",
+      "value": 370887.85294643993
+    },
+    {
+      "name": "1.5 AU GCR Fe>10",
+      "case": "r2",
+      "species": "Fe",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "gcr",
+      "value": 0.0010235079185691867
+    },
+    {
+      "name": "1.5 AU flare 1-10 keV",
+      "case": "r2",
+      "species": "gamma",
+      "lo": 0.001,
+      "hi": 0.01,
+      "component": "flare",
+      "value": 16476812.483998593
+    },
+    {
+      "name": "5.2 AU ACR O",
+      "case": "r3",
+      "species": "O",
+      "lo": 1,
+      "hi": 100,
+      "component": "acr",
+      "value": 0.010821347496346036
+    },
+    {
+      "name": "5.2 AU Jovian e>1",
+      "case": "r3",
+      "species": "e-",
+      "lo": 1,
+      "hi": 100,
+      "component": "jovian",
+      "value": 13.533411929036516
+    },
+    {
+      "name": "600/65 trapped ACR O",
+      "case": "r4",
+      "species": "O",
+      "lo": 8,
+      "hi": 100,
+      "component": "trapped_acr",
+      "value": 0.00133307100264425
+    },
+    {
+      "name": "600/65 trapped ACR N",
+      "case": "r4",
+      "species": "N",
+      "lo": 8,
+      "hi": 100,
+      "component": "trapped_acr",
+      "value": 7.998426015865495e-05
+    },
+    {
+      "name": "1 AU solar n >10",
+      "case": "r5",
+      "species": "n",
+      "lo": 10,
+      "hi": 10000.0,
+      "component": "solar_n",
+      "value": 0.5978190401520309
+    },
+    {
+      "name": "1 AU X5 HXR 20-100 keV",
+      "case": "r5",
+      "species": "gamma",
+      "lo": 0.02,
+      "hi": 0.1,
+      "component": "flare_hxr",
+      "value": 2681.610574623914
+    },
+    {
+      "name": "1 AU X5 lines",
+      "case": "r5",
+      "species": "gamma",
+      "lo": 0.3,
+      "hi": 10,
+      "component": "flare_lines",
+      "value": 0.6593934987897925
+    },
+    {
+      "name": "10 g/cm2 p>10",
+      "case": "r6",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": null,
+      "value": 4.425536445724505
+    },
+    {
+      "name": "10 g/cm2 n>1",
+      "case": "r6",
+      "species": "n",
+      "lo": 1,
+      "hi": 100000.0,
+      "component": null,
+      "value": 2.6212278207138544
+    },
+    {
+      "name": "10 g/cm2 gamma>0.1",
+      "case": "r6",
+      "species": "gamma",
+      "lo": 0.1,
+      "hi": 100000.0,
+      "component": null,
+      "value": 9.286221496055422
+    },
+    {
+      "name": "10 g/cm2 e->1",
+      "case": "r6",
+      "species": "e-",
+      "lo": 1,
+      "hi": 100000.0,
+      "component": null,
+      "value": 0.5989370004332714
+    },
+    {
+      "name": "10 g/cm2 He>10",
+      "case": "r6",
+      "species": "He",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": null,
+      "value": 0.3463114770808992
+    },
+    {
+      "name": "10 g/cm2 Fe>10",
+      "case": "r6",
+      "species": "Fe",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": null,
+      "value": 0.0004056781556271975
+    },
+    {
+      "name": "ISS trapped e 0.04-7",
+      "case": "r1",
+      "species": "e-",
+      "lo": 0.04,
+      "hi": 7,
+      "component": "trapped",
+      "value": 22203.369830820782
+    },
+    {
+      "name": "ISS albedo gamma 10 keV-10 MeV",
+      "case": "r1",
+      "species": "gamma",
+      "lo": 0.01,
+      "hi": 10,
+      "component": "albedo",
+      "value": 4.161276334960616
+    },
+    {
+      "name": "ISS albedo gamma >10 MeV",
+      "case": "r1",
+      "species": "gamma",
+      "lo": 10,
+      "hi": 10000.0,
+      "component": "albedo",
+      "value": 0.43384604653452585
+    },
+    {
+      "name": "ISS CXB 10 keV-10 MeV",
+      "case": "r1",
+      "species": "gamma",
+      "lo": 0.01,
+      "hi": 10,
+      "component": "cxb",
+      "value": 28.56210781224034
+    },
+    {
+      "name": "ISS secondary p 10-1000",
+      "case": "r1",
+      "species": "H",
+      "lo": 10,
+      "hi": 1000.0,
+      "component": "secondary",
+      "value": 0.10209943426737872
+    },
+    {
+      "name": "ISS secondary e- 10-1000",
+      "case": "r1",
+      "species": "e-",
+      "lo": 10,
+      "hi": 1000.0,
+      "component": "secondary",
+      "value": 0.11624661876443276
+    },
+    {
+      "name": "ISS secondary e+ 10-1000",
+      "case": "r1",
+      "species": "e+",
+      "lo": 10,
+      "hi": 1000.0,
+      "component": "secondary",
+      "value": 0.38710124048556144
+    },
+    {
+      "name": "ISS GCR e- >100",
+      "case": "r1",
+      "species": "e-",
+      "lo": 100,
+      "hi": 100000.0,
+      "component": "gcr",
+      "value": 0.005410532043135918
+    },
+    {
+      "name": "ISS GCR He>10",
+      "case": "r1",
+      "species": "He",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "gcr",
+      "value": 0.07544573565719434
+    },
+    {
+      "name": "ISS GCR O>10",
+      "case": "r1",
+      "species": "O",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "gcr",
+      "value": 0.0021189394623612997
+    },
+    {
+      "name": "ISS sunlight 1-10 eV",
+      "case": "r1",
+      "species": "gamma",
+      "lo": 1e-06,
+      "hi": 1e-05,
+      "component": "solar",
+      "value": 2.3610515322064794e+17
+    },
+    {
+      "name": "1.5 AU GCR He>10",
+      "case": "r2",
+      "species": "He",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "gcr",
+      "value": 0.35150399213015504
+    },
+    {
+      "name": "1.5 AU GCR O>10",
+      "case": "r2",
+      "species": "O",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "gcr",
+      "value": 0.00951112058233066
+    },
+    {
+      "name": "1.5 AU sunlight 1-10 eV",
+      "case": "r2",
+      "species": "gamma",
+      "lo": 1e-06,
+      "hi": 1e-05,
+      "component": "solar",
+      "value": 1.6497196563817152e+17
+    },
+    {
+      "name": "1.5 AU solar wind p 0.3-10 keV",
+      "case": "r2",
+      "species": "H",
+      "lo": 0.0003,
+      "hi": 0.01,
+      "component": "solar_wind",
+      "value": 181778384.9332609
+    },
+    {
+      "name": "1.5 AU solar wind He 0.3-10 keV/n",
+      "case": "r2",
+      "species": "He",
+      "lo": 0.0003,
+      "hi": 0.01,
+      "component": "solar_wind",
+      "value": 8523775.084553946
+    },
+    {
+      "name": "1.5 AU solar wind e- 1-100 eV",
+      "case": "r2",
+      "species": "e-",
+      "lo": 1e-06,
+      "hi": 0.0001,
+      "component": "solar_wind",
+      "value": 745631762.8100533
+    },
+    {
+      "name": "5.2 AU CXB 10 keV-10 MeV",
+      "case": "r3",
+      "species": "gamma",
+      "lo": 0.01,
+      "hi": 10,
+      "component": "cxb",
+      "value": 44.13318498045813
+    },
+    {
+      "name": "5.2 AU GCR p>10",
+      "case": "r3",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "gcr",
+      "value": 4.28615335205685
+    },
+    {
+      "name": "5.2 AU GCR e- 10-10000",
+      "case": "r3",
+      "species": "e-",
+      "lo": 10,
+      "hi": 10000.0,
+      "component": "gcr",
+      "value": 0.08566103734225261
+    },
+    {
+      "name": "5.2 AU ACR He 1-100",
+      "case": "r3",
+      "species": "He",
+      "lo": 1,
+      "hi": 100,
+      "component": "acr",
+      "value": 0.054106737481730185
+    },
+    {
+      "name": "1 AU X5 soft X 1-10 keV",
+      "case": "r5",
+      "species": "gamma",
+      "lo": 0.001,
+      "hi": 0.01,
+      "component": "flare",
+      "value": 168512960.6758707
+    },
+    {
+      "name": "1 g/cm2 p>10",
+      "case": "r7",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": null,
+      "value": 4.118649423641339
+    },
+    {
+      "name": "1 g/cm2 n>1",
+      "case": "r7",
+      "species": "n",
+      "lo": 1,
+      "hi": 100000.0,
+      "component": null,
+      "value": 0.20780637352321646
+    },
+    {
+      "name": "30 g/cm2 p>10",
+      "case": "r8",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": null,
+      "value": 4.509288613550156
+    },
+    {
+      "name": "30 g/cm2 n>1",
+      "case": "r8",
+      "species": "n",
+      "lo": 1,
+      "hi": 100000.0,
+      "component": null,
+      "value": 9.509554746148002
+    }
+  ],
+  "dose": [
+    {
+      "name": "10 g/cm2 dose",
+      "case": "r6",
+      "material": "water",
+      "mGy_day": 0.4897695563703997,
+      "mSv_day": 1.732313697735296,
+      "charged_mGy_day": 0.46668280462934913,
+      "neutral_mGy_day": 0.02308675174105055
+    },
+    {
+      "name": "1 g/cm2 dose",
+      "case": "r7",
+      "material": "water",
+      "mGy_day": 0.48659702153445716,
+      "mSv_day": 2.9136917804991236,
+      "charged_mGy_day": 0.4839982728988531,
+      "neutral_mGy_day": 0.0025987486356040235
+    },
+    {
+      "name": "30 g/cm2 dose",
+      "case": "r8",
+      "material": "water",
+      "mGy_day": 0.5582756812381071,
+      "mSv_day": 1.2317492596090578,
+      "charged_mGy_day": 0.49056448806008296,
+      "neutral_mGy_day": 0.06771119317802418
+    }
+  ]
+}
