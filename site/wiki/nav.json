@@ -1,0 +1,24 @@
+[
+  { "title": "Start here", "pages": ["index", "quick-start", "reading-the-numbers", "models"] },
+  {
+    "title": "Populations",
+    "pages": [
+      "galactic-cosmic-rays",
+      "anomalous-cosmic-rays",
+      "solar-energetic-particles",
+      "solar-flares",
+      "solar-neutrons",
+      "jovian-electrons",
+      "radiation-belts",
+      "geomagnetic-shielding",
+      "atmospheric-secondaries",
+      "photons",
+      "plasma"
+    ]
+  },
+  { "title": "Inside a spacecraft", "pages": ["shielding", "dose"] },
+  {
+    "title": "How it is built",
+    "pages": ["visual-encoding", "validation", "data", "limits", "references", "about"]
+  }
+]

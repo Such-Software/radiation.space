@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}}</title>
+    {{head}}
+    <link rel="stylesheet" href="{{css}}" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="{{root}}"
+        ><img src="{{root}}favicon.svg" alt="" /><span>radiation.space</span></a
+      >
+      <nav aria-label="Site">
+        <a href="{{root}}">3D</a>
+        <a href="{{root}}explorer/">Spectra</a>
+        <a href="index.html" aria-current="page">Wiki</a>
+      </nav>
+    </header>
+    <div class="shell">
+      <details class="side" open>
+        <summary>Wiki contents</summary>
+        {{nav}}
+      </details>
+      <main>
+        <h1>{{page_title}}</h1>
+        <p class="summary">{{summary}}</p>
+        {{content}}
+        <nav class="pager" aria-label="Pages">{{prev}}{{next}}</nav>
+        <footer>
+          Page status: {{status}}, updated {{updated}}. radiation.space {{version}} ({{revision}}).<br />
+          These are estimates for learning and early trade studies. They are not a substitute for a mission
+          radiation analysis, and nothing here is medical advice.
+        </footer>
+      </main>
+      {{toc}}
+    </div>
+  </body>
+</html>

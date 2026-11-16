@@ -1,0 +1,62 @@
+/*
+ * Design tokens shared by the 3D explorer, the spectrum explorer and the wiki.
+ * One source for the palette and the type, so the three surfaces cannot drift apart.
+ * Fonts are served from this origin (assets/fonts); nothing is fetched from a font service.
+ */
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('fonts/ibm-plex-sans-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url('fonts/ibm-plex-sans-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url('fonts/ibm-plex-sans-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url('fonts/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
+}
+
+:root {
+  /* surfaces */
+  --bg: #05070b; /* space */
+  --surface: #0e1015; /* cards, reading surface */
+  --panel: rgba(14, 16, 21, 0.9); /* panels floating over the 3D view */
+  --line: #2a2d34;
+  --hi: #1f2a3a; /* selected control */
+  /* text */
+  --ink: #f0efec;
+  --ink2: #b9b7b0;
+  --muted: #7d7b75;
+  /* accents */
+  --acc: #4f8fe0; /* links, focus rings */
+  --acc-ink: #8fd0ff; /* live readouts, probes */
+  --warn: #ffcf7a; /* caveats, pins */
+  /* type */
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  /* touch: minimum target size on coarse pointers */
+  --touch-min: 44px;
+}

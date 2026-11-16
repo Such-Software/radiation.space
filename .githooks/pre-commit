@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Pre-commit: refuse a commit that breaks a citation, a table hash or a document header.
+# These three checks take about a second together. The full gate is `make check`.
+#
+# Activate once per clone:   git config core.hooksPath .githooks
+# Emergency override:        git commit --no-verify
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-commit: node was not found, so the checks could not run. Install Node (see .nvmrc) or commit with --no-verify." >&2
+  exit 1
+fi
+
+failed=0
+for check in tools/ref-audit.mjs "tools/data-manifest.mjs --check" tools/docs-check.mjs; do
+  # shellcheck disable=SC2086
+  if ! node $check; then
+    failed=1
+  fi
+done
+if [ "$failed" -ne 0 ]; then
+  echo "" >&2
+  echo "pre-commit: commit refused; fix the problems listed above." >&2
+  echo "A stale docs/reference file is regenerated with: make reference" >&2
+  exit 1
+fi
