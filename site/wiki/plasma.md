@@ -1,44 +1,42 @@
 ---
 title: Plasma
 nav: Plasma: solar wind and GEO
-summary: The slowest, densest particles in the model, at electronvolts to kiloelectronvolts. They do not penetrate anything, but they charge spacecraft surfaces.
+summary: Solar wind and geostationary hot plasma, at eV to keV energies.
 status: draft
-updated: 2026-11-15
+updated: 2026-11-16
 ---
 
-## What it is
+## Definition
 
-- **The solar wind** is the Sun's outer atmosphere flowing away at 300 to 800 km/s: protons,
-  a few percent of helium nuclei, and electrons, at about 1 keV per nucleon. It is what carries
-  the Sun's magnetic field outward and holds cosmic rays back.
-- **The plasma at geostationary orbit** is hot gas inside Earth's magnetosphere. During
-  substorms its electrons reach tens of keV and can charge a spacecraft surface to kilovolts.
+- **Solar wind:** the outflow of the solar corona at 300 to 800 km/s, consisting of protons, a
+  few percent helium and electrons at about 1 keV per nucleon. It convects the solar magnetic
+  field outward and modulates galactic cosmic rays.
+- **Geostationary plasma:** hot magnetospheric plasma; during substorms electron temperatures
+  reach tens of keV and charge spacecraft surfaces to kilovolts.
 
-Neither gets through a coat of paint, so neither adds to the dose inside anything. They matter
-for surface charging, for sputtering, and for the numbers of particles a bare sensor sees.
+These populations do not penetrate shielding and do not contribute to internal dose; they are
+relevant to surface charging, sputtering and unshielded sensors.
 
-## How we model it
+## Model
 
 {{model: plasma}}
 
-- **Solar wind.** The mean values at 1 AU from the ECSS standard [@ecss_e_st_10_04c]: speed
-  468 km/s, 8.7 protons per cm³, proton temperature 1.2×10⁵ K, electron temperature 1.0×10⁵ K,
-  and 4.7 % helium by number. Density falls as r⁻² and electron temperature as r⁻⁰·⁶⁴. Helium is
-  1.94 times hotter than the protons [@wilson_2018]. Each species is a Maxwellian drifting at
-  the wind speed. It appears only outside the magnetopause.
-- **Geostationary plasma.** The worst-case double Maxwellian from the same standard: electrons
-  at 0.2 cm⁻³ and 0.4 keV plus 1.2 cm⁻³ and 27.5 keV; protons at 0.6 cm⁻³ and 0.2 keV plus
-  1.3 cm⁻³ and 28 keV. It appears between L = 5 and 10 and only when asked for.
+- **Solar wind.** Mean 1 AU values from ECSS [@ecss_e_st_10_04c]: speed 468 km/s, proton density
+  8.7 cm⁻³, proton temperature 1.2×10⁵ K, electron temperature 1.0×10⁵ K, helium fraction 4.7 %
+  by number; density scales as r⁻² and electron temperature as r⁻⁰·⁶⁴. The helium temperature is
+  1.94 times the proton temperature [@wilson_2018]. Each species is a drifting Maxwellian,
+  present only outside the magnetopause.
+- **Geostationary plasma.** ECSS worst-case bi-Maxwellian: electrons at 0.2 cm⁻³ and 0.4 keV plus
+  1.2 cm⁻³ and 27.5 keV; protons at 0.6 cm⁻³ and 0.2 keV plus 1.3 cm⁻³ and 28 keV. Applied between
+  L = 5 and 10 when selected.
 
-## Assumptions and limits
+## Assumptions and limitations
 
-- The solar wind is shown at its average. The real wind comes in fast and slow streams and
-  gusts of several times the mean density.
-- The geostationary case is a design worst case for surface charging, not a typical day.
-- There is no plasma inside the magnetosphere other than that one optional case: no
-  plasmasphere, no ring current, no ionosphere.
-- The Wilson et al. paper has a later erratum that we have not checked against the helium
-  temperature ratio we use.
+- The solar wind is represented by mean values; fast and slow streams and density enhancements of
+  several times the mean are not modeled.
+- The geostationary case is a surface-charging design worst case, not typical conditions.
+- No other magnetospheric plasma is modeled: no plasmasphere, ring current or ionosphere.
+- A later erratum to Wilson et al. has not been checked against the helium temperature ratio.
 
 ## Sources
 

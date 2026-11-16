@@ -1,50 +1,44 @@
 ---
 title: Geomagnetic shielding
-summary: Earth's magnetic field turns away cosmic rays and solar particles below a threshold that depends on where you are. It is why low, low-inclination orbits are sheltered and polar passes are not.
+summary: Cutoff rigidity, penumbral transmission, Earth shadow and magnetopause.
 status: draft
-updated: 2026-11-15
+updated: 2026-11-16
 ---
 
-## What it is
+## Definition
 
-A charged particle arriving from space is bent by Earth's field. How easily it bends depends on
-its **rigidity**, momentum per unit charge, in gigavolts (GV). At each point there is a **cutoff
-rigidity**: particles below it are turned away, particles above it get through.
+The geomagnetic field deflects incident charged particles according to their rigidity
+(momentum per unit charge, GV). At each location a cutoff rigidity separates excluded from
+admitted particles. The vertical cutoff reaches about 15 GV near the magnetic equator, admitting
+only protons above about 14 GeV, and falls to zero at high magnetic latitude, where field lines
+are open. An orbit at 51.6° inclination therefore alternates between strongly shielded and nearly
+unshielded segments. The Earth also occults about one third of the sky at 400 km altitude.
 
-The cutoff is highest near the magnetic equator, about 15 GV, where only protons above about
-14 GeV arrive. It falls to zero near the magnetic poles, where field lines open to space. So an
-orbit at 51.6° inclination spends part of each revolution well shielded and part almost exposed,
-and the same solar storm can be a non-event at the equator and a hazard over the poles.
+{{figure: engine/validation/fig_maps_500km.png | Vertical cutoff rigidity at 500 km (left) and trapped-proton flux above 10 MeV at 500 km (right), showing the South Atlantic Anomaly.}}
 
-Earth itself also blocks part of the sky: about a third of it at 400 km.
-
-{{figure: engine/validation/fig_maps_500km.png | Left: the vertical cutoff rigidity at 500 km. Right: trapped protons above 10 MeV at the same altitude, which is the South Atlantic Anomaly.}}
-
-## How we model it
+## Model
 
 {{model: cutoff}}
 
-- **Cutoff.** The Størmer formula, R_c = 14.5 GV / L², with McIlwain's L from the
-  International Geomagnetic Reference Field [@smart_shea_2009] [@baldini_2014].
-- **Storms.** The cutoff latitude moves toward the equator by about 0.75° for each step of the
-  Kp index [@shea_smart_2015].
-- **Open field lines.** Above L = 5 there is no shielding, following the ECSS standard
-  [@ecss_e_st_10_04c]. This can be switched off.
-- **The edge.** A real cutoff is not sharp; there is a band of rigidities where some directions
-  are open and some closed. We use the smooth step 1 / (1 + (R/R_c)⁻¹²), with exponent 6 for
-  electrons and positrons [@cumani_2019].
-- **Earth's shadow.** The solid angle of the planet and 100 km of atmosphere is removed.
-- **The magnetopause.** Its shape follows Shue et al. [@shue_1997] and responds to solar-wind
-  pressure and the north-south field component.
+- **Cutoff.** Størmer approximation R_c = 14.5 GV / L², with McIlwain L from the International
+  Geomagnetic Reference Field [@smart_shea_2009] [@baldini_2014].
+- **Geomagnetic activity.** The cutoff latitude shifts equatorward by about 0.75° per unit Kp
+  [@shea_smart_2015].
+- **Open field lines.** No shielding above L = 5, following ECSS [@ecss_e_st_10_04c]; optional.
+- **Penumbra.** Transmission 1 / (1 + (R/R_c)⁻¹²), with exponent 6 for electrons and positrons
+  [@cumani_2019].
+- **Earth shadow.** The solid angle of the Earth and a 100 km atmosphere is removed.
+- **Magnetopause.** Shue et al. [@shue_1997], as a function of solar-wind dynamic pressure and
+  the north-south interplanetary field component.
 
-## Assumptions and limits
+## Assumptions and limitations
 
-- The Størmer formula gives the cutoff for vertical arrival in a dipole-like field. Against
-  grids computed by tracing trajectories, expect 10 to 20 % in the cutoff.
-- The cutoff depends on arrival direction: at a given point, particles from the west get in
-  more easily than particles from the east. We use the vertical value for all directions.
-- The storm shift is a rule of thumb from a workshop abstract.
-- The 3D explorer draws cosmic-ray access with a pure dipole, R_c = 14.5 cos⁴λ / r² GV.
+- The Størmer formula gives the vertical cutoff in a dipole-like field; compared with
+  trajectory-traced grids it is accurate to 10 to 20 %.
+- The directional (east-west) dependence of the cutoff is neglected; the vertical value is used
+  for all directions.
+- The Kp shift is an empirical rule from a workshop abstract.
+- The 3D explorer renders cosmic-ray access with a pure dipole, R_c = 14.5 cos⁴λ / r² GV.
 
 ## Sources
 

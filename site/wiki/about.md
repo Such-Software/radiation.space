@@ -1,51 +1,49 @@
 ---
 title: License, credits and privacy
 nav: License and credits
-summary: License, third-party credits, and what the site collects.
+summary: License, third-party software and data, data collection, and disclaimer.
 status: draft
-updated: 2026-11-15
+updated: 2026-11-16
 ---
 
 ## License
 
-The source code, the models and the precomputed tables are released under the MIT License by
-Such Software LLC. You may use, study, change and redistribute them. Attribution is appreciated.
+Source code, models and precomputed tables are released under the MIT License by Such Software
+LLC.
 
 ## Corrections
 
-This project is only as good as its sources and its arithmetic. If you find a wrong constant, a
-misread paper, a missing citation or a comparison we should have made, please report it through
-the project repository. Corrections to the physics are the contributions we want most.
+Errors in constants, interpretations of the literature, citations or comparisons can be reported
+through the project repository.
 
-## Built on
+## Third-party software and data
 
-| What                                                              | By                                      | Terms                                                            |
-| ----------------------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------- |
-| Geant4, for particle transport through shielding                  | The Geant4 Collaboration                | Geant4 Software License                                          |
-| IRBEM, for the trapped-particle models and the magnetic field     | The IRBEM contributors                  | LGPL-3.0                                                         |
-| SpacePy, the Python interface to IRBEM                            | The SpacePy team                        | A license in the style of the Python Software Foundation License |
-| AP8 and AE8 trapped-particle models                               | NASA National Space Science Data Center | Public domain                                                    |
-| three.js, for the 3D view                                         | three.js authors                        | MIT                                                              |
-| Plotly.js, for the charts                                         | Plotly, Inc.                            | MIT                                                              |
-| Natural Earth coastlines, through world-atlas and topojson-client | Natural Earth; Mike Bostock             | Public domain; ISC                                               |
-| IBM Plex typefaces                                                | IBM Corp.                               | SIL Open Font License 1.1                                        |
-| marked, for rendering this wiki                                   | marked contributors                     | MIT                                                              |
+| Component                                                         | Author                                  | License                                  |
+| ----------------------------------------------------------------- | --------------------------------------- | ---------------------------------------- |
+| Geant4, particle transport for shielding                          | Geant4 Collaboration                    | Geant4 Software License                  |
+| IRBEM, trapped-particle models and magnetic field                 | IRBEM contributors                      | LGPL-3.0                                 |
+| SpacePy, Python interface to IRBEM                                | SpacePy team                            | Python Software Foundation style license |
+| AP8 and AE8 trapped-particle models                               | NASA National Space Science Data Center | Public domain                            |
+| three.js, 3D rendering                                            | three.js authors                        | MIT                                      |
+| Plotly.js, charts                                                 | Plotly, Inc.                            | MIT                                      |
+| Natural Earth coastlines, through world-atlas and topojson-client | Natural Earth; Mike Bostock             | Public domain; ISC                       |
+| IBM Plex typefaces                                                | IBM Corp.                               | SIL Open Font License 1.1                |
+| marked, wiki rendering                                            | marked contributors                     | MIT                                      |
 
-The tables we ship that were produced with Geant4 and IRBEM are our own output. The measurements
-used for validation belong to the collaborations that published them and are cited on the
-[references](references.md) page.
+Tables produced with Geant4 and IRBEM are outputs of this project. Measurements used for
+validation belong to the collaborations that published them and are cited in
+[references](references.md).
 
 ## Privacy
 
-The site is a set of static files and sets no cookies.
+The site consists of static files and sets no cookies.
 
 {{analytics-notice}}
 
-The 3D explorer keeps two flags in your browser's local storage, to remember that you have seen
-the welcome card and the population cards. Clearing site data removes them.
+The 3D explorer stores two flags in local storage recording whether the introductory card and the
+population cards have been shown. Clearing site data removes them.
 
 ## Disclaimer
 
-These are estimates for learning and for early trade studies. They are provided without
-warranty. They are not a substitute for a mission radiation analysis, and nothing here is
-medical advice.
+The estimates are intended for education and early trade studies and are provided without
+warranty. They are not a substitute for a mission radiation analysis and are not medical advice.

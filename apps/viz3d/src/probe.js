@@ -175,7 +175,7 @@ export class Probe {
         <div class="ochips" id="p-orbs">${ORBIT_DEFS.map((o) => `<button class="chip oc" data-k="${o.key}" aria-pressed="${o.key === this.orbit}" data-tip="<b>${o.label}</b><br>${o.info}">${o.name}</button>`).join('')}</div>
         <div class="trk" id="p-trk">
           <div class="trk-h"><span class="live"></span><b>Now, on this orbit</b><span class="m"></span>
-            <button class="btn sm" id="t-follow" data-tip="Ride along: the camera chases the spacecraft and the clock slows so one orbit takes about a minute or two">Follow</button></div>
+            <button class="btn sm" id="t-follow" data-tip="Chase camera on the spacecraft; the clock slows to about one to two minutes per orbit">Follow</button></div>
           <div class="trk-v">
             <span data-tip="Trapped protons above 10 MeV (AP8) at the spacecraft right now"><i style="background:${P_COL}"></i>p &gt; 10 MeV <b id="t-p"></b></span>
             <span data-tip="Trapped electrons above 0.5 MeV (AE8) at the spacecraft right now"><i style="background:${E_COL}"></i>e⁻ &gt; 0.5 MeV <b id="t-e"></b></span>

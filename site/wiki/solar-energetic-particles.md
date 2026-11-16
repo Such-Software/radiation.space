@@ -1,62 +1,54 @@
 ---
 title: Solar energetic particles
-summary: Protons and ions accelerated by solar flares and the shocks of coronal mass ejections. They arrive in bursts lasting hours to days and can exceed every other source by orders of magnitude.
+summary: Protons and ions accelerated by solar flares and coronal-mass-ejection shocks, modeled from measured reference events.
 status: draft
-updated: 2026-11-15
+updated: 2026-11-16
 ---
 
-## What they are
+## Definition
 
-A large solar eruption accelerates protons and heavier ions to tens and hundreds of MeV. They
-follow the interplanetary magnetic field outward, so an observer who is well connected to the
-source along the field sees them arrive within tens of minutes, and one who is not may see
-little.
+Solar energetic particles (SEP) are protons and heavier ions accelerated to tens to hundreds of
+MeV by solar flares and by shocks driven by coronal mass ejections. They propagate along the
+interplanetary magnetic field; a magnetically well-connected observer sees onset within tens of
+minutes. Events last hours to days and are sporadic. During large events the proton flux above
+10 MeV rises by up to five orders of magnitude, which makes SEPs the design driver for spacecraft
+shielding and crew storm shelters. The model does not forecast events; it evaluates measured
+reference events at their peak or integrated over their duration.
 
-An event lasts hours to days. Most of the time there is none. When there is, the proton flux
-above 10 MeV can rise by five orders of magnitude, which is why solar particle events drive
-spacecraft shielding and crew storm-shelter design.
-
-We do not predict events. We offer a set of **reference events** that were measured, so that you
-can ask what the environment looked like at the peak of one, or integrated over all of it.
-
-## How we model them
+## Model
 
 {{model: sep}}
 
-**Proton spectra.** For seven ground-level events from 1989 to 2006 we use Band functions fitted
-to the event-integrated fluence in rigidity, the method of Tylka & Dietrich
-[@tylka_dietrich_2009] [@band_1993], with the parameters tabulated by Hu & Semones
-[@hu_semones_2022] in the form of Raukunen et al. [@raukunen_2018]. Events with separate fits
-for the prompt and shock-accelerated parts are summed.
+**Proton spectra.** Seven ground-level events from 1989 to 2006 are represented by Band functions
+fitted to the event-integrated fluence in rigidity, following Tylka & Dietrich
+[@tylka_dietrich_2009] [@band_1993], with parameters tabulated by Hu & Semones
+[@hu_semones_2022] in the form of Raukunen et al. [@raukunen_2018]. Separate prompt and
+shock-associated fits are summed.
 
 **August 1972.** Tabulated integral fluences [@jiggens_2014], with the exponential of King
 [@king_1974] above 100 MeV.
 
-**Peak flux.** The fluence spectrum is rescaled to the observed peak above 10 MeV
-[@caltech_sampex_top30_sep], or for August 1972 to the statement in the ECSS standard
+**Peak flux.** The fluence spectrum is scaled to the observed peak flux above 10 MeV
+[@caltech_sampex_top30_sep], or for August 1972 to the value in the ECSS standard
 [@ecss_e_st_10_04c].
 
-**Heavy ions.** Average abundances of gradual events relative to oxygen [@reames_2014], applied
-to the proton spectrum at equal energy per nucleon.
+**Heavy ions.** Mean gradual-event abundances relative to oxygen [@reames_2014], applied to the
+proton spectrum at equal energy per nucleon.
 
-**Distance from the Sun.** Inside 1 AU the fluence scales as r⁻² [@ecss_e_st_10_04c] and the
-peak flux as r⁻²·⁷ [@lario_2006]. Outside 1 AU both are held at their 1 AU value, which is
-conservative.
+**Radial scaling.** Inside 1 AU, fluence scales as r⁻² [@ecss_e_st_10_04c] and peak flux as
+r⁻²·⁷ [@lario_2006]. Beyond 1 AU both are held at the 1 AU value, a conservative choice.
 
-## Assumptions and limits
+## Assumptions and limitations
 
-> **A transcription caveat.** In our copy of the Hu & Semones table the exponents of the R₀
-> parameter lost their minus signs when the text was extracted. We chose the values that
-> reproduce the GOES fluences above 10 and 30 MeV for the same events. The comparison is on
-> the [validation](validation.md) page; the fluences agree within a factor 0.7 to 1.4.
-
-- Peak spectra reuse the shape of the fluence spectrum. Real spectra are usually harder at the
-  peak.
-- Below 10 MeV the fits are extrapolated, and there is nothing below 1 MeV.
-- There are no time profiles and no electrons. The 3D explorer animates an event with an
-  illustrative profile; the numbers in the probe are the peak or fluence spectra.
-- These are single events. For the probability of a given fluence over a mission, use a
-  statistical model; see [limits](limits.md).
+- In the source copy of the Hu & Semones table the exponents of R₀ lost their minus signs in text
+  extraction. The values used reproduce the GOES fluences above 10 and 30 MeV for the same events
+  to within a factor of 0.7 to 1.4 ([validation](validation.md)).
+- Peak spectra reuse the fluence spectral shape; measured peak spectra are usually harder.
+- Below 10 MeV the fits are extrapolated; there is no flux below 1 MeV.
+- No time profiles and no electrons. The 3D explorer animates events with an illustrative profile;
+  the probe reports peak or fluence spectra.
+- Reference events are individual cases. Mission fluence probabilities require a statistical
+  model ([limits](limits.md)).
 
 ## Sources
 

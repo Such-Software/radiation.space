@@ -1,25 +1,23 @@
 # radiation.space
 
-Source-traceable estimates of the space radiation environment, from the heliosphere down to low
-Earth orbit: which particles are out there, with what energies, what gets through a spacecraft
-wall, and the dose to a person or a chip behind it.
+Estimates of the space radiation environment from the heliosphere to low Earth orbit: particle
+and photon spectra, spectra behind a spacecraft wall, and absorbed dose and dose equivalent in
+water and silicon.
 
 ![The 3D explorer near Earth: the radiation belts, a spacecraft orbit and the probe panel](docs/images/explorer-3d.jpg)
 
-It is three things built on one model:
+Three interfaces share one model:
 
-- **A 3D explorer.** The populations as moving tracers, from the edge of the heliosphere to a
-  spacecraft in low orbit. Click anywhere for the dose there.
-- **A spectrum explorer.** Differential spectra and fluxes in energy bins you choose, for any
-  orbit on a grid or any distance from the Sun, outside or inside an aluminum wall.
-- **A wiki.** How each number is computed, what it rests on, and its expected accuracy.
+- **3D explorer.** Populations rendered as tracers from the heliopause to low Earth orbit, with
+  dose evaluation at any point.
+- **Spectrum explorer.** Differential spectra and binned fluxes for any orbit on the precomputed
+  grid or any heliocentric distance, unshielded or behind an aluminum wall.
+- **Wiki.** Methods, parameters, references and expected accuracy of each model.
 
-Every constant, fit and reference value is cited from one catalog of 104 works. The models are
-compared with measurements they were not fitted to.
-
-These are estimates for learning and early trade studies, good to tens of percent in the best
-cases and to a factor of 2 or 3 in the worst. They are not a substitute for a mission radiation
-analysis, and nothing here is medical advice.
+The models are compared with measurements not used in their fitting. Accuracy ranges from tens of
+percent to a factor of 2 or 3 depending on the component. The estimates are intended for
+education and early trade studies; they are not a substitute for a mission radiation analysis
+and are not medical advice.
 
 ## Quick start
 

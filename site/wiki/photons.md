@@ -1,45 +1,41 @@
 ---
 title: Photons
 nav: Photons: background and Sun
-summary: The cosmic X-ray and gamma-ray background, which is everywhere, and the quiet Sun, which is a beam.
+summary: Cosmic X-ray and gamma-ray background and quiet-Sun continuum.
 status: draft
-updated: 2026-11-15
+updated: 2026-11-16
 ---
 
-## What they are
+## Definition
 
-Two photon sources are always present.
+- **Cosmic X-ray and gamma-ray background (CXB):** the integrated emission of unresolved
+  extragalactic sources, predominantly active galactic nuclei; isotropic, with the energy flux
+  peaking near 30 keV.
+- **Quiet Sun:** thermal emission from the solar disk, treated as a directed beam.
 
-- **The cosmic X-ray and gamma-ray background** is the summed light of distant active galaxies
-  and other unresolved sources. It is the same in every direction and, in energy flux, peaks
-  near 30 keV.
-- **The Sun** is, for our purposes, a hot disk. Its light arrives from one direction.
+Flare emission and atmospheric emission are described in [solar flares](solar-flares.md) and
+[atmospheric secondaries](atmospheric-secondaries.md).
 
-Photons from [solar flares](solar-flares.md) and from
-[the atmosphere](atmospheric-secondaries.md) have their own pages.
-
-## How we model them
+## Model
 
 {{model: cxb}}
 
 {{model: sun}}
 
-- **Background.** The analytic fit of Gruber et al. from 3 keV to 100 GeV [@gruber_1999], in
-  the form reproduced by Churazov et al. [@churazov_2007]. Near Earth the part of the sky
-  hidden by the planet is removed.
-- **The quiet Sun.** A Planck spectrum at the Sun's effective temperature, 5772 K, from a disk
-  of radius 695 700 km [@prsa_2016]. It integrates to the measured solar constant,
-  1361 W/m² at 1 AU [@kopp_lean_2011], and scales as the inverse square of distance. It is zero
-  in eclipse.
+- **Background.** Analytic fit of Gruber et al. from 3 keV to 100 GeV [@gruber_1999], in the form
+  given by Churazov et al. [@churazov_2007]. Near Earth the solid angle occulted by the planet is
+  removed.
+- **Quiet Sun.** Planck spectrum at the effective temperature of 5772 K from a disk of radius
+  695 700 km [@prsa_2016], integrating to the solar constant of 1361 W m⁻² at 1 AU
+  [@kopp_lean_2011], scaled as r⁻², zero in eclipse.
 
-## Assumptions and limits
+## Assumptions and limitations
 
-- INTEGRAL and Swift-BAT find the background 8 to 10 % higher near its peak than the Gruber
-  fit [@churazov_2007] [@ajello_2008].
-- The Sun is not a blackbody at short wavelengths. Below about 300 nm its real ultraviolet and
-  X-ray output differs from the Planck curve by orders of magnitude. Use the quiet-Sun
-  spectrum for counting photons in the infrared and visible only.
-- Sunlight is a beam. Its "omnidirectional" value here is the flux on the beam.
+- INTEGRAL and Swift-BAT measure the background 8 to 10 % above the Gruber fit near its peak
+  [@churazov_2007] [@ajello_2008].
+- Below about 300 nm the solar spectrum departs from a blackbody by orders of magnitude; the
+  quiet-Sun component is valid in the infrared and visible only.
+- Sunlight is a beam; its "omnidirectional" value is the on-axis flux.
 
 ## Sources
 

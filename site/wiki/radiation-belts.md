@@ -1,69 +1,60 @@
 ---
-title: The radiation belts
-summary: Protons and electrons trapped in Earth's magnetic field. They set the dose in most Earth orbits, and they are why the South Atlantic matters to a spacecraft at 400 km.
+title: Radiation belts
+nav: The radiation belts
+summary: Geomagnetically trapped protons and electrons (AP8/AE8) and trapped anomalous cosmic rays.
 status: draft
-updated: 2026-11-15
+updated: 2026-11-16
 ---
 
-## What they are
+## Definition
 
-A charged particle in Earth's field spirals around a field line, bounces between the two
-hemispheres, and drifts around the planet: protons westward, electrons eastward. Particles on
-the right orbits stay for months to years. They form two belts.
+Charged particles in the geomagnetic field gyrate about field lines, bounce between mirror points
+and drift azimuthally, protons westward and electrons eastward, with trapping lifetimes of months
+to years. The inner belt, at about 1.2 to 2.5 Earth radii, contains protons up to hundreds of MeV.
+The outer belt, centered near 4 to 5 Earth radii, contains electrons up to several MeV and varies
+with geomagnetic activity. The offset of the dipole places the field minimum over the South
+Atlantic, where the inner belt reaches its lowest altitude (South Atlantic Anomaly); in low Earth
+orbit nearly all trapped-proton dose accrues on passes through it. Positions are given by the
+McIlwain parameter L and by B/B₀, the field strength relative to its minimum on the field line.
 
-- **The inner belt**, from about 1.2 to 2.5 Earth radii, holds protons up to hundreds of MeV.
-- **The outer belt**, centered near 4 to 5 Earth radii, holds electrons of up to several MeV
-  and changes from day to day with solar activity.
-
-Earth's field is not centered on the planet. It is weakest over the South Atlantic, so there
-the inner belt dips lowest: the **South Atlantic Anomaly**. A spacecraft in low orbit collects
-nearly all of its trapped-proton dose in the few passes a day that cross it.
-
-Positions in the belts are given by **L**, roughly the distance in Earth radii at which a field
-line crosses the magnetic equator, and by **B/B₀**, the field strength relative to its minimum
-on that line.
-
-## How we model them
+## Model
 
 {{model: trapped}}
 
-- **The models.** NASA's AP8 for protons, 0.1 to 400 MeV [@sawyer_vette_1976], and AE8 for
-  electrons, 0.04 to 7 MeV [@vette_1991], in their solar-minimum and solar-maximum versions.
-  Through IRBEM the differential electron flux starts at 0.05 MeV.
-  They are evaluated through the IRBEM library [@irbem] in SpacePy [@spacepy].
-- **The field epoch.** The models were built with the magnetic field of the 1960s. Used with
-  today's field they predict an unrealistic rise in low-orbit flux [@heynderickx_1996]. We
-  evaluate them on their own epochs, as the ECSS standard prescribes [@ecss_e_st_10_04c], and
-  move the map 0.3° per year westward to follow the drift of the anomaly
+- **Models.** NASA AP8 for protons, 0.1 to 400 MeV [@sawyer_vette_1976], and AE8 for electrons,
+  0.04 to 7 MeV [@vette_1991], solar-minimum and solar-maximum versions. Through IRBEM the
+  differential electron flux begins at 0.05 MeV. Both are evaluated with the IRBEM library
+  [@irbem] through SpacePy [@spacepy].
+- **Field epoch.** The models were built with 1960s field models; combined with the current field
+  they produce an unrealistic increase of low-altitude flux [@heynderickx_1996]. They are
+  evaluated on their native epochs, as prescribed by ECSS [@ecss_e_st_10_04c], with the map
+  shifted 0.3° per year westward to follow the drift of the anomaly [@armstrong_colborn_2000].
+- **Flight-data correction.** Below 2000 km, proton fluxes above 15 MeV are multiplied by 2, the
+  ratio of measured flux, dose and activation data from five missions to AP8, accurate to 25 %
   [@armstrong_colborn_2000].
-- **A flight-data correction.** Below 2000 km, protons above 15 MeV are doubled. Armstrong &
-  Colborn compared AP8 with flux, dose and activation data from five missions and found the
-  measurements about twice the model, to within 25 % [@armstrong_colborn_2000].
-- **In the browser.** IRBEM cannot run in a browser, so orbit averages for a grid of orbits are
-  computed ahead of time. See [data](data.md).
+- **Browser implementation.** Orbit averages for a grid of orbits are precomputed with IRBEM
+  ([precomputed tables](data.md)).
 
 ### Trapped anomalous cosmic rays
 
 {{model: trapped_acr}}
 
-[Anomalous cosmic rays](anomalous-cosmic-rays.md) that lose their remaining electrons in the
-upper atmosphere become trapped in a narrow shell near L = 2 [@cummings_1993]
-[@selesnick_1995]. There the intensity is about a hundred times the interplanetary value
-[@leske_1999] and follows the same solar cycle [@selesnick_2000].
+[Anomalous cosmic rays](anomalous-cosmic-rays.md) stripped of their remaining electrons in the
+upper atmosphere are trapped in a narrow shell near L = 2 [@cummings_1993] [@selesnick_1995],
+with intensity about 100 times the interplanetary value [@leske_1999] and the same solar-cycle
+dependence [@selesnick_2000].
 
-## Assumptions and limits
+## Assumptions and limitations
 
-- AP8 and AE8 are static averages from the 1960s and 1970s. They do not know about storms, and
-  the outer belt in particular can differ from them by an order of magnitude on a given day.
-- Below 15 MeV in low orbit, AP8 is uncorrected and unvalidated [@heynderickx_1999].
-- AP8 orbit averages are generally taken to be good to about a factor 2
-  [@crememc_ap8_accuracy].
-- Trapped protons in low orbit are strongly directional. We treat them as isotropic.
-- The 3D explorer places belt tracers with a tilted, offset dipole, not the full field. That
-  makes the anomaly too wide in low orbit; the live readouts are rescaled so that their daily
-  mean matches the orbit average. See [visual encoding](visual-encoding.md).
-- The Python engine accepts spectra from the newer AE9/AP9 models [@afrl_irene] in place of
-  AP8/AE8.
+- AP8 and AE8 are static averages from the 1960s and 1970s with no storm dependence; the outer
+  belt can differ from them by an order of magnitude on a given day.
+- Below 15 MeV in low Earth orbit, AP8 is uncorrected and unvalidated [@heynderickx_1999].
+- AP8 orbit averages are generally considered accurate to a factor of 2 [@crememc_ap8_accuracy].
+- Low-altitude trapped protons are strongly anisotropic; the model treats them as isotropic.
+- The 3D explorer places belt tracers in a tilted, offset dipole rather than the full field, which
+  widens the anomaly in low orbit; live readouts are rescaled so that their daily mean matches
+  the orbit average ([visual encoding](visual-encoding.md)).
+- The Python engine accepts AE9/AP9 spectra [@afrl_irene] in place of AP8/AE8.
 
 ## Sources
 

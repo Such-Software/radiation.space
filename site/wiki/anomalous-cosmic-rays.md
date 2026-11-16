@@ -1,51 +1,46 @@
 ---
 title: Anomalous cosmic rays
-summary: Interstellar atoms that drift into the heliosphere, lose an electron, and are accelerated in its outer reaches. Near solar minimum they dominate helium, nitrogen, oxygen and neon at a few MeV per nucleon.
+summary: Interstellar pickup ions accelerated in the outer heliosphere; near solar minimum they dominate He, N, O and Ne at a few MeV/n.
 status: draft
-updated: 2026-11-15
+updated: 2026-11-16
 ---
 
-## What they are
+## Definition
 
-Neutral atoms from interstellar space drift into the heliosphere unhindered by its magnetic
-field. Sunlight and the solar wind ionize them, the wind picks them up and carries them outward,
-and some are accelerated to between a few and a few tens of MeV per nucleon. They diffuse back
-in as "anomalous" cosmic rays (ACR): anomalous because they showed up as an unexplained bump at
-the low end of the cosmic-ray spectrum.
+Interstellar neutral atoms enter the heliosphere unaffected by its magnetic field, are ionized by
+solar radiation and charge exchange, are picked up by the solar wind, and are accelerated in the
+outer heliosphere to a few to a few tens of MeV/n. They diffuse inward as anomalous cosmic rays
+(ACR), named for the low-energy excess they produce in the cosmic-ray spectrum. ACRs are mostly
+singly charged, so at equal energy their rigidity is far higher than that of fully stripped
+nuclei and they penetrate deeper into the geomagnetic field. Their intensity is strongly
+anticorrelated with solar activity.
 
-Two things set them apart. They are mostly singly charged, so for the same energy they are far
-harder to bend than fully stripped cosmic rays and reach much deeper into Earth's magnetic
-field. And they are very sensitive to the solar cycle: plentiful at solar minimum, almost gone
-at maximum.
-
-## How we model them
+## Model
 
 {{model: acr}}
 
 - **Oxygen at 1 AU.** j(E) = 3.567×10⁻⁵ / (1 + (E / 6 MeV/n)^3.668) cm⁻² s⁻¹ sr⁻¹ (MeV/n)⁻¹,
-  from 1 to 100 MeV/n. We fitted it to the HELIOS oxygen intensities at 9 to 13 and 13 to
-  28 MeV/n for 1975 to 1977 [@marquardt_2018], after subtracting our own galactic oxygen at the
-  same modulation.
+  1 to 100 MeV/n, fitted to HELIOS oxygen intensities at 9 to 13 and 13 to 28 MeV/n for 1975 to
+  1977 [@marquardt_2018] after subtraction of the model galactic oxygen at the same modulation.
 - **Other elements.** Fixed ratios to oxygen at equal energy per nucleon [@reames_1999].
-- **Solar cycle.** The intensity follows the neutron-monitor count rate to the 25th power
-  [@leske_2005], with the rate tied to φ [@usoskin_2017]. It is capped at the 1975 to 1977
-  level: the record cosmic-ray minimum of 2009 did not produce record anomalous cosmic rays
+- **Solar cycle.** Intensity scales as the neutron-monitor count rate to the 25th power
+  [@leske_2005], with the rate related to φ by [@usoskin_2017], and is capped at the 1975 to 1977
+  level, since the 2009 cosmic-ray maximum did not produce a corresponding ACR maximum
   [@leske_2013] [@rankin_2022].
-- **Distance.** Gradients of 49 % per AU inside 1 AU, 35 from 1 to 5 AU, 13 from 5 to 15 AU
-  and 4 beyond, stopped at 90 AU [@rankin_2022].
-- **Charge.** Singly charged below 20 MeV/n and fully stripped above [@tylka_1997]. This sets
-  the rigidity used for geomagnetic shielding.
+- **Radial dependence.** Gradients of 49 %/AU inside 1 AU, 35 %/AU from 1 to 5 AU, 13 %/AU from
+  5 to 15 AU and 4 %/AU beyond, truncated at 90 AU [@rankin_2022].
+- **Charge state.** Singly charged below 20 MeV/n and fully stripped above [@tylka_1997],
+  which sets the rigidity used for geomagnetic transmission.
 
-The same population, trapped near L = 2, is described under
-[the radiation belts](radiation-belts.md).
+The geomagnetically trapped component near L = 2 is described in
+[radiation belts](radiation-belts.md).
 
-## Assumptions and limits
+## Assumptions and limitations
 
-- Below about 9 MeV/n the spectrum is flattened by assumption. The measurements we fitted do
-  not reach lower.
-- The ratios to oxygen ignore the fact that each species is modulated a little differently.
-- Expect a factor 2 at solar minimum and a factor 3 near maximum, where the suppression is a
-  factor of several hundred and poorly known.
+- Below about 9 MeV/n the spectral flattening is assumed; the fitted data do not extend lower.
+- Constant elemental ratios neglect species-dependent modulation.
+- Expected accuracy is a factor of 2 at solar minimum and 3 near maximum, where the suppression
+  is several hundredfold and poorly constrained.
 
 ## Sources
 

@@ -1,39 +1,36 @@
 ---
 title: Precomputed tables
-summary: Some of the physics needs tools that will not run in a browser. Those parts are computed ahead of time, checked in, and tracked by hash.
+summary: Inputs computed offline with IRBEM and Geant4, checked in with recorded hashes.
 status: draft
-updated: 2026-11-15
+updated: 2026-11-16
 ---
 
-## Why there are tables
+## Purpose
 
-Two pieces of the model depend on heavy tools.
+Two model inputs require tools that do not run in a browser:
 
-- **The radiation belts and the field geometry** need the IRBEM library, which is Fortran: the
-  AP8 and AE8 models, the reference magnetic field and the L parameter.
-- **Shielding** needs Geant4, a particle-transport code that takes about half an hour of
-  computing per wall thickness.
+- **Radiation belts and field geometry:** the AP8 and AE8 models, the reference magnetic field and
+  the McIlwain parameter, through the IRBEM library (Fortran).
+- **Shielding:** Geant4 transport, about 30 minutes of computation per wall thickness.
 
-Neither can run in a browser, and neither needs to run more than once. So their results are
-computed by the Python reference engine and stored as tables. The browser model does everything
-else itself.
+These are computed once by the Python reference engine and stored as tables; the browser model
+computes everything else.
 
-## The tables
+## Tables
 
 {{data-manifest}}
 
-Each table has a recorded SHA-256. A check fails if a table no longer matches its record, which
-catches both a rebuild that was not written down and an edit by hand.
+Each table has a recorded SHA-256; a check fails if a table differs from its record, whether from
+an unrecorded rebuild or a manual edit.
 
-## What the browser cannot do, as a result
+## Consequences for the browser model
 
-- **Earth orbits come from a grid**: 13 altitudes from 300 to 20 200 km by 5 inclinations, plus
-  geostationary, Molniya and geostationary transfer. The Python engine handles any orbit.
-- **Wall thickness comes from five values.** The dose panel interpolates between them; the
-  spectrum explorer offers the five.
-- **Trapped particles on the grid** carry the interpolation error of the tables, a few percent.
+- **Orbits** are restricted to a grid of 13 altitudes from 300 to 20 200 km by 5 inclinations,
+  plus geostationary, Molniya and geostationary transfer. The Python engine accepts any orbit.
+- **Wall thickness** is restricted to five values; the dose panel interpolates between them.
+- **Trapped fluxes** on the grid carry an interpolation error of a few percent.
 
-## Rebuilding
+## Regeneration
 
 From the repository root, with the Python engine installed:
 
@@ -46,12 +43,11 @@ python engine/scripts/build_parity_fixture.py   refreshes the reference values f
 npm test
 ```
 
-The Geant4 matrices themselves are rebuilt with `engine/scripts/build_shield_matrices.py`; the
-engine's Geant4 notes explain the setup.
+The Geant4 matrices are rebuilt with `engine/scripts/build_shield_matrices.py`; setup is described
+in the engine's Geant4 notes.
 
-## Two engines, one answer
+## Reference and browser implementations
 
-The Python engine is the reference: it is the one compared with measurements on the
-[validation](validation.md) page. The browser model is a port of it, held to it by tests that
-compare integral fluxes and doses for a set of scenarios, to 5 % in free space and 6 % behind a
-wall.
+The Python engine is the reference and is compared with measurements in
+[validation](validation.md). The browser model is a port, tested against the reference engine on
+integral fluxes and doses to 5 % in free space and 6 % behind a wall.

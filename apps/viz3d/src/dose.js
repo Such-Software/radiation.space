@@ -303,7 +303,7 @@ export class DosePanel {
       ? `<b>Whole event:</b> ${esc(ev.label)}, solar protons and neutrons integrated over the event (fluence). It excludes the cosmic-ray background. Inside 1 AU the fluence scales as r⁻²; beyond 1 AU the model keeps the 1 AU value (conservative).`
       : ev.on
         ? `<b>Solar event running:</b> the solar-proton part uses the event's <i>peak</i> rate, which lasts hours, not days. Pick "Whole event" for the event total. Peak rates scale as r<sup>−2.7</sup> inside 1 AU.`
-        : `<b>Quiet Sun.</b> Sunlight and the ~1 keV solar wind stop in the first micrometers of a suit or hull, so the dose here is galactic cosmic rays. They come from outside the heliosphere and grow slowly with distance from the Sun. The part that falls off like 1/r² is a solar storm: <button class="btn sm" id="d-start">Start a solar event</button>`;
+        : `<b>Quiet conditions.</b> Sunlight and the ~1 keV solar wind are stopped within micrometers of a suit or hull; the dose here is from galactic cosmic rays, which increase slowly with heliocentric distance. Solar particle events, which scale as r⁻² or steeper inside 1 AU: <button class="btn sm" id="d-start">Start a solar event</button>`;
     const present = CATS.filter((c) => T.some((x) => x.cats[c.k] > 1e-3 * x.perDay));
     el.querySelector('#d-leg').innerHTML = present
       .map((c) => `<span><i style="background:${c.color}"></i>${c.name}</span>`)
@@ -380,7 +380,7 @@ export class DosePanel {
       },
     );
     el.querySelector('#d-note').innerHTML =
-      `Guesstimates, good to roughly ×2–3. <span class="meth" data-tip="${esc(METHODS)}">How these are computed</span> · hover a bar segment or a reference for details. ${wikiLink('dose', 'Method and sources')}`;
+      `Estimated accuracy: a factor of 2–3. <span class="meth" data-tip="${esc(METHODS)}">Method</span> · hover a bar segment or a reference for details. ${wikiLink('dose', 'Method and sources')}`;
   }
 
   // Log ladder: references as icons (or short letters) above the axis, hover for name, value and source;

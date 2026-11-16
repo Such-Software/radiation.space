@@ -1,41 +1,37 @@
 ---
-title: What is not modeled
+title: Limitations
 nav: Limits
-summary: What the model leaves out, and where to go instead.
+summary: Processes and populations not modeled, components of low accuracy, and alternative models.
 status: draft
-updated: 2026-11-15
+updated: 2026-11-16
 ---
 
-## Use something else for these
+## Alternatives for out-of-scope cases
 
 {{not-modeled}}
 
-## Not modeled at all
+## Not modeled
 
-- **Other planets' magnetospheres.** Only Earth has one here. Jupiter's radiation belts, which
-  are far harsher than Earth's, are absent; a point at Jupiter's distance is a point in free
-  space.
-- **Solar electrons.** Solar particle events here are protons and ions.
-- **Time profiles of events.** An event is its peak or its total, not its history.
-- **The structure of the solar wind.** No streams, no coronal mass ejections, no current sheet.
-- **Trapped helium**, and the 1 to 4 MeV/n trapped anomalous cosmic rays [@mazur_2000].
-- **Protons from decaying solar neutrons**, and pion-decay gamma rays from the largest flares.
-- **Real spacecraft geometry.** A wall here is a uniform aluminum sphere.
-- **Storms in the belts.** The trapped models are long-term averages.
+- **Planetary magnetospheres other than Earth's.** Jupiter's radiation belts are absent; a point
+  at Jupiter's distance is evaluated as free space.
+- **Solar electrons.** Solar particle events include protons and ions only.
+- **Event time profiles.** Events are represented by peak or integrated spectra.
+- **Solar-wind structure.** No stream structure, coronal mass ejections or current sheet.
+- **Trapped helium** and the 1 to 4 MeV/n trapped anomalous cosmic rays [@mazur_2000].
+- **Protons from solar-neutron decay**, and pion-decay gamma rays from large flares.
+- **Spacecraft geometry.** Shielding is a uniform aluminum sphere.
+- **Geomagnetic storm effects on the belts.** The trapped models are long-term averages.
 
-## Modeled, but only roughly
+## Low-accuracy components
 
-These are in the model and are known to be weak. Each has its own page.
+- [Galactic cosmic-ray electrons](galactic-cosmic-rays.md), poorly represented by the force field.
+- [Trapped protons below 15 MeV](radiation-belts.md) in low Earth orbit.
+- [Gamma-ray lines](solar-flares.md) of individual flares.
+- All components [inside 0.3 AU and beyond about 5 AU](galactic-cosmic-rays.md), where the radial
+  models are extrapolated.
+- [Dose](dose.md), accurate to a factor of 2 to 3.
 
-- [Cosmic-ray electrons](galactic-cosmic-rays.md), which the force field handles poorly.
-- [Trapped protons below 15 MeV](radiation-belts.md) in low orbit.
-- [Gamma-ray lines](solar-flares.md) of any single flare.
-- Everything [inside 0.3 AU and beyond about 5 AU](galactic-cosmic-rays.md), where the radial
-  models are extrapolations.
-- [Dose](dose.md), which is good to a factor 2 to 3.
+## Scope
 
-## What an estimate is not
-
-Nothing here replaces the radiation analysis of a flight project, the qualification of a part,
-or the judgment of a flight surgeon or a radiation-protection officer. If a decision depends on
-the number, compute the number properly.
+The estimates do not replace a flight-project radiation analysis, part qualification, or
+assessment by a flight surgeon or radiation-protection officer.

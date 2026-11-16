@@ -15,7 +15,7 @@ export const ROWS = [
     short: 'Solar wind',
     color: '#e66767',
     bands: [{ label: '~1 keV', tip: 'Protons, alphas and electrons at ~1 keV/nucleon' }],
-    info: "The Sun's corona boils off into space at 300–800 km/s. Each dot flies straight out from the Sun, so the density falls as 1/r². The wind drags the solar magnetic field with it and winds it into the Parker spiral (gray lines).",
+    info: 'Coronal outflow at 300–800 km/s. Tracers move radially from the Sun, so density falls as r⁻². The wind carries the solar magnetic field outward, which solar rotation winds into the Parker spiral (gray lines).',
     view: { focus: 'sun', dist: 4.5, az: 250, el: 38, rate: 86400 },
   },
   {
@@ -33,7 +33,7 @@ export const ROWS = [
       { label: '0.1–1 GeV', lo: 100, hi: 1000 },
       { label: '>1 GeV', lo: 1000, hi: 1e5 },
     ],
-    info: 'Nuclei accelerated by supernova shocks in the Galaxy. Inside the heliosphere they are almost perfectly isotropic (<1 %), so the dots twinkle in place instead of flowing. The solar wind pushes the lower energies out, so they thin toward the Sun. Higher φ (solar maximum) means fewer.',
+    info: 'Nuclei accelerated by supernova shocks in the Galaxy. Within the heliosphere the anisotropy is below 1 %, so tracers flicker in place rather than flow. Solar modulation excludes the lower energies, so intensity decreases toward the Sun and with increasing φ (solar maximum).',
     view: { focus: 'sun', dist: 7, az: 240, el: 30, rate: 86400 },
   },
   {
@@ -51,7 +51,7 @@ export const ROWS = [
       { label: '0.1–1 GeV/n', lo: 100, hi: 1000 },
       { label: '>1 GeV/n', lo: 1000, hi: 1e5 },
     ],
-    info: 'Alpha particles are ~10 % of the cosmic-ray nuclei. Each one deposits 4× the ionization of a proton at the same speed. The same isotropic twinkle applies.',
+    info: 'Helium nuclei, about 10 % of cosmic-ray nuclei. Ionization per unit path is 4 times that of a proton at the same velocity. Isotropic, rendered as stationary points.',
     view: { focus: 'sun', dist: 7, az: 240, el: 30, rate: 86400 },
   },
   {
@@ -69,7 +69,7 @@ export const ROWS = [
       { label: '0.1–1 GeV/n', lo: 100, hi: 1000 },
       { label: '>1 GeV/n', lo: 1000, hi: 1e5 },
     ],
-    info: 'Carbon through nickel: about 1 % of the particles, but they deposit energy as Z², so iron dominates single-event upsets and a large share of crew dose equivalent. Shielding barely touches the GeV/n ones.',
+    info: 'Carbon to nickel: about 1 % of the particles, but energy deposition scales as Z², so iron dominates single-event upsets and a large share of crew dose equivalent. Shielding has little effect at GeV/n energies.',
     view: { focus: 'sun', dist: 7, az: 240, el: 30, rate: 86400 },
   },
   {
@@ -86,7 +86,7 @@ export const ROWS = [
       { label: '1–10 ' + MEVN, lo: 1, hi: 10 },
       { label: '10–50 ' + MEVN, lo: 10, hi: 50 },
     ],
-    info: 'Interstellar neutral atoms drift into the heliosphere, get ionized and are accelerated at the edge of the heliosphere. Hence the steep outward gradient: zoom out to see the cloud thicken with distance. They nearly vanish at solar maximum.',
+    info: 'Interstellar neutral atoms enter the heliosphere, are ionized, and are accelerated in the outer heliosphere, producing a steep positive radial gradient visible at large distances. Strongly suppressed at solar maximum.',
     view: { focus: 'sun', dist: 24, az: 240, el: 35, rate: 86400 * 5 },
   },
   {
@@ -101,7 +101,7 @@ export const ROWS = [
       { label: '2–10 MeV', lo: 2, hi: 10 },
       { label: '10–30 MeV', lo: 10, hi: 30 },
     ],
-    info: "Jupiter's magnetosphere leaks MeV electrons, which run along the Parker field line through Jupiter. Below ~25 MeV they outnumber galactic electrons at Earth. Every ~13 months the field line from Jupiter sweeps past Earth and the intensity rises several-fold. Play time at 5 days/s to watch it.",
+    info: "MeV electrons escaping Jupiter's magnetosphere propagate along the Parker field line through Jupiter. Below about 25 MeV they exceed galactic electrons at Earth. Magnetic connection to Earth recurs every 13 months, raising the intensity several-fold; visible at a clock rate of 5 days/s.",
     view: { focus: 'sun', dist: 15, az: 270, el: 82, rate: 86400 * 5 },
   },
   {
@@ -118,7 +118,7 @@ export const ROWS = [
       { label: '100 MeV', beta: 0.428, tip: '100 MeV: 0.43 c' },
       { label: '1 GeV', beta: 0.875, tip: '1 GeV: 0.88 c' },
     ],
-    info: "A flare and its CME shock accelerate protons near the Sun. They are tied to the magnetic field, so they stream out along the spiral, not radially. A flare on the Sun's western side (W60) is magnetically connected to Earth. The fastest arrive in ~20 minutes, and the event lasts days.",
+    info: 'Protons accelerated near the Sun by a flare and its CME-driven shock propagate along the spiral field, not radially. Flares near W60 are magnetically connected to Earth. The fastest protons arrive in about 20 minutes; events last days.',
     view: { focus: 'sun', dist: 2.6, az: 280, el: 58, rate: 600, event: true },
   },
   {
@@ -135,7 +135,7 @@ export const ROWS = [
       { label: 'hard X', dur: 180, tip: 'Non-thermal bremsstrahlung, impulsive (~3 min)' },
       { label: 'γ lines', dur: 400, tip: '2.223 MeV, 0.511 MeV and nuclear lines' },
     ],
-    info: 'Light leaves the flare at c, so this is a shell racing outward. It reaches Earth 8.3 minutes after the flare, before any particle. Slow time to 1 min/s to watch it cross the inner planets.',
+    info: 'Flare photons propagate at c as an expanding shell, reaching Earth 8.3 minutes after the flare, ahead of all particles. Visible at a clock rate of 1 min/s.',
     view: { focus: 'sun', dist: 1.6, az: 300, el: 50, rate: 60, event: true },
   },
   {
@@ -148,7 +148,7 @@ export const ROWS = [
     short: 'Solar n',
     color: '#e9f3ff',
     bands: [{ label: '1 MeV–2 GeV', tip: 'Chupp (1990) spectrum of the 1982 June 3 flare' }],
-    info: 'Ions hitting the solar atmosphere knock out neutrons, which fly straight out, each at its own speed. A free neutron lives ~15 minutes, so the slow ones decay on the way and vanish from the view. Only those above ~100 MeV make it to Earth in numbers.',
+    info: 'Neutrons produced by flare-accelerated ions in the solar atmosphere propagate ballistically, each at its own speed. With a mean lifetime of about 15 minutes, slow neutrons decay in transit; only those above about 100 MeV reach Earth in significant numbers.',
     view: { focus: 'sun', dist: 0.9, az: 300, el: 45, rate: 60, event: true },
   },
   {
@@ -165,7 +165,7 @@ export const ROWS = [
       { label: '10–100 MeV', lo: 10, hi: 100 },
       { label: '100–400 MeV', lo: 100, hi: 400 },
     ],
-    info: 'The inner Van Allen belt. Protons spiral around field lines, bounce between mirror points north and south, and drift westward around the planet. The belt dips lowest over the South Atlantic, where the offset dipole brings it down: the South Atlantic Anomaly that ISS crosses several times a day.',
+    info: 'Inner Van Allen belt. Protons gyrate about field lines, bounce between mirror points and drift westward. The offset dipole lowers the belt over the South Atlantic (South Atlantic Anomaly), which the ISS crosses several times a day.',
     view: { focus: 'earth', dist: 22 * RE, az: 200, el: 14, rate: 60 },
   },
   {
@@ -182,7 +182,7 @@ export const ROWS = [
       { label: '0.5–2 MeV', lo: 0.5, hi: 2 },
       { label: '2–7 MeV', lo: 2, hi: 7 },
     ],
-    info: 'Two belts with a slot between them near L ≈ 2.5. The outer one, peaking around 4–5 Earth radii, swells and empties with every geomagnetic storm. Electrons drift eastward, opposite to the protons. GEO and GPS satellites live inside it.',
+    info: 'Two belts separated by a slot near L ≈ 2.5. The outer belt, peaking at 4–5 Earth radii, is filled and depleted by geomagnetic storms. Electrons drift eastward, opposite to protons. GEO and GPS orbits lie within it.',
     view: { focus: 'earth', dist: 28 * RE, az: 200, el: 14, rate: 60 },
   },
   {
@@ -194,7 +194,7 @@ export const ROWS = [
     short: 'Albedo n',
     color: '#d9a640',
     bands: [{ label: 'thermal–GeV', tip: 'Neutrons leaking up from cosmic-ray showers in the atmosphere' }],
-    info: 'Cosmic rays smash into the upper atmosphere and some of the neutrons they make escape upward. More come out at high latitude, where the field lets more cosmic rays in. Neutrons that decay while still on trapped field lines supply the inner proton belt.',
+    info: 'Neutrons from cosmic-ray interactions in the upper atmosphere that escape upward. Production increases with magnetic latitude, where cutoffs are lower. Decay of these neutrons on closed field lines supplies the inner proton belt.',
     view: { focus: 'earth', dist: 12 * RE, az: 120, el: 25, rate: 600 },
   },
   {
@@ -210,7 +210,7 @@ export const ROWS = [
       { label: '>1 GV', R: 1.0, tip: 'Protons above ~430 MeV' },
       { label: '>10 GV', R: 10.0, tip: 'Protons above ~9 GeV' },
     ],
-    info: "Earth's field deflects charged particles. A point lights up only where a particle of that rigidity can arrive from outside (Störmer cutoff). The dark band around the equator is the shielded zone; the poles stay open. Raise the band and the dark band shrinks.",
+    info: 'Geomagnetic access. A point is shown only where a particle of the selected rigidity can arrive from outside (Störmer cutoff). The equatorial region is shielded; the polar regions are open. Higher rigidity bands narrow the shielded region.',
     view: { focus: 'earth', dist: 14 * RE, az: 120, el: 20, rate: 600 },
   },
 ];
@@ -290,7 +290,7 @@ export const PRESETS = {
 export const TOUR = [
   {
     title: 'Space radiation, from the Sun to low Earth orbit',
-    text: 'Every dot in this scene is drawn from a sourced model of real particle populations. Drag to orbit, scroll to zoom, and click any planet to fly there. This tour takes about two minutes. Use → or Next.',
+    text: 'Particle and photon populations from the heliosphere to low Earth orbit. Drag to orbit, scroll to zoom, click a planet to fly to it. The tour takes about two minutes; use → or Next.',
     focus: 'sun',
     dist: 3.4,
     az: 235,
@@ -301,7 +301,7 @@ export const TOUR = [
   },
   {
     title: 'The solar wind and the Parker spiral',
-    text: "The Sun blows a 400 km/s wind (red) that fills the solar system. It drags the Sun's magnetic field along, and the Sun's rotation winds that field into a spiral (gray). Everything charged that follows has to travel along those lines.",
+    text: 'The solar wind (red, 400 km/s) fills the heliosphere and carries the solar magnetic field, which rotation winds into a spiral (gray). Charged particles propagate along these field lines.',
     focus: 'sun',
     dist: 4.5,
     az: 250,
@@ -312,7 +312,7 @@ export const TOUR = [
   },
   {
     title: 'Galactic cosmic rays',
-    text: 'Blue and violet: protons and heavy nuclei from the rest of the Galaxy, at 0.1–1 GeV per nucleon. They arrive from every direction equally, so they twinkle rather than flow. The solar wind keeps the low-energy ones out, so there are fewer near the Sun and at solar maximum.',
+    text: 'Blue and violet: galactic protons and heavy nuclei at 0.1–1 GeV/n. The flux is isotropic, so tracers flicker in place. Solar modulation reduces the low-energy flux near the Sun and at solar maximum.',
     focus: 'sun',
     dist: 7,
     az: 240,
@@ -323,7 +323,7 @@ export const TOUR = [
   },
   {
     title: 'Electrons from Jupiter',
-    text: 'Jupiter leaks MeV electrons (gold) that run down the spiral field line toward the inner solar system. Earth sits on that line for a few months roughly every 13 months. On this date it is well connected, so the stream reaches Earth.',
+    text: 'Jovian MeV electrons (gold) propagate along the spiral field line toward the inner heliosphere. Earth is connected to it for a few months every 13 months; on this date it is connected.',
     focus: 'sun',
     dist: 15,
     az: 270,
@@ -334,7 +334,7 @@ export const TOUR = [
   },
   {
     title: "Earth's radiation belts",
-    text: "Earth's magnetic field traps protons (green, inner belt) and electrons (pink, two belts with a slot between them). They bounce north–south and drift around the planet, protons west and electrons east. The thin rings are spacecraft orbits: hover one for details, click it to put the probe on it, double-click to ride along.",
+    text: 'Trapped protons (green, inner belt) and electrons (pink, two belts separated by a slot) bounce between hemispheres and drift azimuthally, protons westward and electrons eastward. Rings mark spacecraft orbits: hover for details, click to set the probe orbit, double-click to follow.',
     focus: 'earth',
     dist: 26 * RE,
     az: 205,
@@ -345,7 +345,7 @@ export const TOUR = [
   },
   {
     title: 'Who gets through the magnetic shield',
-    text: 'Blue points mark where a 1 GV cosmic ray (~430 MeV proton) can reach. The dark band around the equator is the shielded zone, and the poles are wide open. Gold: neutrons leaking up from cosmic-ray showers in the atmosphere, strongest at high latitude.',
+    text: 'Blue: locations accessible to 1 GV cosmic rays (about 430 MeV protons). The equatorial region is shielded; the polar regions are open. Gold: albedo neutrons from atmospheric showers, most intense at high latitude.',
     focus: 'earth',
     dist: 13 * RE,
     az: 120,
@@ -356,7 +356,7 @@ export const TOUR = [
   },
   {
     title: 'A solar storm',
-    text: 'An X17 flare at W60, the Halloween 2003 event. Photons (violet) race out at c. Neutrons (white) follow and decay en route. Protons (orange) stream along the spiral and hit Earth first because it is magnetically connected to the flare site. The clock is now at 10 min/s.',
+    text: 'X17 flare at W60, the October 2003 event. Photons (violet) propagate at c; neutrons (white) follow and decay in transit; protons (orange) propagate along the spiral and reach Earth, which is magnetically connected to the flare site. Clock rate: 10 min/s.',
     focus: 'sun',
     dist: 2.3,
     az: 285,
@@ -368,7 +368,7 @@ export const TOUR = [
   },
   {
     title: 'Spectra and dose: the probe',
-    text: 'The panel on the right shows the spectra at the focused body, here an ISS-like orbit during the storm. Pick a wall thickness to fold everything through Geant4 aluminum-shell responses and get the dose inside a spacecraft. The tabs switch species.',
+    text: 'The right panel shows spectra at the focused body, here an ISS orbit during the event. Selecting a wall thickness folds the spectra through Geant4 aluminum-shell responses and gives the internal dose. Tabs select the species.',
     focus: 'earth',
     dist: 30 * RE,
     az: 205,
@@ -382,7 +382,7 @@ export const TOUR = [
   },
   {
     title: 'Your turn',
-    text: 'Switch populations on in the matrix on the left, alone or all at once. The first time you open each one, it gets its own short tour. Hover anything for an explanation, click a planet or a satellite to fly there, and press ? for shortcuts.',
+    text: 'Populations are toggled individually in the left panel; each has an introductory card on first use. Tooltips explain each control; planets and satellites are selectable; ? lists the shortcuts.',
     keep: true,
     highlight: 'left',
   },

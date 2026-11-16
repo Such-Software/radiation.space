@@ -1,75 +1,69 @@
 ---
 title: Units and conventions
 nav: Units and conventions
-summary: What the numbers mean, so that a flux from here can be compared with a flux from somewhere else.
+summary: Units, flux definitions, environmental parameters and component keys used throughout the models.
 status: draft
-updated: 2026-11-15
+updated: 2026-11-16
 ---
 
 ## Energy
 
-Energy is always kinetic energy.
-
-- Photons, neutrons, electrons, positrons and protons: MeV.
-- Nuclei from helium up: MeV per nucleon, written MeV/n. A 100 MeV/n iron nucleus carries
-  5600 MeV in total.
-
-Spectra are computed on one grid of 601 points from 10⁻⁷ to 10⁵ MeV, 50 per decade.
+Energy is kinetic energy, in MeV for photons, neutrons, electrons, positrons and protons, and in
+MeV per nucleon (MeV/n) for nuclei with Z ≥ 2. A 100 MeV/n iron nucleus carries 5600 MeV in total.
+Spectra are evaluated on a grid of 601 points from 10⁻⁷ to 10⁵ MeV, 50 per decade.
 
 ## Flux
 
-Unless a label says otherwise, a flux here is **omnidirectional**: particles per cm² per second
-arriving from all open directions.
+Unless labeled otherwise, fluxes are omnidirectional: particles cm⁻² s⁻¹ arriving from all
+unobstructed directions.
 
 - Differential flux: cm⁻² s⁻¹ MeV⁻¹ (per MeV/n for nuclei).
-- Flux in a bin: cm⁻² s⁻¹, the differential flux integrated over the bin.
-- For an isotropic population in free space, the omnidirectional flux is 4π times the
-  intensity in cm⁻² s⁻¹ sr⁻¹ MeV⁻¹ that papers usually quote.
+- Binned flux: cm⁻² s⁻¹, the differential flux integrated over the bin.
+- For an isotropic population in free space, omnidirectional flux equals 4π times the intensity
+  in cm⁻² s⁻¹ sr⁻¹ MeV⁻¹.
 
-Two things are already taken out:
+Two corrections are applied:
 
-- **Earth's shadow.** Near Earth, the directions blocked by the planet and 100 km of atmosphere
-  are removed.
-- **Eclipse.** Sunlight and flare photons are beams, not isotropic. Their value is the flux on
-  the beam, and it is zero while the spacecraft is in Earth's shadow.
+- **Earth shadow.** Near Earth, the solid angle of the planet and a 100 km atmosphere is removed.
+- **Eclipse.** Solar and flare photons are treated as a beam; their value is the on-axis flux,
+  zero while the spacecraft is in Earth's shadow.
 
-An Earth-orbit result is a time average over the orbit.
+Earth-orbit results are time averages over the orbit.
 
-## Conditions
+## Environmental parameters
 
-**Modulation potential, φ.** One number, in megavolts, that says how strongly the solar wind
-holds galactic cosmic rays out of the inner heliosphere. It is low at solar minimum and high at
-solar maximum. We use the scale of Usoskin et al. [@usoskin_2017], whose monthly values run from
-1951 to 2016; current values are published by the
-[Oulu cosmic ray station](https://cosmicrays.oulu.fi/phi/).
+**Modulation potential φ (MV).** Parameterizes the exclusion of galactic cosmic rays from the
+inner heliosphere by the solar wind; low at solar minimum, high at solar maximum. Values follow
+the scale of Usoskin et al. [@usoskin_2017], whose monthly series covers 1951 to 2016; current
+values are published by the [Oulu cosmic ray station](https://cosmicrays.oulu.fi/phi/).
 
-| φ (MV) | Roughly                  |
-| ------ | ------------------------ |
-| 390    | the deep minimum of 2009 |
-| 480    | a typical solar minimum  |
-| 650    | moderate activity        |
-| 900    | a typical solar maximum  |
-| 1100   | an extreme maximum       |
+| φ (MV) | Corresponds to        |
+| ------ | --------------------- |
+| 390    | the 2009 minimum      |
+| 480    | typical solar minimum |
+| 650    | moderate activity     |
+| 900    | typical solar maximum |
+| 1100   | extreme maximum       |
 
-**Kp.** The planetary index of geomagnetic activity, 0 to 9. A storm weakens Earth's shielding
-and lets cosmic rays reach lower latitudes.
+**Kp.** Planetary geomagnetic activity index, 0 to 9. Higher Kp lowers the geomagnetic cutoff and
+admits cosmic rays at lower latitudes.
 
-**AP8/AE8 MIN and MAX.** The trapped-belt models come in a solar-minimum and a solar-maximum
-version. At maximum the upper atmosphere is hotter and erodes the inner proton belt.
+**AP8/AE8 MIN and MAX.** Solar-minimum and solar-maximum versions of the trapped-belt models. At
+solar maximum the heated upper atmosphere depletes the inner proton belt.
 
-**Event modes.** A solar particle event can be shown three ways:
+**Event modes.** Solar particle events are evaluated in three modes:
 
-| Mode    | Meaning                                    | Units          |
-| ------- | ------------------------------------------ | -------------- |
-| Peak    | the flux at the worst moment               | cm⁻² s⁻¹ MeV⁻¹ |
-| Average | the event fluence spread over its duration | cm⁻² s⁻¹ MeV⁻¹ |
-| Fluence | the whole event, integrated                | cm⁻² MeV⁻¹     |
+| Mode    | Definition                            | Units          |
+| ------- | ------------------------------------- | -------------- |
+| Peak    | flux at the event maximum             | cm⁻² s⁻¹ MeV⁻¹ |
+| Average | event fluence divided by its duration | cm⁻² s⁻¹ MeV⁻¹ |
+| Fluence | time-integrated event                 | cm⁻² MeV⁻¹     |
 
 ## Components
 
-Every curve belongs to a species and a component. The component is where the particles come
-from. Behind a wall, a curve keeps the name of the outside population that produced it: "GCR"
-neutrons inside a spacecraft are neutrons made in the wall by galactic cosmic rays.
+Each spectrum is indexed by species and component, the component being the source population.
+Behind a wall, secondaries retain the label of the external population that produced them: "GCR"
+neutrons inside a spacecraft are neutrons produced in the wall by galactic cosmic rays.
 
 | Key                                 | Component                           | Page                                                      |
 | ----------------------------------- | ----------------------------------- | --------------------------------------------------------- |
@@ -78,17 +72,17 @@ neutrons inside a spacecraft are neutrons made in the wall by galactic cosmic ra
 | `sep`                               | Solar energetic particles           | [Solar energetic particles](solar-energetic-particles.md) |
 | `solar_n`                           | Solar-flare neutrons                | [Solar-flare neutrons](solar-neutrons.md)                 |
 | `jovian`                            | Jovian electrons                    | [Jovian electrons](jovian-electrons.md)                   |
-| `trapped`, `trapped_acr`            | The radiation belts                 | [The radiation belts](radiation-belts.md)                 |
-| `albedo`, `secondary`               | Secondaries from the atmosphere     | [Atmospheric secondaries](atmospheric-secondaries.md)     |
+| `trapped`, `trapped_acr`            | Radiation belts                     | [Radiation belts](radiation-belts.md)                     |
+| `albedo`, `secondary`               | Atmospheric secondaries             | [Atmospheric secondaries](atmospheric-secondaries.md)     |
 | `cxb`, `solar`                      | Cosmic background and the quiet Sun | [Photons](photons.md)                                     |
 | `flare`, `flare_hxr`, `flare_lines` | Flare photons                       | [Solar flares](solar-flares.md)                           |
 | `solar_wind`, `geo_plasma`          | Plasma                              | [Plasma](plasma.md)                                       |
 
-Species keys are `gamma`, `n`, `e-`, `e+`, the element symbols `H` to `Ni`, and behind a wall
-also `pi` and `mu`.
+Species keys are `gamma`, `n`, `e-`, `e+`, the element symbols `H` to `Ni`, and, behind a wall,
+`pi` and `mu`.
 
-## Caveats travel with results
+## Scenario caveats
 
-Each result carries a list of notes that apply to that scenario and no other: an extrapolation
-beyond 5 AU, a population held at its low-latitude value, an event with no recorded peak. The
-explorers show them next to the numbers.
+Each result lists the caveats specific to its scenario, for example an extrapolation beyond 5 AU,
+a population held at its low-latitude value, or an event without a recorded peak. The explorers
+display them alongside the results.

@@ -986,9 +986,9 @@ function bandTip(row, b) {
 }
 const GROUP_TIP = {
   Heliosphere:
-    '<b>Heliosphere</b><br>Always present: the solar wind, galactic and anomalous cosmic rays, and electrons from Jupiter, from the Sun out past Neptune.',
+    '<b>Heliosphere</b><br>Steady populations: solar wind, galactic and anomalous cosmic rays, and Jovian electrons, from the Sun to beyond Neptune.',
   'Solar event':
-    '<b>Solar event</b><br>Only exists during a flare. Open this group, pick a measured SEP event and a flare, and press <b>Start event</b>: photons, neutrons and protons then leave the Sun at their true speeds.',
+    '<b>Solar event</b><br>Present only during an event. Select a reference SEP event and a flare class, then <b>Start event</b>: photons, neutrons and protons propagate from the Sun at physical speeds.',
   Earth:
     "<b>Earth</b><br>Earth's magnetosphere: the AP8/AE8 radiation belts, albedo neutrons from cosmic rays hitting the atmosphere, and where the field lets cosmic rays in.",
 };
