@@ -35,7 +35,7 @@ make serve      # http://127.0.0.1:8080/, this machine only
 
 The built site is a plain folder with relative links. It works from any static host, from disk,
 or as the web root of a mobile app shell. It loads nothing from any other origin, unless a
-deployment turns on its one optional analytics script (`site/analytics.json`).
+deployment turns on its one optional analytics script (the `SITE_ANALYTICS` build variable, or `site/analytics.json`).
 
 The model also runs from the command line:
 

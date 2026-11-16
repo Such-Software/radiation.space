@@ -95,8 +95,8 @@ Design choices, each with its reason:
 - **No resource from another origin.** Fonts and libraries are bundled. Every hosted page
   declares a content security policy that allows this origin only, and
   `tools/site-check.mjs` scans the output for violations and for dead local links.
-- **Analytics is optional, single and declared.** With no `site/analytics.json` the site runs
-  none. With one, each hosted page loads exactly that script, the policy opens exactly that
+- **Analytics is optional, single and declared.** With no `SITE_ANALYTICS` variable and no `site/analytics.json` the
+  site runs none. With one, each hosted page loads exactly that script, the policy opens exactly that
   origin for scripts and reports, the tag reports only from the listed hostnames and honors Do
   Not Track, and the privacy section of the wiki states what the build does. The one-file
   copies never carry it.

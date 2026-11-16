@@ -8,8 +8,8 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
-- Optional analytics: one cookieless, self-hosted Umami script, declared in
-  `site/analytics.json` and off without it. The content security policy opens only that origin,
+- Optional analytics: one cookieless, self-hosted Umami script, declared in the
+  `SITE_ANALYTICS` build variable or `site/analytics.json`, and off without either. The content security policy opens only that origin,
   the tag reports only from the listed hostnames and honors Do Not Track, the one-file copies
   never carry it, and the wiki's privacy section states what the build does.
 

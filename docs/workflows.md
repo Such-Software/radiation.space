@@ -89,7 +89,10 @@ Never edit a table by hand. The hash check exists to catch exactly that.
 
 ## Turn analytics on or off
 
-The site runs no analytics unless `site/analytics.json` exists:
+The site runs no analytics unless it is configured. A hosting deployment passes the
+configuration as JSON in the `SITE_ANALYTICS` environment variable at build time; ours does so
+from Fleet, so this repository carries no company value. A self-hosted copy can instead commit
+`site/analytics.json`. The variable wins when both are present. The shape is the same:
 
 ```json
 {
@@ -101,8 +104,7 @@ The site runs no analytics unless `site/analytics.json` exists:
 ```
 
 `domains` lists the hostnames that may report; a preview, a local build or a copy hosted
-elsewhere stays silent. Delete the file to turn analytics off. If you host your own copy of this
-site, replace the file with your own or delete it, so that your visitors are not counted by us.
+elsewhere stays silent. Unset the variable, or delete the file, to turn analytics off.
 
 Verification: `make site` prints the analytics line, `make check` confirms that every hosted
 page declares the matching policy and that the one-file copies carry nothing, and the wiki's

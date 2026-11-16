@@ -19,12 +19,12 @@ const umami = {
   website_id: '01234567-89ab-cdef-0123-456789abcdef',
   domains: ['example.org', 'www.example.org'],
 };
-const withConfig = (config) => {
+const withConfig = (config, env = {}) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'site-test-'));
   fs.mkdirSync(path.join(root, 'site'));
   if (config !== undefined) fs.writeFileSync(path.join(root, 'site/analytics.json'), JSON.stringify(config));
   try {
-    return loadAnalytics(root);
+    return loadAnalytics(root, env);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -82,4 +82,20 @@ test('the privacy notice says what the build does', () => {
   assert.match(notice, /stats\.example\.org/);
   assert.match(notice, /no cookies/);
   assert.match(notice, /Do Not Track/);
+});
+
+test('the deployment can pass the configuration in SITE_ANALYTICS, which wins over the file', () => {
+  const fromEnv = withConfig(undefined, { SITE_ANALYTICS: JSON.stringify(umami) });
+  assert.equal(fromEnv.website_id, umami.website_id);
+  const other = { ...umami, website_id: 'ffffffff-ffff-ffff-ffff-ffffffffffff' };
+  assert.equal(withConfig(other, { SITE_ANALYTICS: JSON.stringify(umami) }).website_id, umami.website_id);
+  assert.equal(withConfig(undefined, { SITE_ANALYTICS: '  ' }), null, 'an empty value means none');
+  assert.throws(
+    () => withConfig(undefined, { SITE_ANALYTICS: '{not json' }),
+    /SITE_ANALYTICS: not valid JSON/,
+  );
+  assert.throws(
+    () => withConfig(undefined, { SITE_ANALYTICS: JSON.stringify({ ...umami, website_id: 'x' }) }),
+    /SITE_ANALYTICS: website_id/,
+  );
 });

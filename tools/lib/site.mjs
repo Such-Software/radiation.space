@@ -2,7 +2,10 @@
  * What every hosted page carries in its head: the content security policy, the description and
  * icons, and, only when this deployment configures it, one analytics script.
  *
- * Analytics is off unless site/analytics.json exists. The one-file offline copies never carry it.
+ * Analytics is off unless the deployment configures it. The hosting deployment passes the
+ * configuration in the SITE_ANALYTICS environment variable, so the public repository carries no
+ * company value. A self-hosted copy may instead commit site/analytics.json. The one-file
+ * offline copies never carry it.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,17 +14,30 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const HOSTNAME = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
 
 /**
- * Read and validate site/analytics.json.
+ * Read and validate the analytics configuration: the SITE_ANALYTICS environment variable (JSON)
+ * when it is set and not empty, otherwise site/analytics.json.
  * @returns {?{provider: 'umami', script_url: string, website_id: string, domains: string[], origin: string}}
- *   null when the file is absent, which means the site runs no analytics
+ *   null when neither is present, which means the site runs no analytics
  */
-export function loadAnalytics(root) {
+export function loadAnalytics(root, env = process.env) {
   const file = path.join(root, 'site/analytics.json');
-  if (!fs.existsSync(file)) return null;
-  const config = JSON.parse(fs.readFileSync(file, 'utf8'));
+  let source, text;
+  if (env.SITE_ANALYTICS && env.SITE_ANALYTICS.trim()) {
+    source = 'SITE_ANALYTICS';
+    text = env.SITE_ANALYTICS;
+  } else if (fs.existsSync(file)) {
+    source = 'site/analytics.json';
+    text = fs.readFileSync(file, 'utf8');
+  } else return null;
   const refuse = (why) => {
-    throw new Error(`site/analytics.json: ${why}`);
+    throw new Error(`${source}: ${why}`);
   };
+  let config;
+  try {
+    config = JSON.parse(text);
+  } catch (error) {
+    refuse(`not valid JSON (${error.message})`);
+  }
   if (config.provider !== 'umami') refuse(`provider must be "umami", got ${JSON.stringify(config.provider)}`);
   let url;
   try {
