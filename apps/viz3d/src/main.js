@@ -15,7 +15,7 @@ import {
   OBLIQ,
   R_E_KM,
 } from './astro.js';
-import { ORBIT_DEFS, ORBIT_BY_KEY, kep, meanAnom, period } from './orbits.js';
+import { ORBIT_CLASSES, ORBIT_DEFS, ORBIT_BY_KEY, kep, meanAnom, period } from './orbits.js';
 import {
   isotropicCloud,
   radialWeights,
@@ -31,7 +31,7 @@ import { EarthSystem, zSphere } from './earth.js';
 import { ROWS, PRESETS, TOUR } from './layers.js';
 import { initTips, showTipAt, hideTip, remember, fmt, esc, wikiLink } from './ui.js';
 import { Probe } from './probe.js';
-import { DosePanel } from './dose.js';
+import { DosePanel, orbitDose } from './dose.js';
 import * as SR from '../../../model/index.js';
 
 const $ = (id) => document.getElementById(id);
@@ -58,6 +58,13 @@ controls.zoomSpeed = 1.6;
 controls.rotateSpeed = 0.6;
 controls.minDistance = 1e-6;
 controls.maxDistance = 400;
+// The scene is drawn around the focused body, which sits at the origin; panning would move the
+// controls' target off it and every later flight, zoom limit and chase view would be measured
+// from the wrong point. Two-finger gestures zoom instead. Stopping just short of the poles keeps
+// the view from flipping as the camera passes over them.
+controls.enablePan = false;
+controls.minPolarAngle = 0.03;
+controls.maxPolarAngle = Math.PI - 0.03;
 scene.add(new THREE.AmbientLight(0xffffff, 0.16));
 const sunLight = new THREE.PointLight(0xffffff, 3.2, 0, 0);
 scene.add(sunLight);
@@ -82,7 +89,7 @@ const st = {
   animate: true,
   event: { key: 'sep2003_oct28', flare: 'X17', west: 60, neutrons: true, on: false, t0: 0 },
   on: new Set(),
-  ctx: new Set((params.get('ctx') || 'spiral,orbits,field,mp,sats,labels,stars').split(',')),
+  ctx: new Set((params.get('ctx') || 'spiral,orbits,sats,labels,stars').split(',')),
 };
 
 // ------------------------------------------------------------------ Sun, planets, orbits, stars
@@ -328,6 +335,15 @@ const bodyPos = (key) => (key === 'sun' ? [0, 0, 0] : helio(key, st.ms));
 const bodyRadiusAU = (key) => (key === 'sun' ? R_SUN_AU : key === 'earth' ? R_E_AU : bodies[key].r_AU);
 const defaultDist = (key) =>
   key === 'earth' ? 30 * R_E_AU : key === 'sun' ? 3.2 : Math.max(90 * bodyRadiusAU(key), 0.004);
+/** Unit vector a fraction k of the way from a to b along the great circle between them. */
+function slerpDir(a, b, k) {
+  const ang = a.angleTo(b);
+  if (ang < 1e-6) return a.clone();
+  const axis = new THREE.Vector3().crossVectors(a, b);
+  if (axis.lengthSq() < 1e-12)
+    axis.crossVectors(a, Math.abs(a.z) < 0.9 ? camera.up : new THREE.Vector3(1, 0, 0));
+  return a.clone().applyAxisAngle(axis.normalize(), ang * k);
+}
 const dirFrom = (az, el) =>
   new THREE.Vector3(
     Math.cos(el * D2R) * Math.cos(az * D2R),
@@ -410,7 +426,44 @@ probe.onFollow = (k) => {
 };
 probe.onSlow = (k) => setRate(followRate(k));
 const dose = new DosePanel($('dose'));
-probe.onResult = (raw, where, flags, evi) => dose.update(raw, where, flags, evi);
+probe.onResult = (raw, where, flags, evi) => {
+  dose.update(raw, where, flags, evi);
+  doseStrip(raw, evi);
+};
+// Measured doses shown beside the model for the same orbit. Values and sources: data/provenance.json.
+const MEASURED = {
+  'c_400_51.6': {
+    range: '0.20–0.36',
+    tip: '<b>Measured: 0.20 to 0.36 mGy/day</b><br>Passive dosimeters at 11 places in the Columbus module (Berger et al. 2016, DOSIS). The module is shielded more heavily than the 10 g/cm² used here, so this is a check of scale, not a like-for-like comparison.',
+  },
+};
+const STRIP_WALL = 10; // g/cm2 Al, a typical crewed-module average
+function doseStrip(raw, evi) {
+  const el = $('dstrip');
+  if (probe.loc !== 'earth') {
+    el.hidden = true;
+    return;
+  }
+  const o = ORBIT_BY_KEY[st.orbit],
+    c = ORBIT_CLASSES[o.cls],
+    d = orbitDose(raw, STRIP_WALL),
+    m = MEASURED[o.key],
+    f = (v) => (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toFixed(2));
+  el.hidden = false;
+  el.style.setProperty('--oc', c.css);
+  el.innerHTML =
+    `<span class="on" data-tip="<b>${esc(o.label)}</b><br>${esc(c.name)}"><i></i><b>${esc(o.name)}</b><span class="cls">${o.cls}</span></span>` +
+    `<span class="dval" data-tip="<b>Model: absorbed dose behind ${STRIP_WALL} g/cm² Al</b><br>Orbit average${evi && evi.on ? ' at the event peak' : ''}, in water. Dose equivalent to blood-forming organs a further 5 g/cm² deep: ${f(d.mSv)} mSv/day. Expected accuracy: a factor of 2 to 3.">` +
+    `<b>${f(d.mGy)}</b> mGy/day <span class="m">model</span></span>` +
+    (m
+      ? `<span class="dval meas" data-tip="${esc(m.tip)}"><b>${m.range}</b> <span class="m">measured</span></span>`
+      : '') +
+    `<button class="btn sm" id="dstrip-more">Dose details</button>`;
+  $('dstrip-more').onclick = () => {
+    closeCard();
+    dose.open();
+  };
+}
 dose.onStartEvent = () => $('go').click();
 probe.onDose = () => {
   closeCard();
@@ -435,6 +488,7 @@ canvas.addEventListener('pointerleave', () => {
 });
 canvas.addEventListener('pointerdown', (e) => {
   down = { x: e.clientX, y: e.clientY, drag: false };
+  if (e.pointerType !== 'mouse') pointer = { x: e.clientX, y: e.clientY, still: 0 };
   $('datepop').classList.remove('open');
   dismissHint();
 });
@@ -589,7 +643,8 @@ function ringLabel(key) {
   if (!labelEls[id]) {
     const d = document.createElement('div');
     d.className = 'lbl olbl';
-    d.textContent = ORBIT_BY_KEY[key].name;
+    d.style.setProperty('--oc', ORBIT_CLASSES[ORBIT_BY_KEY[key].cls].css);
+    d.innerHTML = `${esc(ORBIT_BY_KEY[key].name)}<span class="cls">${ORBIT_BY_KEY[key].cls}</span>`;
     d.onclick = () => selectOrbit(key);
     d.ondblclick = () => follow(key);
     d.onpointerenter = () => {
@@ -768,6 +823,7 @@ const card = $('card');
 let tour = null;
 const seen = new Set(JSON.parse(remember.get('seen') || '[]'));
 function closeCard() {
+  card.classList.remove('welcome');
   card.classList.remove('open');
   card.innerHTML = '';
 }
@@ -914,6 +970,7 @@ function endTour() {
 }
 function welcome() {
   const s = TOUR[0];
+  card.classList.add('welcome');
   card.innerHTML = `<button class="x" aria-label="Close">×</button><div class="ct">${esc(s.title)}</div><p>${s.text}</p>
     <div class="acts"><span class="dots"></span><button class="btn sm" id="c-own">Explore on my own</button><button class="btn sm acc" id="c-tour">Take the tour</button></div>`;
   card.classList.add('open');
@@ -931,20 +988,22 @@ function welcome() {
 }
 
 // ------------------------------------------------------------------ time
-const RATES = [1, 60, 600, 3600, 21600, 86400, 432000, 2592000, 31557600];
+// Clock rates. The top rate still shows the 13-month Jovian connection in a few minutes; faster
+// clocks only blur the planets and spacecraft.
+const RATES = [1, 10, 60, 300, 900, 3600, 21600, 86400, 432000];
 const RATE_TXT = [
   '1 s/s',
+  '10 s/s',
   '1 min/s',
-  '10 min/s',
+  '5 min/s',
+  '15 min/s',
   '1 h/s',
   '6 h/s',
   '1 day/s',
   '5 days/s',
-  '30 days/s',
-  '1 yr/s',
 ];
 function setRate(r) {
-  st.rate = r;
+  st.rate = Math.min(Math.max(r, RATES[0]), RATES[RATES.length - 1]);
   syncBar();
 }
 function stepRate(d) {
@@ -1355,7 +1414,7 @@ function frame(now) {
     const k = smooth(flight.t);
     for (let i = 0; i < 3; i++) origin[i] = flight.o0[i] + (tgt[i] - flight.o0[i]) * k;
     const d = Math.exp(Math.log(flight.d0) + (Math.log(flight.d1) - Math.log(flight.d0)) * k);
-    camera.position.copy(flight.dir0.clone().lerp(flight.dir1, k).normalize().multiplyScalar(d));
+    camera.position.copy(slerpDir(flight.dir0, flight.dir1, k).multiplyScalar(d));
     controls.enabled = false;
     if (flight.t >= 1) {
       flight = null;
@@ -1402,11 +1461,13 @@ function frame(now) {
   earth.context.field.visible = st.ctx.has('field') && near;
   earth.context.mp.visible = st.ctx.has('mp') && near;
   earth.context.orbits.visible = st.ctx.has('sats') && near;
-  orbitLines.visible = st.ctx.has('orbits');
-  orbitLines.children.forEach((l) => {
-    l.material.opacity = 0.55 * Math.min(1, Math.max(0.15, (Math.log10(camDist) + 2.5) / 1.2));
-  });
+  // Planet orbits and the Parker spiral fade out as the camera closes in on a body: seen from inside
+  // the ecliptic, at planetary distances, they are long straight lines across the whole view.
   const helioFade = Math.min(1, Math.max(0, (Math.log10(camDist) + 2.3) / 1.0));
+  orbitLines.visible = st.ctx.has('orbits') && helioFade > 0.02;
+  orbitLines.children.forEach((l) => {
+    l.material.opacity = 0.55 * helioFade;
+  });
   spiral.visible = st.ctx.has('spiral') && helioFade > 0.02;
   spiral.rotation.z = ((OMEGA_SUN * st.ms) / 1000) % (2 * Math.PI);
   spiral.children.forEach((l) => {
@@ -1473,17 +1534,27 @@ function frame(now) {
   }
   if (orbOn) projectRings(earthScr);
   else for (const k in ringProj) delete ringProj[k];
-  for (const o of ORBIT_DEFS) {
+  // orbit labels, selected first; a label that would overlap one already placed is left out
+  const placed = [];
+  const order = [...ORBIT_DEFS].sort(
+    (a, b) =>
+      (b.key === st.orbit) - (a.key === st.orbit) ||
+      (b.key === (ringHover || chipHover)) - (a.key === (ringHover || chipHover)),
+  );
+  for (const o of order) {
     const el = ringLabel(o.key),
       pts = ringProj[o.key],
-      show =
-        orbOn &&
-        st.ctx.has('labels') &&
-        ((o.key === st.orbit && !st.follow) || o.key === (ringHover || chipHover));
+      show = orbOn && st.ctx.has('labels') && (!st.follow || o.key === (ringHover || chipHover));
     let bp = null;
     if (show) for (const q of pts) if (q.ok && (!bp || q.x > bp.x)) bp = q;
+    if (bp) {
+      const w = 12 + 7 * (o.name.length + 4);
+      if (placed.some((r) => Math.abs(r.y - bp.y) < 16 && bp.x < r.x + r.w && r.x < bp.x + w)) bp = null;
+      else placed.push({ x: bp.x, y: bp.y, w });
+    }
     el.style.display = bp ? 'block' : 'none';
     el.classList.toggle('hov', o.key === (ringHover || chipHover));
+    el.classList.toggle('sel', o.key === st.orbit);
     if (bp) el.style.transform = `translate(${bp.x + 6}px, ${bp.y - 9}px)`;
   }
   const mk = $('scmark'),
@@ -1614,12 +1685,20 @@ function setSheet(name) {
   document.body.dataset.sheet = name;
   $('m-layers').setAttribute('aria-pressed', String(name === 'left'));
   $('m-probe').setAttribute('aria-pressed', String(name === 'probe'));
+  $('m-dose').setAttribute('aria-pressed', String(dose.isOpen));
 }
 $('m-layers').onclick = () => setSheet(document.body.dataset.sheet === 'left' ? '' : 'left');
 $('m-probe').onclick = () => setSheet(document.body.dataset.sheet === 'probe' ? '' : 'probe');
+$('m-dose').onclick = () => {
+  closeCard();
+  dose.toggle();
+  setSheet('');
+};
 for (const id of ['card', 'dose'])
   new MutationObserver(() => {
+    document.body.classList.toggle(id + '-open', $(id).classList.contains('open'));
     if (smallScreen.matches && $(id).classList.contains('open')) setSheet('');
+    else setSheet(document.body.dataset.sheet || '');
   }).observe($(id), { attributes: true, attributeFilter: ['class'] });
 smallScreen.addEventListener('change', () => setSheet(''));
 setSheet('');

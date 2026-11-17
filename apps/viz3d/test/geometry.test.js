@@ -77,11 +77,13 @@ test('reference orbits: period, ground track and magnetic shell', () => {
   near(OR.period(iss) / 60, 92.42, 0.05, 'period of a 400 km orbit, minutes');
   near(OR.stateAt(TRAPPED, geo, t, 'min').glon, -75, 0.01, 'geostationary longitude, degrees');
   near(OR.stateAt(TRAPPED, geo, t, 'min').L, 6.6, 0.4, 'dipole L at geostationary orbit');
-  for (const def of OR.ORBIT_DEFS)
+  for (const def of OR.ORBIT_DEFS) {
     assert.ok(
       ORBITS.orbits.some((o) => o.key === def.key),
       `orbit "${def.key}" has no entry in data/orbit_data.json`,
     );
+    assert.ok(OR.ORBIT_CLASSES[def.cls], `orbit "${def.key}" has no known orbit class`);
+  }
 });
 
 test('a point spectrum rebuilt from the belt bands returns the band integral', () => {

@@ -698,7 +698,7 @@ input[type='range'] {
 #hint {
   position: fixed;
   left: calc(50% - 10px);
-  bottom: 16px;
+  bottom: 64px;
   transform: translateX(-50%);
   background: rgba(10, 12, 16, 0.8);
   border: 1px solid var(--line);
@@ -709,6 +709,66 @@ input[type='range'] {
   pointer-events: none;
   transition: opacity 0.8s;
   white-space: nowrap;
+}
+/* the selected orbit's daily dose, along the bottom of the view */
+#dstrip {
+  position: fixed;
+  left: calc(50% - 10px);
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 8px 6px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--oc);
+  border-radius: 12px;
+  backdrop-filter: blur(6px);
+  font-size: 13px;
+  color: var(--ink2);
+  white-space: nowrap;
+  z-index: 4;
+}
+#dstrip[hidden],
+body.card-open #dstrip,
+body.dose-open #dstrip {
+  display: none;
+}
+#dstrip .on {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+}
+#dstrip .on i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--oc);
+  box-shadow: 0 0 8px var(--oc);
+}
+#dstrip .cls,
+.olbl .cls {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--oc);
+  border: 1px solid color-mix(in srgb, var(--oc) 45%, transparent);
+  border-radius: 4px;
+  padding: 0 4px;
+  margin-left: 5px;
+}
+#dstrip .dval b {
+  color: var(--ink);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-weight: 500;
+}
+#dstrip .meas b {
+  color: var(--ink2);
+}
+#dstrip .m {
+  color: var(--muted);
+  font-size: 12px;
 }
 #hint.gone {
   opacity: 0;
@@ -1305,7 +1365,19 @@ kbd {
     0 0 6px #000;
 }
 .olbl {
-  color: #cfe9ff;
+  color: color-mix(in srgb, var(--oc) 60%, #8a909a);
+  font-size: 10.5px;
+}
+.olbl .cls {
+  opacity: 0.7;
+}
+.olbl.sel {
+  color: var(--oc);
+  font-size: 12px;
+  font-weight: 600;
+}
+.olbl.sel .cls {
+  opacity: 1;
 }
 .olbl.hov {
   color: #fff;
@@ -1396,6 +1468,31 @@ kbd {
   }
   #legend,
   #hint {
+    display: none;
+  }
+  /* on a phone the orbit's dose sits under the scale line, clear of the bottom controls */
+  #dstrip {
+    top: calc(80px + env(safe-area-inset-top));
+    bottom: auto;
+    left: 8px;
+    right: 8px;
+    transform: none;
+    flex-wrap: wrap;
+    row-gap: 2px;
+    column-gap: 10px;
+    white-space: normal;
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  #dstrip .btn {
+    display: none;
+  }
+  body[data-sheet='left'] #dstrip,
+  body[data-sheet='probe'] #dstrip {
+    display: none;
+  }
+  /* the welcome is a short title and two buttons; the tour has the words */
+  #card.welcome p {
     display: none;
   }
   #bar {

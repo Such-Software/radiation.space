@@ -8,7 +8,7 @@ import { makePoints, f32 } from './tracers.js';
 import { rng, gauss, isoDir, sph, GEOMAG, OBLIQ, gmst, shue, R_E_KM } from './astro.js';
 import TRAPPED from '../../../data/trapped.json' with { type: 'json' };
 import * as SR from '../../../model/index.js';
-import { ORBIT_DEFS, kep, meanAnom, period, trappedFlux } from './orbits.js';
+import { ORBIT_CLASSES, ORBIT_DEFS, kep, meanAnom, period, trappedFlux } from './orbits.js';
 
 const D2R = Math.PI / 180;
 
@@ -162,9 +162,9 @@ export class EarthSystem {
       opacity: 0.2,
       depthWrite: false,
     });
-    for (const L of [1.2, 1.5, 2, 2.5, 3, 4, 5, 6.6, 8])
-      for (let k = 0; k < 12; k++) {
-        const lo = (2 * Math.PI * k) / 12,
+    for (const L of [1.5, 2, 3, 4.5, 6.6])
+      for (let k = 0; k < 8; k++) {
+        const lo = (2 * Math.PI * k) / 8,
           lam = Math.acos(Math.sqrt(1 / L)),
           pts = [];
         for (let i = 0; i <= 120; i++) {
@@ -240,13 +240,18 @@ export class EarthSystem {
       for (let k = 0; k < 180; k++) pick.push(new THREE.Vector3(...kep(o, (2 * Math.PI * k) / 180)));
       const line = new THREE.Line(
         new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.LineBasicMaterial({ color: 0xc8d0dc, transparent: true, opacity: 0.22, depthWrite: false }),
+        new THREE.LineBasicMaterial({
+          color: ORBIT_CLASSES[o.cls].color,
+          transparent: true,
+          opacity: 0.3,
+          depthWrite: false,
+        }),
       );
       line.frustumCulled = false;
       grp.add(line);
       const m = new THREE.Mesh(
         new THREE.SphereGeometry(0.03, 12, 8),
-        new THREE.MeshBasicMaterial({ color: 0xdfe6ef, transparent: true, opacity: 0.8 }),
+        new THREE.MeshBasicMaterial({ color: ORBIT_CLASSES[o.cls].color, transparent: true, opacity: 0.8 }),
       );
       grp.add(m);
       this.sats.push({ o, line, m, pick, k: 1 });
@@ -273,7 +278,8 @@ export class EarthSystem {
     this.hovKey = null;
   }
 
-  // ring styling: selected = accent and bright, hovered = white, others faint
+  // ring styling: every ring in its orbit class's color; the selected one bright, a hovered one
+  // white, the rest faint so the selected orbit reads at a glance
   styleOrbits(selKey, hovKey) {
     if (selKey === this.selKey && hovKey === this.hovKey) return;
     this.selKey = selKey;
@@ -281,10 +287,12 @@ export class EarthSystem {
     for (const s of this.sats) {
       const sel = s.o.key === selKey,
         hov = s.o.key === hovKey,
-        mat = s.line.material;
-      mat.color.setHex(sel ? 0x8fd0ff : hov ? 0xffffff : 0xc8d0dc);
-      mat.opacity = sel ? 0.85 : hov ? 0.75 : hovKey || selKey ? 0.14 : 0.22;
-      s.m.material.color.setHex(sel ? 0x8fd0ff : 0xdfe6ef);
+        mat = s.line.material,
+        c = ORBIT_CLASSES[s.o.cls].color;
+      mat.color.setHex(hov && !sel ? 0xffffff : c);
+      mat.opacity = sel ? 0.95 : hov ? 0.75 : hovKey || selKey ? 0.16 : 0.3;
+      s.m.material.color.setHex(c);
+      s.m.material.opacity = sel ? 1 : 0.55;
       s.k = sel ? 1.9 : hov ? 1.5 : 1;
     }
   }
@@ -457,13 +465,14 @@ vec3 tracer(inout float a){
       const M = meanAnom(sel.o, ms),
         pa = this.trail.geometry.attributes.position,
         ca = this.trail.geometry.attributes.color,
-        N = pa.count;
+        N = pa.count,
+        c = new THREE.Color(ORBIT_CLASSES[sel.o.cls].color);
       for (let k = 0; k < N; k++) {
         const f = k / (N - 1),
           v = kep(sel.o, M - span * f),
           b = Math.pow(1 - f, 1.6);
         pa.setXYZ(k, v[0], v[1], v[2]);
-        ca.setXYZ(k, 0.56 * b, 0.82 * b, 1.0 * b);
+        ca.setXYZ(k, c.r * b, c.g * b, c.b * b);
       }
       pa.needsUpdate = true;
       ca.needsUpdate = true;

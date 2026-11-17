@@ -121,7 +121,7 @@
               data-tip="Magnetopause (Shue 1997) and bow shock outlines; they respond to the Conditions sliders"
               ><input type="checkbox" data-ctx="mp" /> Magnetopause</label
             >
-            <label data-tip="The probe's seven reference spacecraft orbits, from ISS-like to GTO"
+            <label data-tip="The probe's seven reference spacecraft orbits, from the ISS orbit to GTO"
               ><input type="checkbox" data-ctx="sats" /> Spacecraft orbits</label
             >
             <label data-tip="Body names. Click a name to fly there."
@@ -148,6 +148,7 @@
     <div class="panel" id="probe"></div>
     <div class="panel" id="dose" role="dialog" aria-label="Dose here"></div>
     <div id="legend"></div>
+    <div id="dstrip" hidden></div>
     <div id="evctl" class="evctl">
       <label
         data-tip="Measured event whose proton spectrum (peak or fluence) the probe uses. Band fits to GOES data."
@@ -185,6 +186,7 @@
     <div id="mtabs" role="toolbar" aria-label="Panels">
       <button class="btn" id="m-layers" aria-pressed="false">Layers</button>
       <button class="btn" id="m-probe" aria-pressed="false">Probe</button>
+      <button class="btn" id="m-dose" aria-pressed="false">Dose</button>
     </div>
 
     <div id="bar">
@@ -198,7 +200,7 @@
         max="8"
         step="1"
         aria-label="Clock speed"
-        data-tip="<b>Clock speed</b><br>From real time (1 s/s) to a year per second. Steady populations move at display speed regardless; this sets the motion of the planets, Earth's rotation, the spacecraft and solar-event particles."
+        data-tip="<b>Clock speed</b><br>From real time (1 s/s) to five days per second. Steady populations move at display speed regardless; this sets the motion of the planets, Earth's rotation, the spacecraft and solar-event particles."
       />
       <button class="btn" id="faster" data-tip="Faster <kbd>.</kbd>">»</button>
       <span id="speed"></span>

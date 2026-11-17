@@ -10,8 +10,9 @@ const D2R = Math.PI / 180,
 export const ORBIT_DEFS = [
   {
     key: 'c_400_51.6',
-    name: 'ISS-like',
-    label: 'ISS-like · 400 km, 51.6°',
+    name: 'ISS',
+    cls: 'LEO',
+    label: 'ISS orbit · 400 km, 51.6°',
     a: R_E_KM + 400,
     e: 0,
     i: 51.6,
@@ -23,6 +24,7 @@ export const ORBIT_DEFS = [
   {
     key: 'c_800_98',
     name: 'SSO 800 km',
+    cls: 'LEO',
     label: 'Sun-synchronous · 800 km, 98°',
     a: R_E_KM + 800,
     e: 0,
@@ -35,6 +37,7 @@ export const ORBIT_DEFS = [
   {
     key: 'c_1400_51.6',
     name: '1400 km',
+    cls: 'LEO',
     label: '1400 km circular, 51.6°',
     a: R_E_KM + 1400,
     e: 0,
@@ -46,7 +49,8 @@ export const ORBIT_DEFS = [
   },
   {
     key: 'c_20200_51.6',
-    name: 'GPS-like',
+    name: 'GPS',
+    cls: 'MEO',
     label: 'GPS-like · 20 200 km, 51.6° (GPS flies at 55°)',
     a: R_E_KM + 20200,
     e: 0,
@@ -59,6 +63,7 @@ export const ORBIT_DEFS = [
   {
     key: 'geo',
     name: 'GEO',
+    cls: 'GEO',
     label: 'Geostationary · 35 786 km, over 75° W',
     a: 42164.2,
     e: 0,
@@ -71,6 +76,7 @@ export const ORBIT_DEFS = [
   {
     key: 'molniya',
     name: 'Molniya',
+    cls: 'HEO',
     label: 'Molniya · 600 × 39 500 km, 63.4°',
     a: R_E_KM + 20050,
     e: 0.7357,
@@ -83,6 +89,7 @@ export const ORBIT_DEFS = [
   {
     key: 'gto',
     name: 'GTO',
+    cls: 'HEO',
     label: 'Geostationary transfer · 300 × 35 786 km, 27°',
     a: R_E_KM + 18043,
     e: 0.7268,
@@ -93,6 +100,14 @@ export const ORBIT_DEFS = [
     info: 'Crosses the inner and outer belts on every orbit; one of the harshest common orbits for total dose.',
   },
 ];
+// Orbit classes, in order of altitude. Colors pass 3:1 against the scene background and stay apart
+// for the common color-vision deficiencies.
+export const ORBIT_CLASSES = {
+  LEO: { name: 'Low Earth orbit', color: 0x5cc8ff, css: '#5cc8ff' },
+  MEO: { name: 'Medium Earth orbit', color: 0xb49cff, css: '#b49cff' },
+  GEO: { name: 'Geostationary', color: 0xffc35c, css: '#ffc35c' },
+  HEO: { name: 'Highly elliptical', color: 0xff7f9e, css: '#ff7f9e' },
+};
 export const ORBIT_BY_KEY = Object.fromEntries(ORBIT_DEFS.map((o) => [o.key, o]));
 
 export const period = (o) => 2 * Math.PI * Math.sqrt(Math.pow(o.a, 3) / MU); // s

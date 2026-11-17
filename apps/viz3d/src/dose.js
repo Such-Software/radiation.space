@@ -165,6 +165,14 @@ function doseAt(raw, t) {
   }
   return out;
 }
+/**
+ * Orbit-strip summary behind `wall` g/cm2 Al: absorbed dose in water at the wall (what a dosimeter
+ * mounted in the module reads), and dose equivalent to organs a further BODY g/cm2 deep.
+ */
+export function orbitDose(raw, wall) {
+  const sum = (by, k) => Object.values(by).reduce((a, d) => a + d[k], 0);
+  return { mGy: sum(doseAt(raw, wall), 'mGy_day'), mSv: sum(doseAt(raw, wall + BODY), 'mSv_day') };
+}
 export function computeDoses(raw, wall) {
   const T = [
     {

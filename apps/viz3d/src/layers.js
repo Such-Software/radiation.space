@@ -219,8 +219,8 @@ export const PRESETS = {
   Overview: {
     focus: 'earth',
     rate: 60,
-    layers: { sw: [0], gcr_p: [1], jov: [0], tp: [1], te: [1], alb: [0], gcre: [1] },
-    tip: 'A mix of everything around Earth',
+    layers: { gcr_p: [1], tp: [1], te: [1] },
+    tip: 'The radiation belts and galactic cosmic rays around Earth',
   },
   'Radiation belts': {
     focus: 'earth',

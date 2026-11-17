@@ -12,6 +12,26 @@ Notable changes to radiation.space. The format follows
   `SITE_ANALYTICS` build variable or `site/analytics.json`, and off without either. The content security policy opens only that origin,
   the tag reports only from the listed hostnames and honors Do Not Track, the one-file copies
   never carry it, and the wiki's privacy section states what the build does.
+- 3D explorer: a dose strip for the selected spacecraft orbit, giving the modeled absorbed dose
+  behind 10 g/cm² Al and, for the ISS orbit, the DOSIS measurement in the Columbus module.
+- 3D explorer: orbit classes (LEO, MEO, GEO, HEO). Rings, markers, trails and labels take the
+  class color, every ring is labeled, and overlapping labels are dropped.
+- 3D explorer: a Dose tab on small screens.
+
+### Changed
+
+- 3D explorer: the clock tops out at 5 days/s instead of 1 yr/s, with finer steps below 1 h/s.
+- 3D explorer: the default view shows the radiation belts and galactic protons only; Earth's
+  field lines and the magnetopause start hidden, and fewer field lines are drawn when shown.
+- 3D explorer: planet orbits fade out near a body, where they crossed the view as straight lines.
+- 3D explorer: on small screens the welcome card is a title and two buttons.
+
+### Fixed
+
+- 3D explorer: camera flights between opposite directions passed through the focused body.
+  Flights now turn along a great circle. Panning is off, since it moved the view center off the
+  focused body; two-finger gestures zoom. The view no longer flips over the poles.
+- 3D explorer: a tap on a touch screen now selects the orbit ring or planet under it.
 
 ## [0.1.0] - 2026-11-15
 
