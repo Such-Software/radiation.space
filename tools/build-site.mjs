@@ -76,6 +76,7 @@ async function bundle(entry) {
     minify: !dev,
     sourcemap: dev ? 'inline' : false,
     target: ['es2020'],
+    loader: { '.glb': 'binary' }, // 3D models, inlined so the one-file copies keep them
     legalComments: 'eof',
     write: false,
     logLevel: 'warning',

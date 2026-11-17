@@ -39,7 +39,7 @@ The dose panel of the [3D explorer](../) evaluates four targets:
 | Target              | Definition                                                                      |
 | ------------------- | ------------------------------------------------------------------------------- |
 | Extravehicular crew | Dose equivalent at 5 g/cm² depth (blood-forming organs) behind a 0.3 g/cm² suit |
-| Intravehicular crew | As above, behind a wall of 1, 3, 10 or 30 g/cm²                                 |
+| Intravehicular crew | As above, behind 1, 3, 10 or 30 g/cm², or the ISS interior distribution         |
 | Silicon, exposed    | Absorbed dose in silicon behind a 0.3 g/cm² lid                                 |
 | Silicon, shielded   | Absorbed dose in silicon behind the selected wall                               |
 
@@ -58,9 +58,14 @@ integrated over the selected duration, and placed on a logarithmic scale of refe
   Radiation Assessment Detector measured 33.2 mrad(Si)/day in cruise to Mars [@zeitlin_2013].
 - The corresponding crew value, 1.1 mSv/day, lies below the measured 1.84 mSv/day because it
   includes 5 g/cm² of body tissue.
-- On a Space Station orbit, crew behind 10 g/cm² receive about 0.85 mSv/day in the model, about
-  twice the 0.2 to 0.5 mSv/day reported for the Station; the trapped-proton model is the main
-  source of the discrepancy ([radiation belts](radiation-belts.md)).
+- On the Space Station orbit (400 km, 51.6°), absorbed dose in water behind the ISS interior
+  distribution ([shielding](shielding.md#habitats)) is 0.43 mGy/day with the AP-8 solar-minimum
+  belts and 0.32 mGy/day with the solar-maximum belts. Passive dosimeters at 11 locations in the
+  Columbus module measured 0.195 to 0.36 mGy/day [@berger_2016]. Behind a single 10 g/cm² wall
+  the model gives 0.89 mGy/day: most of the Station's mass lies well beyond 10 g/cm², and trapped
+  protons, which dominate in low Earth orbit, are strongly attenuated by it. The result depends
+  mainly on the thinnest sectors: closing the distribution at 1 or 5 g/cm² instead of 3 gives
+  0.50 or 0.40 mGy/day at solar minimum.
 - The model mean quality factor on the Station is below the measured value [@berger_2016], since a
   point dose omits target fragments produced inside the body.
 

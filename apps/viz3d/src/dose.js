@@ -40,8 +40,12 @@ const SI = { p: 0.8, he: 0.8, hz: 0.8, pm: 0.8, e: 0.84, g: 0.9, n: 0.05 };
 
 const SUIT = 0.3,
   BODY = 5; // g/cm2: EVA suit (thinnest Geant4 shell), blood-forming-organ depth
-export const WALLS = [1, 3, 10, 30];
+export const WALLS = [1, 3, 10, 30, SR.ISS_INTERIOR.id];
 const mm = (t) => ((t / 2.699) * 10).toPrecision(2);
+const HABITATS = { [SR.ISS_INTERIOR.id]: SR.ISS_INTERIOR };
+const habitatSectors = {};
+/** Wall label: "10 g/cm² Al", or the habitat's name. */
+export const wallText = (wall) => (HABITATS[wall] ? HABITATS[wall].name : `${wall} g/cm² Al`);
 
 // Reference doses (effective dose, Sv) and chip ratings (rad(Si)), with sources
 const HUMAN_REF = [
@@ -88,7 +92,7 @@ const CHIP_REF = [
   `Part guaranteed to ${fmtRad(v)}(Si) total ionizing dose (MIL-PRF-38535 RHA designator)`,
 ]);
 
-const METHODS = `<b>How the dose is computed</b><br>Free-space spectra at the probe location, folded through Geant4 11.4 (QBBC) responses of isotropically irradiated spherical aluminum shells at 0.3, 1, 3, 10 and 30 g/cm², interpolated in log thickness.<br><b>People:</b> dose equivalent with the ICRP 60 Q(L), at ${BODY} g/cm² depth (blood-forming organs), behind the suit or the wall. Charged particles by stopping power in water; neutrons and photons by the Geant4 mean dose in a 15 cm water sphere.<br><b>Chips:</b> absorbed dose in silicon at the shell center = water dose × S<sub>Si</sub>/S<sub>water</sub> (0.80 for ions, 0.84 for e±, 0.90 for γ, ~0.05 for neutrons).<br>Trapped protons in LEO and SEP peaks are the least certain parts.`;
+const METHODS = `<b>How the dose is computed</b><br>Free-space spectra at the probe location, folded through Geant4 11.4 (QBBC) responses of isotropically irradiated spherical aluminum shells from 0.3 to 100 g/cm², interpolated in log thickness. A habitat such as the ISS interior is a distribution of depths over directions, folded sector by sector.<br><b>People:</b> dose equivalent with the ICRP 60 Q(L), at ${BODY} g/cm² depth (blood-forming organs), behind the suit or the wall. Charged particles by stopping power in water; neutrons and photons by the Geant4 mean dose in a 15 cm water sphere.<br><b>Chips:</b> absorbed dose in silicon at the shell center = water dose × S<sub>Si</sub>/S<sub>water</sub> (0.80 for ions, 0.84 for e±, 0.90 for γ, ~0.05 for neutrons).<br>Trapped protons in LEO and SEP peaks are the least certain parts.`;
 const DUR = [
   ['1 h', 1 / 24],
   ['1 day', 1],
@@ -171,7 +175,24 @@ function doseAt(raw, t) {
  */
 export function orbitDose(raw, wall) {
   const sum = (by, k) => Object.values(by).reduce((a, d) => a + d[k], 0);
-  return { mGy: sum(doseAt(raw, wall), 'mGy_day'), mSv: sum(doseAt(raw, wall + BODY), 'mSv_day') };
+  return { mGy: sum(doseBehind(raw, wall), 'mGy_day'), mSv: sum(doseBehind(raw, wall, BODY), 'mSv_day') };
+}
+/**
+ * Per-species dose behind a wall plus `extra` g/cm2: a single shell thickness, or a habitat's
+ * shielding distribution folded sector by sector (model/src/habitat.js).
+ */
+function doseBehind(raw, wall, extra = 0) {
+  const h = HABITATS[wall];
+  if (!h) return doseAt(raw, wall + extra);
+  const S = (habitatSectors[wall] ||= SR.sectors(h)),
+    out = {};
+  for (const { t, w } of S)
+    for (const [sp, d] of Object.entries(doseAt(raw, t + extra))) {
+      const o = (out[sp] ||= { mGy_day: 0, mSv_day: 0 });
+      o.mGy_day += w * d.mGy_day;
+      o.mSv_day += w * d.mSv_day;
+    }
+  return out;
 }
 export function computeDoses(raw, wall) {
   const T = [
@@ -186,8 +207,9 @@ export function computeDoses(raw, wall) {
       id: 'crew',
       kind: 'human',
       name: 'Astronaut inside',
-      sub: `${wall} g/cm² Al + ${BODY} g/cm² body`,
-      t: wall + BODY,
+      sub: `${wallText(wall)} + ${BODY} g/cm² body`,
+      t: wall,
+      extra: BODY,
     },
     {
       id: 'chip',
@@ -200,12 +222,12 @@ export function computeDoses(raw, wall) {
       id: 'chipin',
       kind: 'chip',
       name: 'Silicon chip inside',
-      sub: `${wall} g/cm² Al (${mm(wall)} mm)`,
+      sub: HABITATS[wall] ? wallText(wall) : `${wall} g/cm² Al (${mm(wall)} mm)`,
       t: wall,
     },
   ];
   for (const x of T) {
-    const by = doseAt(raw, x.t),
+    const by = doseBehind(raw, x.t, x.extra || 0),
       cats = Object.fromEntries(CATS.map((c) => [c.k, 0]));
     for (const [sp, d] of Object.entries(by)) {
       const k = catOf(sp);
@@ -213,7 +235,7 @@ export function computeDoses(raw, wall) {
     }
     x.cats = cats;
     x.perDay = Object.values(cats).reduce((s, v) => s + v, 0);
-    x.capped = x.t > SHIELD.thicknesses[SHIELD.thicknesses.length - 1];
+    x.capped = !HABITATS[x.t] && x.t + (x.extra || 0) > SHIELD.thicknesses[SHIELD.thicknesses.length - 1];
   }
   return T;
 }
@@ -229,7 +251,7 @@ export class DosePanel {
     el.innerHTML = `
       <div class="dh"><b>Dose here</b><span class="dw" id="d-where"></span>
         <label class="dsel" data-tip="How long the exposure lasts at a constant rate. During a solar event, 'Whole event' gives the event-integrated dose instead.">For<select id="d-dur"></select></label>
-        <label class="dsel" data-tip="Aluminum wall of the spacecraft, as a spherical shell (Geant4 responses at 1, 3, 10 and 30 g/cm²)">Spacecraft wall<select id="d-wall">${WALLS.map((t) => `<option value="${t}"${t === 10 ? ' selected' : ''}>${t} g/cm² Al · ${mm(t)} mm</option>`).join('')}</select></label>
+        <label class="dsel" data-tip="Aluminum wall of the spacecraft, as a spherical shell (Geant4 responses from 0.3 to 100 g/cm²). ISS interior: the as-built shielding distribution at a typical point inside the station, median 55 g/cm² (Koontz et al. 2005), folded direction by direction.">Spacecraft wall<select id="d-wall">${WALLS.map((t) => `<option value="${t}"${t === 10 ? ' selected' : ''}>${HABITATS[t] ? wallText(t) : `${t} g/cm² Al · ${mm(t)} mm`}</option>`).join('')}</select></label>
         <button class="x" id="d-x" aria-label="Close">×</button></div>
       <div class="dctx" id="d-ctx"></div>
       <div class="dleg" id="d-leg"></div>
@@ -247,7 +269,7 @@ export class DosePanel {
     };
     this.durOptions();
     el.querySelector('#d-wall').onchange = (e) => {
-      this.wall = +e.target.value;
+      this.wall = HABITATS[e.target.value] ? e.target.value : +e.target.value;
       this.recompute();
     };
     el.addEventListener('pointermove', (e) => this.hover(e));
@@ -336,7 +358,7 @@ export class DosePanel {
               [1e-3, 'm'],
               [1e-6, 'µ'],
             ])}(Si)</span>`;
-      return `<div class="drow"><div class="dn"><span class="dk ${x.kind}"></span><div><div>${x.name}</div><div class="m">${x.sub}${x.capped ? ' (capped at 30)' : ''}</div></div></div>
+      return `<div class="drow"><div class="dn"><span class="dk ${x.kind}"></span><div><div>${x.name}</div><div class="m">${x.sub}${x.capped ? ' (capped at ${SHIELD.thicknesses[SHIELD.thicknesses.length - 1]})' : ''}</div></div></div>
         <div class="dbar">${segs || '<span class="m">none</span>'}</div><div class="dv"><b>${val}</b>${extra}</div></div>`;
     }).join('');
     const H = T.filter((x) => x.kind === 'human'),

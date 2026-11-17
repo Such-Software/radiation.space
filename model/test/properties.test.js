@@ -159,3 +159,12 @@ test('the scenario flags name the caveats that apply', () => {
     'event without a peak',
   );
 });
+
+test('the ISS interior sectors keep the published shielding distribution', () => {
+  const s = SR.sectors(SR.ISS_INTERIOR);
+  assert.ok(Math.abs(s.reduce((a, x) => a + x.w, 0) - 1) < 1e-12, 'sector weights sum to 1');
+  const below = (t) => s.filter((x) => x.t < t).reduce((a, x) => a + x.w, 0);
+  assert.ok(Math.abs(below(10) - 0.1) < 1e-9, '10 % of directions below 10 g/cm2');
+  assert.ok(Math.abs(below(55) - 0.5) < 1e-9, 'median at 55 g/cm2');
+  assert.ok(Math.abs(below(100) - 0.9) < 1e-9, '90 % below 100 g/cm2');
+});

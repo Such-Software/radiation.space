@@ -1353,6 +1353,11 @@ kbd {
   display: none;
   box-shadow: 0 0 8px rgba(143, 208, 255, 0.6);
 }
+/* with the station model drawn, the ring would cover it; keep only the label */
+#scmark.model {
+  border-color: transparent;
+  box-shadow: none;
+}
 #scmark span {
   position: absolute;
   left: 26px;
@@ -1647,4 +1652,11 @@ kbd {
 .dnote .wikilink {
   margin: 0;
   font-size: inherit;
+}
+.foot a {
+  color: var(--ink2);
+  text-underline-offset: 2px;
+}
+.foot a:hover {
+  color: var(--ink);
 }

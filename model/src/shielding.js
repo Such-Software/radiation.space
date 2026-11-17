@@ -3,7 +3,7 @@
  * matrices for an isotropically irradiated spherical aluminum shell.
  *
  * The matrices were computed with Geant4 11.4.1 and the QBBC physics list [ref:geant4_2003]
- * [ref:geant4_2016] for walls of 0.3, 1, 3, 10 and 30 g/cm^2 (data/shield_data.json, packed by
+ * [ref:geant4_2016] for walls of 0.3, 1, 3, 10, 30, 60 and 100 g/cm^2 (data/shield_data.json, packed by
  * engine/scripts/build_shield_data.py).
  *
  * "Inside" means the mean over the interior of the shell. Oblique paths through the wall make

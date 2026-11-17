@@ -25,6 +25,7 @@ export { E_GRID, EL } from './src/constants.js';
 export { evaluate } from './src/evaluate.js';
 export { shield } from './src/shielding.js';
 export { dose } from './src/dose.js';
+export { ISS_INTERIOR, sectors } from './src/habitat.js';
 
 // Working with a result
 export { total, integrate } from './src/numerics.js';

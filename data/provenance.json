@@ -587,6 +587,12 @@
           "basis": "standard"
         },
         {
+          "used_for": "ISS interior shielding: distribution of aluminum-equivalent depth (10% below about 10 g/cm², median about 55, 90% below about 100), folded over the shell responses at 0.3 to 100 g/cm²",
+          "refs": ["koontz_2005"],
+          "detail": "End points (3 and 200 g/cm²) are our assumption; depths beyond 100 g/cm² use the 100 g/cm² response",
+          "basis": "primary"
+        },
+        {
           "used_for": "Validation: GCR dose in transit to Mars (Si 0.332 ± 0.023, plastic 0.461 ± 0.092 mGy/day; 1.84 ± 0.33 mSv/day)",
           "refs": ["zeitlin_2013", "guo_2015"],
           "detail": "",

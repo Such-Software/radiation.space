@@ -415,3 +415,10 @@ td.zero {
 .notes a {
   color: var(--accent);
 }
+.foot a {
+  color: var(--ink2);
+  text-underline-offset: 2px;
+}
+.foot a:hover {
+  color: var(--ink);
+}

@@ -31,7 +31,8 @@ import { EarthSystem, zSphere } from './earth.js';
 import { ROWS, PRESETS, TOUR } from './layers.js';
 import { initTips, showTipAt, hideTip, remember, fmt, esc, wikiLink } from './ui.js';
 import { Probe } from './probe.js';
-import { DosePanel, orbitDose } from './dose.js';
+import { DosePanel, orbitDose, wallText } from './dose.js';
+import { Station } from './station.js';
 import * as SR from '../../../model/index.js';
 
 const $ = (id) => document.getElementById(id);
@@ -215,6 +216,8 @@ const spiral = parkerSpiral({});
 world.add(spiral);
 const earth = new EarthSystem();
 scene.add(earth.root);
+const station = new Station(scene);
+const ISS_KEY = 'c_400_51.6';
 
 // ------------------------------------------------------------------ population layers
 const layers = {}; // id|band -> {obj, kind, ...}
@@ -434,10 +437,11 @@ probe.onResult = (raw, where, flags, evi) => {
 const MEASURED = {
   'c_400_51.6': {
     range: '0.20–0.36',
-    tip: '<b>Measured: 0.20 to 0.36 mGy/day</b><br>Passive dosimeters at 11 places in the Columbus module (Berger et al. 2016, DOSIS). The module is shielded more heavily than the 10 g/cm² used here, so this is a check of scale, not a like-for-like comparison.',
+    tip: '<b>Measured: 0.20 to 0.36 mGy/day</b><br>Passive dosimeters at 11 places in the Columbus module (Berger et al. 2016, DOSIS).',
   },
 };
-const STRIP_WALL = 10; // g/cm2 Al, a typical crewed-module average
+// Shielding for the strip: the station's as-built distribution on the ISS orbit, otherwise 10 g/cm2 Al
+const stripWall = (key) => (key === 'c_400_51.6' ? SR.ISS_INTERIOR.id : 10);
 function doseStrip(raw, evi) {
   const el = $('dstrip');
   if (probe.loc !== 'earth') {
@@ -446,14 +450,15 @@ function doseStrip(raw, evi) {
   }
   const o = ORBIT_BY_KEY[st.orbit],
     c = ORBIT_CLASSES[o.cls],
-    d = orbitDose(raw, STRIP_WALL),
+    wall = stripWall(o.key),
+    d = orbitDose(raw, wall),
     m = MEASURED[o.key],
     f = (v) => (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toFixed(2));
   el.hidden = false;
   el.style.setProperty('--oc', c.css);
   el.innerHTML =
     `<span class="on" data-tip="<b>${esc(o.label)}</b><br>${esc(c.name)}"><i></i><b>${esc(o.name)}</b><span class="cls">${o.cls}</span></span>` +
-    `<span class="dval" data-tip="<b>Model: absorbed dose behind ${STRIP_WALL} g/cm² Al</b><br>Orbit average${evi && evi.on ? ' at the event peak' : ''}, in water. Dose equivalent to blood-forming organs a further 5 g/cm² deep: ${f(d.mSv)} mSv/day. Expected accuracy: a factor of 2 to 3.">` +
+    `<span class="dval" data-tip="<b>Model: absorbed dose, ${esc(wallText(wall))}</b><br>Orbit average${evi && evi.on ? ' at the event peak' : ''}, in water. Dose equivalent to blood-forming organs a further 5 g/cm² deep: ${f(d.mSv)} mSv/day. Expected accuracy: a factor of 2 to 3.">` +
     `<b>${f(d.mGy)}</b> mGy/day <span class="m">model</span></span>` +
     (m
       ? `<span class="dval meas" data-tip="${esc(m.tip)}"><b>${m.range}</b> <span class="m">measured</span></span>`
@@ -1559,18 +1564,39 @@ function frame(now) {
   }
   const mk = $('scmark'),
     selSat = earth.sats.find((s) => s.o.key === st.orbit);
-  let mkOn = false;
+  let mkOn = false,
+    issOn = false;
   if (orbOn && selSat) {
     selSat.m.getWorldPosition(sat3);
     const d = sat3.distanceTo(camera.position),
       pr = project([sat3.x, sat3.y, sat3.z]);
+    // the station model, when following the ISS orbit or close to it
+    issOn = st.orbit === ISS_KEY && (st.follow === ISS_KEY || d < 0.6 * R_E_AU * sE);
+    if (issOn) {
+      const p0 = satEcl(ISS_KEY, st.ms, 1),
+        p1 = satEcl(ISS_KEY, st.ms + 1000, 1);
+      station.update(true, {
+        pos: sat3,
+        radial: tmpV.set(...p0),
+        velocity: new THREE.Vector3(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]),
+        sun: new THREE.Vector3(-eP[0], -eP[1], -eP[2]),
+        pxSize: (2 * d * Math.tan((camera.fov * D2R) / 2)) / canvas.clientHeight,
+      });
+    }
     const hid = earthScr && Math.hypot(pr.x - earthScr.x, pr.y - earthScr.y) < earthScr.r && d > earthScr.d;
     if (pr.ok && !hid) {
       mkOn = true;
       mk.style.transform = `translate(${pr.x}px, ${pr.y}px)`;
-      mk.firstChild.textContent = st.follow ? ORBIT_BY_KEY[st.orbit].name : '';
+      mk.firstChild.textContent = station.shown
+        ? 'ISS · not to scale'
+        : st.follow
+          ? ORBIT_BY_KEY[st.orbit].name
+          : '';
     }
   }
+  if (!issOn) station.update(false, {});
+  for (const s of earth.sats) s.m.visible = !(station.shown && s.o.key === ISS_KEY);
+  mk.classList.toggle('model', station.shown);
   mk.style.display = mkOn ? 'block' : 'none';
   placePin();
   if (!pointer || (down && down.drag)) ringHover = null;

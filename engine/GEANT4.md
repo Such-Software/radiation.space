@@ -5,8 +5,8 @@
 There are two ways to get numbers for the inside of a spacecraft:
 
 1. **Response matrices (no Geant4 needed).** `spacerad.shielding.fold(res, t)` folds any spacerad
-   result through precomputed Geant4 responses of a spherical aluminum shell, t = 0.3, 1, 3, 10 or
-   30 g/cm² (interpolated log-log in between). The browser model uses the same matrices, packed by
+   result through precomputed Geant4 responses of a spherical aluminum shell, t = 0.3, 1, 3, 10,
+   30, 60 or 100 g/cm² (interpolated log-log in between). The browser model uses the same matrices, packed by
    `scripts/build_shield_data.py`.
 2. **Direct runs (Geant4 installed).** `python -m spacerad.g4 run ...` samples primaries from a
    spacerad environment and transports them through a shell of any NIST material, or through your
@@ -76,7 +76,7 @@ fragment charges shifted (Z > 14: Si or Fe). Positrons use the electron matrix.
 single rare events, such as target recoils, whose weight is mostly sampling noise.
 
 **Limits of validity.** Protons below 1 MeV, electrons below 10 keV and photons below 1 keV are
-taken to be stopped. Outside 0.3 to 30 g/cm² the nearest simulated thickness is used, and the
+taken to be stopped. Outside 0.3 to 100 g/cm² the nearest simulated thickness is used, and the
 result carries a flag that says so.
 
 To rebuild or extend the set:

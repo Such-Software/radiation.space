@@ -55,7 +55,7 @@ The [spectrum explorer](../explorer/) has five control groups:
 2. **Solar cycle.** Modulation potential, trapped-belt model, optional populations.
 3. **Geomagnetic activity.** Kp, and whether L > 5 is treated as unshielded.
 4. **Solar events.** Reference particle event, flare class, solar neutrons.
-5. **Shielding.** Aluminum wall from 0.3 to 30 g/cm².
+5. **Shielding.** Aluminum wall from 0.3 to 100 g/cm².
 
 Outputs are the differential spectrum per species, fluxes in editable energy bins, a table of
 nuclei above a threshold, and the caveats for the scenario. The bin table exports as CSV.

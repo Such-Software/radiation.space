@@ -734,6 +734,23 @@
     "verified_via": "Crossref, arXiv",
     "accessed": "2026-11-15"
   },
+  "koontz_2005": {
+    "kind": "gov",
+    "label": "Koontz et al. (2005)",
+    "authors": "S. L. Koontz, P. A. Boeder, C. Pankop, B. Reddell",
+    "title": "The Ionizing Radiation Environment on the International Space Station: Performance vs. Expectations for Avionics and Materials",
+    "year": 2005,
+    "venue": "IEEE Nuclear and Space Radiation Effects Conference (NSREC), Seattle, 11–15 July 2005",
+    "publisher": "NASA Johnson Space Center",
+    "ntrs": "20070018244",
+    "url": "https://ntrs.nasa.gov/citations/20070018244",
+    "license": "public-domain",
+    "strength": "gov_data",
+    "verify": true,
+    "verified_via": "NASA NTRS",
+    "accessed": "2026-11-17",
+    "note": "Source of the ISS interior shielding-depth distribution: median 50 to 60 g/cm², 10 % and 90 % points 10 and 100 g/cm²."
+  },
   "kopp_lean_2011": {
     "kind": "paper",
     "label": "Kopp & Lean (2011)",

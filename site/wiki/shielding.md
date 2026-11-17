@@ -21,8 +21,8 @@ g/cm²; 1 g/cm² of aluminum corresponds to 3.7 mm.
 Geant4 [@geant4_2003] [@geant4_2006] [@geant4_2016] was run once to produce response matrices;
 folding a spectrum through a matrix takes a few milliseconds in a browser.
 
-- **Geometry.** A vacuum sphere of 50 cm radius inside an aluminum shell of 0.3, 1, 3, 10 or
-  30 g/cm².
+- **Geometry.** A vacuum sphere of 50 cm radius inside an aluminum shell of 0.3, 1, 3, 10, 30,
+  60 or 100 g/cm².
 - **Source.** Primaries start on the outer surface with the angular distribution of an isotropic
   external field.
 - **Scoring.** Track length of every particle crossing the interior, by species and energy,
@@ -39,11 +39,28 @@ The internal value is the average over the interior volume. Off-center points se
 oblique incidence, so for thin walls and soft spectra the interior average is 0.6 to 0.8 of the
 central value; for penetrating radiation it is close to 1.
 
+## Habitats
+
+A point inside a real spacecraft sees a different depth of material in each direction. For an
+isotropic field the dose there is the solid-angle mean of the shell dose over the distribution of
+depths, D = ∫ D_shell(t) dF(t), where F(t) is the fraction of directions shielded by less than t
+(the sector method).
+
+For a typical point inside the pressurized elements of the International Space Station, models
+of the as-built structure give a median depth of 50 to 60 g/cm², with 10 % and 90 % points at 10
+and 100 g/cm² [@koontz_2005]. The model takes the median at 55 g/cm², interpolates F linearly in
+log t between these points, and closes the distribution at 3 g/cm² (pressure shell and debris
+shield alone) and 200 g/cm². The two end points are assumptions. Depths beyond 100 g/cm², the
+thickest simulated shell, take its response; moving the upper end point between 150 and 300 g/cm²
+changes the Station dose by less than 1 %, while the lower end point matters more (see
+[dose](dose.md#comparison-with-measurements)). The dose panel offers this distribution as the wall
+"ISS interior, as built".
+
 ## Assumptions and limitations
 
-- The external field, including sunlight, is treated as isotropic, and the geometry as a uniform
-  sphere. Real spacecraft have a distribution of thicknesses; combine several thicknesses, or run
-  Geant4 on the actual geometry with the Python engine.
+- The external field, including sunlight, is treated as isotropic, and each thickness as a
+  uniform sphere. The sector method neglects scattering between directions; run Geant4 on the
+  actual geometry with the Python engine where that matters.
 - Only aluminum is precomputed; the Python engine can generate matrices for other materials.
 - Hadronic yields carry 10 to 30 % model uncertainty, more for light fragments.
 - Fragment channels with fewer than three simulated events are discarded as noise.
