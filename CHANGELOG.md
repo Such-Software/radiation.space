@@ -8,6 +8,8 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- 3D explorer: the navigation bar is one row of drawn icons, Free then the Sun and planets, sized
+  to read as the solar system; names are in the tooltips.
 - Live space weather. A server-side job (`services/ingest`) records NOAA SWPC GOES protons and
   X-rays, Kp, L1 solar wind and field, the NOAA scales and SWPC alerts every five minutes into a
   same-origin `/live/` directory and a growing archive, and alerts operators through such-hq when

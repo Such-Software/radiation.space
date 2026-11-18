@@ -29,6 +29,7 @@ import {
 } from './helio.js';
 import { EarthSystem, zSphere } from './earth.js';
 import { createLive, fresh, ago } from './live.js';
+import { bodyIcon } from './icons.js';
 import { ROWS, PRESETS, TOUR } from './layers.js';
 import { initTips, showTipAt, hideTip, remember, fmt, esc, wikiLink } from './ui.js';
 import { Probe } from './probe.js';
@@ -1085,10 +1086,10 @@ function buildUI() {
   initTips();
   // navigation bar
   $('nav').innerHTML =
-    `<button data-k="free" class="free" data-tip="<b>Free view</b><br><span class='m'>Leave the body where the view is now and move freely: drag to turn, right-drag or Shift-drag to move, scroll to zoom · Esc</span>">✥ Free</button>` +
+    `<button data-k="free" class="free" aria-label="Free view" data-tip="<b>Free view</b><br><span class='m'>Let go of the body; right-drag or Shift-drag moves · Esc</span>">${bodyIcon('free')}</button>` +
     NAV.map(
       (n, i) =>
-        `<button data-k="${n.key}" data-tip="<b>${n.name}</b><br><span class='m'>Fly here · key ${i}</span>"><span class="dot" style="background:${n.color}"></span>${n.name}</button>`,
+        `<button data-k="${n.key}" aria-label="${n.name}" data-tip="<b>${n.name}</b><br><span class='m'>Fly here · key ${i}</span>">${bodyIcon(n.key)}</button>`,
     ).join('');
   $('nav').onclick = (e) => {
     const b = e.target.closest('button');
@@ -1324,8 +1325,8 @@ function syncNav() {
 function syncBar() {
   $('now').setAttribute('aria-pressed', st.live);
   $('now').dataset.tip = st.live
-    ? '<b>Live</b><br>The present, in real time, with measured space weather'
-    : 'Return to the present, in real time, with measured space weather';
+    ? 'Live: now, in real time. Space weather from NOAA SWPC, every 5 min.'
+    : 'Go live: now, in real time, with NOAA space weather';
   $('play').textContent = st.playing ? '❚❚' : '▶';
   $('play').dataset.tip = (st.playing ? 'Pause' : 'Play') + ' the clock <kbd>Space</kbd>';
   const i = RATES.indexOf(st.rate);
@@ -1871,8 +1872,8 @@ function renderWx() {
     item(mg, `Bz <b>${mg ? signed(mg.bz) : '–'}</b> nT`) +
     (al.length ? `<span class="al">${al.length} alert${al.length > 1 ? 's' : ''}</span>` : '');
   $('wx').dataset.tip = st.live
-    ? 'Space weather now, measured. The magnetopause follows the measured solar wind. Click for details.'
-    : 'Space weather now, measured. The clock is not at the present, so the scene does not use it. Click for details.';
+    ? 'NOAA SWPC data, every 5 min. Click for details.'
+    : 'NOAA SWPC data now; not applied, the clock is not live. Click for details.';
   const row = (k, v, t, ok = true) =>
     `<tr class="${ok ? '' : 'stale'}"><th>${k}</th><td>${v}</td><td class="t">${t}</td></tr>`;
   const stale = (id) => {
