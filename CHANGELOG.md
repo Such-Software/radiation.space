@@ -8,6 +8,15 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- 3D explorer: deep-space probes. Voyager 1 and 2, New Horizons and Pioneer 10 and 11 fly on their
+  JPL Horizons trajectories (`data/spacecraft.json`, launch to 2050, Hermite-interpolated, within
+  100 km of Horizons at the flybys). In focus a probe shows its distance from the Sun and Earth, the
+  one-way light time (Voyager 1 passed one light-day on 2026-11-18 near 10:17 UTC), its speed and
+  its heliosphere region, decided for the Voyagers by their measured termination-shock and
+  heliopause crossings, which are marked on the tracks. Cruise runs the clock at a day per second;
+  the dose panel gives free-space dose at the probe. A schematic craft points its dish at Earth.
+- 3D explorer: the Moon, at its position from a low-precision lunar series, with its orbit and a
+  place in the top bar. Its own effect on radiation is not modeled yet.
 - 3D explorer: the navigation bar is one row of drawn icons, Free then the Sun and planets, sized
   to read as the solar system; names are in the tooltips.
 - Live space weather. A server-side job (`services/ingest`) records NOAA SWPC GOES protons and
@@ -39,6 +48,11 @@ Notable changes to radiation.space. The format follows
 
 ### Changed
 
+- Beyond the heliopause the model flag says the cosmic rays are the unmodulated interstellar
+  spectrum and there are no ACRs, instead of calling ACRs unmodeled. The cosmic-ray cloud's radial
+  table reaches 316 AU.
+- 3D explorer: an address that names a focus (`?focus=mars`) is no longer overridden by the
+  starting preset.
 - GCR nuclei below 346 MeV/n take the proton spectral shape measured by Voyager 1 beyond the
   heliopause (H/He 12.2 ± 0.9, Cummings et al. 2016), scaled to meet Badhwar-O'Neill 2014 at
   346 MeV/n. BON14 overestimated low-energy helium there by up to ×100; the interstellar dose

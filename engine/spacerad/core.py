@@ -404,7 +404,10 @@ def interplanetary(r_AU, cond, E=DEFAULT_E, lon_deg=None):
     if 'solar_wind' in comps:
         for sp, f in plasma.solar_wind(E, r_AU).items():
             res.add(sp, 'solar_wind', f)
-    if r_AU > 5:
+    if r_AU >= gcr.HELIOPAUSE_AU:
+        res.flags.append('Beyond the heliopause (122 AU): galactic cosmic rays are the unmodulated interstellar '
+                         'spectrum, anchored on Voyager 1; no anomalous cosmic rays.')
+    elif r_AU > 5:
         res.flags.append('Beyond ~5 AU the GCR and ACR radial models are coarse extrapolations.')
     if cond.acr and 'acr' in comps and phi > 700:
         res.flags.append('ACRs are suppressed ~x100-500 near solar maximum; the scaling there is uncertain by ~x3.')

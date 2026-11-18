@@ -702,6 +702,19 @@
     "accessed": "2026-11-15",
     "note": "The bibliography this project started from cited this only as \"J. Space Weather Space Clim. (2014) article swsc130038\"; Crossref maps that internal ID to this paper (volume 4, A20)."
   },
+  "jpl_horizons": {
+    "kind": "data",
+    "label": "JPL Horizons",
+    "title": "Horizons On-Line Ephemeris System",
+    "publisher": "NASA Jet Propulsion Laboratory, Solar System Dynamics Group",
+    "url": "https://ssd.jpl.nasa.gov/horizons/",
+    "license": "public-domain",
+    "strength": "gov_data",
+    "verify": true,
+    "verified_via": "publisher API",
+    "accessed": "2026-11-18",
+    "note": "Probe state vectors (targets -31, -32, -98, -23, -24), center 500@10, ecliptic J2000, retrieved through the Horizons API by engine/scripts/build_spacecraft_data.py. Voyager 1 one-way light time from Earth reached 1.0000 d on 2026-11-18 near 10:17 UTC in the same source."
+  },
   "kiener_2006": {
     "kind": "paper",
     "label": "Kiener et al. (2006)",
@@ -1359,6 +1372,34 @@
     "verified_via": "Crossref",
     "accessed": "2026-11-15"
   },
+  "stone_2005": {
+    "kind": "paper",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "Crossref",
+    "accessed": "2026-11-18",
+    "label": "Stone et al. (2005)",
+    "authors": "E. C. Stone, A. C. Cummings, F. B. McDonald, B. C. Heikkila, N. Lal, W. R. Webber",
+    "title": "Voyager 1 Explores the Termination Shock Region and the Heliosheath Beyond",
+    "year": 2005,
+    "venue": "Science, 309(5743), 2017–2020",
+    "doi": "10.1126/science.1117684",
+    "url": "https://doi.org/10.1126/science.1117684"
+  },
+  "stone_2008": {
+    "kind": "paper",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "Crossref",
+    "accessed": "2026-11-18",
+    "label": "Stone et al. (2008)",
+    "authors": "E. C. Stone, A. C. Cummings, F. B. McDonald, B. C. Heikkila, N. Lal, W. R. Webber",
+    "title": "An asymmetric solar wind termination shock",
+    "year": 2008,
+    "venue": "Nature, 454(7200), 71–74",
+    "doi": "10.1038/nature07022",
+    "url": "https://doi.org/10.1038/nature07022"
+  },
   "stone_2013": {
     "kind": "paper",
     "label": "Stone et al. (2013)",
@@ -1372,6 +1413,20 @@
     "verify": true,
     "verified_via": "Crossref",
     "accessed": "2026-11-15"
+  },
+  "stone_2019": {
+    "kind": "paper",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "Crossref",
+    "accessed": "2026-11-18",
+    "label": "Stone et al. (2019)",
+    "authors": "E. C. Stone, A. C. Cummings, B. C. Heikkila, N. Lal",
+    "title": "Cosmic ray measurements from Voyager 2 as it crossed into interstellar space",
+    "year": 2019,
+    "venue": "Nature Astronomy, 3(11), 1013–1018",
+    "doi": "10.1038/s41550-019-0928-3",
+    "url": "https://doi.org/10.1038/s41550-019-0928-3"
   },
   "swpc_alerts": {
     "kind": "data",

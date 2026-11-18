@@ -5,8 +5,8 @@ import { rng, gauss, isoDir, C_AU_S, OMEGA_SUN, SPIRAL_A, R_SUN_AU } from './ast
 import * as SR from '../../../model/index.js';
 
 const LOGR0 = -1.3,
-  LOGR1 = 1.75,
-  NW = 48; // radial profile table: 0.05 .. 56 AU
+  LOGR1 = 2.5,
+  NW = 64; // radial profile table: 0.05 .. 316 AU, past the heliopause where Voyager is
 
 // ---------------------------------------------------------------- isotropic populations (GCR, ACR)
 // Points fill a ball around the camera focus whose radius follows the camera distance, so the

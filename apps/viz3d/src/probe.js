@@ -223,15 +223,38 @@ export class Probe {
         this.dirty = true;
       };
     } else {
-      const p = PLANETS.find((q) => q.key === this.loc);
-      w.innerHTML = `<div class="hint">Free space at ${p.name}'s position. Its magnetosphere and atmosphere are not modeled.</div>`;
+      const info = this.place(this.loc, this.get().ms);
+      w.innerHTML =
+        `<div id="p-live" class="plive"></div>` +
+        `<div class="hint">${info.note || `Free space at ${info.name}'s position. Its magnetosphere and atmosphere are not modeled.`}</div>`;
+      w.onclick = (e) => {
+        const b = e.target.closest('[data-act]');
+        if (b && this.onAct) this.onAct(b.dataset.act, this.loc);
+      };
+      this.lastLive = 0;
     }
+  }
+  /** A body or spacecraft other than Earth, the Sun and a pin: {name, pos, note?, live?(st)}. */
+  place(key, ms) {
+    const ext = this.locate && this.locate(key, ms);
+    if (ext) return ext;
+    const p = PLANETS.find((q) => q.key === key);
+    return { name: p.name, pos: helio(key, ms) };
   }
 
   tick() {
     const st = this.get(),
       now = performance.now();
     if (this.loc === 'earth' && now - (this.lastTrack || 0) > 100) this.track(st);
+    if (!['earth', 'pin', 'sun'].includes(this.loc) && now - (this.lastLive || 0) > 250) {
+      this.lastLive = now;
+      const info = this.place(this.loc, st.ms),
+        el = this.el.querySelector('#p-live');
+      if (el) {
+        const html = info.live ? info.live(st) : '';
+        if (el.innerHTML !== html) el.innerHTML = html;
+      }
+    }
     if (Math.abs(st.ms - this.lastMs) > 86400e3 && now - this.lastCalc > 1500) this.dirty = true;
     if (!this.dirty || now - this.lastCalc < 250) return;
     this.dirty = false;
@@ -296,10 +319,11 @@ export class Probe {
         sc.r_AU = this.r;
         label = `free space, r = ${this.r.toFixed(2)} AU`;
       } else {
-        const p = helio(this.loc, st.ms);
+        const info = this.place(this.loc, st.ms),
+          p = info.pos;
         sc.r_AU = Math.hypot(...p);
         sc.hlon = lonDeg(p);
-        label = `free space at ${PLANETS.find((q) => q.key === this.loc).name}, r = ${sc.r_AU.toFixed(2)} AU`;
+        label = `free space at ${info.name}, r = ${sc.r_AU.toFixed(2)} AU`;
       }
     }
     let res = SR.evaluate(sc),
@@ -319,10 +343,7 @@ export class Probe {
         on: ev.on,
         label: ev.on ? SR.EVENTS[ev.key].label : '',
         raw: evRaw,
-        inside:
-          this.loc !== 'sun' &&
-          !(this.loc === 'pin' && this.pin.kind === 'helio') &&
-          !PLANETS.some((q) => q.key === this.loc && q.key !== 'earth'),
+        inside: this.loc === 'earth' || (this.loc === 'pin' && this.pin.kind === 'near'),
       });
     if (this.shield > 0) {
       res = SR.shield(res, this.shield, SHIELD);

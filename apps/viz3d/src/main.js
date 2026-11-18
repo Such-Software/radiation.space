@@ -14,7 +14,20 @@ import {
   isoDir,
   OBLIQ,
   R_E_KM,
+  moonGeo,
+  MOON,
 } from './astro.js';
+import {
+  PROBES,
+  PROBE_BY_KEY,
+  probeState,
+  trackPoints,
+  region,
+  AU_PER_LIGHT_DAY,
+  TS_MODEL_AU,
+  HP_MODEL_AU,
+} from './spacecraft.js';
+import { ProbeCraft } from './probecraft.js';
 import { ORBIT_CLASSES, ORBIT_DEFS, ORBIT_BY_KEY, kep, meanAnom, period } from './orbits.js';
 import {
   isotropicCloud,
@@ -99,7 +112,7 @@ const st = {
   animate: true,
   event: { key: 'sep2003_oct28', flare: 'X17', west: 60, neutrons: true, on: false, t0: 0 },
   on: new Set(),
-  ctx: new Set((params.get('ctx') || 'spiral,orbits,sats,labels,stars').split(',')),
+  ctx: new Set((params.get('ctx') || 'spiral,orbits,sats,labels,stars,probes').split(',')),
 };
 
 // ------------------------------------------------------------------ Sun, planets, orbits, stars
@@ -194,6 +207,174 @@ function buildOrbits() {
   }
 }
 buildOrbits();
+
+// The Moon: a lit sphere at its true geocentric position, with its orbit over one sidereal month.
+{
+  const g = new THREE.Group();
+  g.add(
+    new THREE.Mesh(
+      zSphere(1, 48, 24),
+      new THREE.MeshStandardMaterial({ color: MOON.color, roughness: 1, metalness: 0 }),
+    ),
+  );
+  world.add(g);
+  bodies.moon = { def: MOON, group: g, r_AU: MOON.r_km / AU_KM, magK: 0.0035 };
+}
+const moonOrbit = new THREE.Line(
+  new THREE.BufferGeometry(),
+  new THREE.LineBasicMaterial({ color: 0x8a8780, transparent: true, opacity: 0.45, depthWrite: false }),
+);
+moonOrbit.frustumCulled = false;
+world.add(moonOrbit);
+let moonOrbitMs = null;
+function buildMoonOrbit() {
+  const pts = [];
+  for (let k = 0; k <= 160; k++)
+    pts.push(new THREE.Vector3(...moonGeo(st.ms + (k / 160 - 0.5) * 27.32 * 86400e3)));
+  moonOrbit.geometry.dispose();
+  moonOrbit.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+  moonOrbitMs = st.ms;
+}
+const moonPos = (ms) => {
+  const e = helio('earth', ms),
+    m = moonGeo(ms);
+  return [e[0] + m[0], e[1] + m[1], e[2] + m[2]];
+};
+
+// Deep-space probes: the JPL Horizons trajectory (past bright, future faint), a marker, and the
+// heliosphere boundaries they crossed.
+const probeGroup = new THREE.Group();
+world.add(probeGroup);
+const probeObjs = {};
+for (const p of PROBES) {
+  const attr = new THREE.BufferAttribute(trackPoints(p), 3);
+  const mk = (op) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', attr);
+    const l = new THREE.Line(
+      g,
+      new THREE.LineBasicMaterial({ color: p.color, transparent: true, opacity: op, depthWrite: false }),
+    );
+    l.frustumCulled = false;
+    probeGroup.add(l);
+    return l;
+  };
+  const past = mk(0.55),
+    future = mk(0.16);
+  const mg = new THREE.BufferGeometry();
+  mg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
+  const marker = new THREE.Points(
+    mg,
+    new THREE.PointsMaterial({ color: p.color, size: 7, sizeAttenuation: false, depthWrite: false }),
+  );
+  marker.frustumCulled = false;
+  probeGroup.add(marker);
+  const cross = p.crossings.map((c) => ({ ...c, pos: probeState(p, c.ms).pos }));
+  probeObjs[p.key] = { p, past, future, marker, cross };
+}
+function boundaryRing(r, op) {
+  const pts = [];
+  for (let k = 0; k <= 256; k++) {
+    const a = (k / 256) * 2 * Math.PI;
+    pts.push(new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), 0));
+  }
+  const l = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineDashedMaterial({
+      color: 0x8fa4c4,
+      transparent: true,
+      opacity: op,
+      dashSize: r / 40,
+      gapSize: r / 60,
+      depthWrite: false,
+    }),
+  );
+  l.computeLineDistances();
+  l.frustumCulled = false;
+  probeGroup.add(l);
+  return l;
+}
+const tsRing = boundaryRing(TS_MODEL_AU, 0.22),
+  hpRing = boundaryRing(HP_MODEL_AU, 0.3);
+const probeCraft = new ProbeCraft(scene);
+/** Position of a probe, or null before launch. */
+const probePos = (key, ms) => {
+  const s = probeState(PROBE_BY_KEY[key], ms);
+  return s ? s.pos : null;
+};
+const REGION_TXT = {
+  inner: 'inside the termination shock (supersonic solar wind)',
+  heliosheath: 'heliosheath (slowed solar wind, beyond the termination shock)',
+  interstellar: 'interstellar space, beyond the heliopause',
+};
+const fmtDay = (ms) =>
+  new Date(ms).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+function lightTime(days) {
+  const s = Math.round(days * 86400),
+    h = Math.floor(s / 3600),
+    m = Math.floor((s % 3600) / 60);
+  return h
+    ? `${h} h ${String(m).padStart(2, '0')} min ${String(s % 60).padStart(2, '0')} s`
+    : `${m} min ${String(s % 60).padStart(2, '0')} s`;
+}
+/** What the probe panel shows for the Moon and the probes. */
+function locate(key, ms) {
+  if (key === 'moon') {
+    return {
+      name: 'the Moon',
+      pos: moonPos(ms),
+      note: "Free space at the Moon. The Moon itself is not modeled yet: it blocks half the sky, adds albedo neutrons and protons from its surface, and spends about six days a month inside Earth's magnetotail.",
+    };
+  }
+  const p = PROBE_BY_KEY[key];
+  if (!p) return null;
+  const S = probeState(p, ms);
+  if (!S)
+    return { name: p.name, pos: helio('earth', ms), note: `${p.name} launches on ${fmtDay(p.startMs)}.` };
+  return {
+    name: p.name,
+    pos: S.pos,
+    note: `Position: JPL Horizons trajectory${S.extrapolated ? ', continued in a straight line after its 2050 end' : ''}. Dose: free space at this distance, from the heliospheric models; the probe's own shielding is not included.`,
+    live: (st) => {
+      const s = probeState(p, st.ms);
+      if (!s) return '';
+      const e = helio('earth', st.ms),
+        r = Math.hypot(...s.pos),
+        dE = Math.hypot(s.pos[0] - e[0], s.pos[1] - e[1], s.pos[2] - e[2]),
+        v = (Math.hypot(...s.vel) * AU_KM) / 86400,
+        reg = region(p, st.ms, r);
+      const since = reg.since
+        ? ` since ${fmtDay(reg.since.ms)}, crossed at ${reg.since.r_AU} AU (measured)`
+        : reg.measured
+          ? ''
+          : ' (model boundaries; not measured in this direction)';
+      const xs = p.crossings
+        .map(
+          (c) =>
+            `${c.kind === 'heliopause' ? 'Heliopause' : 'Termination shock'} ${fmtDay(c.ms)}, ${c.r_AU} AU`,
+        )
+        .join(' · ');
+      return (
+        `<div class="pl-h"><span class="dot" style="background:${p.color}"></span><b>${esc(p.name)}</b>` +
+        `<button class="btn sm" data-act="cruise" data-tip="Watch it move: the clock runs at one day per second">Cruise</button></div>` +
+        `<table>` +
+        `<tr><th>From the Sun</th><td><b>${r.toFixed(3)}</b> AU</td></tr>` +
+        `<tr><th>From Earth</th><td><b>${dE.toFixed(3)}</b> AU</td></tr>` +
+        `<tr><th>Light time from Earth</th><td><b>${lightTime(dE / AU_PER_LIGHT_DAY)}</b>${dE >= AU_PER_LIGHT_DAY ? ' · past one light-day' : ''}</td></tr>` +
+        `<tr><th>Speed from the Sun</th><td><b>${v.toFixed(2)}</b> km/s · ${(Math.hypot(...s.vel) * 365.25).toFixed(2)} AU/yr</td></tr>` +
+        `<tr><th>Region</th><td>${REGION_TXT[reg.key]}${since}</td></tr>` +
+        `</table>` +
+        (xs ? `<div class="m">${xs}</div>` : '') +
+        `<div class="m">Launched ${fmtDay(p.startMs)}${p.flybys.length ? ' · flybys: ' + p.flybys.map((f) => f.body[0].toUpperCase() + f.body.slice(1) + ' ' + f.date.slice(0, 4)).join(', ') : ''}</div>`
+      );
+    },
+  };
+}
 const stars = (() => {
   const r = rng(99),
     n = 6000,
@@ -340,14 +521,40 @@ const rowOn = (row) => row.bands.some((_, b) => st.on.has(bandKey(row, b)));
 const origin = [0, 0, 0];
 let flight = null;
 const NAV = [
-  { key: 'sun', name: 'Sun', color: '#ffc46b' },
-  ...PLANETS.map((p) => ({ key: p.key, name: p.name, color: '#' + p.color.toString(16).padStart(6, '0') })),
+  { key: 'sun', name: 'Sun' },
+  ...PLANETS.flatMap((p) => (p.key === 'earth' ? [p, MOON] : [p])).map((p) => ({ key: p.key, name: p.name })),
 ];
-const bodyPos = (key) => (key === 'sun' ? [0, 0, 0] : key === 'free' ? [...st.free] : helio(key, st.ms));
+const isProbe = (key) => !!PROBE_BY_KEY[key];
+const bodyPos = (key) =>
+  key === 'sun'
+    ? [0, 0, 0]
+    : key === 'free'
+      ? [...st.free]
+      : key === 'moon'
+        ? moonPos(st.ms)
+        : isProbe(key)
+          ? probePos(key, st.ms) || helio('earth', st.ms)
+          : helio(key, st.ms);
 const bodyRadiusAU = (key) =>
-  key === 'sun' ? R_SUN_AU : key === 'earth' ? R_E_AU : key === 'free' ? 1e-6 : bodies[key].r_AU;
+  key === 'sun'
+    ? R_SUN_AU
+    : key === 'earth'
+      ? R_E_AU
+      : key === 'free'
+        ? 1e-6
+        : isProbe(key)
+          ? 1e-7
+          : bodies[key].r_AU;
 const defaultDist = (key) =>
-  key === 'earth' ? 30 * R_E_AU : key === 'sun' ? 3.2 : Math.max(90 * bodyRadiusAU(key), 0.004);
+  key === 'earth'
+    ? 30 * R_E_AU
+    : key === 'sun'
+      ? 3.2
+      : key === 'moon'
+        ? 0.0012
+        : isProbe(key)
+          ? 0.35
+          : Math.max(90 * bodyRadiusAU(key), 0.004);
 /** Unit vector a fraction k of the way from a to b along the great circle between them. */
 function slerpDir(a, b, k) {
   const ang = a.angleTo(b);
@@ -435,6 +642,13 @@ function placeLabel(key, text, rel) {
 
 // ------------------------------------------------------------------ probe
 const probe = new Probe($('probe'), () => st);
+probe.locate = locate;
+probe.onAct = (act) => {
+  if (act === 'cruise') {
+    st.playing = true;
+    setRate(86400);
+  }
+};
 probe.orbit = st.orbit;
 probe.onOrbitSelect = (k) => selectOrbit(k, { quiet: true });
 probe.onOrbitHover = (k) => {
@@ -1090,10 +1304,16 @@ function buildUI() {
     NAV.map(
       (n, i) =>
         `<button data-k="${n.key}" aria-label="${n.name}" data-tip="<b>${n.name}</b><br><span class='m'>Fly here · key ${i}</span>">${bodyIcon(n.key)}</button>`,
-    ).join('');
+    ).join('') +
+    `<span class="sep"></span><button data-k="probes" class="probes" aria-label="Deep-space probes" aria-haspopup="true" aria-expanded="false" data-tip="<b>Deep-space probes</b><br><span class='m'>Voyager 1 and 2, New Horizons, Pioneer 10 and 11</span>">${bodyIcon('probes')}</button>`;
   $('nav').onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.k === 'probes') {
+      probeMenu(!$('probemenu').classList.contains('open'));
+      return;
+    }
+    probeMenu(false);
     if (b.dataset.k === 'free' || (b.dataset.k === st.focus && !st.follow)) freeView();
     else flyTo(b.dataset.k);
   };
@@ -1320,7 +1540,12 @@ function buildUI() {
 function syncNav() {
   document
     .querySelectorAll('#nav button')
-    .forEach((b) => b.setAttribute('aria-current', b.dataset.k === st.focus));
+    .forEach((b) =>
+      b.setAttribute(
+        'aria-current',
+        b.dataset.k === st.focus || (b.dataset.k === 'probes' && isProbe(st.focus)),
+      ),
+    );
 }
 function syncBar() {
   $('now').setAttribute('aria-pressed', st.live);
@@ -1458,6 +1683,8 @@ function frame(now) {
   }
   const pos = { sun: [0, 0, 0], free: st.free };
   for (const p of PLANETS) pos[p.key] = helio(p.key, st.ms);
+  pos.moon = moonPos(st.ms);
+  for (const p of PROBES) pos[p.key] = probePos(p.key, st.ms) || pos.earth;
   let tgt = pos[st.focus];
   let satOff = null;
   if (st.follow) {
@@ -1501,7 +1728,7 @@ function frame(now) {
   const dispR = { sun: R_SUN_AU * sSun };
   for (const [key, B] of Object.entries(bodies)) {
     const p = pos[key],
-      m = mag(key, B.r_AU);
+      m = B.magK ? (st.magnify ? Math.max(1, (B.magK * dist(p)) / B.r_AU) : 1) : mag(key, B.r_AU);
     B.group.position.set(p[0], p[1], p[2]);
     B.group.scale.setScalar(B.r_AU * m);
     dispR[key] = B.r_AU * m;
@@ -1527,6 +1754,40 @@ function frame(now) {
   spiral.rotation.z = ((OMEGA_SUN * st.ms) / 1000) % (2 * Math.PI);
   spiral.children.forEach((l) => {
     l.material.opacity = 0.3 * helioFade;
+  });
+  // The Moon disappears into a magnified Earth when zoomed far out; its orbit shows near Earth only.
+  const eDisp = R_E_AU * sE,
+    mGeo = Math.hypot(pos.moon[0] - eP[0], pos.moon[1] - eP[1], pos.moon[2] - eP[2]);
+  bodies.moon.group.visible = eDisp + dispR.moon < 0.8 * mGeo;
+  if (moonOrbitMs === null || Math.abs(st.ms - moonOrbitMs) > 86400e3) buildMoonOrbit();
+  moonOrbit.position.set(eP[0], eP[1], eP[2]);
+  moonOrbit.visible = st.ctx.has('orbits') && bodies.moon.group.visible && dist(eP) < 0.08;
+  // Probes: past and future track split at the current sample, marker, schematic craft when focused
+  const showProbes = st.ctx.has('probes');
+  probeGroup.visible = showProbes;
+  const far = Math.min(1, Math.max(0, (Math.log10(camDist) - 0.3) / 0.7));
+  tsRing.visible = hpRing.visible = showProbes && far > 0.02;
+  tsRing.material.opacity = 0.22 * far;
+  hpRing.material.opacity = 0.3 * far;
+  const td = (st.ms - Date.UTC(2000, 0, 1, 12)) / 86400e3;
+  for (const o of Object.values(probeObjs)) {
+    const q = probePos(o.p.key, st.ms),
+      on = showProbes && !!q;
+    o.marker.visible = o.past.visible = on;
+    o.future.visible = showProbes;
+    if (!showProbes) continue;
+    let i = o.p.t.findIndex((x) => x > td);
+    if (i < 0) i = o.p.t.length;
+    o.past.geometry.setDrawRange(0, i);
+    o.future.geometry.setDrawRange(Math.max(0, i - 1), o.p.t.length);
+    if (q) o.marker.position.set(q[0], q[1], q[2]);
+  }
+  const fp = isProbe(st.focus) && pos[st.focus] !== pos.earth ? pos[st.focus] : null;
+  probeCraft.update(!!fp && showProbes && camDist < 3, {
+    pos: fp ? [fp[0] - origin[0], fp[1] - origin[1], fp[2] - origin[2]] : [0, 0, 0],
+    toEarth: fp ? [eP[0] - fp[0], eP[1] - fp[1], eP[2] - fp[2]] : [0, 0, 1],
+    px: 40,
+    pxSize: fp ? (2 * Math.tan((camera.fov * D2R) / 2) * dist(fp)) / canvas.clientHeight : 1,
   });
   stars.visible = st.ctx.has('stars');
   const holeR = (earth.mp ? earth.mp.r0 * 1.15 : 11) * sE * R_E_AU;
@@ -1573,6 +1834,37 @@ function frame(now) {
       rel = [q[0] - origin[0], q[1] - origin[1], q[2] - origin[2]];
     placeLabel(p.key, p.name, rel);
     addPick(p.key, p.name, rel, dispR[p.key]);
+  }
+  {
+    const q = pos.moon,
+      rel = [q[0] - origin[0], q[1] - origin[1], q[2] - origin[2]],
+      vis = bodies.moon.group.visible && dist(eP) < 0.08;
+    if (vis) {
+      placeLabel('moon', 'Moon', rel);
+      addPick('moon', 'Moon', rel, dispR.moon);
+    } else if (labelEls.moon) labelEls.moon.style.display = 'none';
+  }
+  for (const o of Object.values(probeObjs)) {
+    const q = probePos(o.p.key, st.ms);
+    if (!q || !st.ctx.has('probes')) {
+      if (labelEls[o.p.key]) labelEls[o.p.key].style.display = 'none';
+      continue;
+    }
+    const rel = [q[0] - origin[0], q[1] - origin[1], q[2] - origin[2]];
+    placeLabel(o.p.key, o.p.name, rel);
+    labelEls[o.p.key].classList.add('probe');
+    addPick(o.p.key, o.p.name, rel, 0);
+    o.cross.forEach((c, k) => {
+      const key = `${o.p.key}-x${k}`,
+        txt = `${c.kind === 'heliopause' ? 'Heliopause' : 'Termination shock'} ${c.date.slice(0, 4)} · ${c.r_AU} AU`;
+      const crel = [c.pos[0] - origin[0], c.pos[1] - origin[1], c.pos[2] - origin[2]];
+      const show = (st.focus === o.p.key || camDist > 30) && Date.parse(c.date) <= st.ms;
+      if (show) {
+        placeLabel(key, txt, crel);
+        labelEls[key].classList.add('xing');
+        labelEls[key].onclick = null;
+      } else if (labelEls[key]) labelEls[key].style.display = 'none';
+    });
   }
   // spacecraft orbits: styling, dot size (a few px at any zoom), ring projection, labels and the live marker
   const orbOn = earth.context.orbits.visible;
@@ -1695,7 +1987,7 @@ function frame(now) {
         ? 'the spacecraft · following ' + ORBIT_BY_KEY[st.follow].name + ' (Esc to stop)'
         : st.focus === 'free'
           ? 'the view center · free view: right-drag or Shift-drag moves'
-          : NAV.find((n) => n.key === st.focus).name);
+          : (NAV.find((n) => n.key === st.focus) || PROBE_BY_KEY[st.focus]).name);
     if (st.event.on) {
       $('evtxt').textContent = 'Event T+' + hms(tau);
     }
@@ -1756,7 +2048,7 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key === '?') $('help').classList.toggle('open');
   else if (e.key === ',') stepRate(-1);
   else if (e.key === '.') stepRate(1);
-  else if (/^[0-8]$/.test(e.key)) flyTo(NAV[+e.key].key);
+  else if (/^[0-9]$/.test(e.key)) flyTo(NAV[+e.key].key);
 });
 
 if (params.get('debug'))
@@ -1789,6 +2081,26 @@ for (const id of ['card', 'dose'])
   }).observe($(id), { attributes: true, attributeFilter: ['class'] });
 smallScreen.addEventListener('change', () => setSheet(''));
 setSheet('');
+
+// ------------------------------------------------------------------ probe menu
+function probeMenu(open) {
+  const m = $('probemenu');
+  m.classList.toggle('open', open);
+  document.querySelector('#nav .probes')?.setAttribute('aria-expanded', open);
+  if (!open) return;
+  const e = helio('earth', st.ms);
+  m.innerHTML = PROBES.map((p) => {
+    const q = probePos(p.key, st.ms);
+    const d = q ? Math.hypot(q[0] - e[0], q[1] - e[1], q[2] - e[2]) : null;
+    return `<button data-k="${p.key}"${q ? '' : ' disabled'} aria-current="${st.focus === p.key}"><span class="dot" style="background:${p.color}"></span>${esc(p.name)}<span class="m">${q ? `${Math.hypot(...q).toFixed(1)} AU · ${((d / AU_PER_LIGHT_DAY) * 24).toFixed(1)} light-h` : 'not launched'}</span></button>`;
+  }).join('');
+}
+$('probemenu').onclick = (e) => {
+  const b = e.target.closest('button[data-k]');
+  if (!b) return;
+  probeMenu(false);
+  flyTo(b.dataset.k);
+};
 
 // ------------------------------------------------------------------ live conditions
 const DP_DEFAULT = 2.0;
@@ -1962,7 +2274,9 @@ setInterval(() => {
 
 // ------------------------------------------------------------------ boot
 buildUI();
+const focus0 = st.focus; // the preset flies to its own focus; an address that names one wins
 applyPreset(params.get('preset') || 'Overview', false);
+st.focus = focus0;
 if (params.get('focus') || params.get('dist') || params.get('az')) {
   const d = params.get('dist') ? +params.get('dist') : undefined;
   flyTo(st.focus, {

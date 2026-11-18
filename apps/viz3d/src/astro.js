@@ -99,6 +99,43 @@ export function orbitPath(planet, ms, n = 360) {
   return pts;
 }
 
+/**
+ * Geocentric Moon, J2000 ecliptic, AU. Low-precision series of the Astronomical Almanac (about
+ * 0.3 deg in longitude, 0.2 deg in latitude and 0.2 Earth radii in distance), with ecliptic
+ * longitude of date carried back to J2000 by general precession (1.397 deg per century).
+ */
+export function moonGeo(ms) {
+  const T = (jdOf(ms) - 2451545.0) / 36525,
+    s = (a, b) => Math.sin((a + b * T) * D2R),
+    c = (a, b) => Math.cos((a + b * T) * D2R);
+  const lam =
+    218.32 +
+    481267.881 * T +
+    6.29 * s(134.9, 477198.85) -
+    1.27 * s(259.2, -413335.38) +
+    0.66 * s(235.7, 890534.23) +
+    0.21 * s(269.9, 954397.7) -
+    0.19 * s(357.5, 35999.05) -
+    0.11 * s(186.6, 966404.05) -
+    1.397 * T;
+  const bet =
+    5.13 * s(93.3, 483202.03) +
+    0.28 * s(228.2, 960400.87) -
+    0.28 * s(318.3, 6003.18) -
+    0.17 * s(217.6, -407332.2);
+  const par =
+    0.9508 +
+    0.0518 * c(134.9, 477198.85) +
+    0.0095 * c(259.2, -413335.38) +
+    0.0078 * c(235.7, 890534.23) +
+    0.0028 * c(269.9, 954397.7);
+  const r = 6378.14 / Math.sin(par * D2R) / 149597870.7,
+    L = lam * D2R,
+    B = bet * D2R;
+  return [r * Math.cos(B) * Math.cos(L), r * Math.cos(B) * Math.sin(L), r * Math.sin(B)];
+}
+export const MOON = { key: 'moon', name: 'Moon', r_km: 1737.4, color: 0xb8b4ac };
+
 export const lonDeg = (p) => (((Math.atan2(p[1], p[0]) / D2R) % 360) + 360) % 360;
 
 // Greenwich mean sidereal angle (rad)

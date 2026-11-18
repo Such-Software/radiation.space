@@ -8,7 +8,7 @@
 
 import { EL, E_GRID, R_E, M_P, M_E } from './constants.js';
 import { rigidity, rigE } from './kinematics.js';
-import { forceField, phiAtR } from './gcr.js';
+import { forceField, phiAtR, HELIOPAUSE } from './gcr.js';
 import { cutoff, trans, openSky } from './geomagnetic.js';
 import { EVENTS, SEP_ABUND, sepProton } from './sep.js';
 import { ACR_RATIO, ACR_K, ACR_EB, ACR_S, TACR, acrSolar, acrJ, acrRig } from './acr.js';
@@ -185,7 +185,11 @@ export function evaluate(sc) {
       sw['e-'][i] = w['e-'];
     }
     for (const k in sw) add(k, 'solar_wind', sw[k]);
-    if (r > 5) flags.push('Beyond ~5 AU the GCR radial model is an extrapolation; ACRs are not modeled.');
+    if (r >= HELIOPAUSE)
+      flags.push(
+        'Beyond the heliopause (122 AU): galactic cosmic rays are the unmodulated interstellar spectrum, anchored on Voyager 1; no anomalous cosmic rays.',
+      );
+    else if (r > 5) flags.push('Beyond ~5 AU the GCR and ACR radial models are coarse extrapolations.');
     if (r < 0.3) flags.push('Inside 0.3 AU all components are extrapolations.');
   } else {
     const o = sc.orbit;

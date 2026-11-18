@@ -707,6 +707,36 @@
           "basis": "official product"
         }
       ]
+    },
+    {
+      "id": "probes",
+      "title": "Deep-space probes and the Moon (3D explorer)",
+      "rows": [
+        {
+          "used_for": "Deep-space probe trajectories, launch to 2050 (`data/spacecraft.json`), interpolated by cubic Hermite polynomials",
+          "refs": ["jpl_horizons"],
+          "detail": "Targets -31, -32, -98, -23, -24; heliocentric J2000 ecliptic; checked against direct Horizons queries to 1e-7 AU",
+          "basis": "primary dataset"
+        },
+        {
+          "used_for": "Voyager 1 termination shock 2004-12-16 at 94.0 AU; heliopause 2012-08-25 at 121.6 AU",
+          "refs": ["stone_2005", "stone_2013"],
+          "detail": "",
+          "basis": "primary measurement"
+        },
+        {
+          "used_for": "Voyager 2 termination shock 2007-08-30 at 83.7 AU; heliopause 2018-11-05 at 119.0 AU",
+          "refs": ["stone_2008", "stone_2019"],
+          "detail": "",
+          "basis": "primary measurement"
+        },
+        {
+          "used_for": "Moon position",
+          "refs": [],
+          "detail": "Low-precision series of the Astronomical Almanac, about 0.3° and 0.2 Earth radii; checked against JPL Horizons to within 1000 km",
+          "basis": "standard series"
+        }
+      ]
     }
   ],
   "not_modeled": [

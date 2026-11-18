@@ -33,6 +33,7 @@
     <!-- the column between the side panels: navigation, clock, scale line, legend, stacked -->
     <div id="hud">
       <nav id="nav" aria-label="Fly to"></nav>
+      <div class="panel" id="probemenu" role="menu" aria-label="Deep-space probes"></div>
       <div id="bar">
         <button class="btn" id="now" aria-pressed="false"><span class="ld"></span>Live</button>
         <button class="btn" id="slower" data-tip="Slower <kbd>,</kbd>">«</button>
@@ -154,6 +155,10 @@
             <label data-tip="The probe's seven reference spacecraft orbits, from the ISS orbit to GTO"
               ><input type="checkbox" data-ctx="sats" /> Spacecraft orbits</label
             >
+            <label
+              data-tip="Voyager 1 and 2, New Horizons, Pioneer 10 and 11 on their JPL Horizons trajectories, and the heliosphere boundaries"
+              ><input type="checkbox" data-ctx="probes" /> Deep-space probes</label
+            >
             <label data-tip="Body names. Click a name to fly there."
               ><input type="checkbox" data-ctx="labels" /> Labels</label
             >
@@ -265,8 +270,11 @@
             </td>
           </tr>
           <tr>
-            <td><kbd>0</kbd>–<kbd>8</kbd></td>
-            <td>fly to the Sun (0) or Mercury through Neptune (1–8)</td>
+            <td><kbd>0</kbd>–<kbd>9</kbd></td>
+            <td>
+              fly to the Sun (0), Mercury to Earth (1–3), the Moon (4), Mars to Neptune (5–9); the probes are
+              under the last button
+            </td>
           </tr>
           <tr>
             <td><kbd>Space</kbd></td>

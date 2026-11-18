@@ -1932,3 +1932,92 @@ kbd {
     z-index: 20;
   }
 }
+
+/* deep-space probes: the nav button, its menu, labels and the probe panel's readout */
+#nav .sep {
+  width: 1px;
+  height: 20px;
+  background: var(--line);
+  margin: 0 3px;
+}
+#probemenu {
+  display: none;
+  padding: 4px;
+  min-width: 260px;
+}
+#probemenu.open {
+  display: block;
+}
+#probemenu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  padding: 5px 8px;
+  cursor: pointer;
+  text-align: left;
+}
+#probemenu button:hover,
+#probemenu button[aria-current='true'] {
+  background: #1c2129;
+}
+#probemenu button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#probemenu .m {
+  margin-left: auto;
+  color: var(--muted);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 11px;
+}
+#probemenu .dot,
+.plive .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.lbl.probe {
+  color: #e8e2c8;
+}
+.lbl.xing {
+  color: var(--muted);
+  font-size: 10.5px;
+  cursor: default;
+}
+.plive .pl-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.plive .pl-h .btn {
+  margin-left: auto;
+}
+.plive table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.plive th {
+  text-align: left;
+  font-weight: 400;
+  color: var(--ink2);
+  padding: 2px 8px 2px 0;
+  white-space: nowrap;
+}
+.plive td {
+  padding: 2px 0;
+}
+.plive .m {
+  color: var(--muted);
+  font-size: 11.5px;
+  margin-top: 4px;
+}

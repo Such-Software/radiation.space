@@ -17,7 +17,7 @@ particle event.
 | Action              | Control                                                                               |
 | ------------------- | ------------------------------------------------------------------------------------- |
 | Orbit, zoom, pan    | Drag; scroll or pinch; right-drag                                                     |
-| Fly to a body       | Click a planet, its label or the top bar; keys `0` to `8`                             |
+| Fly to a body       | Click a planet, its label or the top bar; keys `0` to `9`                             |
 | Approach            | Double-click                                                                          |
 | Dose at a point     | Click empty space to place a pin                                                      |
 | Set the probe orbit | Near Earth, click an orbit ring                                                       |
@@ -26,6 +26,16 @@ particle event.
 | Guided tour         | `T`; arrow keys step, `Esc` exits                                                     |
 | Hide panels         | `H`                                                                                   |
 | Control reference   | `?`                                                                                   |
+
+**Deep-space probes.** The last button of the top bar lists Voyager 1 and 2, New Horizons and
+Pioneer 10 and 11, on their JPL Horizons trajectories [@jpl_horizons]. In focus, a probe shows its
+distance from the Sun and from Earth, the one-way light time, its speed and its region of the
+heliosphere; Cruise runs the clock at one day per second. Where Voyager crossed the termination
+shock and the heliopause, the measured dates and distances decide the region [@stone_2005]
+[@stone_2008] [@stone_2013] [@stone_2019]; for the other probes the model's 90 and 122 AU do,
+which are not measurements in those directions. The probe icon is schematic and not to scale. The
+Moon is placed by a low-precision lunar series (about 0.3°); its own effect on the radiation is not
+modeled yet.
 
 **Populations.** The left panel groups populations as Heliosphere, Solar event and Earth. Each
 energy band is a toggle. On first activation a card describes the population and moves the camera

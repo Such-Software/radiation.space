@@ -13,6 +13,8 @@ const SIZE = {
   mercury: 9,
   venus: 12,
   earth: 13,
+  moon: 7,
+  probes: 18,
   mars: 10,
   jupiter: 22,
   saturn: 19,
@@ -48,6 +50,14 @@ const DRAW = {
       <path d="M6 6.5c2.5-1 4.6.4 4 2.6-.5 1.8-3 1.4-3.4 3.4-.3 1.6 1 3 .2 4.2C5 15.5 3.6 11 6 6.5z" fill="#4f9a4a"/>
       <path d="M14 9.5c2-.8 4.6.2 5.3 2.4.6 2-1 4.4-2.8 4.8-1.4.3-1.2-1.8-2.3-2.8-1.1-1-2.2-3.6-.2-4.4z" fill="#5aa356"/>
       <path d="M4 8c4-2.5 9-3 15-1" stroke="#fff" stroke-width="1" fill="none" opacity="0.5"/>`,
+  moon: (id) =>
+    `<defs>${ball(id, '#b8b4ac', '#ecebe6', '#55524c')}</defs><circle cx="12" cy="12" r="11" fill="url(#${id})"/>
+      <circle cx="9" cy="9" r="2.6" fill="#8d8981" opacity="0.6"/><circle cx="15" cy="14" r="2" fill="#8d8981" opacity="0.5"/>`,
+  probes: () =>
+    `<g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+      <path d="M5 6.5a8.5 8.5 0 0 0 9.5 9.5z" fill="currentColor" fill-opacity="0.25"/>
+      <path d="M9.8 11.2l2.7-2.7"/><rect x="12" y="11" width="4" height="4" transform="rotate(45 14 13)"/>
+      <path d="M16.5 15.5l4.5 4.5M13 16l-2.5 5.5M17.5 11l4-4"/></g>`,
   mars: (id) =>
     `<defs>${ball(id, '#c45a32', '#f0a07a', '#5e2412')}</defs><circle cx="12" cy="12" r="11" fill="url(#${id})"/>
       <ellipse cx="12" cy="2.6" rx="4" ry="1.6" fill="#fbeee6"/><path d="M6 13c3 1.5 7 1 11-1" stroke="#7a2e16" stroke-width="2" fill="none" opacity="0.55"/>`,
