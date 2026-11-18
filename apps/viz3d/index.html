@@ -30,8 +30,36 @@
       </svg>
     </div>
 
-    <nav id="nav" aria-label="Fly to"></nav>
-    <div id="scale"></div>
+    <!-- the column between the side panels: navigation, clock, scale line, legend, stacked -->
+    <div id="hud">
+      <nav id="nav" aria-label="Fly to"></nav>
+      <div id="bar">
+        <button class="btn" id="now" data-tip="Jump to the current date and time">Now</button>
+        <button class="btn" id="slower" data-tip="Slower <kbd>,</kbd>">«</button>
+        <button class="btn" id="play" data-tip="Play / pause the clock <kbd>Space</kbd>">❚❚</button>
+        <input
+          type="range"
+          id="rate"
+          min="0"
+          max="8"
+          step="1"
+          aria-label="Clock speed"
+          data-tip="<b>Clock speed</b><br>From real time (1 s/s) to five days per second. Steady populations move at display speed regardless; this sets the motion of the planets, Earth's rotation, the spacecraft and solar-event particles."
+        />
+        <button class="btn" id="faster" data-tip="Faster <kbd>.</kbd>">»</button>
+        <span id="speed"></span>
+        <span id="clock" data-tip="Click to set the date (1800–2050)"></span>
+        <span id="evbadge"
+          ><span id="evtxt"></span
+          ><button id="evx" aria-label="Stop event" data-tip="Stop the event">✕</button></span
+        >
+      </div>
+      <div class="panel" id="datepop">
+        <input type="datetime-local" id="date" /><button class="btn sm" id="dateok">Set</button>
+      </div>
+      <div id="scale"></div>
+      <div id="legend"></div>
+    </div>
 
     <div class="panel" id="left">
       <div class="head">
@@ -148,7 +176,6 @@
 
     <div class="panel" id="probe"></div>
     <div class="panel" id="dose" role="dialog" aria-label="Dose here"></div>
-    <div id="legend"></div>
     <div id="dstrip" hidden></div>
     <div id="evctl" class="evctl">
       <label
@@ -190,35 +217,10 @@
       <button class="btn" id="m-dose" aria-pressed="false">Dose</button>
     </div>
 
-    <div id="bar">
-      <button class="btn" id="now" data-tip="Jump to the current date and time">Now</button>
-      <button class="btn" id="slower" data-tip="Slower <kbd>,</kbd>">«</button>
-      <button class="btn" id="play" data-tip="Play / pause the clock <kbd>Space</kbd>">❚❚</button>
-      <input
-        type="range"
-        id="rate"
-        min="0"
-        max="8"
-        step="1"
-        aria-label="Clock speed"
-        data-tip="<b>Clock speed</b><br>From real time (1 s/s) to five days per second. Steady populations move at display speed regardless; this sets the motion of the planets, Earth's rotation, the spacecraft and solar-event particles."
-      />
-      <button class="btn" id="faster" data-tip="Faster <kbd>.</kbd>">»</button>
-      <span id="speed"></span>
-      <span id="clock" data-tip="Click to set the date (1800–2050)"></span>
-      <span id="evbadge"
-        ><span id="evtxt"></span
-        ><button id="evx" aria-label="Stop event" data-tip="Stop the event">✕</button></span
-      >
-    </div>
-    <div class="panel" id="datepop">
-      <input type="datetime-local" id="date" /><button class="btn sm" id="dateok">Set</button>
-    </div>
-
     <div class="panel" id="card" role="dialog" aria-live="polite"></div>
     <div id="hint">
-      Drag: orbit · scroll: zoom · double-click: approach · click a planet: fly to it · click empty space:
-      dose at that point · <kbd>?</kbd> help
+      Drag: orbit · scroll: zoom · double-click: approach · click a planet: fly to it · Esc: free view · click
+      empty space: dose at that point · <kbd>?</kbd> help
     </div>
     <div id="tip" role="tooltip"></div>
 
@@ -275,6 +277,13 @@
           <tr>
             <td>click empty space</td>
             <td>place a pin: the probe and dose panel evaluate a person and a silicon chip at that point</td>
+          </tr>
+          <tr>
+            <td><kbd>Esc</kbd>, or click the body in focus</td>
+            <td>
+              free view: leave the body where the view is; right-drag or Shift-drag moves, a body in the top
+              bar flies back
+            </td>
           </tr>
           <tr>
             <td><kbd>D</kbd></td>

@@ -61,7 +61,8 @@ controls.minDistance = 1e-6;
 controls.maxDistance = 400;
 // The scene is drawn around the focused body, which sits at the origin; panning would move the
 // controls' target off it and every later flight, zoom limit and chase view would be measured
-// from the wrong point. Two-finger gestures zoom instead. Stopping just short of the poles keeps
+// from the wrong point. Panning is on only in the free view (focus 'free'), where each frame
+// moves the view center by the pan and puts the target back at the origin. Stopping just short of the poles keeps
 // the view from flipping as the camera passes over them.
 controls.enablePan = false;
 controls.minPolarAngle = 0.03;
@@ -78,7 +79,8 @@ const st = {
   playing: params.get('pause') ? false : true,
   flow: 0,
   scripted: [...params.keys()].length > 0,
-  focus: params.get('focus') || 'earth',
+  focus: params.get('focus') && params.get('focus') !== 'free' ? params.get('focus') : 'earth',
+  free: [0, 0, 0],
   orbit: params.get('orbit') || 'c_400_51.6',
   follow: null,
   pin: null,
@@ -334,8 +336,9 @@ const NAV = [
   { key: 'sun', name: 'Sun', color: '#ffc46b' },
   ...PLANETS.map((p) => ({ key: p.key, name: p.name, color: '#' + p.color.toString(16).padStart(6, '0') })),
 ];
-const bodyPos = (key) => (key === 'sun' ? [0, 0, 0] : helio(key, st.ms));
-const bodyRadiusAU = (key) => (key === 'sun' ? R_SUN_AU : key === 'earth' ? R_E_AU : bodies[key].r_AU);
+const bodyPos = (key) => (key === 'sun' ? [0, 0, 0] : key === 'free' ? [...st.free] : helio(key, st.ms));
+const bodyRadiusAU = (key) =>
+  key === 'sun' ? R_SUN_AU : key === 'earth' ? R_E_AU : key === 'free' ? 1e-6 : bodies[key].r_AU;
 const defaultDist = (key) =>
   key === 'earth' ? 30 * R_E_AU : key === 'sun' ? 3.2 : Math.max(90 * bodyRadiusAU(key), 0.004);
 /** Unit vector a fraction k of the way from a to b along the great circle between them. */
@@ -361,6 +364,7 @@ function flyTo(key, { dist, az, el, instant = false } = {}) {
   }
   st.pin = null;
   st.focus = key;
+  controls.enablePan = key === 'free';
   const d1 = dist || defaultDist(key);
   const dir1 = az !== undefined ? dirFrom(az, el ?? 20) : camera.position.clone().normalize();
   if (instant) {
@@ -379,8 +383,14 @@ function flyTo(key, { dist, az, el, instant = false } = {}) {
       dir0: camera.position.clone().normalize(),
       dir1,
     };
-  probe.setLocation(key);
+  if (key !== 'free') probe.setLocation(key);
   syncNav();
+}
+/** Detach the camera from the focused body where it is now; the probe stays where it was. */
+function freeView() {
+  if (st.focus === 'free' && !st.follow) return;
+  st.free = [...origin];
+  flyTo('free', { dist: camera.position.length(), instant: true, keepDir: true });
 }
 
 // ------------------------------------------------------------------ labels (clickable)
@@ -428,8 +438,11 @@ probe.onFollow = (k) => {
   else follow(k);
 };
 probe.onSlow = (k) => setRate(followRate(k));
+// Shielding for the strip: the station's as-built distribution on the ISS orbit, otherwise 10 g/cm2 Al
+const stripWall = (key) => (key === 'c_400_51.6' ? SR.ISS_INTERIOR.id : 10);
 const dose = new DosePanel($('dose'));
 probe.onResult = (raw, where, flags, evi) => {
+  dose.defaultWall(probe.loc === 'earth' ? stripWall(probe.orbit) : 10);
   dose.update(raw, where, flags, evi);
   doseStrip(raw, evi);
 };
@@ -440,8 +453,6 @@ const MEASURED = {
     tip: '<b>Measured: 0.20 to 0.36 mGy/day</b><br>Passive dosimeters at 11 places in the Columbus module (Berger et al. 2016, DOSIS).',
   },
 };
-// Shielding for the strip: the station's as-built distribution on the ISS orbit, otherwise 10 g/cm2 Al
-const stripWall = (key) => (key === 'c_400_51.6' ? SR.ISS_INTERIOR.id : 10);
 function doseStrip(raw, evi) {
   const el = $('dstrip');
   if (probe.loc !== 'earth') {
@@ -757,7 +768,7 @@ function dropPin(px, py) {
 function clearPin() {
   if (!st.pin) return;
   st.pin = null;
-  probe.setLocation(st.focus);
+  if (st.focus !== 'free') probe.setLocation(st.focus);
   if (st.focus === 'earth') probe.setOrbit(st.orbit);
 }
 const pinV = new THREE.Vector3();
@@ -1065,13 +1076,17 @@ function openGroup(sect, open = true) {
 function buildUI() {
   initTips();
   // navigation bar
-  $('nav').innerHTML = NAV.map(
-    (n, i) =>
-      `<button data-k="${n.key}" data-tip="<b>${n.name}</b><br><span class='m'>Fly here · key ${i}</span>"><span class="dot" style="background:${n.color}"></span>${n.name}</button>`,
-  ).join('');
+  $('nav').innerHTML =
+    `<button data-k="free" class="free" data-tip="<b>Free view</b><br><span class='m'>Leave the body where the view is now and move freely: drag to turn, right-drag or Shift-drag to move, scroll to zoom · Esc</span>">✥ Free</button>` +
+    NAV.map(
+      (n, i) =>
+        `<button data-k="${n.key}" data-tip="<b>${n.name}</b><br><span class='m'>Fly here · key ${i}</span>"><span class="dot" style="background:${n.color}"></span>${n.name}</button>`,
+    ).join('');
   $('nav').onclick = (e) => {
     const b = e.target.closest('button');
-    if (b) flyTo(b.dataset.k);
+    if (!b) return;
+    if (b.dataset.k === 'free' || (b.dataset.k === st.focus && !st.follow)) freeView();
+    else flyTo(b.dataset.k);
   };
   // matrix: one collapsible group per section (collapsed by default), each with its own explanation
   let h = '',
@@ -1406,7 +1421,12 @@ function frame(now) {
   }
   resize();
 
-  const pos = { sun: [0, 0, 0] };
+  if (st.focus === 'free' && controls.target.lengthSq() > 0) {
+    for (let i = 0; i < 3; i++) st.free[i] += controls.target.getComponent(i);
+    camera.position.sub(controls.target);
+    controls.target.set(0, 0, 0);
+  }
+  const pos = { sun: [0, 0, 0], free: st.free };
   for (const p of PLANETS) pos[p.key] = helio(p.key, st.ms);
   let tgt = pos[st.focus];
   let satOff = null;
@@ -1571,7 +1591,10 @@ function frame(now) {
     const d = sat3.distanceTo(camera.position),
       pr = project([sat3.x, sat3.y, sat3.z]);
     // the station model, when following the ISS orbit or close to it
-    issOn = st.orbit === ISS_KEY && (st.follow === ISS_KEY || d < 0.6 * R_E_AU * sE);
+    // Drawn at up to 170 px, but never wider than 40 % of Earth's on-screen radius, so it does not
+    // dwarf the planet when zoomed out; below 28 px the orbit marker takes over.
+    const issPx = Math.min(170, earthScr ? 0.4 * earthScr.r : 170);
+    issOn = st.orbit === ISS_KEY && (st.follow === ISS_KEY || d < 0.6 * R_E_AU * sE) && issPx >= 28;
     if (issOn) {
       const p0 = satEcl(ISS_KEY, st.ms, 1),
         p1 = satEcl(ISS_KEY, st.ms + 1000, 1);
@@ -1581,6 +1604,7 @@ function frame(now) {
         velocity: new THREE.Vector3(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]),
         sun: new THREE.Vector3(-eP[0], -eP[1], -eP[2]),
         pxSize: (2 * d * Math.tan((camera.fov * D2R) / 2)) / canvas.clientHeight,
+        targetPx: issPx,
       });
     }
     const hid = earthScr && Math.hypot(pr.x - earthScr.x, pr.y - earthScr.y) < earthScr.r && d > earthScr.d;
@@ -1639,7 +1663,9 @@ function frame(now) {
       ' from ' +
       (st.follow
         ? 'the spacecraft · following ' + ORBIT_BY_KEY[st.follow].name + ' (Esc to stop)'
-        : NAV.find((n) => n.key === st.focus).name);
+        : st.focus === 'free'
+          ? 'the view center · free view: right-drag or Shift-drag moves'
+          : NAV.find((n) => n.key === st.focus).name);
     if (st.event.on) {
       $('evtxt').textContent = 'Event T+' + hms(tau);
     }
@@ -1668,7 +1694,8 @@ window.addEventListener('keydown', (e) => {
     else if (card.classList.contains('open')) closeCard();
     else if (st.pin) clearPin();
     else if (dose.isOpen) dose.close();
-    else stopFollow();
+    else if (st.follow) stopFollow();
+    else if (st.focus !== 'free') freeView();
     $('datepop').classList.remove('open');
     return;
   }
@@ -1734,7 +1761,7 @@ buildUI();
 applyPreset(params.get('preset') || 'Overview', false);
 if (params.get('focus') || params.get('dist') || params.get('az')) {
   const d = params.get('dist') ? +params.get('dist') : undefined;
-  flyTo(params.get('focus') || st.focus, {
+  flyTo(st.focus, {
     dist: d,
     az: params.get('az') ? +params.get('az') : 215,
     el: params.get('el') ? +params.get('el') : 22,

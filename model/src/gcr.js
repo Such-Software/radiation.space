@@ -6,7 +6,8 @@
  *   - Proton local interstellar spectrum (LIS): Vos & Potgieter (2015) [ref:vos_potgieter_2015].
  *     This is the LIS against which the monthly modulation potential of Usoskin et al. (2017)
  *     [ref:usoskin_2017] was calibrated, so phi values from that series are consistent with it.
- *   - Z = 2..28 LIS: Badhwar-O'Neill 2014 boundary spectra [ref:oneill_2015], Table 1.
+ *   - Z = 2..28 LIS: Badhwar-O'Neill 2014 boundary spectra [ref:oneill_2015], Table 1, above
+ *     346 MeV/n; below, the proton shape measured by Voyager 1 [ref:cummings_2016].
  *   - Electron LIS: Potgieter & Nndanganeni (2013) [ref:potgieter_nndanganeni_2013], Eq. 2.
  *   - Modulation: the force-field approximation [ref:gleeson_axford_1968] in the formalism of
  *     Usoskin et al. (2005) [ref:usoskin_2005], with Phi = phi Z / A for each species.
@@ -108,8 +109,20 @@ export function lisE(T) {
   return j * 1e-4;
 }
 
+/**
+ * Below VOYAGER_T (MeV/n) nuclei take the proton LIS shape, scaled to meet BON14 at VOYAGER_T.
+ * Voyager 1 found H and He in the local interstellar medium with the same energy dependence from
+ * 3 to 346 MeV/n and H/He = 12.2 ± 0.9 [ref:cummings_2016]; the match gives 11.4. BON14 is not
+ * constrained there and overestimates He by up to ×100 at 3 MeV/n. Applying the same shape to
+ * Z > 2 is our assumption.
+ */
+export const VOYAGER_T = 346.0;
+export function lisNucleus(Z, T) {
+  return T >= VOYAGER_T ? lisBON(Z, T) : (lisP(T) * lisBON(Z, VOYAGER_T)) / lisP(VOYAGER_T);
+}
+
 /** LIS for species Z: 1 protons, 2..28 nuclei, -1 electrons. */
-export const lis = (Z, T) => (Z === 1 ? lisP(T) : Z === -1 ? lisE(T) : lisBON(Z, T));
+export const lis = (Z, T) => (Z === 1 ? lisP(T) : Z === -1 ? lisE(T) : lisNucleus(Z, T));
 
 /**
  * Force-field modulated intensity: j(T) = j_LIS(T + Phi) T (T + 2 m) / [(T + Phi)(T + Phi + 2 m)],

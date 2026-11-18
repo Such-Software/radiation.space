@@ -1,6 +1,6 @@
 # Validation results
 
-> Status: snapshot · Updated 2026-11-15 · Applies to: engine
+> Status: snapshot · Updated 2026-11-18 · Applies to: engine
 
 Model values against published measurements. Sources are listed in the bibliography of this repository.
 
@@ -39,10 +39,10 @@ AP8MIN >10 MeV peak at 500 km: 4.2e+03 cm^-2 s^-1 at (-35, -54).
 | orbit | p>10 trapped | p>10 GCR | p>100 total | e>1 trapped | He>10/n GCR | Fe>10/n GCR | n>1 albedo | γ 10keV-10MeV |
 |---|---|---|---|---|---|---|---|---|
 | ISS 400 km 51.6° | 29.6 | 0.504 | 8.7 | 305 | 0.0755 | 0.000241 | 0.285 | 32.7 |
-| SSO 800 km 98.6° | 292 | 1.11 | 100 | 3.17e+03 | 0.141 | 0.000426 | 0.424 | 36.7 |
-| MEO/GPS 20200 km 55° | 0 | 2.94 | 2.91 | 9.38e+05 | 0.341 | 0.000992 | 0.0211 | 43.9 |
-| GEO 75°W | 0 | 3.02 | 2.97 | 2.69e+05 | 0.345 | 0.00101 | 0.00539 | 44.1 |
-| interplanetary 1 AU | 0 | 3.04 | 2.99 | 0 | 0.348 | 0.00101 | 0 | 44.1 |
+| SSO 800 km 98.6° | 292 | 1.11 | 100 | 3.17e+03 | 0.141 | 0.000425 | 0.424 | 36.7 |
+| MEO/GPS 20200 km 55° | 0 | 2.94 | 2.91 | 9.38e+05 | 0.341 | 0.000991 | 0.0211 | 43.9 |
+| GEO 75°W | 0 | 3.02 | 2.97 | 2.69e+05 | 0.345 | 0.001 | 0.00539 | 44.1 |
+| interplanetary 1 AU | 0 | 3.04 | 2.99 | 0 | 0.347 | 0.00101 | 0 | 44.1 |
 
 ## Albedo neutrons (cm^-2 s^-1): model vs measurements
 
@@ -61,10 +61,10 @@ AP8MIN >10 MeV peak at 500 km: 4.2e+03 cm^-2 s^-1 at (-35, -54).
 
 | bin (MeV/n) | HELIOS | model GCR | model ACR | model total | note |
 |---|---|---|---|---|---|
-| 9-13 | 3.88e-06 | 1.37e-07 | 3.74e-06 | 3.88e-06 | ACR fit anchor |
-| 13-28 | 8.11e-07 | 2.35e-07 | 5.76e-07 | 8.11e-07 | ACR fit anchor |
-| 21-48 | 3.15e-07 | 3.52e-07 | 9.3e-08 | 4.45e-07 | independent |
-| 52-83 | 4.54e-07 | 5.44e-07 | 5.8e-09 | 5.5e-07 | independent (GCR only) |
+| 9-13 | 3.88e-06 | 1.2e-07 | 3.76e-06 | 3.88e-06 | ACR fit anchor |
+| 13-28 | 8.11e-07 | 2.1e-07 | 6.01e-07 | 8.11e-07 | ACR fit anchor |
+| 21-48 | 3.15e-07 | 3.24e-07 | 1.01e-07 | 4.25e-07 | independent |
+| 52-83 | 4.54e-07 | 5.28e-07 | 6.68e-09 | 5.35e-07 | independent (GCR only) |
 
 ACR solar-cycle factor vs phi: 400 MV: 1, 516 MV: 1, 650 MV: 0.215, 800 MV: 0.0427, 950 MV: 0.00937, 1100 MV: 0.00224
 
@@ -99,9 +99,9 @@ Check: 2003 Oct 28 (X17.2) total 2.223 MeV fluence measured by INTEGRAL/SPI ~140
 
 | phi (MV) | model at 20 MeV/n | SAMPEX/MAST 1992-98 (Leske et al. 1999, 26th ICRC, Fig. 1) |
 |---|---|---|
-| 450 | 4.26e-05 | 1e-5 to 1e-4 (rising toward the 1996-97 minimum) |
-| 550 | 2.86e-05 | 1e-5 to 1e-4 (rising toward the 1996-97 minimum) |
-| 700 | 5.28e-06 | 1e-5 to 1e-4 (rising toward the 1996-97 minimum) |
+| 450 | 4.5e-05 | 1e-5 to 1e-4 (rising toward the 1996-97 minimum) |
+| 550 | 3.02e-05 | 1e-5 to 1e-4 (rising toward the 1996-97 minimum) |
+| 700 | 5.58e-06 | 1e-5 to 1e-4 (rising toward the 1996-97 minimum) |
 
 ## Jovian electrons at 1 AU (e- m^-2 s^-1 sr^-1 MeV^-1, synodic average)
 
@@ -121,11 +121,13 @@ phi = 577 MV (Usoskin, Dec 2011 - Jul 2012), r = 1.2 AU. RAD (Zeitlin et al. 201
 
 | Al (g/cm^2) | Si (mGy/d) | water (mGy/d) | dose equiv. (mSv/d) | <Q> |
 |---|---|---|---|---|
-| 0.3 | 0.307 | 0.380 | 2.42 | 6.37 |
+| 0.3 | 0.306 | 0.380 | 2.42 | 6.37 |
 | 1 | 0.303 | 0.378 | 2.26 | 5.98 |
 | 3 | 0.296 | 0.373 | 1.87 | 5.03 |
 | 10 | 0.304 | 0.398 | 1.44 | 3.61 |
 | 30 | 0.334 | 0.473 | 1.06 | 2.24 |
+| 60 | 0.384 | 0.584 | 1.18 | 2.01 |
+| 100 | 0.398 | 0.642 | 1.76 | 2.75 |
 
 Charged particles: point dose (fluence x stopping power). Neutrons and photons: mean dose in a 15 cm water sphere from Geant4 coefficients. Both are included in the water columns.
 
@@ -142,11 +144,13 @@ DOSIS-1 measured <Q> = 3.3 +- 0.1 (TLD + track detectors). The model <Q> is lowe
 
 | Al (g/cm^2) | Geant4 fold, void average (all secondaries) | straight-ahead CSDA, normal path (= center of a sphere, no nuclear losses) | SHIELDOSE-2 solid sphere (IRBEM) |
 |---|---|---|---|
-| 0.3 | 49.2 | 80.6 | 29.3 |
+| 0.3 | 49.2 | 80.6 | 29.4 |
 | 1 | 19.9 | 27.6 | 15.3 |
-| 3 | 5.68 | 7 | 4.69 |
-| 10 | 0.517 | 0.789 | 0.636 |
-| 30 | 0.0325 | 0.0348 | 0.0116 |
+| 3 | 5.68 | 7 | 4.7 |
+| 10 | 0.517 | 0.789 | 0.634 |
+| 30 | 0.0325 | 0.0348 | 0.0118 |
+| 60 | 0.00223 | 0.000786 | 0.000428 |
+| 100 | 0.000166 | 1.08e-05 | 5.18e-06 |
 
 The fold gives the average over the inside of the shell. There, oblique paths through the wall reduce the dose to ~0.6-0.8 of the center value for these steep spectra, so it should sit below the straight-ahead column, and it does. SHIELDOSE-2 through IRBEM comes out below both at thin depths. We have not resolved this; it looks like a normalization convention.
 

@@ -2,7 +2,7 @@
  * Anomalous cosmic rays (ACRs): interstellar pickup ions accelerated in the outer heliosphere.
  * They dominate He, N, O and Ne at roughly 2 to 30 MeV/n near solar minimum.
  *
- *   - Oxygen at 1 AU: j_O(E) = 3.567e-5 / (1 + (E / 6 MeV/n)^3.668) cm^-2 s^-1 sr^-1 (MeV/n)^-1,
+ *   - Oxygen at 1 AU: j_O(E) = 3.452e-5 / (1 + (E / 6 MeV/n)^3.594) cm^-2 s^-1 sr^-1 (MeV/n)^-1,
  *     fitted to HELIOS E6 intensities at 9 to 13 and 13 to 28 MeV/n for 1975 to 1977
  *     [ref:marquardt_2018], Table 1, after subtracting our own GCR oxygen at the same phi.
  *     Below about 9 MeV/n the flattening is an assumption.
@@ -21,6 +21,7 @@
  */
 
 import { M_U, A_OF } from './constants.js';
+import { HELIOPAUSE } from './gcr.js';
 
 /** ACR abundance relative to oxygen by atomic number, at equal MeV/n [ref:reames_1999]. */
 export const ACR_RATIO = {
@@ -39,9 +40,9 @@ export const ACR_RATIO = {
  * index ACR_S; reference modulation ACR_PHIREF (MV, 1975 to 1977); NM_B is the offset (MV) in the
  * neutron-monitor relation N = A / (phi + NM_B) [ref:usoskin_2017].
  */
-export const ACR_K = 3.567e-5,
+export const ACR_K = 3.452e-5,
   ACR_EB = 6.0,
-  ACR_S = 3.668,
+  ACR_S = 3.594,
   ACR_PHIREF = 516.0,
   NM_B = 1597.0;
 
@@ -65,6 +66,8 @@ export const acrSolar = (phi) => Math.min(1, Math.pow((ACR_PHIREF + NM_B) / (phi
 
 /** Radial factor relative to 1 AU: the exponential of the gradient integrated from 1 AU to r (AU). */
 export function acrRadial(r) {
+  // accelerated inside the heliosphere; Voyager 1 saw them vanish at the heliopause [ref:stone_2013]
+  if (r >= HELIOPAUSE) return 0;
   if (r < 1) return Math.exp(-0.49 * (1 - r));
   let ln = 0,
     r0 = 1;

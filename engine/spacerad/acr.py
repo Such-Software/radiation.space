@@ -2,7 +2,7 @@
 heliosphere; dominate He, N, O, Ne at ~2-30 MeV/n near solar minimum.
 
 Oxygen spectrum at 1 AU (reference epoch 1975-77, qA>0 minimum, phi = 516 MV on the Usoskin scale):
-    j_O(E) = 3.567e-5 / (1 + (E/6 MeV/n)^3.668)   [cm^-2 s^-1 sr^-1 (MeV/n)^-1],  1-100 MeV/n
+    j_O(E) = 3.452e-5 / (1 + (E/6 MeV/n)^3.594)   [cm^-2 s^-1 sr^-1 (MeV/n)^-1],  1-100 MeV/n
   fitted here to HELIOS E6 'far' (~1 AU) oxygen intensities 9-13 and 13-28 MeV/n
   (Marquardt et al. 2018, A&A 610, A42, Table 1) after subtracting this package's GCR O at the
   same phi.  Below ~9 MeV/n the flattening at 6 MeV/n is an assumption (the 1 AU peak lies at a
@@ -28,9 +28,10 @@ Charge state: singly ionized below 20 MeV/n, multiply charged above (SAMPEX; Tyl
 """
 import numpy as np
 from .constants import M_U
+from .gcr import HELIOPAUSE_AU
 
 ACR_RATIO = {2: 5.0, 7: 0.12, 8: 1.0, 10: 0.07, 12: 0.0012, 14: 0.0017, 16: 0.0006, 18: 0.0042}
-K_O, EB, S = 3.567e-5, 6.0, 3.668
+K_O, EB, S = 3.452e-5, 6.0, 3.594
 PHI_REF = 516.0
 NM_B = 1597.0
 Q1_MAX_MEVN = 20.0
@@ -45,8 +46,10 @@ def solar_factor(phi_MV):
 
 def radial_factor(r_AU):
     """Radial scaling relative to 1 AU: exp(integral of the gradient G dr) from 1 AU to r_AU, with
-    the piecewise gradients of GRAD (negative integral inside 1 AU); constant beyond 90 AU."""
+    the piecewise gradients of GRAD (negative integral inside 1 AU); constant from 90 AU, zero beyond the heliopause."""
     r = float(r_AU)
+    if r >= HELIOPAUSE_AU:   # accelerated inside the heliosphere; gone beyond it (Stone et al. 2013)
+        return 0.0
     if r < 1.0:
         return float(np.exp(-0.49 * (1.0 - r)))
     lnf, r0 = 0.0, 1.0

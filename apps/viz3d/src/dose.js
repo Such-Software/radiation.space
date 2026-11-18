@@ -270,6 +270,7 @@ export class DosePanel {
     this.durOptions();
     el.querySelector('#d-wall').onchange = (e) => {
       this.wall = HABITATS[e.target.value] ? e.target.value : +e.target.value;
+      this.userWall = true;
       this.recompute();
     };
     el.addEventListener('pointermove', (e) => this.hover(e));
@@ -289,6 +290,20 @@ export class DosePanel {
   toggle() {
     if (this.isOpen) this.close();
     else this.open();
+  }
+  /**
+   * The wall that fits the probe's location (the ISS interior on the ISS orbit). A choice made in
+   * the menu holds until the location calls for a different default.
+   */
+  defaultWall(w) {
+    if (w !== this.defWall) {
+      this.defWall = w;
+      this.userWall = false;
+    }
+    if (!this.userWall && w !== this.wall) {
+      this.wall = w;
+      this.el.querySelector('#d-wall').value = String(w);
+    }
   }
   update(raw, where, flags, evi) {
     const was = this.evi && this.evi.on;

@@ -4,7 +4,8 @@ Model chain
 -----------
 * Proton LIS: Vos & Potgieter (2015, ApJ 815:119), the LIS against which the Usoskin et al.
   (2017) modulation potential was calibrated (so phi values from that series are consistent).
-* Z = 2..28 LIS: Badhwar-O'Neill 2014 boundary spectra (O'Neill, Golge & Slaba 2015,
+* Z = 2..28 LIS (above 346 MeV/n; below, the Voyager 1 proton shape, Cummings et al. 2016):
+  Badhwar-O'Neill 2014 boundary spectra (O'Neill, Golge & Slaba 2015,
   NASA/TP-2015-218569; Table 1 of the ICRC2015 description), form
       U0 = j0 * ((T+E0)/(TN+E0))^-gamma * (beta/betaN)^delta,  T in MeV/n, TN = 35 GeV/n,
   units m^-2 s^-1 sr^-1 (MeV/n)^-1 (verified against AMS-02 He at 72 GV).
@@ -79,14 +80,27 @@ def lis_electron_pn2013(T_MeV):
     return out * 1e-4  # m^-2 -> cm^-2
 
 
+VOYAGER_T = 346.0     # MeV/n
+
+
+def lis_nucleus(Z, T_MeVn):
+    """LIS of nucleus Z = 2..28: BON14 at and above VOYAGER_T; below, the proton LIS shape scaled to
+    meet BON14 there. Voyager 1 found H and He with the same energy dependence from 3 to 346 MeV/n
+    and H/He = 12.2 +- 0.9 (Cummings et al. 2016); the match gives 11.4. BON14 is unconstrained
+    there and overestimates He by up to x100 at 3 MeV/n. The same shape for Z > 2 is an assumption."""
+    T = np.asarray(T_MeVn, float)
+    lo = lis_proton_vp2015(T) * (lis_bon14(Z, VOYAGER_T) / lis_proton_vp2015(VOYAGER_T))
+    return np.where(T >= VOYAGER_T, lis_bon14(Z, T), lo)
+
+
 def lis(Z, T_MeVn):
     """Local interstellar spectrum, cm^-2 s^-1 sr^-1 (MeV/n)^-1: Vos & Potgieter (2015) for protons
-    (Z=1), Potgieter & Nndanganeni (2013) for electrons (Z=-1), BON14 for Z = 2..28."""
+    (Z=1), Potgieter & Nndanganeni (2013) for electrons (Z=-1), lis_nucleus for Z = 2..28."""
     if Z == 1:
         return lis_proton_vp2015(T_MeVn)
     if Z == -1:
         return lis_electron_pn2013(T_MeVn)
-    return lis_bon14(Z, T_MeVn)
+    return lis_nucleus(Z, T_MeVn)
 
 # ---------------------------------------------------------------- modulation ----------
 

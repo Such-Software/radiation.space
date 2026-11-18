@@ -596,6 +596,63 @@ input[type='range'] {
   display: none;
 }
 
+/* Desktop: navigation, clock, scale line and legend stack in one column between the side panels,
+   so none of them can overlap a panel or each other at any width. On phones the column dissolves
+   (display: contents) and each element takes its own fixed place. */
+:root {
+  --lw: 360px;
+  --rw: 380px;
+}
+@media (min-width: 761px) {
+  #hud {
+    position: fixed;
+    top: 10px;
+    left: var(--lw);
+    right: var(--rw);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+    max-height: calc(100vh - 20px);
+  }
+  #hud > * {
+    pointer-events: auto;
+    position: static;
+    transform: none;
+    max-width: 100%;
+  }
+  #nav {
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 16px;
+  }
+  #bar {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 4px;
+  }
+  #scale {
+    white-space: normal;
+    text-align: center;
+    pointer-events: none;
+  }
+  #legend {
+    min-width: 0;
+    width: 400px;
+    overflow-y: auto;
+  }
+}
+@media (max-width: 760px) {
+  #hud {
+    display: contents;
+  }
+}
+/* the free-view button in the navigation */
+#nav button.free:not([aria-current='true']) {
+  color: var(--ink);
+}
+
 /* cards: tour, spotlight, welcome */
 #card {
   position: fixed;
@@ -1396,6 +1453,9 @@ kbd {
   }
 }
 @media (max-width: 1250px) {
+  :root {
+    --rw: 330px;
+  }
   #probe {
     width: 310px;
   }

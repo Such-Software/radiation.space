@@ -2,7 +2,7 @@
 title: Galactic cosmic rays
 summary: Galactic nuclei (Z = 1 to 28) and electrons, modulated by the solar wind; the dominant penetrating radiation in interplanetary space.
 status: draft
-updated: 2026-11-16
+updated: 2026-11-18
 ---
 
 ## Definition
@@ -26,7 +26,11 @@ only weakly and converts part of the flux into secondary particles.
 1. **Local interstellar spectra.** Protons use the spectrum of Vos & Potgieter
    [@vos_potgieter_2015], against which the monthly modulation potential of Usoskin et al.
    [@usoskin_2017] was calibrated. Nuclei from helium to nickel use the Badhwar-O'Neill 2014
-   boundary spectra [@oneill_2015]. Electrons use the spectrum of Potgieter & Nndanganeni
+   boundary spectra [@oneill_2015] above 346 MeV/n. Below, where those spectra are not
+   constrained, nuclei take the proton spectral shape, scaled to meet them at 346 MeV/n: beyond
+   the heliopause Voyager 1 measured hydrogen and helium with the same energy dependence from 3
+   to 346 MeV/n and H/He = 12.2 ± 0.9 [@cummings_2016], and the match gives 11.4. The same shape
+   for heavier nuclei is an assumption. Electrons use the spectrum of Potgieter & Nndanganeni
    [@potgieter_nndanganeni_2013].
 2. **Solar modulation.** The force-field approximation [@gleeson_axford_1968], in the form of
    Usoskin et al. [@usoskin_2005], shifts each spectrum in energy by the modulation potential φ

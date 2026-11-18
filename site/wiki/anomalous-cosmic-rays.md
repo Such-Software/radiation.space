@@ -2,7 +2,7 @@
 title: Anomalous cosmic rays
 summary: Interstellar pickup ions accelerated in the outer heliosphere; near solar minimum they dominate He, N, O and Ne at a few MeV/n.
 status: draft
-updated: 2026-11-16
+updated: 2026-11-18
 ---
 
 ## Definition
@@ -19,16 +19,18 @@ anticorrelated with solar activity.
 
 {{model: acr}}
 
-- **Oxygen at 1 AU.** j(E) = 3.567×10⁻⁵ / (1 + (E / 6 MeV/n)^3.668) cm⁻² s⁻¹ sr⁻¹ (MeV/n)⁻¹,
+- **Oxygen at 1 AU.** j(E) = 3.452×10⁻⁵ / (1 + (E / 6 MeV/n)^3.594) cm⁻² s⁻¹ sr⁻¹ (MeV/n)⁻¹,
   1 to 100 MeV/n, fitted to HELIOS oxygen intensities at 9 to 13 and 13 to 28 MeV/n for 1975 to
-  1977 [@marquardt_2018] after subtraction of the model galactic oxygen at the same modulation.
+  1977 [@marquardt_2018] after subtraction of the model galactic oxygen at the same modulation
+  ([galactic cosmic rays](galactic-cosmic-rays.md)).
 - **Other elements.** Fixed ratios to oxygen at equal energy per nucleon [@reames_1999].
 - **Solar cycle.** Intensity scales as the neutron-monitor count rate to the 25th power
   [@leske_2005], with the rate related to φ by [@usoskin_2017], and is capped at the 1975 to 1977
   level, since the 2009 cosmic-ray maximum did not produce a corresponding ACR maximum
   [@leske_2013] [@rankin_2022].
 - **Radial dependence.** Gradients of 49 %/AU inside 1 AU, 35 %/AU from 1 to 5 AU, 13 %/AU from
-  5 to 15 AU and 4 %/AU beyond, truncated at 90 AU [@rankin_2022].
+  5 to 15 AU and 4 %/AU beyond, truncated at 90 AU [@rankin_2022]. Zero beyond the
+  heliopause (122 AU), where Voyager 1 saw the anomalous component disappear [@stone_2013].
 - **Charge state.** Singly charged below 20 MeV/n and fully stripped above [@tylka_1997],
   which sets the rigidity used for geomagnetic transmission.
 

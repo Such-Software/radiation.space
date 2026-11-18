@@ -6,7 +6,6 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import GLB from '../models/iss.glb';
 
 const SPAN_M = 109; // integrated truss, the model's largest dimension
-const TARGET_PX = 170; // drawn span on screen
 
 /** Solar-cell blanket: dark blue cells on a light grid, 32 along the wing (u), 8 across (v), mast down the middle. */
 let cells = null;
@@ -68,9 +67,9 @@ export class Station {
   /**
    * Place the station. pos: its scene position; radial and velocity: its zenith and direction of
    * flight (scene axes, need not be unit or orthogonal); sun: direction to the Sun; pxSize: scene
-   * units per screen pixel at the station's distance.
+   * units per screen pixel at the station's distance; targetPx: drawn span on screen.
    */
-  update(show, { pos, radial, velocity, sun, pxSize }) {
+  update(show, { pos, radial, velocity, sun, pxSize, targetPx = 170 }) {
     this.shown = show && !!this.root;
     if (!this.root) return;
     this.root.visible = this.shown;
@@ -81,7 +80,7 @@ export class Station {
       z = this._z.crossVectors(x, y);
     this.root.quaternion.setFromRotationMatrix(this._m.makeBasis(x, y, z));
     this.root.position.copy(pos);
-    this.root.scale.setScalar((TARGET_PX * pxSize) / SPAN_M);
+    this.root.scale.setScalar((targetPx * pxSize) / SPAN_M);
     // alpha joints: turn each wing pair about the truss (model Z) so the cells face the Sun
     const s = this._s.copy(sun).applyQuaternion(this._q.copy(this.root.quaternion).invert());
     const a = Math.atan2(s.y, s.x);

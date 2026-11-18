@@ -368,6 +368,20 @@
     "verified_via": "Crossref",
     "accessed": "2026-11-15"
   },
+  "cummings_2016": {
+    "kind": "paper",
+    "label": "Cummings et al. (2016)",
+    "authors": "A. C. Cummings, E. C. Stone, B. C. Heikkila, N. Lal, W. R. Webber, G. Jóhannesson, I. V. Moskalenko, E. Orlando, T. A. Porter",
+    "title": "Galactic Cosmic Rays in the Local Interstellar Medium: Voyager 1 Observations and Model Results",
+    "year": 2016,
+    "venue": "The Astrophysical Journal, 831(1), 18",
+    "doi": "10.3847/0004-637X/831/1/18",
+    "url": "https://doi.org/10.3847/0004-637X/831/1/18",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "Caltech Authors",
+    "accessed": "2026-11-18"
+  },
   "de_simone_2011": {
     "kind": "paper",
     "label": "De Simone et al. (2011)",
