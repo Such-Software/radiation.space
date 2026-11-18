@@ -8,6 +8,12 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- Live space weather. A server-side job (`services/ingest`) records NOAA SWPC GOES protons and
+  X-rays, Kp, L1 solar wind and field, the NOAA scales and SWPC alerts every five minutes into a
+  same-origin `/live/` directory and a growing archive, and alerts operators through such-hq when
+  a feed goes stale. The 3D explorer opens live (the present, real time): a strip under the clock
+  shows the measured conditions, stale values are marked as such, and the magnetopause follows
+  the measured solar wind. The "Now" button became "Live". Wiki: Live space weather.
 - Optional analytics: one cookieless, self-hosted Umami script, declared in the
   `SITE_ANALYTICS` build variable or `site/analytics.json`, and off without either. The content security policy opens only that origin,
   the tag reports only from the listed hostnames and honors Do Not Track, the one-file copies

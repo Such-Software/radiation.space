@@ -27,6 +27,7 @@ const code = [
   ...walk(ROOT, 'model', (f) => f.endsWith('.js')),
   ...walk(ROOT, 'apps', (f) => /\.(js|html)$/.test(f)),
   ...walk(ROOT, 'engine', (f) => f.endsWith('.py')),
+  ...walk(ROOT, 'services', (f) => /\.m?js$/.test(f) && !f.includes('/test/')),
 ];
 for (const file of code)
   for (const m of fs.readFileSync(path.join(ROOT, file), 'utf8').matchAll(/\[ref:([a-z0-9_]+)\]/g))

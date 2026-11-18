@@ -28,6 +28,7 @@ import {
   solarNeutrons,
 } from './helio.js';
 import { EarthSystem, zSphere } from './earth.js';
+import { createLive, fresh, ago } from './live.js';
 import { ROWS, PRESETS, TOUR } from './layers.js';
 import { initTips, showTipAt, hideTip, remember, fmt, esc, wikiLink } from './ui.js';
 import { Probe } from './probe.js';
@@ -73,9 +74,14 @@ scene.add(sunLight);
 
 // ------------------------------------------------------------------ state
 const params = new URLSearchParams(location.search);
+// The explorer opens on the present, in real time, with measured conditions: live. Setting a time,
+// changing the speed or pausing leaves live; the Live button returns to it.
+const LIVE_DEFAULT = !['t', 'rate', 'pause', 'event', 'tour'].some((k) => params.has(k));
 const st = {
-  ms: params.get('t') ? Date.parse(params.get('t')) : Date.UTC(2026, 10, 14, 12, 0, 0),
-  rate: +(params.get('rate') || 60),
+  ms: params.get('t') ? Date.parse(params.get('t')) : Date.now(),
+  rate: +(params.get('rate') || (LIVE_DEFAULT ? 1 : 60)),
+  live: LIVE_DEFAULT,
+  userCond: false,
   playing: params.get('pause') ? false : true,
   flow: 0,
   scripted: [...params.keys()].length > 0,
@@ -1020,6 +1026,7 @@ const RATE_TXT = [
 ];
 function setRate(r) {
   st.rate = Math.min(Math.max(r, RATES[0]), RATES[RATES.length - 1]);
+  if (st.rate !== 1) setLive(false);
   syncBar();
 }
 function stepRate(d) {
@@ -1029,6 +1036,7 @@ function stepRate(d) {
 }
 function setTime(ms) {
   st.ms = ms;
+  setLive(false);
   buildOrbits();
   probe.dirty = true;
   syncBar();
@@ -1167,12 +1175,25 @@ function buildUI() {
   // transport bar
   $('play').onclick = () => {
     st.playing = !st.playing;
+    if (!st.playing) setLive(false);
     syncBar();
   };
   $('slower').onclick = () => stepRate(-1);
   $('faster').onclick = () => stepRate(1);
   $('rate').oninput = (e) => setRate(RATES[+e.target.value]);
-  $('now').onclick = () => setTime(Date.now());
+  $('now').onclick = goLive;
+  $('wx').onclick = () => {
+    const open = !$('wxpop').classList.contains('open');
+    $('wxpop').classList.toggle('open', open);
+    $('wx').setAttribute('aria-expanded', open);
+  };
+  $('wxpop').onclick = (e) => {
+    if (e.target.closest('#wxlive')) goLive();
+    if (e.target.closest('#wxclose')) {
+      $('wxpop').classList.remove('open');
+      $('wx').setAttribute('aria-expanded', false);
+    }
+  };
   $('clock').onclick = () => {
     $('date').value = new Date(st.ms).toISOString().slice(0, 16);
     $('datepop').classList.toggle('open');
@@ -1201,11 +1222,13 @@ function buildUI() {
     legend();
   };
   $('dp').oninput = (e) => {
+    st.userCond = true;
     st.Dp = +e.target.value;
     $('dpv').textContent = st.Dp.toFixed(1) + ' nPa';
     earth._magnetopause(st.Dp, st.Bz);
   };
   $('bz').oninput = (e) => {
+    st.userCond = true;
     st.Bz = +e.target.value;
     $('bzv').textContent = st.Bz.toFixed(0) + ' nT';
     earth._magnetopause(st.Dp, st.Bz);
@@ -1299,6 +1322,10 @@ function syncNav() {
     .forEach((b) => b.setAttribute('aria-current', b.dataset.k === st.focus));
 }
 function syncBar() {
+  $('now').setAttribute('aria-pressed', st.live);
+  $('now').dataset.tip = st.live
+    ? '<b>Live</b><br>The present, in real time, with measured space weather'
+    : 'Return to the present, in real time, with measured space weather';
   $('play').textContent = st.playing ? '❚❚' : '▶';
   $('play').dataset.tip = (st.playing ? 'Pause' : 'Play') + ' the clock <kbd>Space</kbd>';
   const i = RATES.indexOf(st.rate);
@@ -1329,7 +1356,8 @@ function syncUI() {
 function applyPreset(name, fly = true) {
   const p = PRESETS[name];
   setLayers(p.layers);
-  if (p.rate) setRate(p.rate);
+  // A preset's slow clock would only end live; a fast one is the point of the preset.
+  if (p.rate && !(st.live && p.rate <= 60)) setRate(p.rate);
   if (p.event) startEvent();
   else stopEvent();
   if (p.focus)
@@ -1413,7 +1441,8 @@ function frame(now) {
   const dt = Math.max(0, Math.min((now - last) / 1000, 0.1));
   last = now;
   tick++;
-  if (st.playing) st.ms += dt * st.rate * 1000;
+  if (st.live) st.ms = Date.now();
+  else if (st.playing) st.ms += dt * st.rate * 1000;
   if (st.animate) st.flow += dt;
   if (Math.abs(st.ms - lastOrbitRebuild) > 30 * 86400e3) {
     buildOrbits();
@@ -1690,7 +1719,10 @@ window.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   if (e.key === 'Escape') {
     if ($('help').classList.contains('open')) $('help').classList.remove('open');
-    else if (tour) endTour();
+    else if ($('wxpop').classList.contains('open')) {
+      $('wxpop').classList.remove('open');
+      $('wx').setAttribute('aria-expanded', false);
+    } else if (tour) endTour();
     else if (card.classList.contains('open')) closeCard();
     else if (st.pin) clearPin();
     else if (dose.isOpen) dose.close();
@@ -1709,6 +1741,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'Space') {
     st.playing = !st.playing;
+    if (!st.playing) setLive(false);
     syncBar();
     e.preventDefault();
   } else if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('hide-panels');
@@ -1755,6 +1788,176 @@ for (const id of ['card', 'dose'])
   }).observe($(id), { attributes: true, attributeFilter: ['class'] });
 smallScreen.addEventListener('change', () => setSheet(''));
 setSheet('');
+
+// ------------------------------------------------------------------ live conditions
+const DP_DEFAULT = 2.0;
+const BZ_DEFAULT = 0.0;
+const live = createLive();
+function goLive() {
+  st.ms = Date.now();
+  st.playing = true;
+  st.rate = 1;
+  st.live = true;
+  buildOrbits();
+  probe.dirty = true;
+  syncBar();
+  liveConditions();
+  renderWx();
+}
+function setLive(on) {
+  if (st.live === on) return;
+  st.live = on;
+  liveConditions();
+  renderWx();
+}
+/** Live, the magnetopause follows the solar wind measured at L1; otherwise the sliders rule. */
+function liveConditions() {
+  if (st.userCond) return;
+  const s = live.summary;
+  const w = st.live && fresh(s, 'wind');
+  const m = st.live && fresh(s, 'mag');
+  const dp = w && w.pressure > 0 ? Math.min(20, Math.max(0.5, Math.round(w.pressure * 10) / 10)) : DP_DEFAULT;
+  const bz = m && m.bz != null ? Math.min(10, Math.max(-20, Math.round(m.bz * 10) / 10)) : BZ_DEFAULT;
+  if (dp === st.Dp && bz === st.Bz && !!w === !!$('dpv').dataset.live) return;
+  st.Dp = dp;
+  st.Bz = bz;
+  $('dp').value = dp;
+  $('bz').value = bz;
+  $('dpv').textContent = dp.toFixed(1) + ' nPa' + (w ? ' · live' : '');
+  $('bzv').textContent = (bz > 0 ? '+' : '') + bz.toFixed(1) + ' nT' + (m ? ' · live' : '');
+  $('dpv').dataset.live = w ? '1' : '';
+  earth._magnetopause(st.Dp, st.Bz);
+}
+const SCALE_TXT = {
+  R: ['none', 'minor', 'moderate', 'strong', 'severe', 'extreme'],
+  S: ['none', 'minor', 'moderate', 'strong', 'severe', 'extreme'],
+  G: ['none', 'minor', 'moderate', 'strong', 'severe', 'extreme'],
+};
+const SCALE_WHAT = {
+  R: 'radio blackout (X-rays)',
+  S: 'solar radiation storm (protons)',
+  G: 'geomagnetic storm',
+};
+const fmtFlux = (x) => (x == null ? '–' : x >= 100 ? x.toFixed(0) : x >= 1 ? x.toFixed(1) : x.toPrecision(2));
+const signed = (x, d = 1) => (x == null ? '–' : (x > 0 ? '+' : '') + x.toFixed(d));
+const hhmm = (iso) => (iso ? iso.slice(11, 16) + ' UTC' : '–');
+/** The strip under the clock, and its details panel. Stale values are shown as such, never as now. */
+function renderWx() {
+  const s = live.summary;
+  $('wx').hidden = !s;
+  if (!s) return;
+  const now = Date.now();
+  const f = (id) => fresh(s, id, now);
+  const sc = f('scales');
+  const lvl = (k) => (sc && sc[k] != null ? sc[k] : null);
+  const scaleChip = (k) => {
+    const v = lvl(k);
+    return `<b class="sc l${v == null ? 'x' : Math.min(v, 3)}">${k}${v == null ? '?' : v}</b>`;
+  };
+  const xr = f('xrays');
+  const pr = f('protons');
+  const kp = f('kp');
+  const wi = f('wind');
+  const mg = f('mag');
+  const al = s.feeds.alerts && s.feeds.alerts.recent ? s.feeds.alerts.recent : [];
+  const item = (ok, html) => `<span class="${ok ? '' : 'stale'}">${html}</span>`;
+  $('wx').innerHTML =
+    `<span class="dot${st.live ? ' on' : ''}"></span><span class="wxl">${st.live ? 'Live' : 'Now'}</span>` +
+    `<span>${scaleChip('R')}${scaleChip('S')}${scaleChip('G')}</span>` +
+    item(xr, `X-ray <b>${xr ? xr.class : '–'}</b>`) +
+    item(pr, `p ≥10 MeV <b>${pr ? fmtFlux(pr.ge10) : '–'}</b> pfu`) +
+    item(kp, `Kp <b>${kp ? kp.kp.toFixed(1) : '–'}</b>`) +
+    item(wi, `<b>${wi ? Math.round(wi.speed) : '–'}</b> km/s`) +
+    item(mg, `Bz <b>${mg ? signed(mg.bz) : '–'}</b> nT`) +
+    (al.length ? `<span class="al">${al.length} alert${al.length > 1 ? 's' : ''}</span>` : '');
+  $('wx').dataset.tip = st.live
+    ? 'Space weather now, measured. The magnetopause follows the measured solar wind. Click for details.'
+    : 'Space weather now, measured. The clock is not at the present, so the scene does not use it. Click for details.';
+  const row = (k, v, t, ok = true) =>
+    `<tr class="${ok ? '' : 'stale'}"><th>${k}</th><td>${v}</td><td class="t">${t}</td></tr>`;
+  const stale = (id) => {
+    const e = s.feeds[id];
+    return e && e.newest ? `stale, ${ago(e.newest, now)}` : 'no data';
+  };
+  const scaleRows = ['R', 'S', 'G']
+    .map((k) => {
+      const v = lvl(k);
+      return row(
+        `${k} · ${SCALE_WHAT[k]}`,
+        v == null ? '–' : `<b class="sc l${Math.min(v, 3)}">${k}${v}</b> ${SCALE_TXT[k][v] || ''}`,
+        sc ? hhmm(sc.t) : stale('scales'),
+        !!sc,
+      );
+    })
+    .join('');
+  const fc =
+    sc && sc.forecast && sc.forecast.length
+      ? `<p class="fc">NOAA forecast: ${sc.forecast
+          .map((d) => `${d.date.slice(5)}: R1+ ${d.r_minor ?? '–'}%, S1+ ${d.s ?? '–'}%, G${d.g ?? '–'}`)
+          .join(' · ')}</p>`
+      : '';
+  const lead = wi && wi.speed > 0 ? Math.round(1.5e6 / wi.speed / 60) : null;
+  $('wxpop').innerHTML =
+    `<div class="hd"><b>Space weather now</b>${
+      st.live ? '<span class="lv">Live</span>' : '<button class="btn sm acc" id="wxlive">Go live</button>'
+    }<button class="x" id="wxclose" aria-label="Close">×</button></div>` +
+    `<table>${scaleRows}` +
+    row(
+      'Solar X-rays, 0.1–0.8 nm',
+      xr ? `<b>${xr.class}</b>${xr.peak6h ? `, peak ${xr.peak6h.class} in 6 h` : ''}` : '–',
+      xr ? hhmm(xr.t) : stale('xrays'),
+      !!xr,
+    ) +
+    row(
+      'Protons ≥10 / ≥100 MeV',
+      pr ? `<b>${fmtFlux(pr.ge10)}</b> / ${fmtFlux(pr.ge100)} pfu` : '–',
+      pr ? hhmm(pr.t) : stale('protons'),
+      !!pr,
+    ) +
+    row(
+      'Planetary Kp',
+      kp ? `<b>${kp.kp.toFixed(2)}</b>` : '–',
+      kp
+        ? kp.t.slice(11, 13) + '–' + String((+kp.t.slice(11, 13) + 3) % 24).padStart(2, '0') + ' UTC'
+        : stale('kp'),
+      !!kp,
+    ) +
+    row(
+      'Solar wind at L1',
+      wi
+        ? `<b>${Math.round(wi.speed)}</b> km/s, ${wi.density.toFixed(1)} cm⁻³, ${wi.pressure.toFixed(1)} nPa`
+        : '–',
+      wi ? hhmm(wi.t) : stale('wind'),
+      !!wi,
+    ) +
+    row(
+      'Magnetic field at L1',
+      mg ? `B ${mg.bt.toFixed(1)} nT, Bz <b>${signed(mg.bz)}</b> nT` : '–',
+      mg ? hhmm(mg.t) : stale('mag'),
+      !!mg,
+    ) +
+    `</table>${fc}` +
+    (lead
+      ? `<p class="nt">The solar wind measured at L1${wi.spacecraft ? ` (${esc(wi.spacecraft)})` : ''} reaches Earth in about ${lead} min.</p>`
+      : '') +
+    (al.length
+      ? `<div class="als"><b>SWPC messages, last 48 h</b>${al
+          .map(
+            (a) =>
+              `<div><span class="t">${a.t.slice(5, 16).replace('T', ' ')}</span> ${esc(a.headline || a.code || '')}</div>`,
+          )
+          .join('')}</div>`
+      : '') +
+    `<p class="src">Data: NOAA SWPC, fetched by this site every 5 min; updated ${hhmm(s.generated)}. pfu = protons cm⁻² s⁻¹ sr⁻¹. ${wikiLink('live-space-weather', 'How this works')}</p>`;
+}
+live.subscribe(() => {
+  liveConditions();
+  renderWx();
+});
+setInterval(() => {
+  liveConditions();
+  renderWx();
+}, 30e3);
 
 // ------------------------------------------------------------------ boot
 buildUI();

@@ -11,7 +11,7 @@
   "scripts": {
     "build": "node tools/build-site.mjs",
     "serve": "node tools/serve.mjs",
-    "test": "node --test \"model/test/*.test.js\" \"apps/*/test/*.test.js\" \"tools/test/*.test.js\"",
+    "test": "node --test \"model/test/*.test.js\" \"apps/*/test/*.test.js\" \"tools/test/*.test.js\" \"services/*/test/*.test.js\"",
     "audit:refs": "node tools/ref-audit.mjs",
     "audit:data": "node tools/data-manifest.mjs --check",
     "audit:docs": "node tools/docs-check.mjs",

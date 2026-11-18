@@ -2,7 +2,11 @@
 /**
  * Serve the built site on this machine only, for development.
  *
- *   node tools/serve.mjs [DIR] [--port N]     DIR defaults to SITE_OUT or dist; port to 8080
+ *   node tools/serve.mjs [DIR] [--port N] [--live LIVEDIR]
+ *
+ * DIR defaults to SITE_OUT or dist, the port to 8080. LIVEDIR (or LIVE_DIR) is served at /live/,
+ * as production serves the ingest job's directory there: fill it with
+ * `node services/ingest/run.mjs --out LIVEDIR`.
  *
  * Binds to 127.0.0.1, so nothing is exposed to the network.
  */
@@ -14,7 +18,10 @@ import { repoRoot } from './lib/files.mjs';
 const args = process.argv.slice(2);
 const portAt = args.indexOf('--port');
 const port = portAt >= 0 ? +args[portAt + 1] : +(process.env.PORT || 8080);
-const dirArg = args.find((a, i) => !a.startsWith('--') && i !== portAt + 1);
+const liveAt = args.indexOf('--live');
+const liveArg = liveAt >= 0 ? args[liveAt + 1] : process.env.LIVE_DIR;
+const live = liveArg ? path.resolve(liveArg) : null;
+const dirArg = args.find((a, i) => !a.startsWith('--') && i !== portAt + 1 && i !== liveAt + 1);
 const root = path.resolve(dirArg || process.env.SITE_OUT || path.join(repoRoot(import.meta.url), 'dist'));
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -37,8 +44,13 @@ http
     let rel = path
       .normalize(decodeURIComponent(new URL(req.url, 'http://localhost').pathname))
       .replace(/^([/\\])+/, '');
-    let file = path.join(root, rel);
-    if (!file.startsWith(root)) {
+    let base = root;
+    if (live && rel.startsWith('live/')) {
+      base = live;
+      rel = rel.slice(5);
+    }
+    let file = path.join(base, rel);
+    if (file !== base && !file.startsWith(base + path.sep)) {
       res.writeHead(403).end('forbidden');
       return;
     }

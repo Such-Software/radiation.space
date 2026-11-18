@@ -1373,6 +1373,58 @@
     "verified_via": "Crossref",
     "accessed": "2026-11-15"
   },
+  "swpc_alerts": {
+    "kind": "data",
+    "publisher": "NOAA Space Weather Prediction Center",
+    "license": "public-domain",
+    "strength": "gov_data",
+    "verify": true,
+    "verified_via": "publisher page",
+    "accessed": "2026-11-18",
+    "label": "NOAA SWPC, alerts, watches and warnings",
+    "title": "Space Weather Alerts, Watches and Warnings",
+    "url": "https://www.swpc.noaa.gov/products/alerts-watches-and-warnings",
+    "note": "Fetched from services.swpc.noaa.gov/products/alerts.json; the headline is the first line of each message after its header."
+  },
+  "swpc_data": {
+    "kind": "data",
+    "publisher": "NOAA Space Weather Prediction Center",
+    "license": "public-domain",
+    "strength": "gov_data",
+    "verify": true,
+    "verified_via": "publisher page",
+    "accessed": "2026-11-18",
+    "label": "NOAA SWPC, GOES proton, X-ray and Kp data",
+    "title": "GOES integral proton flux, GOES X-ray flux and planetary K index, real-time JSON products",
+    "url": "https://www.swpc.noaa.gov/products/goes-proton-flux",
+    "note": "Fetched every five minutes from services.swpc.noaa.gov (json/goes/primary/integral-protons-*.json, xrays-*.json; products/noaa-planetary-k-index.json). Product pages: goes-proton-flux, goes-x-ray-flux, planetary-k-index. Primary GOES satellite as selected by SWPC; real-time data, not the science-quality NCEI record."
+  },
+  "swpc_rtsw": {
+    "kind": "data",
+    "publisher": "NOAA Space Weather Prediction Center",
+    "license": "public-domain",
+    "strength": "gov_data",
+    "verify": true,
+    "verified_via": "publisher page",
+    "accessed": "2026-11-18",
+    "label": "NOAA SWPC, Real-Time Solar Wind",
+    "title": "Real-Time Solar Wind: plasma and magnetic field at L1, 1-minute JSON products",
+    "url": "https://www.swpc.noaa.gov/products/real-time-solar-wind",
+    "note": "Fetched every five minutes from services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json and rtsw_mag_1m.json, keeping only the spacecraft SWPC marks active (SOLAR1, ACE or IMAP on 2026-11-18)."
+  },
+  "swpc_scales": {
+    "kind": "web",
+    "publisher": "NOAA Space Weather Prediction Center",
+    "license": "public-domain",
+    "strength": "gov_data",
+    "verify": true,
+    "verified_via": "publisher page",
+    "accessed": "2026-11-18",
+    "label": "NOAA Space Weather Scales",
+    "title": "NOAA Space Weather Scales (R, S, G)",
+    "url": "https://www.swpc.noaa.gov/noaa-scales-explanation",
+    "note": "Current levels and three-day forecast fetched from services.swpc.noaa.gov/products/noaa-scales.json."
+  },
   "tylka_1997": {
     "kind": "paper",
     "label": "Tylka et al. (1997)",

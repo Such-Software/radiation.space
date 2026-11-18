@@ -677,6 +677,36 @@
           "basis": "derived"
         }
       ]
+    },
+    {
+      "id": "live",
+      "title": "Live space weather (3D explorer)",
+      "rows": [
+        {
+          "used_for": "GOES integral proton flux (≥10 and ≥100 MeV) and 0.1–0.8 nm X-ray flux, planetary Kp: the explorer's live strip and details",
+          "refs": ["swpc_data"],
+          "detail": "SWPC real-time JSON, primary GOES satellite, fetched every 5 min by services/ingest",
+          "basis": "real-time measurement"
+        },
+        {
+          "used_for": "Solar-wind speed, density and IMF Bz at L1: the live strip; while live, the magnetopause standoff (dynamic pressure m_p n v²)",
+          "refs": ["swpc_rtsw"],
+          "detail": "1-minute values of the spacecraft SWPC marks active; not propagated to Earth",
+          "basis": "real-time measurement"
+        },
+        {
+          "used_for": "Current R, S and G levels and the three-day forecast",
+          "refs": ["swpc_scales"],
+          "detail": "",
+          "basis": "official product"
+        },
+        {
+          "used_for": "Alerts, watches and warnings of the last 48 h",
+          "refs": ["swpc_alerts"],
+          "detail": "Headline only; the full text is in the recorded window",
+          "basis": "official product"
+        }
+      ]
     }
   ],
   "not_modeled": [

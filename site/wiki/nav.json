@@ -1,5 +1,8 @@
 [
-  { "title": "Start here", "pages": ["index", "quick-start", "reading-the-numbers", "models"] },
+  {
+    "title": "Start here",
+    "pages": ["index", "quick-start", "live-space-weather", "reading-the-numbers", "models"]
+  },
   {
     "title": "Populations",
     "pages": [

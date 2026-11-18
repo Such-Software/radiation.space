@@ -3,28 +3,29 @@ title: Using the explorers
 nav: Using the explorers
 summary: Controls of the 3D explorer and the spectrum explorer, and the self-contained offline copies.
 status: draft
-updated: 2026-11-16
+updated: 2026-11-18
 ---
 
 ## 3D explorer
 
-The [3D explorer](../) opens with an introductory card. The guided tour has nine stops, about two
+The [3D explorer](../) opens live, at the present in real time with measured
+[space weather](live-space-weather.md), and with an introductory card. The guided tour has nine stops, about two
 minutes in total: the heliosphere, the Parker spiral, galactic cosmic rays, Jovian electrons, the
 radiation belts, the South Atlantic Anomaly, albedo neutrons, cosmic-ray access and a solar
 particle event.
 
-| Action              | Control                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------ |
-| Orbit, zoom, pan    | Drag; scroll or pinch; right-drag                                                    |
-| Fly to a body       | Click a planet, its label or the top bar; keys `0` to `8`                            |
-| Approach            | Double-click                                                                         |
-| Dose at a point     | Click empty space to place a pin                                                     |
-| Set the probe orbit | Near Earth, click an orbit ring                                                      |
-| Follow a spacecraft | Double-click its ring, or `F`; `Esc` stops                                           |
-| Simulation clock    | Top bar: play or pause (`Space`), slower and faster (`,` and `.`), "Now", date field |
-| Guided tour         | `T`; arrow keys step, `Esc` exits                                                    |
-| Hide panels         | `H`                                                                                  |
-| Control reference   | `?`                                                                                  |
+| Action              | Control                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------- |
+| Orbit, zoom, pan    | Drag; scroll or pinch; right-drag                                                     |
+| Fly to a body       | Click a planet, its label or the top bar; keys `0` to `8`                             |
+| Approach            | Double-click                                                                          |
+| Dose at a point     | Click empty space to place a pin                                                      |
+| Set the probe orbit | Near Earth, click an orbit ring                                                       |
+| Follow a spacecraft | Double-click its ring, or `F`; `Esc` stops                                            |
+| Simulation clock    | Top bar: play or pause (`Space`), slower and faster (`,` and `.`), "Live", date field |
+| Guided tour         | `T`; arrow keys step, `Esc` exits                                                     |
+| Hide panels         | `H`                                                                                   |
+| Control reference   | `?`                                                                                   |
 
 **Populations.** The left panel groups populations as Heliosphere, Solar event and Earth. Each
 energy band is a toggle. On first activation a card describes the population and moves the camera

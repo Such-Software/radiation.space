@@ -34,7 +34,7 @@
     <div id="hud">
       <nav id="nav" aria-label="Fly to"></nav>
       <div id="bar">
-        <button class="btn" id="now" data-tip="Jump to the current date and time">Now</button>
+        <button class="btn" id="now" aria-pressed="false"><span class="ld"></span>Live</button>
         <button class="btn" id="slower" data-tip="Slower <kbd>,</kbd>">«</button>
         <button class="btn" id="play" data-tip="Play / pause the clock <kbd>Space</kbd>">❚❚</button>
         <input
@@ -54,6 +54,8 @@
           ><button id="evx" aria-label="Stop event" data-tip="Stop the event">✕</button></span
         >
       </div>
+      <button id="wx" hidden aria-expanded="false" aria-controls="wxpop"></button>
+      <div class="panel" id="wxpop" role="dialog" aria-label="Space weather now"></div>
       <div class="panel" id="datepop">
         <input type="datetime-local" id="date" /><button class="btn sm" id="dateok">Set</button>
       </div>
