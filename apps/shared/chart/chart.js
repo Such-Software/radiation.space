@@ -89,7 +89,7 @@ export function legendClick({ hidden, all, id, last, now }) {
  *   x, y        { type: 'log' | 'linear' | 'time' } (time in UTC ms)
  *   legend      'toggle' | 'passive' | 'none' | an element to render a toggle legend into
  *   readout     'auto' | 'hover' (fine pointers only) | 'none' | fn(hit) -> HTML
- *   menu        { png, csv, csvLabel, mount } or false
+ *   menu        { png, csv, csvLabel, mount } or false; csv may be a function returning the CSV text
  *   zoom        true | false
  *   label       accessible name of the figure
  *   height      CSS height of the plot box (default from chart.css)
@@ -823,7 +823,10 @@ export function createChart(container, options = {}) {
       if (!b) return;
       closeMenu(true);
       if (b.dataset.act === 'csv') {
-        await saveText(api.toCSV({ header: spec.csvHeader ?? [] }), exportName(slug(), 'csv'));
+        // an app may write the file itself (more columns than it draws, a header stamped now)
+        const text =
+          typeof opts.menu.csv === 'function' ? opts.menu.csv() : api.toCSV({ header: spec.csvHeader ?? [] });
+        await saveText(text, exportName(slug(), 'csv'));
       } else {
         const blob = pngCache ?? (await api.toPNG());
         await saveBlob(blob, exportName(slug(), 'png'));
