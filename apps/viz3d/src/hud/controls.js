@@ -115,7 +115,7 @@ export function installControls(app) {
         }
       } else return;
       if (turnedOn && row.event && !st.event.on) app.startEvent();
-      if (turnedOn && !app.seen.has(row.id) && !app.tour && (!st.scripted || app.params.get('spot')))
+      if (turnedOn && !app.seen.has(row.id) && !app.tour && (!st.scripted || app.link.boot.spot))
         app.spotlight(row, { auto: true });
       syncUI();
     };

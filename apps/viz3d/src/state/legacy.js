@@ -1,0 +1,74 @@
+/**
+ * Legacy addresses: the unversioned query parameters the 3D explorer has always read
+ * (site/wiki/quick-start.md, "Scripted views"). Every read is the one main.js made, moved here
+ * unchanged, so a legacy link opens exactly as it did. Codec v2 (architecture 4.3) decodes beside
+ * it; legacy links stay accepted.
+ */
+
+/** A link that has none of these opens live (architecture 4.3 keeps this rule for codec v2). */
+export const LIVE_BREAKERS = ['t', 'rate', 'pause', 'event', 'tour'];
+
+/** One-shot boot actions, as the raw parameter strings (null when absent); boot.js acts on them. */
+export const BOOT_KEYS = [
+  'preset',
+  'focus',
+  'dist',
+  'az',
+  'el',
+  'event',
+  'tau',
+  'flow',
+  'rate',
+  'pause',
+  'hint',
+  'tour',
+  'welcome',
+  'follow',
+  'group',
+  'dose',
+  'pin',
+  'spot',
+  'help',
+  'hover',
+];
+/** Developer parameters: debug handles, and glow tuning (strength, threshold, source opacity). */
+export const DEV_KEYS = ['debug', 'gS', 'gT', 'gK'];
+
+/**
+ * @param {URLSearchParams} params
+ * @param {number} [now]  the wall clock, for a link without a time
+ * @returns {{ version: 1, state: object, boot: Record<string, string|null>, dev: Record<string, string|null> }}
+ *   state is the explorer's whole initial state; boot and dev hold raw parameter strings.
+ */
+export function decodeLegacy(params, now = Date.now()) {
+  // The explorer opens on the present, in real time, with measured conditions: live. Setting a time,
+  // changing the speed or pausing leaves live; the Live button returns to it.
+  const LIVE_DEFAULT = !LIVE_BREAKERS.some((k) => params.has(k));
+  const state = {
+    ms: params.get('t') ? Date.parse(params.get('t')) : now,
+    rate: +(params.get('rate') || (LIVE_DEFAULT ? 1 : 60)),
+    live: LIVE_DEFAULT,
+    highlights: !params.get('nohl'),
+    glow: params.get('glow') !== '0',
+    userCond: false,
+    playing: params.get('pause') ? false : true,
+    flow: 0,
+    scripted: [...params.keys()].length > 0,
+    focus: params.get('focus') && params.get('focus') !== 'free' ? params.get('focus') : 'earth',
+    free: [0, 0, 0],
+    orbit: params.get('orbit') || 'c_400_51.6',
+    follow: null,
+    pin: null,
+    magnify: true,
+    phi: +(params.get('phi') || 600),
+    solar: 'min',
+    Dp: 2.0,
+    Bz: 0.0,
+    animate: true,
+    event: { key: 'sep2003_oct28', flare: 'X17', west: 60, neutrons: true, on: false, t0: 0 },
+    on: new Set(),
+    ctx: new Set((params.get('ctx') || 'spiral,orbits,sats,labels,stars,probes').split(',')),
+  };
+  const pick = (keys) => Object.fromEntries(keys.map((k) => [k, params.get(k)]));
+  return { version: 1, state, boot: pick(BOOT_KEYS), dev: pick(DEV_KEYS) };
+}

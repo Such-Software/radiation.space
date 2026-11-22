@@ -46,6 +46,8 @@ import { installControls } from './hud/controls.js';
 import { installScale } from './hud/scale.js';
 import { installPanels } from './hud/panels.js';
 import { installSheets } from './hud/sheets.js';
+import { decode } from './state/url.js';
+import { runBoot } from './boot.js';
 import { installLive } from './live/conditions.js';
 
 const $ = (id) => document.getElementById(id);
@@ -85,35 +87,10 @@ const sunLight = new THREE.PointLight(0xffffff, 3.2, 0, 0);
 scene.add(sunLight);
 
 // ------------------------------------------------------------------ state
-const params = new URLSearchParams(location.search);
-// The explorer opens on the present, in real time, with measured conditions: live. Setting a time,
-// changing the speed or pausing leaves live; the Live button returns to it.
-const LIVE_DEFAULT = !['t', 'rate', 'pause', 'event', 'tour'].some((k) => params.has(k));
-const store = createStore({
-  ms: params.get('t') ? Date.parse(params.get('t')) : Date.now(),
-  rate: +(params.get('rate') || (LIVE_DEFAULT ? 1 : 60)),
-  live: LIVE_DEFAULT,
-  highlights: !params.get('nohl'),
-  glow: params.get('glow') !== '0',
-  userCond: false,
-  playing: params.get('pause') ? false : true,
-  flow: 0,
-  scripted: [...params.keys()].length > 0,
-  focus: params.get('focus') && params.get('focus') !== 'free' ? params.get('focus') : 'earth',
-  free: [0, 0, 0],
-  orbit: params.get('orbit') || 'c_400_51.6',
-  follow: null,
-  pin: null,
-  magnify: true,
-  phi: +(params.get('phi') || 600),
-  solar: 'min',
-  Dp: 2.0,
-  Bz: 0.0,
-  animate: true,
-  event: { key: 'sep2003_oct28', flare: 'X17', west: 60, neutrons: true, on: false, t0: 0 },
-  on: new Set(),
-  ctx: new Set((params.get('ctx') || 'spiral,orbits,sats,labels,stars,probes').split(',')),
-});
+// The address, decoded once (state/url.js): the initial state, the boot actions and the developer
+// parameters. Nothing else reads the query.
+const link = decode(new URLSearchParams(location.search));
+const store = createStore(link.state);
 const st = store.state;
 // The context the extracted modules share (app.js): the store, the state, and the entry points
 // each module publishes.
@@ -138,9 +115,13 @@ Object.assign(app, {
   follow,
   closeCard,
   clearPin,
+  startIntro,
+  dismissHint,
+  welcome,
+  dropPin,
 });
 expose(app, {
-  params: () => params,
+  link: () => link,
   canvas: () => canvas,
   earth: () => earth,
   layers: () => layers,
@@ -151,6 +132,11 @@ expose(app, {
   rowOn: () => rowOn,
   followRate: () => followRate,
   chipHover: { get: () => chipHover, set: (v) => (chipHover = v) },
+  bodies: () => bodies,
+  reducedMotion: () => reducedMotion,
+  intro: () => intro,
+  hintTimer: { get: () => hintTimer, set: (v) => (hintTimer = v) },
+  pointer: { get: () => pointer, set: (v) => (pointer = v) },
 });
 
 // ------------------------------------------------------------------ Sun, planets, orbits, stars
@@ -1224,7 +1210,7 @@ const { setRate, stepRate, startEvent, stopEvent } = time;
 
 // ------------------------------------------------------------------ UI build and sync
 const hud = installControls(app);
-const { buildUI, syncNav, syncBar, syncUI, applyPreset, openGroup } = hud;
+const { syncNav, syncBar, syncUI, openGroup } = hud;
 
 // ------------------------------------------------------------------ frame loop
 // Glow: the particle populations and the Sun (render layer GLOW) are drawn a second time into a
@@ -1235,9 +1221,9 @@ const GLOW = 1;
 // screen packs the same particles into fewer pixels, so it gets a gentler glow.
 const SMALL = matchMedia('(max-width: 760px)').matches;
 const GLOW_TUNE = {
-  s: +(params.get('gS') || (SMALL ? 1.0 : 1.4)),
-  t: +(params.get('gT') || 0.05),
-  k: +(params.get('gK') || (SMALL ? 0.3 : 0.5)),
+  s: +(link.dev.gS || (SMALL ? 1.0 : 1.4)),
+  t: +(link.dev.gT || 0.05),
+  k: +(link.dev.gK || (SMALL ? 0.3 : 0.5)),
 };
 let composer = null,
   bloom = null,
@@ -1803,7 +1789,7 @@ function frame(now) {
   // HUD
   scale.update(F);
   hud.update(F);
-  if (params.get('debug') && tick % 30 === 0)
+  if (link.dev.debug && tick % 30 === 0)
     document.body.dataset.rings = JSON.stringify(
       Object.fromEntries(
         Object.entries(ringProj).map(([k, v]) => [
@@ -1861,7 +1847,7 @@ window.addEventListener('keydown', (e) => {
   else if (/^[0-9]$/.test(e.key)) flyTo(NAV[+e.key].key);
 });
 
-if (params.get('debug'))
+if (link.dev.debug)
   window.addEventListener('error', (e) => {
     document.body.dataset.err = (e.message || '') + ' @' + (e.lineno || '') + ':' + (e.colno || '');
   });
@@ -1873,76 +1859,10 @@ installSheets(app);
 const { goLive, setLive } = installLive(app);
 
 // ------------------------------------------------------------------ boot
-buildUI();
-const focus0 = st.focus; // the preset flies to its own focus; an address that names one wins
-applyPreset(params.get('preset') || 'Everything', false);
-st.focus = focus0;
-// ?focus= names a body, a probe, or an orbit (by key or name: iss, geo, molniya); anything else is Earth.
-const focusOrbit = (() => {
-  const q = (params.get('focus') || '').toLowerCase().replace(/[\s_-]/g, '');
-  return ORBIT_DEFS.find(
-    (o) => o.key.toLowerCase() === q || o.name.toLowerCase().replace(/[\s_-]/g, '') === q,
-  );
-})();
-if (focusOrbit || !(st.focus === 'earth' || st.focus === 'sun' || bodies[st.focus] || isProbe(st.focus)))
-  st.focus = 'earth';
-if (focusOrbit) follow(focusOrbit.key, { instant: true });
-else if (params.get('focus') || params.get('dist') || params.get('az')) {
-  const d = params.get('dist') ? +params.get('dist') : undefined;
-  flyTo(st.focus, {
-    dist: d,
-    az: params.get('az') ? +params.get('az') : isProbe(st.focus) ? undefined : 215,
-    el: params.get('el') ? +params.get('el') : 22,
-    instant: true,
-  });
-} else if (!params.get('preset')) {
-  if (st.scripted || reducedMotion) flyTo(st.focus, { dist: 30 * R_E_AU, az: 215, el: 22, instant: true });
-  else startIntro(!remember.get('welcomed'));
-}
-if (params.get('event')) {
-  st.event.key = params.get('event');
-  startEvent();
-  if (params.get('tau')) st.event.t0 = st.ms - +params.get('tau') * 1000;
-}
-if (params.get('flow')) st.flow = +params.get('flow');
-if (params.get('rate')) setRate(+params.get('rate'));
-if (params.get('pause')) {
-  st.playing = false;
-  syncBar();
-}
-if (st.scripted && !params.get('hint')) $('hint').classList.add('gone');
-else hintTimer = setTimeout(dismissHint, 14000);
-if (params.get('tour')) tourStep(+params.get('tour'));
-else if (params.get('welcome') || (!st.scripted && !remember.get('welcomed') && !intro)) welcome();
-if (params.get('follow')) follow(params.get('follow'), { instant: true });
-if (params.get('group'))
-  params
-    .get('group')
-    .split(',')
-    .forEach((g) => openGroup(g));
-if (params.get('dose'))
-  setTimeout(() => {
-    closeCard();
-    dose.open();
-  }, 300);
-if (params.get('pin'))
-  setTimeout(() => {
-    const [x, y] = params.get('pin').split(',').map(Number);
-    dropPin(x, y);
-  }, 400);
-if (params.get('spot'))
-  spotlight(
-    ROWS.find((r) => r.id === params.get('spot')),
-    { auto: false },
-  );
-if (params.get('help')) $('help').classList.add('open');
-if (params.get('hover')) {
-  const [x, y] = params.get('hover').split(',').map(Number);
-  pointer = { x, y, still: 100 };
-}
+runBoot(app, link);
 requestAnimationFrame(frame);
 // Handles for scripted screenshots and debugging; present only when the address asks for them.
-if (params.get('debug')) window.radiationSpace = { state: st, flyTo, ringProjection: ringProj };
+if (link.dev.debug) window.radiationSpace = { state: st, flyTo, ringProjection: ringProj };
 // A state snapshot for regression tooling, offered only to a harness that asked for it (testhook.js).
 offerHook(st, () => ({
   tour: tour && tour.i,
