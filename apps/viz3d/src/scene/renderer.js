@@ -160,7 +160,12 @@ export function installRenderer(app) {
       }
     }
   }
+  /** Frame step 22: the controls' damping, then the frame. */
+  function render() {
+    controls.update();
+    draw();
+  }
   Object.assign(app, { draw, resize });
   app.three = { canvas, renderer, scene, camera, controls, sunLight };
-  return { canvas, renderer, scene, camera, controls, sunLight, draw, resize };
+  return { canvas, renderer, scene, camera, controls, sunLight, draw, resize, render };
 }
