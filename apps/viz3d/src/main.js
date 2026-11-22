@@ -18,15 +18,7 @@ import {
   moonGeo,
   MOON,
 } from './astro.js';
-import {
-  PROBES,
-  PROBE_BY_KEY,
-  probeState,
-  trackPoints,
-  AU_PER_LIGHT_DAY,
-  TS_MODEL_AU,
-  HP_MODEL_AU,
-} from './spacecraft.js';
+import { PROBES, PROBE_BY_KEY, probeState, trackPoints, TS_MODEL_AU, HP_MODEL_AU } from './spacecraft.js';
 import { ProbeCraft } from './probecraft.js';
 import { ORBIT_CLASSES, ORBIT_DEFS, ORBIT_BY_KEY, kep, meanAnom, period } from './orbits.js';
 import {
@@ -43,17 +35,17 @@ import {
 import { EarthSystem, zSphere } from './earth.js';
 import { ROWS, TOUR, EVERYTHING } from './layers.js';
 import { showTipAt, hideTip, remember, fmt, esc, wikiLink } from './ui.js';
-import { Probe } from './probe.js';
-import { DosePanel, orbitDose, wallText } from './dose.js';
 import { Station } from './station.js';
 import * as SR from '../../../model/index.js';
 import { offerHook } from './testhook.js';
-import { moonPos, probePos, locate } from './scene/probes3d.js';
+import { moonPos, probePos } from './scene/probes3d.js';
 import { createStore } from './state/store.js';
 import { createApp, expose } from './app.js';
 import { RATES, installTime } from './time.js';
 import { installControls } from './hud/controls.js';
 import { installScale } from './hud/scale.js';
+import { installPanels } from './hud/panels.js';
+import { installSheets } from './hud/sheets.js';
 import { installLive } from './live/conditions.js';
 
 const $ = (id) => document.getElementById(id);
@@ -136,17 +128,20 @@ Object.assign(app, {
   endHighlight,
   flyTo,
   freeView,
-  probeMenu,
   rebuild,
   setLayer,
   setLayers,
   spotlight,
   tourStep,
+  selectOrbit,
+  stopFollow,
+  follow,
+  closeCard,
+  clearPin,
 });
 expose(app, {
   params: () => params,
   canvas: () => canvas,
-  probe: () => probe,
   earth: () => earth,
   layers: () => layers,
   NAV: () => NAV,
@@ -154,6 +149,8 @@ expose(app, {
   tour: () => tour,
   isProbe: () => isProbe,
   rowOn: () => rowOn,
+  followRate: () => followRate,
+  chipHover: { get: () => chipHover, set: (v) => (chipHover = v) },
 });
 
 // ------------------------------------------------------------------ Sun, planets, orbits, stars
@@ -690,73 +687,8 @@ function placeLabel(key, text, rel, dx = 8) {
 }
 
 // ------------------------------------------------------------------ probe
-const probe = new Probe($('probe'), () => st);
-probe.locate = locate;
-probe.onAct = (act) => {
-  if (act === 'now') goLive();
-  if (act === 'cruise') {
-    st.playing = true;
-    setRate(86400);
-  }
-};
-probe.orbit = st.orbit;
-probe.onOrbitSelect = (k) => selectOrbit(k, { quiet: true });
-probe.onOrbitHover = (k) => {
-  chipHover = k;
-};
-probe.onFollow = (k) => {
-  if (st.follow) stopFollow();
-  else follow(k);
-};
-probe.onSlow = (k) => setRate(followRate(k));
-// Shielding for the strip: the station's as-built distribution on the ISS orbit, otherwise 10 g/cm2 Al
-const stripWall = (key) => (key === 'c_400_51.6' ? SR.ISS_INTERIOR.id : 10);
-const dose = new DosePanel($('dose'));
-probe.onResult = (raw, where, flags, evi) => {
-  dose.defaultWall(probe.loc === 'earth' ? stripWall(probe.orbit) : 10);
-  dose.update(raw, where, flags, evi);
-  doseStrip(raw, evi);
-};
-// Measured doses shown beside the model for the same orbit. Values and sources: data/provenance.json.
-const MEASURED = {
-  'c_400_51.6': {
-    range: '0.20–0.36',
-    tip: '<b>Measured: 0.20 to 0.36 mGy/day</b><br>Passive dosimeters at 11 places in the Columbus module (Berger et al. 2016, DOSIS).',
-  },
-};
-function doseStrip(raw, evi) {
-  const el = $('dstrip');
-  if (probe.loc !== 'earth') {
-    el.hidden = true;
-    return;
-  }
-  const o = ORBIT_BY_KEY[st.orbit],
-    c = ORBIT_CLASSES[o.cls],
-    wall = stripWall(o.key),
-    d = orbitDose(raw, wall),
-    m = MEASURED[o.key],
-    f = (v) => (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toFixed(2));
-  el.hidden = false;
-  el.style.setProperty('--oc', c.css);
-  el.innerHTML =
-    `<span class="on" data-tip="<b>${esc(o.label)}</b><br>${esc(c.name)}"><i></i><b>${esc(o.name)}</b><span class="cls">${o.cls}</span></span>` +
-    `<span class="dval" data-tip="<b>Model: absorbed dose, ${esc(wallText(wall))}</b><br>Orbit average${evi && evi.on ? ' at the event peak' : ''}, in water. Dose equivalent to blood-forming organs a further 5 g/cm² deep: ${f(d.mSv)} mSv/day. Expected accuracy: a factor of 2 to 3.">` +
-    `<b>${f(d.mGy)}</b> mGy/day <span class="m">model</span></span>` +
-    (m
-      ? `<span class="dval meas" data-tip="${esc(m.tip)}"><b>${m.range}</b> <span class="m">measured</span></span>`
-      : '') +
-    `<button class="btn sm" id="dstrip-more">Dose details</button>`;
-  $('dstrip-more').onclick = () => {
-    closeCard();
-    dose.open();
-  };
-}
-dose.onStartEvent = () => $('go').click();
-probe.onDose = () => {
-  closeCard();
-  dose.toggle();
-};
-probe.onUnpin = () => clearPin();
+const panels = installPanels(app);
+const { probe, dose } = panels;
 
 // ------------------------------------------------------------------ 3D hover and click picking
 let pointer = null,
@@ -1880,7 +1812,7 @@ function frame(now) {
         ]),
       ),
     );
-  probe.tick();
+  panels.update(F);
   controls.update();
   draw();
   requestAnimationFrame(frame);
@@ -1934,51 +1866,8 @@ if (params.get('debug'))
     document.body.dataset.err = (e.message || '') + ' @' + (e.lineno || '') + ':' + (e.colno || '');
   });
 
-// ------------------------------------------------------------------ small screens
-// Below 760 px the two side panels become bottom sheets, opened from a tab bar and shown one at
-// a time. A card or the dose panel closes them, so the 3D view is never fully covered.
-const smallScreen = window.matchMedia('(max-width: 760px)');
-function setSheet(name) {
-  document.body.dataset.sheet = name;
-  $('m-layers').setAttribute('aria-pressed', String(name === 'left'));
-  $('m-probe').setAttribute('aria-pressed', String(name === 'probe'));
-  $('m-dose').setAttribute('aria-pressed', String(dose.isOpen));
-}
-$('m-layers').onclick = () => setSheet(document.body.dataset.sheet === 'left' ? '' : 'left');
-$('m-probe').onclick = () => setSheet(document.body.dataset.sheet === 'probe' ? '' : 'probe');
-$('m-dose').onclick = () => {
-  closeCard();
-  dose.toggle();
-  setSheet('');
-};
-for (const id of ['card', 'dose'])
-  new MutationObserver(() => {
-    document.body.classList.toggle(id + '-open', $(id).classList.contains('open'));
-    if (smallScreen.matches && $(id).classList.contains('open')) setSheet('');
-    else setSheet(document.body.dataset.sheet || '');
-  }).observe($(id), { attributes: true, attributeFilter: ['class'] });
-smallScreen.addEventListener('change', () => setSheet(''));
-setSheet('');
-
-// ------------------------------------------------------------------ probe menu
-function probeMenu(open) {
-  const m = $('probemenu');
-  m.classList.toggle('open', open);
-  document.querySelector('#nav .probes')?.setAttribute('aria-expanded', open);
-  if (!open) return;
-  const e = helio('earth', st.ms);
-  m.innerHTML = PROBES.map((p) => {
-    const q = probePos(p.key, st.ms);
-    const d = q ? Math.hypot(q[0] - e[0], q[1] - e[1], q[2] - e[2]) : null;
-    return `<button data-k="${p.key}"${q ? '' : ' disabled'} aria-current="${st.focus === p.key}"><span class="dot" style="background:${p.color}"></span>${esc(p.name)}<span class="m">${q ? `${Math.hypot(...q).toFixed(1)} AU · ${((d / AU_PER_LIGHT_DAY) * 24).toFixed(1)} light-h` : 'not launched'}</span></button>`;
-  }).join('');
-}
-$('probemenu').onclick = (e) => {
-  const b = e.target.closest('button[data-k]');
-  if (!b) return;
-  probeMenu(false);
-  flyTo(b.dataset.k);
-};
+// ------------------------------------------------------------------ small screens and the probe menu
+installSheets(app);
 
 // ------------------------------------------------------------------ live conditions
 const { goLive, setLive } = installLive(app);
