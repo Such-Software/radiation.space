@@ -1,14 +1,41 @@
 /* Layout idea: instrument console: a sticky control rail on the left, readouts (tiles, spectrum, bin table) on the right. */
 :root {
+  /* Dark, on the site palette (site/styles/tokens.css), like the 3D view and the wiki. */
+  color-scheme: dark;
+  --bg: #05070b;
+  --panel: #0e1015;
+  --ink: #f0efec;
+  --ink-2: #b9b7b0;
+  --muted: #7d7b75;
+  --line: #2a2d34;
+  --accent: #79a9ee; /* controls, focus: the site blue, lightened for text on dark */
+  --accent-wash: #1f2a3a;
+  --warn: #ffcf7a;
+  --warn-wash: #2b2416;
+  --s-gcr: #3987e5;
+  --s-sep: #d95926;
+  --s-trapped: #199e70;
+  --s-albedo: #c98500;
+  --s-secondary: #d55181;
+  --s-cxb: #2f9e44;
+  --s-solar: #9085e9;
+  --s-plasma: #e66767;
+  --s-total: #f0efec;
+  --font-display: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+}
+/* A light palette for printing or by choice (data-theme="light"). */
+:root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f4f5f3; /* page plane, faint green-gray */
-  --panel: #fcfcfb; /* chart surface */
+  --bg: #f4f5f3;
+  --panel: #fcfcfb;
   --ink: #0f1412;
   --ink-2: #4b524e;
   --muted: #858c87;
   --line: #dfe3df;
-  --accent: #1d6f5a; /* controls, focus */
-  --accent-wash: #e3efea;
+  --accent: #1d5fb0;
+  --accent-wash: #e3ebf5;
   --warn: #b26a00;
   --warn-wash: #fff4dc;
   --s-gcr: #2a78d6;
@@ -20,55 +47,6 @@
   --s-solar: #6250d6;
   --s-plasma: #e34948;
   --s-total: #0b0b0b;
-  --font-display: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --bg: #0f1211;
-    --panel: #171b19;
-    --ink: #edf0ed;
-    --ink-2: #b9c0bb;
-    --muted: #858c87;
-    --line: #2a302d;
-    --accent: #4fc29f;
-    --accent-wash: #1c2b26;
-    --warn: #f0b44c;
-    --warn-wash: #2b2416;
-    --s-gcr: #3987e5;
-    --s-sep: #d95926;
-    --s-trapped: #199e70;
-    --s-albedo: #c98500;
-    --s-secondary: #d55181;
-    --s-cxb: #008300;
-    --s-solar: #9085e9;
-    --s-plasma: #e66767;
-    --s-total: #f0efec;
-  }
-}
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --bg: #0f1211;
-  --panel: #171b19;
-  --ink: #edf0ed;
-  --ink-2: #b9c0bb;
-  --muted: #858c87;
-  --line: #2a302d;
-  --accent: #4fc29f;
-  --accent-wash: #1c2b26;
-  --warn: #f0b44c;
-  --warn-wash: #2b2416;
-  --s-gcr: #3987e5;
-  --s-sep: #d95926;
-  --s-trapped: #199e70;
-  --s-albedo: #c98500;
-  --s-secondary: #d55181;
-  --s-cxb: #008300;
-  --s-solar: #9085e9;
-  --s-plasma: #e66767;
-  --s-total: #f0efec;
 }
 * {
   box-sizing: border-box;

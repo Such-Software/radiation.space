@@ -8,7 +8,7 @@ updated: 2026-11-16
 
 ## Scope
 
-radiation.space estimates the energetic particle and photon environment from the heliosphere to
+radiation.space estimates the energetic particle and photon environment from interstellar space to
 low Earth orbit: galactic and anomalous cosmic rays, solar energetic particles, flare emission,
 Jovian electrons, the trapped radiation belts, and atmospheric secondaries. For a location, an
 epoch and a level of solar activity it returns the differential spectrum of each population, the

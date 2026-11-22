@@ -32,7 +32,8 @@ export { total, integrate } from './src/numerics.js';
 
 // Individual models, for callers that need one quantity at one point
 export { rigidity, energyFromR } from './src/kinematics.js';
-export { forceField, phiAtR } from './src/gcr.js';
+export { forceField, phiAtR, HELIOPAUSE } from './src/gcr.js';
+export { solarWind, TERMINATION_SHOCK } from './src/plasma.js';
 export { cutoff } from './src/geomagnetic.js';
 export { EVENTS, sepIntegral } from './src/sep.js';
 export { acrJ } from './src/acr.js';

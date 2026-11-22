@@ -35,6 +35,9 @@ relevant to surface charging, sputtering and unshielded sensors.
 - The solar wind is represented by mean values; fast and slow streams and density enhancements of
   several times the mean are not modeled.
 - The geostationary case is a surface-charging design worst case, not typical conditions.
+- The solar wind is modeled inside the termination shock only, placed at 90 AU; the Voyagers
+  crossed it at 94 and 84 AU [@stone_2005] [@stone_2008]. Beyond it the slowed heliosheath plasma
+  and, past the heliopause, the interstellar plasma are not modeled. Both lie below a few keV.
 - No other magnetospheric plasma is modeled: no plasmasphere, ring current or ionosphere.
 - A later erratum to Wilson et al. has not been checked against the helium temperature ratio.
 

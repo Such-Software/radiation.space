@@ -26,7 +26,7 @@ import {
 import { cxb, solarBB, flareNorm, flare, flareHXR, lineFluxes, flareLines } from './photons.js';
 import { jovConn, jovJ } from './jovian.js';
 import { solarNeutron } from './solar_neutrons.js';
-import { GEO_WORST, dmax, solarWind } from './plasma.js';
+import { GEO_WORST, dmax, solarWind, TERMINATION_SHOCK } from './plasma.js';
 import { interpLogLog } from './numerics.js';
 
 /**
@@ -190,6 +190,10 @@ export function evaluate(sc) {
         'Beyond the heliopause (122 AU): galactic cosmic rays are the unmodulated interstellar spectrum, anchored on Voyager 1; no anomalous cosmic rays.',
       );
     else if (r > 5) flags.push('Beyond ~5 AU the GCR and ACR radial models are coarse extrapolations.');
+    if (r >= TERMINATION_SHOCK)
+      flags.push(
+        'Beyond the termination shock (90 AU) the heliosheath and interstellar plasma are not modeled; both are below a few keV and carry no dose.',
+      );
     if (r < 0.3) flags.push('Inside 0.3 AU all components are extrapolations.');
   } else {
     const o = sc.orbit;

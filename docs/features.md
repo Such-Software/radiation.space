@@ -23,7 +23,7 @@ owns it. A feature without an owner document is hidden; add the row when you add
 
 | Feature              | What it does                                                              | Owner                                                          |
 | -------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| 3D explorer          | Populations as tracers from the heliosphere to low orbit; tour; presets   | wiki: Using the explorers, What the 3D view draws              |
+| 3D explorer          | Populations as tracers from the heliopause to low orbit; tour; presets    | wiki: Using the explorers, What the 3D view draws              |
 | Probe                | Spectra at a body, on an orbit or at a pinned point                       | wiki: Using the explorers                                      |
 | Dose here            | Dose to a person and a chip at any point, on a ladder of reference doses  | wiki: Dose                                                     |
 | Deep-space probes    | Voyagers, New Horizons, Pioneers on Horizons tracks; distance, light time | wiki: Using the explorers                                      |

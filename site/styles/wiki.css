@@ -379,11 +379,21 @@ footer {
     padding: 0 12px;
   }
   .side > summary {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     padding: 12px 0;
     cursor: pointer;
     color: var(--ink2);
     min-height: var(--touch-min);
+  }
+  .side > summary::after {
+    content: '▾';
+    color: var(--muted);
+    transition: transform 0.15s;
+  }
+  .side:not([open]) > summary::after {
+    transform: rotate(-90deg);
   }
   .side:not([open]) > .navgroup {
     display: none;

@@ -3,7 +3,9 @@
 * Solar wind at 1 AU (ECSS-E-ST-10-04C Table 8-2, means): V = 468 km/s, n_p = 8.7 cm^-3,
   T_p = 1.2e5 K, T_e = 1.0e5 K, n_alpha/n_p = 0.047; n ~ r^-2, T_e ~ r^-0.64 (ECSS 8.1.5);
   alpha temperature T_a = 1.94 T_p (median ratio, Wilson et al. 2018, ApJS 236, 41).
-  Present only outside the magnetopause (Shue et al. 1997).
+  Present only outside the magnetopause (Shue et al. 1997), and inside the termination shock:
+  the Voyagers crossed it at 94 and 84 AU (Stone et al. 2005, 2008), the model uses 90 AU. The
+  heliosheath and interstellar plasma beyond it are not modeled; both lie below a few keV.
 * GEO plasma (inside magnetosphere, 5 < L < 10): ECSS-E-ST-10-04C Table 8-1 worst-case
   bi-Maxwellian: electrons 0.2 cm^-3 @ 0.4 keV + 1.2 cm^-3 @ 27.5 keV; ions (H+)
   0.6 cm^-3 @ 0.2 keV + 1.3 cm^-3 @ 28.0 keV.  This is a *design worst case* for surface
@@ -35,8 +37,14 @@ def drifting_maxwellian_flux(E_MeV, n_cm3, kT_keV, V_kms, m_MeV):
     return pref * ang * v ** 3 * dvdE
 
 
+TERMINATION_SHOCK_AU = 90.0
+
+
 def solar_wind(E_MeV, r_AU=1.0):
-    """Return dict species -> omni flux for solar-wind p, alpha (per MeV/n), e."""
+    """Return dict species -> omni flux for solar-wind p, alpha (per MeV/n), e; zero beyond the termination shock."""
+    if r_AU >= TERMINATION_SHOCK_AU:
+        z = np.zeros_like(np.asarray(E_MeV, dtype=float))
+        return {'H': z, 'He': z.copy(), 'e-': z.copy()}
     n = 8.7 / r_AU ** 2
     Tp = 1.2e5 * K_B_KEV
     Te = 1.0e5 * K_B_KEV * r_AU ** -0.64

@@ -42,3 +42,13 @@ def test_geo_worst_case_carries_the_ecss_densities():
     gp = plasma.geo_plasma(E)
     assert density(E, gp['e-'], M_E) == pytest.approx(1.4, rel=0.02)
     assert density(E, gp['H'], M_P) == pytest.approx(1.9, rel=0.02)
+
+
+def test_solar_wind_ends_at_the_termination_shock():
+    """Inside the shock the wind thins as r^-2; at and beyond it the model carries none."""
+    E = np.logspace(-7, -1, 2000)
+    inner = density(E, plasma.solar_wind(E, 50.0)['H'], M_P)
+    assert inner > 0
+    for r in (plasma.TERMINATION_SHOCK_AU, 172.0):
+        sw = plasma.solar_wind(E, r)
+        assert all(np.all(v == 0) for v in sw.values())

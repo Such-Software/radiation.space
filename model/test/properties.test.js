@@ -168,3 +168,18 @@ test('the ISS interior sectors keep the published shielding distribution', () =>
   assert.ok(Math.abs(below(55) - 0.5) < 1e-9, 'median at 55 g/cm2');
   assert.ok(Math.abs(below(100) - 0.9) < 1e-9, '90 % below 100 g/cm2');
 });
+
+test('the solar wind thins with distance and ends at the termination shock', () => {
+  const sw = (r) => {
+    const res = quiet({ r_AU: r });
+    return SR.integrate(res.E, res.data.H.solar_wind || new Float64Array(res.E.length), 1e-6, 1);
+  };
+  assert.ok(sw(1) > sw(5) && sw(5) > sw(50) && sw(50) > 0, 'falls with distance inside the shock');
+  assert.equal(sw(SR.TERMINATION_SHOCK), 0, 'none at the shock');
+  assert.equal(sw(172), 0, 'none in interstellar space');
+  const far = quiet({ r_AU: 172 });
+  assert.ok(
+    far.flags.some((f) => /termination shock/.test(f)),
+    'the omission is flagged',
+  );
+});

@@ -409,6 +409,9 @@ def interplanetary(r_AU, cond, E=DEFAULT_E, lon_deg=None):
                          'spectrum, anchored on Voyager 1; no anomalous cosmic rays.')
     elif r_AU > 5:
         res.flags.append('Beyond ~5 AU the GCR and ACR radial models are coarse extrapolations.')
+    if r_AU >= plasma.TERMINATION_SHOCK_AU:
+        res.flags.append('Beyond the termination shock (90 AU) the heliosheath and interstellar plasma are not '
+                         'modeled; both are below a few keV and carry no dose.')
     if cond.acr and 'acr' in comps and phi > 700:
         res.flags.append('ACRs are suppressed ~x100-500 near solar maximum; the scaling there is uncertain by ~x3.')
     if r_AU < 0.3:

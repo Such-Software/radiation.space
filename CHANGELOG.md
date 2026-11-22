@@ -54,6 +54,10 @@ Notable changes to radiation.space. The format follows
 
 ### Changed
 
+- Spectrum explorer: dark, on the site palette, like the 3D view and the wiki (a light palette
+  remains under `data-theme="light"`); its date starts on today; the heliocentric distance reaches
+  200 AU, with Neptune and Voyager 1 presets.
+- Wiki on phones: the contents start folded under their summary line, so the article comes first.
 - 3D explorer on phones: every body and the probe menu fit in the top bar, which no longer
   scrolls them out of sight; the scale line fits the screen.
 - Scene labels hide when they would land under a panel or on top of another label, instead of
@@ -86,6 +90,9 @@ Notable changes to radiation.space. The format follows
 
 ### Fixed
 
+- Both engines drew a 1 keV solar-wind peak beyond the termination shock, where there is no
+  supersonic solar wind. It now ends at the model's 90 AU shock, flagged; the 3D view takes its
+  boundary distances from the model instead of its own copies.
 - `?focus=` with a name that is not a body or probe (for example `iss`) threw and left the view
   blank; an unknown name now opens on Earth.
 - 3D explorer: camera flights between opposite directions passed through the focused body.

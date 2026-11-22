@@ -77,15 +77,17 @@ import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
     tab: 'H',
     edges: {},
     jov: true,
-    date: '2025-01-01',
+    date: new Date().toISOString().slice(0, 10), // today, UTC
     sneut: '',
     shield: 0,
   };
   let res = null;
+  const fmtAU = (r) => r.toFixed(r < 10 ? 2 : r < 100 ? 1 : 0) + ' AU';
 
   // ---- populate controls
   ORBITS.alts.forEach((a) => $('alt').add(new Option(a.toLocaleString('en-US'), a)));
   ORBITS.incs.forEach((i) => $('inc').add(new Option(i + '°', i)));
+  $('date').value = st.date;
   $('alt').value = 400;
   $('inc').value = 51.6;
   Object.entries(SR.EVENTS).forEach(([k, e]) => $('sep').add(new Option(e.label, k)));
@@ -146,7 +148,7 @@ import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
       trappedCorr: st.tcorr,
       neutronModel: st.nmodel,
       jovian: st.jov,
-      dateMs: Date.parse(st.date + 'T00:00:00Z') || Date.UTC(2025, 0, 1),
+      dateMs: Date.parse(st.date + 'T00:00:00Z') || Date.now(),
       solarNeutrons: st.sneut || null,
     };
   }
@@ -196,7 +198,7 @@ import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
     $('sol-max').setAttribute('aria-pressed', st.solar === 'max');
     $('phi-v').textContent = st.phi + ' MV';
     $('kp-v').textContent = st.kp;
-    $('rau-v').textContent = st.r.toFixed(2) + ' AU';
+    $('rau-v').textContent = fmtAU(st.r);
     $('sephr').disabled = st.sepMode !== 'average';
     [...$('tabs').children].forEach((b) => b.setAttribute('aria-selected', b.dataset.k === st.tab));
 
@@ -204,7 +206,7 @@ import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
     const o = orbitEntry();
     const loc =
       st.where === 'ip'
-        ? 'Interplanetary, r = ' + st.r.toFixed(2) + ' AU'
+        ? 'Interplanetary, r = ' + fmtAU(st.r)
         : o.label +
           (st.where === 'orbit' ? ' · sunlit ' + Math.round((1 - o.eclipse) * 100) + '% of the time' : '');
     $('meta').textContent =
@@ -515,7 +517,7 @@ import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
   });
   let rTimer = null;
   function render_r() {
-    $('rau-v').textContent = st.r.toFixed(2) + ' AU';
+    $('rau-v').textContent = fmtAU(st.r);
     clearTimeout(rTimer);
     rTimer = setTimeout(compute, 60);
   }
@@ -591,7 +593,7 @@ import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
     compute();
   });
   on('date', 'change', (e) => {
-    st.date = e.target.value || '2025-01-01';
+    st.date = e.target.value || new Date().toISOString().slice(0, 10);
     compute();
   });
   on('shield', 'change', (e) => {

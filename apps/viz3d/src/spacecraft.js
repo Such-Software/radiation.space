@@ -8,13 +8,15 @@
  * follows the model's distances, which are not measurements in that direction.
  */
 import DATA from '../../../data/spacecraft.json' with { type: 'json' };
+import { HELIOPAUSE } from '../../../model/src/gcr.js';
+import { TERMINATION_SHOCK } from '../../../model/src/plasma.js';
 
 const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
 const DAY_MS = 86400000;
 export const AU_PER_LIGHT_DAY = (299792.458 * 86400) / 1.495978707e8;
-/** Model boundary distances (AU) used where no probe measured the crossing. */
-export const TS_MODEL_AU = 90;
-export const HP_MODEL_AU = 122;
+/** Model boundary distances (AU) used where no probe measured the crossing: the model's own. */
+export const TS_MODEL_AU = TERMINATION_SHOCK;
+export const HP_MODEL_AU = HELIOPAUSE;
 
 export const PROBES = DATA.probes.map((p) => ({
   ...p,

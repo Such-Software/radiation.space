@@ -17,8 +17,8 @@
         <!--/online-->
         <h1>Spectrum explorer</h1>
         <p class="sub">
-          Particle and photon spectra from LEO to interplanetary space, outside or inside a spacecraft.
-          Methods and references are in the wiki.
+          Particle and photon spectra from low Earth orbit to interstellar space, outside or inside a
+          spacecraft. Methods and references are in the wiki.
         </p>
 
         <fieldset>
@@ -52,14 +52,16 @@
           <div id="ip-ctrls" style="display: none; flex-direction: column; gap: 8px">
             <label for="rau"
               >Heliocentric distance <span class="val" id="rau-v"></span>
-              <input type="range" id="rau" min="-0.52" max="1.48" step="0.005" value="0"
+              <input type="range" id="rau" min="-0.52" max="2.3" step="0.005" value="0"
             /></label>
             <div class="chips">
               <button class="chip" data-r="0.39">Mercury orbit</button
               ><button class="chip" data-r="0.72">Venus orbit</button>
               <button class="chip" data-r="1">1 AU / L1</button
               ><button class="chip" data-r="1.52">Mars orbit</button>
-              <button class="chip" data-r="5.2">Jupiter orbit</button>
+              <button class="chip" data-r="5.2">Jupiter orbit</button
+              ><button class="chip" data-r="30.1">Neptune orbit</button>
+              <button class="chip" data-r="172.4">Voyager 1 (interstellar)</button>
             </div>
             <span class="hint"
               >Free space at that distance: planetary fields and atmospheres are not modeled.</span
