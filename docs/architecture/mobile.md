@@ -1,6 +1,6 @@
 # Packaging for phones and tablets
 
-> Status: draft · Updated 2026-11-22 · Applies to: site build, apps/viz3d
+> Status: draft · Updated 2026-11-22 · Applies to: site build, apps/viz3d, apps/explorer
 
 How the static site becomes something installable, and what is and is not done yet.
 

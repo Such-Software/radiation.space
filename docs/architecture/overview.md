@@ -17,7 +17,9 @@ measurements ──► engine/ (Python reference) ──► data/ (tables, with 
 - `engine/` is the reference. It is the only part compared with measurements.
 - `data/` holds what the reference computed ahead of time, and the two catalogs.
 - `model/` is the runtime. Everything a user sees is computed by it, in their browser.
-- `apps/` are the two explorers. `site/` is the wiki and the shared look.
+- `apps/` are the two explorers, and `apps/shared/` the app code they share: the chart,
+  number formatting, the component palette, the NOAA scale thresholds. `site/` is the wiki and
+  the shared look.
 - `tools/` builds one static site from all of it and checks the result.
 
 ## Two engines, one answer
@@ -78,7 +80,19 @@ Both explorers are plain browser code bundled by esbuild.
   and a per-tracer seed, evaluated in the vertex shader, so it needs no compute shaders and no
   per-frame work on the CPU. A floating origin and a logarithmic depth buffer keep the view
   stable from 100 AU down to a few hundred kilometers.
-- `apps/explorer/` is one page of controls and Plotly charts.
+- `apps/explorer/` is one page of controls, a spectrum chart and tables. On a phone the results
+  come first and the controls after them.
+
+### Charts
+
+The spectrum explorer draws with the site's own chart in `apps/shared/chart/`, not a general
+library; the 3D view's probe and the live space weather charts are to move onto it. The marks
+are on a canvas; the legend, readout, menu and text alternative are HTML. It groups series by
+unit (event fluence has its own legend group and axis title), leaves vertical scroll and pinch to
+the page on touch (a tap reads values, buttons zoom), and exports a titled PNG and a CSV with a
+unit per column. The build prints its size with every run and warns above the budgets: 45 kB
+minified for the chart in an app script (41 kB today), and 5 kB gzip for the sparkline entry that
+the live Now card will use (4.2 kB). [Charts](charts.md) has the API and the touch plan.
 
 `apps/viz3d/src/main.js` still holds the scene, the camera, the interface and the frame loop in
 one module of about 1700 lines, divided by section banners. Splitting it along those banners is

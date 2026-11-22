@@ -14,7 +14,6 @@ The built site bundles or ships the following. Their license texts travel with
 the bundles (as comments at the end of each script) or beside the files.
 
 - three.js, the 3D renderer. MIT License. Copyright the three.js authors.
-- Plotly.js, the charts of the spectrum explorer. MIT License. Copyright Plotly, Inc.
 - topojson-client. ISC License. Copyright Mike Bostock.
 - world-atlas, coastlines from Natural Earth. ISC License; the Natural Earth
   data are in the public domain.

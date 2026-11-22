@@ -3,7 +3,7 @@ title: License, credits and privacy
 nav: License and credits
 summary: License, third-party software and data, data collection, and disclaimer.
 status: draft
-updated: 2026-11-16
+updated: 2026-11-22
 ---
 
 ## License
@@ -25,7 +25,6 @@ through the project repository.
 | SpacePy, Python interface to IRBEM                                | SpacePy team                            | Python Software Foundation style license |
 | AP8 and AE8 trapped-particle models                               | NASA National Space Science Data Center | Public domain                            |
 | three.js, 3D rendering                                            | three.js authors                        | MIT                                      |
-| Plotly.js, charts                                                 | Plotly, Inc.                            | MIT                                      |
 | Natural Earth coastlines, through world-atlas and topojson-client | Natural Earth; Mike Bostock             | Public domain; ISC                       |
 | IBM Plex typefaces                                                | IBM Corp.                               | SIL Open Font License 1.1                |
 | marked, wiki rendering                                            | marked contributors                     | MIT                                      |
