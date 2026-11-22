@@ -3,6 +3,7 @@
 #   make check      everything that must pass before a change is published
 #   make site       build the static site into $(SITE_OUT)
 #   make serve      serve the built site on 127.0.0.1
+#   make visual     compare renders of the working tree with BASE (default main); needs a Chromium
 #
 # The Python reference engine has its own, heavier checks (they need SpacePy and IRBEM):
 #
@@ -12,7 +13,7 @@ SITE_OUT ?= dist
 PYTHON ?= python3
 export SITE_OUT
 
-.PHONY: check install format test audit reference site serve engine-check validate fixture clean
+.PHONY: check install format test audit reference site serve visual engine-check validate fixture clean
 
 check: ## the gate: formatting, tests, audits, build, checks on the built site
 	npx prettier --check .
@@ -48,6 +49,9 @@ site: ## build the static site
 
 serve: ## serve the built site on this machine only
 	node tools/serve.mjs
+
+visual: ## render the views from BASE (default main) and the working tree, and compare them
+	node tools/visual/run.mjs --base $(or $(BASE),main)
 
 engine-check: ## Python reference engine tests (need numpy, scipy, spacepy, pytest)
 	cd engine && PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m pytest -p no:cacheprovider -q

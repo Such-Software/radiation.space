@@ -60,6 +60,10 @@ Notable changes to radiation.space. The format follows
 - Every page footer credits Such Software, with a link to the product page.
 - 3D explorer: a free view. Esc, the Free button or a second click on the body in focus leaves
   the body where the view is, and right-drag or Shift-drag then moves the view.
+- `make visual`: a visual regression check (`tools/visual/`). It builds the site at a base
+  revision and from the working tree, renders fourteen views of both apps from each on a fake
+  clock with frozen live data, and compares pixels, interface text and state, with a side-by-side
+  report. Local only; `make check` gains its node tests and no browser.
 
 ### Changed
 
