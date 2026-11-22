@@ -1,52 +1,34 @@
-import Plotly from 'plotly.js-dist-min';
 import * as SR from '../../../model/index.js';
 import ORBITS from '../../../data/orbit_data.json' with { type: 'json' };
 import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
+import { createChart, exportName, dashFor } from '../../shared/chart/index.js';
+import { fmt } from '../../shared/format.js';
+import { colorOf, dashOf } from '../../shared/palette.js';
+import { saveText } from '../../shared/save.js';
+import {
+  EVENT_COMPS,
+  TABS,
+  tabLabel,
+  energyUnit,
+  integ as integrateOf,
+  chartSpec,
+  parseEdges,
+  binTable,
+  binHeader,
+  binUnitNote,
+  binsCSV,
+  spectrumCSV,
+  readView,
+  writeView,
+} from './spectrum.js';
+import { summarize } from './summary.js';
+
+/* global __VERSION__, __REVISION__ */
+const VERSION = typeof __VERSION__ !== 'undefined' ? __VERSION__ : 'dev';
+const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
 
 (function () {
   const $ = (id) => document.getElementById(id);
-  const COMP = {
-    gcr: ['GCR', '--s-gcr'],
-    acr: ['Anomalous cosmic rays', '--s-gcr'],
-    sep: ['SEP', '--s-sep'],
-    trapped: ['Trapped (AP8/AE8)', '--s-trapped'],
-    albedo: ['Atmospheric albedo', '--s-albedo'],
-    secondary: ['Secondary (splash/re-entrant)', '--s-secondary'],
-    cxb: ['Cosmic X/γ background', '--s-cxb'],
-    solar: ['Sun, quiet continuum', '--s-solar'],
-    flare: ['Sun, flare', '--s-solar'],
-    solar_wind: ['Solar wind', '--s-plasma'],
-    geo_plasma: ['GEO hot plasma (worst case)', '--s-plasma'],
-    jovian: ['Jovian electrons', '--s-albedo'],
-    solar_n: ['Solar-flare neutrons', '--s-sep'],
-    trapped_acr: ['Trapped ACR', '--s-trapped'],
-    flare_hxr: ['Flare hard X-rays', '--s-solar'],
-    flare_lines: ['Flare γ lines', '--s-solar'],
-  };
-  const DASH = {
-    flare: 'dash',
-    geo_plasma: 'dash',
-    acr: 'dash',
-    jovian: 'dash',
-    solar_n: 'dot',
-    trapped_acr: 'dash',
-    flare_hxr: 'dashdot',
-    flare_lines: 'dot',
-  };
-  const EVENT_COMPS = ['sep', 'solar_n'];
-  const TABS = [
-    ['gamma', 'Photons'],
-    ['n', 'Neutrons'],
-    ['e-', 'Electrons'],
-    ['e+', 'Positrons'],
-    ['H', 'Protons'],
-    ['He', 'Helium'],
-    ['C', 'Carbon'],
-    ['O', 'Oxygen'],
-    ['Si', 'Silicon'],
-    ['Fe', 'Iron'],
-    ['pi', 'Pions'],
-  ];
   const DEF_EDGES = {
     gamma: '0.001, 0.01, 0.1, 1, 10, 100, 1000',
     n: '0.01, 0.1, 1, 10, 100, 1000',
@@ -55,7 +37,6 @@ import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
     H: '1e-5, 0.1, 1, 10, 30, 100, 400, 1000, 10000, 100000',
   };
   const ion = (sp) => !['gamma', 'n', 'e-', 'e+', 'pi', 'mu'].includes(sp);
-  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const st = {
     where: 'orbit',
     otype: 'circ',
@@ -84,6 +65,24 @@ import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
   let res = null;
   const fmtAU = (r) => r.toFixed(r < 10 ? 2 : r < 100 ? 1 : 0) + ' AU';
 
+  // The species tab and its hidden series come from the address (?sp=iron&hide=acr) and go back
+  // to it. Hidden series are kept per species, so hiding GCR on Protons leaves Iron alone.
+  const hiddenBy = new Map();
+  {
+    const v = readView(location.search);
+    if (v.tab) st.tab = v.tab;
+    if (v.hidden.size) hiddenBy.set(st.tab, v.hidden);
+  }
+  function syncAddress() {
+    try {
+      const s = writeView(location.search, { tab: st.tab, hidden: hiddenBy.get(st.tab) });
+      if (s !== location.search)
+        history.replaceState(history.state, '', location.pathname + s + location.hash);
+    } catch {
+      // the one-file copy on file:// may refuse; the page works the same without it
+    }
+  }
+
   // ---- populate controls
   ORBITS.alts.forEach((a) => $('alt').add(new Option(a.toLocaleString('en-US'), a)));
   ORBITS.incs.forEach((i) => $('inc').add(new Option(i + '°', i)));
@@ -106,28 +105,16 @@ import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
     b.dataset.k = k;
     b.onclick = () => {
       st.tab = k;
+      syncAddress();
       render();
     };
     $('tabs').appendChild(b);
   });
 
-  const fmt = (v) => {
-    if (!isFinite(v) || v === 0) return '0';
-    const a = Math.abs(v);
-    if (a >= 1e4 || a < 1e-2) return v.toExponential(2).replace('e+', 'e');
-    return v.toPrecision(3);
-  };
   const orbitEntry = () => {
     const key = st.otype === 'circ' ? 'c_' + st.alt + '_' + st.inc : st.otype;
     return ORBITS.orbits.find((o) => o.key === key);
   };
-  const parseEdges = (s) =>
-    s
-      .split(/[,\s]+/)
-      .map(Number)
-      .filter((x) => isFinite(x) && x > 0)
-      .sort((a, b) => a - b);
-
   function scenario() {
     return {
       where: st.where,
@@ -152,23 +139,9 @@ import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
       solarNeutrons: st.sneut || null,
     };
   }
-  const fluenceMode = () => (st.sep || st.sneut) && st.sepMode === 'fluence';
-  function totalOf(sp) {
-    const t = new Float64Array(res.E.length),
-      d = res.data[sp] || {};
-    for (const c in d) {
-      if (EVENT_COMPS.includes(c) && fluenceMode()) continue;
-      for (let i = 0; i < t.length; i++) t[i] += d[c][i];
-    }
-    return t;
-  }
-  const integ = (sp, a, b, comp) =>
-    SR.integrate(
-      res.E,
-      comp ? (res.data[sp] || {})[comp] || new Float64Array(res.E.length) : totalOf(sp),
-      a,
-      b,
-    );
+  const fluenceMode = () => !!(st.sep || st.sneut) && st.sepMode === 'fluence';
+  // integral of one component, or of the Total (event components left out in fluence mode)
+  const integ = (sp, a, b, comp) => integrateOf(res, sp, a, b, { comp, fluence: fluenceMode() });
 
   let dose = null;
   function compute() {
@@ -270,119 +243,54 @@ import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
     drawZ();
   }
 
+  // ---- the chart (apps/shared/chart): series grouped by unit, the bin bands, the menu
+  const stamp = (what) =>
+    `radiation.space spectrum explorer v${VERSION} (${REVISION}), ${what} ${new Date().toISOString().slice(0, 16)}Z`;
+  const chart = createChart($('chart'), {
+    x: { type: 'log' },
+    y: { type: 'log' },
+    label: 'Differential spectrum',
+    footer: `radiation.space · v${VERSION}`,
+    menu: {
+      png: true,
+      // every component on the whole grid, also those under the chart's floor
+      csv: () =>
+        spectrumCSV(res, st.tab, {
+          fluence: fluenceMode(),
+          header: [stamp('exported'), $('meta').textContent],
+        }),
+      csvLabel: 'Download spectrum (CSV)',
+      mount: $('chart-menu'),
+    },
+    onHover: (hit) => markRow((hoverX = hit ? hit.x : null)),
+    onToggle: (hidden) => {
+      hiddenBy.set(st.tab, hidden);
+      syncAddress();
+      dimColumns();
+    },
+  });
+  let chartTab = null;
+  let hoverX = null;
+
   function drawChart() {
-    const sp = st.tab,
-      E = res.E,
-      d = res.data[sp] || {},
-      traces = [];
-    const lo = sp === 'gamma' ? 1e-3 : 0;
-    const tot = totalOf(sp);
-    let ymax = 0;
-    for (let i = 0; i < E.length; i++) if (E[i] >= lo) ymax = Math.max(ymax, tot[i]);
-    for (const c in d) {
-      if (EVENT_COMPS.includes(c) && fluenceMode()) ymax = Math.max(ymax, ...d[c]);
-    }
-    const floor = ymax * 1e-12;
-    const xs = [],
-      keep = (i) => E[i] >= lo;
-    for (const c of Object.keys(COMP)) {
-      if (!d[c]) continue;
-      const y = [],
-        x = [];
-      let mx = 0;
-      for (let i = 0; i < E.length; i++)
-        if (keep(i)) {
-          x.push(E[i]);
-          y.push(d[c][i] > floor ? d[c][i] : null);
-          mx = Math.max(mx, d[c][i]);
-        }
-      if (mx <= floor) continue;
-      traces.push({
-        x,
-        y,
-        name: COMP[c][0] + (EVENT_COMPS.includes(c) && fluenceMode() ? ' (fluence, cm⁻² MeV⁻¹)' : ''),
-        mode: 'lines',
-        line: { color: css(COMP[c][1]), width: 2, dash: DASH[c] || 'solid' },
-        hovertemplate: '%{y:.3~e}<extra>' + COMP[c][0] + '</extra>',
-      });
-    }
-    if (traces.length > 1) {
-      const x = [],
-        y = [];
-      for (let i = 0; i < E.length; i++)
-        if (keep(i)) {
-          x.push(E[i]);
-          y.push(tot[i] > floor ? tot[i] : null);
-        }
-      traces.push({
-        x,
-        y,
-        name: 'Total',
-        mode: 'lines',
-        line: { color: css('--s-total'), width: 1 },
-        hovertemplate: '%{y:.3~e}<extra>Total</extra>',
-      });
-    }
-    let xmin = Infinity,
-      xmax = 0;
-    traces.forEach((t) =>
-      t.x.forEach((v, i) => {
-        if (t.y[i] != null) {
-          xmin = Math.min(xmin, v);
-          xmax = Math.max(xmax, v);
-        }
-      }),
-    );
-    const unit = ion(sp) && sp !== 'H' ? 'MeV/n' : 'MeV';
+    const sp = st.tab;
+    const fluence = fluenceMode();
+    const spec = chartSpec(res, sp, { fluence, edges: parseEdges(edgesFor(sp)) });
     $('chart-title').textContent =
-      TABS.find((t) => t[0] === sp)[1] + (sp === 'gamma' ? ' (X/γ, ≥ 1 keV; sunlight is in the table)' : '');
-    const ink2 = css('--ink-2'),
-      line = css('--line'),
-      muted = css('--muted');
-    const ax = (title, range) => ({
-      type: 'log',
-      title: { text: title, font: { size: 12, color: ink2 } },
-      gridcolor: line,
-      zeroline: false,
-      linecolor: line,
-      tickfont: { color: muted, size: 11 },
-      exponentformat: 'power',
-      range,
-    });
-    const layout = {
-      paper_bgcolor: 'rgba(0,0,0,0)',
-      plot_bgcolor: 'rgba(0,0,0,0)',
-      margin: { l: 70, r: 16, t: 10, b: 52 },
-      font: { family: css('--font-body'), color: ink2 },
-      hovermode: 'x unified',
-      hoverlabel: { bgcolor: css('--panel'), bordercolor: line, font: { color: css('--ink') } },
-      xaxis: ax(
-        'kinetic energy (' + unit + ')',
-        traces.length ? [Math.log10(xmin) - 0.2, Math.log10(xmax) + 0.2] : undefined,
-      ),
-      yaxis: ax(
-        'omni flux (cm⁻² s⁻¹ ' + unit + '⁻¹)',
-        ymax > 0 ? [Math.log10(floor), Math.log10(ymax) + 0.5] : undefined,
-      ),
-      legend: { orientation: 'h', y: -0.2, font: { size: 12, color: ink2 } },
-      showlegend: true,
-    };
-    if (!traces.length)
-      layout.annotations = [
-        {
-          text: 'None at this location',
-          showarrow: false,
-          xref: 'paper',
-          yref: 'paper',
-          x: 0.5,
-          y: 0.5,
-          font: { color: muted, size: 14 },
-        },
-      ];
-    Plotly.react('chart', traces, layout, {
-      displaylogo: false,
-      responsive: true,
-      modeBarButtonsToRemove: ['lasso2d', 'select2d'],
+      tabLabel(sp) + (sp === 'gamma' ? ' (X/γ, ≥ 1 keV; sunlight is in the table)' : '');
+    // a new species starts from its own hidden series and the app's view; a recompute keeps both
+    if (sp !== chartTab) {
+      chartTab = sp;
+      chart.setHidden(hiddenBy.get(sp) ?? new Set());
+      chart.setView(null);
+    }
+    const meta = $('meta').textContent;
+    chart.update({
+      ...spec,
+      title: tabLabel(sp) + ', differential spectrum',
+      caption: meta,
+      summary: summarize(res, sp, { fluence, ids: spec.series.map((s) => s.id) }),
+      file: tabLabel(sp).toLowerCase(),
     });
   }
 
@@ -393,55 +301,89 @@ import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
       (ion(sp) ? '1, 10, 30, 100, 300, 1000, 3000, 10000, 100000' : DEF_EDGES.H)
     );
   }
-  function binRows() {
-    const sp = st.tab,
-      ed = parseEdges(edgesFor(sp)),
-      d = res.data[sp] || {},
-      comps = Object.keys(COMP).filter((c) => d[c]);
-    const rows = [];
-    for (let k = 0; k < ed.length - 1; k++) {
-      const r = { lo: ed[k], hi: ed[k + 1] };
-      comps.forEach((c) => (r[c] = integ(sp, ed[k], ed[k + 1], c)));
-      r.total = integ(sp, ed[k], ed[k + 1]);
-      rows.push(r);
-    }
-    return { sp, comps, rows };
-  }
+  const binRows = () => binTable(res, st.tab, parseEdges(edgesFor(st.tab)), { fluence: fluenceMode() });
+
+  // a swatch drawn with the series' dash, as in the chart's legend
+  const swatch = (c) => {
+    const d = dashFor(dashOf(c), 2);
+    return (
+      '<svg class="swatch" viewBox="0 0 16 6" width="16" height="6" aria-hidden="true">' +
+      '<line x1="1" y1="3" x2="15" y2="3" stroke="' +
+      colorOf(c) +
+      '" stroke-width="2"' +
+      (d.length ? ' stroke-dasharray="' + d.join(' ') + '"' : ' stroke-linecap="round"') +
+      '/></svg>'
+    );
+  };
+
   function drawBins() {
     $('edges').value = edgesFor(st.tab);
-    const { sp, comps, rows } = binRows(),
-      unit = ion(sp) && sp !== 'H' ? 'MeV/n' : 'MeV';
-    $('bin-unit').textContent = '· ' + TABS.find((t) => t[0] === sp)[1].toLowerCase() + ', cm⁻² s⁻¹ per bin';
+    const fluence = fluenceMode();
+    const { sp, comps, rows } = binRows();
+    $('bin-unit').textContent = binUnitNote(sp, comps, fluence);
+    const cols = [...comps, 'total'];
     let h =
-      '<thead><tr><th>Bin (' +
-      unit +
+      '<thead><tr><th scope="col">Bin (' +
+      energyUnit(sp) +
       ')</th>' +
-      comps
-        .map(
-          (c) =>
-            '<th><span class="swatch" style="background:' +
-            css(COMP[c][1]) +
-            '"></span>' +
-            COMP[c][0] +
-            '</th>',
-        )
+      cols
+        .map((c) => '<th scope="col" data-c="' + c + '">' + swatch(c) + binHeader(c, fluence) + '</th>')
         .join('') +
-      '<th>Total</th></tr></thead><tbody>';
-    rows.forEach((r) => {
+      '</tr></thead><tbody>';
+    rows.forEach((r, k) => {
       h +=
-        '<tr><td>' +
+        '<tr tabindex="0" data-band="b' +
+        k +
+        '" data-lo="' +
+        r.lo +
+        '" data-hi="' +
+        r.hi +
+        '"><td>' +
         fmt(r.lo) +
         ' – ' +
         fmt(r.hi) +
         '</td>' +
-        comps.map((c) => '<td class="' + (r[c] ? '' : 'zero') + '">' + fmt(r[c]) + '</td>').join('') +
-        '<td class="' +
-        (r.total ? '' : 'zero') +
-        '">' +
-        fmt(r.total) +
-        '</td></tr>';
+        cols
+          .map((c) => '<td data-c="' + c + '" class="' + (r[c] ? '' : 'zero') + '">' + fmt(r[c]) + '</td>')
+          .join('') +
+        '</tr>';
     });
     $('bins').innerHTML = h + '</tbody>';
+    dimColumns();
+    markRow(hoverX);
+  }
+
+  // a series hidden in the chart dims its column; the table still shows every number
+  function dimColumns() {
+    const hidden = chart.hidden;
+    for (const el of $('bins').querySelectorAll('[data-c]'))
+      el.classList.toggle('dim', hidden.has(el.dataset.c));
+  }
+
+  // the chart's readout marks the bin it is in
+  function markRow(x) {
+    const rows = [...$('bins').querySelectorAll('tbody tr')];
+    rows.forEach((tr, k) => {
+      const lo = +tr.dataset.lo;
+      const hi = +tr.dataset.hi;
+      const on = x != null && x >= lo && (x < hi || (k === rows.length - 1 && x <= hi));
+      if (on) tr.setAttribute('aria-current', 'true');
+      else tr.removeAttribute('aria-current');
+    });
+  }
+
+  // a bin row under the pointer or the keyboard focus shades its band in the chart
+  {
+    const bins = $('bins');
+    const bandOf = (el) => el?.closest?.('tbody tr')?.dataset.band ?? null;
+    bins.addEventListener('pointerover', (e) => chart.highlight(bandOf(e.target)));
+    bins.addEventListener('pointerleave', () =>
+      chart.highlight(bins.contains(document.activeElement) ? bandOf(document.activeElement) : null),
+    );
+    bins.addEventListener('focusin', (e) => chart.highlight(bandOf(e.target)));
+    bins.addEventListener('focusout', (e) => {
+      if (!bins.contains(e.relatedTarget)) chart.highlight(null);
+    });
   }
   function drawZ() {
     const thr = Math.max(parseFloat($('zthr').value) || 10, 1e-3);
@@ -615,39 +557,27 @@ import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
   on('edges', 'change', (e) => {
     st.edges[st.tab] = e.target.value;
     drawBins();
+    drawChart(); // the bands the table rows highlight
   });
   on('zthr', 'change', drawZ);
   on('copy', 'click', async () => {
-    const { sp, comps, rows } = binRows();
-    const head =
-      '# ' +
-      $('meta').textContent +
-      '\n# species ' +
-      sp +
-      ', omni flux per bin (cm^-2 s^-1); nuclei bins in MeV/n\nE_lo,E_hi,' +
-      comps.join(',') +
-      ',total\n';
-    const csv =
-      head +
-      rows
-        .map((r) =>
-          [r.lo, r.hi, ...comps.map((c) => r[c]), r.total]
-            .map((v) => (typeof v === 'number' ? v.toExponential(4) : v))
-            .join(','),
-        )
-        .join('\n');
+    const t = binRows();
+    const csv = binsCSV(t, { fluence: fluenceMode(), header: [stamp('exported'), $('meta').textContent] });
+    let said = 'Copied';
     try {
       await navigator.clipboard.writeText(csv);
-      $('copy').textContent = 'Copied';
-    } catch (e) {
-      $('copy').textContent = 'Copy blocked';
+    } catch {
+      // no clipboard (an embedded web view, a file:// copy, a refused permission): save a file
+      try {
+        await saveText(csv, exportName(tabLabel(t.sp).toLowerCase() + '-bins', 'csv'));
+        said = 'Saved as a file';
+      } catch {
+        said = 'Copy blocked';
+      }
     }
+    $('copy').textContent = said;
     setTimeout(() => ($('copy').textContent = 'Copy CSV'), 1500);
   });
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render());
-  new MutationObserver(() => render()).observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['data-theme'],
-  });
+  syncAddress();
   compute();
 })();

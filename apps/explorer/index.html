@@ -9,7 +9,9 @@
   </head>
   <body>
     <div class="app">
-      <aside>
+      <!-- Source order is the phone order: the header, the results, then the controls. On wider
+           screens the grid puts the header and the controls in the left rail. -->
+      <header class="head">
         <!--online-->
         <nav class="sitelinks" aria-label="Site">
           <a href="{{root}}">3D view</a><a href="{{root}}wiki/">How it works</a>
@@ -20,6 +22,69 @@
           Particle and photon spectra from low Earth orbit to interstellar space, outside or inside a
           spacecraft. Methods and references are in the wiki.
         </p>
+      </header>
+
+      <main id="results">
+        <div class="scenario">
+          <span class="meta" id="meta"></span>
+          <a class="jump" href="#controls">Change scenario</a>
+        </div>
+        <div class="tiles" id="tiles"></div>
+        <div class="flags" id="flags"></div>
+
+        <section class="card">
+          <div class="cardhead">
+            <h2 id="chart-title">Differential spectrum</h2>
+            <div class="chart-tools">
+              <div class="tabs" role="tablist" aria-label="Species" id="tabs"></div>
+              <div id="chart-menu"></div>
+            </div>
+          </div>
+          <div id="chart"></div>
+        </section>
+
+        <section class="card">
+          <div class="cardhead">
+            <h2>Flux per energy bin <span class="meta" id="bin-unit"></span></h2>
+            <div class="row" style="flex: 0 1 560px; align-items: end">
+              <label for="edges" style="flex: 4"
+                >Bin edges (MeV, or MeV/n for nuclei)<input type="text" id="edges"
+              /></label>
+              <button class="btn" id="copy" style="flex: 0 0 auto">Copy CSV</button>
+            </div>
+          </div>
+          <div class="tablewrap"><table id="bins"></table></div>
+        </section>
+
+        <section class="card">
+          <div class="cardhead">
+            <h2>Nuclei Z = 1–28 above a threshold</h2>
+            <label for="zthr" style="flex-direction: row; align-items: center; gap: 8px"
+              >E &gt; <input type="number" id="zthr" value="10" style="width: 90px" /> MeV/n</label
+            >
+          </div>
+          <div class="tablewrap"><table id="ztab"></table></div>
+        </section>
+
+        <section class="card">
+          <h2 style="margin-bottom: 10px">What is modeled, and how well</h2>
+          <div class="notes">
+            <p>The notes above the chart list the caveats that apply to the selected scenario.</p>
+            <!--online-->
+            <p>
+              <a href="{{root}}wiki/models.html">Accuracy of each component</a> ·
+              <a href="{{root}}wiki/reading-the-numbers.html">Units and conventions</a> ·
+              <a href="{{root}}wiki/validation.html">Validation against measurements</a> ·
+              <a href="{{root}}wiki/references.html">References</a> ·
+              <a href="{{root}}wiki/limits.html">Limitations</a>
+            </p>
+            <!--/online-->
+          </div>
+        </section>
+      </main>
+
+      <aside id="controls" aria-label="Scenario">
+        <h2 class="controls-head">Scenario</h2>
 
         <fieldset>
           <legend>Where</legend>
@@ -177,60 +242,8 @@
             and fragments produced in the wall are added.</span
           >
         </fieldset>
+        <a class="jump to-results" href="#results">Show the results</a>
       </aside>
-
-      <main>
-        <div class="meta" id="meta"></div>
-        <div class="tiles" id="tiles"></div>
-        <div class="flags" id="flags"></div>
-
-        <section class="card">
-          <div class="cardhead">
-            <h2 id="chart-title">Differential spectrum</h2>
-            <div class="tabs" role="tablist" id="tabs"></div>
-          </div>
-          <div id="chart"></div>
-        </section>
-
-        <section class="card">
-          <div class="cardhead">
-            <h2>Flux per energy bin <span class="meta" id="bin-unit"></span></h2>
-            <div class="row" style="flex: 0 1 560px; align-items: end">
-              <label for="edges" style="flex: 4"
-                >Bin edges (MeV, or MeV/n for nuclei)<input type="text" id="edges"
-              /></label>
-              <button class="btn" id="copy" style="flex: 0 0 auto">Copy CSV</button>
-            </div>
-          </div>
-          <div class="tablewrap"><table id="bins"></table></div>
-        </section>
-
-        <section class="card">
-          <div class="cardhead">
-            <h2>Nuclei Z = 1–28 above a threshold</h2>
-            <label for="zthr" style="flex-direction: row; align-items: center; gap: 8px"
-              >E &gt; <input type="number" id="zthr" value="10" style="width: 90px" /> MeV/n</label
-            >
-          </div>
-          <div class="tablewrap"><table id="ztab"></table></div>
-        </section>
-
-        <section class="card">
-          <h2 style="margin-bottom: 10px">What is modeled, and how well</h2>
-          <div class="notes">
-            <p>The notes above the chart list the caveats that apply to the selected scenario.</p>
-            <!--online-->
-            <p>
-              <a href="{{root}}wiki/models.html">Accuracy of each component</a> ·
-              <a href="{{root}}wiki/reading-the-numbers.html">Units and conventions</a> ·
-              <a href="{{root}}wiki/validation.html">Validation against measurements</a> ·
-              <a href="{{root}}wiki/references.html">References</a> ·
-              <a href="{{root}}wiki/limits.html">Limitations</a>
-            </p>
-            <!--/online-->
-          </div>
-        </section>
-      </main>
     </div>
 
     <p class="foot">
