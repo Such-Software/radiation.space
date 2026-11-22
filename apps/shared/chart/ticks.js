@@ -118,12 +118,12 @@ export function niceStep(raw) {
 
 /**
  * Ticks for a linear scale (or a log scale spanning less than a few labels): round values 1, 2 or
- * 5 times a power of ten apart, about one per 80 px on x and one per 40 px on y.
+ * 5 times a power of ten apart, about one per 80 px on x and one per 32 px on y.
  */
 export function linearTicks(s, { measure, orient = 'x', lineHeight = 14, log = false } = {}) {
   const [lo, hi] = [Math.min(...s.domain), Math.max(...s.domain)];
   const length = Math.abs(s.range[1] - s.range[0]);
-  const target = Math.max(2, Math.floor(length / (orient === 'x' ? 80 : 40)));
+  const target = Math.max(2, Math.floor(length / (orient === 'x' ? 80 : 32)));
   const step = niceStep((hi - lo) / target || 1);
   const ticks = [];
   for (let i = Math.ceil(lo / step - EPS); i * step <= hi + step * EPS; i++) {

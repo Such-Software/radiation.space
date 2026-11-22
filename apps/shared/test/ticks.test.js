@@ -92,7 +92,7 @@ test('linear ticks are round and inside the domain', () => {
   const r = linearTicks(s, { measure });
   assert.deepEqual(labels(r), ['0', '2', '4', '6', '8']);
   const k = linearTicks(makeScale('linear', [-23.4, 17.9], [300, 0]), { measure, orient: 'y' });
-  assert.deepEqual(labels(k), ['-20', '-10', '0', '10']);
+  assert.deepEqual(labels(k), ['-20', '-15', '-10', '-5', '0', '5', '10', '15']);
   assert.equal(niceStep(0.37), 0.5);
   assert.equal(niceStep(7), 10);
   assert.equal(plain(2e6), '2×10⁶');

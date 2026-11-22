@@ -69,6 +69,12 @@ function emitHashed(name, ext, content) {
   return rel;
 }
 
+/** Bytes of a bundle's output that come from files under each of these folders. */
+const sizeBudgets = [
+  // the purpose-built chart (docs/architecture/charts.md): printed, a warning above the budget
+  { dir: 'apps/shared/chart/', label: 'chart', warn: 30 * 1024 },
+];
+
 async function bundle(entry) {
   const result = await esbuild.build({
     entryPoints: [path.join(ROOT, entry)],
@@ -80,10 +86,18 @@ async function bundle(entry) {
     loader: { '.glb': 'binary' }, // 3D models, inlined so the one-file copies keep them
     legalComments: 'eof',
     write: false,
+    metafile: true,
     logLevel: 'warning',
     define: { __VERSION__: JSON.stringify(site.version), __REVISION__: JSON.stringify(site.revision) },
   });
-  return result.outputFiles[0].text;
+  const inputs = Object.values(result.metafile.outputs)[0]?.inputs ?? {};
+  const parts = sizeBudgets.map((b) => ({
+    ...b,
+    bytes: Object.entries(inputs)
+      .filter(([file]) => path.relative(ROOT, path.resolve(ROOT, file)).startsWith(b.dir))
+      .reduce((n, [, v]) => n + v.bytesInOutput, 0),
+  }));
+  return { text: result.outputFiles[0].text, parts };
 }
 
 const analytics = loadAnalytics(ROOT);
@@ -118,11 +132,15 @@ function singleFile(html, css, js) {
     );
 }
 
-async function buildApp({ id, dir, outDir, title, description }) {
+/**
+ * Build one app. Its stylesheet is the site tokens, then the shared stylesheets it lists in `css`
+ * (site check rejects @import), then its own styles.css.
+ */
+async function buildApp({ id, dir, outDir, title, description, css: shared = [] }) {
   const root = outDir ? '../' : '';
   const tokens = read('site/styles/tokens.css');
-  const css = `${tokens}\n${read(`${dir}/styles.css`)}`;
-  const js = await bundle(`${dir}/src/main.js`);
+  const css = [tokens, ...shared.map(read), read(`${dir}/styles.css`)].join('\n');
+  const { text: js, parts } = await bundle(`${dir}/src/main.js`);
   const template = read(`${dir}/index.html`);
   const values = { root, version: site.version, revision: site.revision, title };
   const page = fill(template.replace(/<!--\/?online-->\n?/g, ''), {
@@ -135,7 +153,7 @@ async function buildApp({ id, dir, outDir, title, description }) {
   const { root: _unused, ...offlineValues } = values;
   const offline = fill(singleFile(template, css.replace(/@font-face[^}]*\}\n?/g, ''), js), offlineValues);
   const offlineBytes = emit(`download/radiation-space-${id}.html`, offline);
-  return { id, bytes, js: Buffer.byteLength(js), offlineBytes };
+  return { id, bytes, js: Buffer.byteLength(js), offlineBytes, parts };
 }
 
 fs.rmSync(OUT, { recursive: true, force: true });
@@ -149,6 +167,7 @@ apps.push(
     outDir: '',
     title: 'radiation.space: space radiation in 3D',
     description: site.description,
+    css: ['apps/shared/chart/chart.css'],
   }),
 );
 apps.push(
@@ -160,6 +179,7 @@ apps.push(
     description:
       'Particle and photon spectra for any Earth orbit or heliocentric distance, outside or inside a spacecraft wall, ' +
       'with energy bins you choose and CSV export.',
+    css: ['apps/shared/chart/chart.css'],
   }),
 );
 
@@ -193,10 +213,20 @@ emit(
 
 const kb = (n) => `${(n / 1024).toFixed(0)} kB`;
 console.log(`site ${site.version} (${site.revision}) -> ${OUT}`);
-for (const a of apps)
+for (const a of apps) {
+  const parts = a.parts
+    .filter((p) => p.bytes)
+    .map((p) => `   ${p.label} ${kb(p.bytes)}${p.bytes > p.warn ? ` (over its ${kb(p.warn)} budget)` : ''}`)
+    .join('');
   console.log(
-    `  ${a.id.padEnd(9)} script ${kb(a.js).padStart(8)}   one-file copy ${kb(a.offlineBytes).padStart(8)}`,
+    `  ${a.id.padEnd(9)} script ${kb(a.js).padStart(8)}   one-file copy ${kb(a.offlineBytes).padStart(8)}${parts}`,
   );
+  for (const p of a.parts)
+    if (p.bytes > p.warn)
+      console.warn(
+        `build: warning: ${a.id} carries ${kb(p.bytes)} of ${p.dir}, over the ${kb(p.warn)} budget`,
+      );
+}
 console.log(`  wiki      ${wiki.pages} pages, ${wiki.citations} citations resolved`);
 console.log(
   `  analytics ${analytics ? `${analytics.provider} at ${analytics.origin}, reporting from ${analytics.domains.join(', ')}` : 'none'}`,

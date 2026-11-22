@@ -107,6 +107,12 @@ export function layout(
   const yw = Math.max(0, ...yt.ticks.filter((t) => t.label).map((t) => measure(t.label)));
   const left = Math.ceil(yw + 8 + (ax.y.label ? TITLE_PX + 8 : 0) + 2);
   let right = second ? Math.ceil(yw + 8 + TITLE_PX + 8 + 2) : 14;
+  const side = sideLabels(spec, state, sy0);
+  if (side.length) {
+    ctx.font = font(theme, NOTE_PX, 500);
+    right = Math.max(right, Math.ceil(Math.max(...side.map((r) => measure(r.label))) + 12));
+    ctx.font = font(theme, TICK_PX);
+  }
   const plot = { x: left, y: top, w: Math.max(20, width - left - right), h: plotH };
   const sx = makeScale(ax.x.type, ax.x.domain, [plot.x, plot.x + plot.w]);
   const xt = ticksFor(sx, { measure, orient: 'x', lineHeight: LINE_H });
@@ -119,7 +125,7 @@ export function layout(
       plot.w = Math.max(20, width - left - right);
     }
   }
-  return finish(ax, plot, { width, height, axes: true, groups, second, measure });
+  return finish(ax, plot, { width, height, axes: true, groups, second, measure, side: side.length > 0 });
 }
 
 /** Layout with no axes: the plot fills the size less `pad` (a sparkline). */
@@ -171,7 +177,7 @@ function drawGrid(ctx, L, theme) {
   for (const g of L.xt.grid) {
     if (g.p < plot.x - 0.5 || g.p > plot.x + plot.w + 0.5) continue;
     ctx.strokeStyle = theme.grid;
-    ctx.globalAlpha = g.kind === 'major' ? 1 : 0.45;
+    ctx.globalAlpha = g.kind === 'major' ? 1 : 0.35;
     ctx.beginPath();
     ctx.moveTo(Math.round(g.p) + 0.5, plot.y);
     ctx.lineTo(Math.round(g.p) + 0.5, plot.y + plot.h);
@@ -180,7 +186,7 @@ function drawGrid(ctx, L, theme) {
   for (const g of L.yt.grid) {
     if (g.p < plot.y - 0.5 || g.p > plot.y + plot.h + 0.5) continue;
     ctx.strokeStyle = theme.grid;
-    ctx.globalAlpha = g.kind === 'major' ? 1 : 0.45;
+    ctx.globalAlpha = g.kind === 'major' ? 1 : 0.35;
     ctx.beginPath();
     ctx.moveTo(plot.x, Math.round(g.p) + 0.5);
     ctx.lineTo(plot.x + plot.w, Math.round(g.p) + 0.5);
@@ -196,7 +202,7 @@ function drawGrid(ctx, L, theme) {
   ctx.stroke();
 }
 
-function drawAxisText(ctx, L, theme) {
+function drawAxisText(ctx, L, spec, state, theme) {
   const { plot, axesInfo: ax } = L;
   ctx.font = font(theme, TICK_PX);
   ctx.fillStyle = theme.tick;
@@ -221,6 +227,15 @@ function drawAxisText(ctx, L, theme) {
   if (L.second) {
     ctx.textAlign = 'left';
     for (const t of yLabels) ctx.fillText(t.label, plot.x + plot.w + 7, t.p);
+  } else if (L.side) {
+    ctx.font = font(theme, NOTE_PX, 500);
+    ctx.textAlign = 'left';
+    for (const r of sideLabels(spec, state, L.sy)) {
+      ctx.fillStyle = r.color ?? theme.tick;
+      ctx.fillText(r.label, plot.x + plot.w + 6, L.sy.fwd(sideY(r, L.sy.type)));
+    }
+    ctx.font = font(theme, TICK_PX);
+    ctx.fillStyle = theme.tick;
   }
   // axis titles
   ctx.font = font(theme, TITLE_PX);
@@ -369,6 +384,7 @@ export function drawRefLines(ctx, L, spec, state, theme, { labels = true } = {})
   const [lo, hi] = [Math.min(...L.sy.domain), Math.max(...L.sy.domain)];
   ctx.font = font(theme, NOTE_PX, 500);
   ctx.textAlign = 'right';
+  const taken = [];
   for (const r of spec.refLines ?? []) {
     if (r.series && state?.hidden?.has(r.series)) continue;
     if (r.series && !(spec.series ?? []).some((s) => s.id === r.series)) continue;
@@ -376,7 +392,7 @@ export function drawRefLines(ctx, L, spec, state, theme, { labels = true } = {})
     const y = Math.round(py(L, r.y)) + 0.5;
     if (r.line !== false) {
       ctx.strokeStyle = r.color ?? theme.tick;
-      ctx.globalAlpha = 0.55;
+      ctx.globalAlpha = L.axes ? 0.55 : 0.35;
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
@@ -388,21 +404,37 @@ export function drawRefLines(ctx, L, spec, state, theme, { labels = true } = {})
     if (labels && r.label) {
       ctx.globalAlpha = 0.9;
       ctx.fillStyle = r.color ?? theme.tick;
-      if (r.line === false) {
-        // a class letter sits in the middle of its band (a decade on a log axis)
-        const mid = L.sy.type === 'log' ? r.y * Math.sqrt(10) : r.y;
-        if (mid <= hi) {
-          ctx.textBaseline = 'middle';
-          ctx.fillText(r.label, plot.x + plot.w - 4, py(L, mid));
+      if (r.line !== false) {
+        // above its line, or below it when that would leave the plot; skipped when it would
+        // overlap a label already drawn (close thresholds on a short chart)
+        const below = y - 2 - NOTE_PX < plot.y;
+        const top = below ? y + 2 : y - 2 - NOTE_PX;
+        if (!taken.some(([a, b]) => top < b && top + NOTE_PX > a)) {
+          taken.push([top, top + NOTE_PX]);
+          ctx.textBaseline = below ? 'top' : 'bottom';
+          ctx.fillText(r.label, plot.x + plot.w - 4, below ? y + 2 : y - 2);
         }
-      } else {
-        ctx.textBaseline = 'bottom';
-        ctx.fillText(r.label, plot.x + plot.w - 4, y - 2);
       }
     }
     ctx.globalAlpha = 1;
   }
 }
+
+/** Side labels: reference entries with line: false, shown with their series, in the domain. */
+function sideLabels(spec, state, sy) {
+  const [lo, hi] = [Math.min(...sy.domain), Math.max(...sy.domain)];
+  return (spec.refLines ?? []).filter(
+    (r) =>
+      r.line === false &&
+      r.label &&
+      (!r.series || (!state?.hidden?.has(r.series) && (spec.series ?? []).some((s) => s.id === r.series))) &&
+      sideY(r, sy.type) >= lo &&
+      sideY(r, sy.type) <= hi,
+  );
+}
+
+/** A side label sits in the middle of its band: half a decade up on a log axis (a flare class). */
+const sideY = (r, type) => (type === 'log' ? r.y * Math.sqrt(10) : r.y);
 
 /** Vertical markers ({ x, label }) and the "now" line. */
 export function drawMarks(ctx, L, spec, theme) {
@@ -425,11 +457,13 @@ export function drawMarks(ctx, L, spec, theme) {
     ctx.stroke();
     ctx.setLineDash([]);
     if (m.label && L.axes) {
+      // marks are labeled at the top; "now" at the bottom, clear of reference line labels
       ctx.globalAlpha = 0.9;
       ctx.fillStyle = m.color ?? theme.tick;
       const right = x + 4 + ctx.measureText(m.label).width > plot.x + plot.w;
       ctx.textAlign = right ? 'right' : 'left';
-      ctx.fillText(m.label, right ? x - 4 : x + 4, plot.y + 2);
+      ctx.textBaseline = m.now ? 'bottom' : 'top';
+      ctx.fillText(m.label, right ? x - 4 : x + 4, m.now ? plot.y + plot.h - 2 : plot.y + 2);
     }
     ctx.globalAlpha = 1;
   }
@@ -464,9 +498,14 @@ export function drawBase(ctx, L, spec, state = {}, theme = DEFAULT_THEME, { back
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, L.width, L.height);
   } else ctx.clearRect(0, 0, L.width, L.height);
-  if (L.axes) drawGrid(ctx, L, theme);
-  if (!hasData(spec)) {
-    if (L.axes) drawAxisText(ctx, L, theme);
+  const empty = !hasData(spec);
+  // with no data, ticks only on an axis whose domain the app set (a default domain means nothing)
+  const none = { ticks: [], grid: [] };
+  const LA =
+    empty && L.axes ? { ...L, xt: spec.x?.domain ? L.xt : none, yt: spec.y?.domain ? L.yt : none } : L;
+  if (L.axes) drawGrid(ctx, LA, theme);
+  if (empty) {
+    if (L.axes) drawAxisText(ctx, LA, spec, state, theme);
     if (spec.empty) {
       ctx.font = font(theme, 13);
       ctx.fillStyle = theme.tick;
@@ -478,7 +517,7 @@ export function drawBase(ctx, L, spec, state = {}, theme = DEFAULT_THEME, { back
     return;
   }
   drawPlot(ctx, L, spec, state, theme);
-  if (L.axes) drawAxisText(ctx, L, theme);
+  if (L.axes) drawAxisText(ctx, L, spec, state, theme);
   ctx.restore();
 }
 
