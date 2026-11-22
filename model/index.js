@@ -35,7 +35,7 @@ export { rigidity, energyFromR } from './src/kinematics.js';
 export { forceField, phiAtR, phiForDate, HELIOPAUSE } from './src/gcr.js';
 export { solarWind, TERMINATION_SHOCK } from './src/plasma.js';
 export { cutoff } from './src/geomagnetic.js';
-export { EVENTS, sepIntegral } from './src/sep.js';
+export { EVENTS, sepIntegral, checkMeasured } from './src/sep.js';
 export { acrJ } from './src/acr.js';
 export { yieldAt } from './src/albedo.js';
 export { flareNorm, goesFlux, lineFluxes, battaglia } from './src/photons.js';

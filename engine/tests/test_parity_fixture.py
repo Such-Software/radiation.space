@@ -10,7 +10,7 @@ import os
 
 import pytest
 
-FAST_CASES = ('r2', 'r3', 'r5', 'r6', 'r9')  # interplanetary cases; the orbit cases need about 10 s
+FAST_CASES = ('r2', 'r3', 'r5', 'r6', 'r9', 'r11', 'r12')  # interplanetary; the orbit cases need about 10 s
 
 
 @pytest.fixture(scope='module')
@@ -45,10 +45,8 @@ def test_fixture_declares_the_cases_and_checks_the_generator_defines(generator, 
 
 
 def test_fixture_values_are_what_the_engine_computes_now(generator, fixture):
-    from datetime import datetime, timezone
-    from spacerad import Conditions, Orbit, interplanetary, orbit_average, shielding
-    names = dict(D=generator.D, Conditions=Conditions, Orbit=Orbit, orbit_average=orbit_average,
-                 interplanetary=interplanetary, shielding=shielding, datetime=datetime, timezone=timezone)
+    from spacerad import shielding
+    names = generator.eval_names()
     results = {k: eval(generator.CASES[k][1], names) for k in FAST_CASES}
     checked = 0
     for item in fixture['integrals']:
@@ -72,3 +70,9 @@ def test_fixture_phi_dates_are_what_the_engine_table_gives_now(generator, fixtur
         assert now['month'] == p['month'] and now['age_days'] == pytest.approx(p['age_days'], abs=1e-9)
         assert now['phi'] == pytest.approx(p['phi'], rel=1e-12), p['when']
     assert fixture['phi'][-1]['age_days'] > 0, 'the last phi date must lie past the table end'
+
+
+def test_fixture_carries_the_measured_spectra_its_cases_use(generator, fixture):
+    assert fixture['spectra'] == json.loads(json.dumps(generator.SPECTRA))
+    used = {k for k, (_, expr) in generator.CASES.items() if 'SPECTRA[' in expr}
+    assert used and all("sep_mode='rate'" in generator.CASES[k][1] for k in used)

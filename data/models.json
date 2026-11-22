@@ -41,7 +41,7 @@
       "id": "sep",
       "name": "Solar energetic particles",
       "page": "solar-energetic-particles",
-      "method": "Band-function fits to the fluence of ground-level events; August 1972 from tabulated fluences; peak flux by scaling to the GOES peak above 10 MeV; heavy ions by gradual-event abundances.",
+      "method": "Band-function fits to the fluence of ground-level events; August 1972 from tabulated fluences; peak flux by scaling to the GOES peak above 10 MeV; heavy ions by gradual-event abundances. A measured spectrum (a Band function or a table of integral intensity) can stand in for a reference event.",
       "checked_against": "GOES fluences above 10 and 30 MeV.",
       "expect": "A factor 0.7 to 1.4 on fluence. Peak spectra ignore how the spectrum evolves during an event.",
       "refs": ["tylka_dietrich_2009", "hu_semones_2022", "king_1974", "reames_2014"]

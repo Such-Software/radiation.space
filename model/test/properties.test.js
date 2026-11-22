@@ -209,3 +209,39 @@ test('the phi table is one value per month, and phi for a date stays inside it o
   );
   assert.throws(() => SR.phiForDate(Date.UTC(y0 - 1, 0, 1), PHI), RangeError);
 });
+
+test('a measured SEP spectrum in rate mode carries its integral intensity, scales inward and is flagged', () => {
+  const band = { kind: 'band', band: [7.235e4, 1.572, 7.242, 0.1157] },
+    table = {
+      kind: 'table',
+      table: [
+        [5, 1.184e6],
+        [10, 5.265e5],
+        [30, 8.897e4],
+        [100, 5768],
+        [500, 12.22],
+      ],
+    };
+  for (const sep of [band, table]) {
+    const res = quiet({ sep, sepMode: 'rate' });
+    const ratio = above(res, 'H', 10, 'sep') / SR.sepIntegral(sep, 10);
+    assert.ok(Math.abs(ratio - 1) < 0.02, `${sep.kind}: model ${ratio.toFixed(3)} of J(>10 MeV)`);
+    assert.ok(
+      res.flags.some((f) => /Measured SEP spectrum/.test(f)),
+      'the heavy-ion assumption is flagged',
+    );
+    const inner = above(quiet({ sep, sepMode: 'rate', r_AU: 0.5 }), 'H', 10, 'sep');
+    assert.ok(
+      Math.abs(inner / above(res, 'H', 10, 'sep') / Math.pow(0.5, -2.7) - 1) < 1e-9,
+      'r^-2.7 inside 1 AU',
+    );
+  }
+  assert.ok(Math.abs(SR.sepIntegral(table, 100) / 5768 - 1) < 1e-12, 'a table passes through its points');
+  assert.ok(SR.sepIntegral(table, 700) < 12.22, 'and falls beyond the last one');
+  assert.throws(() => quiet({ sep: band, sepMode: 'peak' }), /rate/);
+  assert.throws(() => quiet({ sep: 'sep2003_oct28', sepMode: 'rate' }), /rate/);
+  assert.throws(
+    () => quiet({ sep: { kind: 'band', band: [1, 2, 1, 0.1] }, sepMode: 'rate' }),
+    /SEP spectrum/,
+  );
+});

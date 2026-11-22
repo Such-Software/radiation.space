@@ -28,6 +28,21 @@ const onOrbit = (key, extra) =>
     ...extra,
   });
 const quiet1AU = () => SR.evaluate({ where: 'ip', r_AU: 1.0, phi: 450, dateMs: DATE });
+const T2003 = Date.UTC(2003, 9, 29, 6, 15),
+  T1989 = Date.UTC(1989, 9, 20, 16, 5);
+const spectrum = (key) => {
+  assert.ok(REF.spectra?.[key], `measured spectrum "${key}" is missing from the fixture`);
+  return REF.spectra[key].spec;
+};
+const measured1989 = (key, r_AU) =>
+  SR.evaluate({
+    where: 'ip',
+    r_AU,
+    phi: SR.phiForDate(T1989, PHI).phi,
+    sep: spectrum(key),
+    sepMode: 'rate',
+    dateMs: T1989,
+  });
 
 const CASES = {
   r1: () => onOrbit('c_400_51.6', { phi: 600, solar: 'min', sep: 'sep2003_oct28', sepMode: 'peak' }),
@@ -60,8 +75,18 @@ const CASES = {
     const dateMs = Date.UTC(2009, 8, 15);
     return SR.evaluate({ where: 'ip', r_AU: 1.0, phi: SR.phiForDate(dateMs, PHI).phi, dateMs });
   },
+  r10: () =>
+    onOrbit('c_400_51.6', {
+      phi: SR.phiForDate(T2003, PHI).phi,
+      kp: 9,
+      solar: 'min',
+      sep: spectrum('2003-10-29T06:15'),
+      sepMode: 'rate',
+    }),
+  r11: () => measured1989('1989-10-20T16:05', 1.0),
+  r12: () => SR.shield(measured1989('1989-10-20T16:05 table', 0.72), 10, SHIELD),
 };
-const SHIELDED = new Set(['r6', 'r7', 'r8']);
+const SHIELDED = new Set(['r6', 'r7', 'r8', 'r12']);
 const cache = {};
 const run = (id) => {
   assert.ok(CASES[id], `fixture case "${id}" has no scenario in this test; add it to CASES`);

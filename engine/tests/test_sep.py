@@ -76,3 +76,68 @@ def test_heavy_ions_follow_the_reames_abundances():
     o = sep.ion_spectrum(8, 'sep2003_oct28', E, mode='peak')
     assert o / p == pytest.approx(sep.SEP_ABUND[8] / sep.SEP_ABUND[1])
     assert np.all(sep.ion_spectrum(3, 'sep2003_oct28', E, mode='peak') == 0)     # lithium is not listed
+
+
+# Measured spectra ('rate' mode): integral intensity J(>E) at 1 AU in cm^-2 s^-1
+BAND = dict(kind='band', band=[7.235e4, 1.572, 7.242, 0.1157])
+TABLE = dict(kind='table', table=[[5, 1.184e6], [10, 5.265e5], [30, 8.897e4], [100, 5768], [500, 12.22]])
+
+
+@pytest.mark.parametrize('spec', [BAND, TABLE], ids=['band', 'table'])
+def test_rate_spectrum_integrates_back_to_its_integral_intensity(spec):
+    E = np.logspace(1, np.log10(sep.E_MAX), 4000)
+    assert np.trapezoid(sep.proton_spectrum(spec, E, 'rate'), E) == pytest.approx(
+        float(sep.integral_fluence(spec, 10.0)), rel=5e-3)
+
+
+def test_rate_table_passes_through_its_points_and_continues_as_an_exponential():
+    t = np.array(TABLE['table'], float)
+    assert np.allclose(sep.measured_integral(TABLE, t[:, 0]), t[:, 1], rtol=1e-12)
+    ef = (500 - 100) / np.log(5768 / 12.22)                       # tail fitted to the top two points
+    assert sep.measured_integral(TABLE, 700.0) == pytest.approx(12.22 * np.exp(-200 / ef))
+    given = dict(TABLE, tail=50.0)
+    assert sep.measured_integral(given, 600.0) == pytest.approx(12.22 * np.exp(-2.0))
+    below = sep.proton_spectrum(TABLE, np.array([2.0, 4.9]), 'rate')
+    assert np.all(below == 0)                                       # nothing below the lowest threshold
+
+
+def test_rate_scales_like_the_peak_flux_inside_1_AU_and_is_flat_outside():
+    E = np.array([30.0])
+    f1 = sep.proton_spectrum(BAND, E, 'rate', r_AU=1.0)
+    assert sep.proton_spectrum(BAND, E, 'rate', r_AU=0.5) == pytest.approx(f1 * 0.5 ** -2.7)
+    assert sep.proton_spectrum(BAND, E, 'rate', r_AU=1.5) == pytest.approx(f1)
+
+
+def test_rate_mode_and_measured_spectra_go_together():
+    E = np.array([30.0])
+    with pytest.raises(ValueError, match='rate'):
+        sep.proton_spectrum(BAND, E, 'peak')
+    with pytest.raises(ValueError, match='rate'):
+        sep.proton_spectrum('sep2003_oct28', E, 'rate')
+
+
+@pytest.mark.parametrize('bad', [
+    dict(kind='band', band=[1e4, 2.0, 1.0, 0.1]),                  # g2 below g1
+    dict(kind='band', band=[1e4, 1.0, 5.0]),                        # three parameters
+    dict(kind='table', table=[[10, 100.0]]),                        # one point
+    dict(kind='table', table=[[10, 100.0], [5, 10.0]]),             # energies not ascending
+    dict(kind='table', table=[[10, 100.0], [30, 200.0]]),           # rising: no tail can be fitted
+    dict(kind='power', index=3),
+])
+def test_malformed_measured_spectra_are_refused(bad):
+    with pytest.raises(ValueError, match='SEP spectrum'):
+        sep.check_measured(bad)
+
+
+def test_measured_heavy_ions_follow_the_reames_abundances():
+    E = np.array([20.0])
+    p = sep.proton_spectrum(BAND, E, 'rate')
+    assert sep.ion_spectrum(26, BAND, E, mode='rate') / p == pytest.approx(sep.SEP_ABUND[26] / sep.SEP_ABUND[1])
+
+
+def test_a_measured_spectrum_runs_through_the_scenario_and_is_flagged():
+    from spacerad import Conditions, interplanetary
+    res = interplanetary(1.0, Conditions(phi_MV=600, sep_event=BAND, sep_mode='rate', components=('sep',)))
+    assert res.integral('H', 10.0, comp='sep') == pytest.approx(float(sep.integral_fluence(BAND, 10.0)), rel=0.02)
+    assert any('Measured SEP spectrum' in f for f in res.flags)
+    assert res.meta['sep_event'] == 'measured (band)' and res.meta['sep_mode'] == 'rate'

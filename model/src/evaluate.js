@@ -10,7 +10,7 @@ import { EL, E_GRID, R_E, M_P, M_E } from './constants.js';
 import { rigidity, rigE } from './kinematics.js';
 import { forceField, phiAtR, HELIOPAUSE } from './gcr.js';
 import { cutoff, trans, openSky } from './geomagnetic.js';
-import { EVENTS, SEP_ABUND, sepProton } from './sep.js';
+import { EVENTS, SEP_ABUND, sepProton, checkMeasured } from './sep.js';
 import { ACR_RATIO, ACR_K, ACR_EB, ACR_S, TACR, acrSolar, acrJ, acrRig } from './acr.js';
 import {
   OGO6,
@@ -42,8 +42,10 @@ import { interpLogLog } from './numerics.js';
  * @param {number} sc.phi modulation potential at 1 AU, MV, on the Usoskin et al. (2017) scale
  * @param {number} [sc.kp] planetary Kp index
  * @param {'min'|'max'} [sc.solar] AP8/AE8 solar-minimum or solar-maximum model
- * @param {?string} [sc.sep] key of EVENTS in sep.js
- * @param {'peak'|'average'|'fluence'} [sc.sepMode]
+ * @param {?(string|object)} [sc.sep] key of EVENTS in sep.js, or a measured spectrum object
+ *   ({kind: 'band', band} or {kind: 'table', table, tail}; see sep.js), which needs sepMode 'rate'
+ * @param {'peak'|'average'|'fluence'|'rate'} [sc.sepMode] 'rate' for a measured spectrum; solar
+ *   neutrons treat it as 'peak'
  * @param {number} [sc.sepHours] event duration for 'average', h
  * @param {?string} [sc.flare] GOES class, for example 'X5'
  * @param {?(string|number)} [sc.solarNeutrons] preset key or scale factor
@@ -103,7 +105,16 @@ export function evaluate(sc) {
     for (const p of samples) t += p.w * trans(R, p.Rc, s) * openSky(R_E + p.alt);
     return t;
   };
-  const sepOn = !!sc.sep && !(sc.sepMode === 'peak' && !EVENTS[sc.sep].peak);
+  const measured = !!sc.sep && typeof sc.sep === 'object';
+  if (measured) {
+    if (sc.sepMode !== 'rate') throw new Error("evaluate: a measured SEP spectrum needs sepMode 'rate'");
+    checkMeasured(sc.sep);
+    flags.push(
+      'Measured SEP spectrum: protons as measured; heavier ions assume mean gradual-event abundances (Reames 2014), which underestimate iron in impulsive events.',
+    );
+  } else if (sc.sep && sc.sepMode === 'rate')
+    throw new Error("evaluate: sepMode 'rate' takes a measured spectrum object, not a reference event");
+  const sepOn = !!sc.sep && (measured || !(sc.sepMode === 'peak' && !EVENTS[sc.sep].peak));
   if (sc.sep && !sepOn)
     flags.push('No observed peak flux for this event: switch SEP mode to "event average" or "fluence".');
   for (let Z = 1; Z <= maxZ; Z++) {

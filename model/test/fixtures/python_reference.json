@@ -43,6 +43,18 @@
     "r9": {
       "description": "Quiet interplanetary space at 1 AU on 2009-09-15, phi from the monthly table (the deepest minimum of the space age)",
       "python": "interplanetary(1.0, Conditions(date=datetime(2009, 9, 15, tzinfo=timezone.utc)))"
+    },
+    "r10": {
+      "description": "ISS-like orbit (400 km, 51.6 deg) with the measured SEP spectrum of 2003-10-29 06:15 UTC, Kp 9 (GFZ, 06-09 UTC), phi for that moment from the monthly table, solar minimum belts",
+      "python": "orbit_average(Orbit.circular(400, 51.6), Conditions(date=D, phi_MV=gcr.phi_record(T2003)['phi'], kp=9, trapped_solar='min', sep_event=SPECTRA['2003-10-29T06:15']['spec'], sep_mode='rate'))[0]"
+    },
+    "r11": {
+      "description": "Interplanetary space at 1 AU with the measured SEP spectrum of 1989-10-20 16:05 UTC, phi from the monthly table",
+      "python": "interplanetary(1.0, Conditions(date=T1989, sep_event=SPECTRA['1989-10-20T16:05']['spec'], sep_mode='rate'))"
+    },
+    "r12": {
+      "description": "The 1989-10-20 16:05 spectrum as a table of integral points, at 0.72 AU behind 10 g/cm2 of aluminum, phi from the monthly table",
+      "python": "shielding.fold(interplanetary(0.72, Conditions(date=T1989, sep_event=SPECTRA['1989-10-20T16:05 table']['spec'], sep_mode='rate')), 10.0)"
     }
   },
   "integrals": [
@@ -513,6 +525,114 @@
       "hi": 100,
       "component": "acr",
       "value": 0.0025319344922372484
+    },
+    {
+      "name": "ISS 2003-10-29 SEP p>10",
+      "case": "r10",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "sep",
+      "value": 3538.4688514226063
+    },
+    {
+      "name": "ISS 2003-10-29 SEP p>100",
+      "case": "r10",
+      "species": "H",
+      "lo": 100,
+      "hi": 100000.0,
+      "component": "sep",
+      "value": 36.72127663754653
+    },
+    {
+      "name": "ISS 2003-10-29 SEP O>10",
+      "case": "r10",
+      "species": "O",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "sep",
+      "value": 6.05815152717395
+    },
+    {
+      "name": "ISS 2003-10-29 GCR p>10",
+      "case": "r10",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "gcr",
+      "value": 0.488625893395094
+    },
+    {
+      "name": "1989-10-20 SEP p 1-10",
+      "case": "r11",
+      "species": "H",
+      "lo": 1,
+      "hi": 10,
+      "component": "sep",
+      "value": 6414967.166420973
+    },
+    {
+      "name": "1989-10-20 SEP p>10",
+      "case": "r11",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "sep",
+      "value": 500406.1708048639
+    },
+    {
+      "name": "1989-10-20 SEP p>100",
+      "case": "r11",
+      "species": "H",
+      "lo": 100,
+      "hi": 100000.0,
+      "component": "sep",
+      "value": 5553.732498222051
+    },
+    {
+      "name": "1989-10-20 SEP p>500",
+      "case": "r11",
+      "species": "H",
+      "lo": 500,
+      "hi": 100000.0,
+      "component": "sep",
+      "value": 12.275750470902926
+    },
+    {
+      "name": "1989-10-20 SEP Fe>10",
+      "case": "r11",
+      "species": "Fe",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "sep",
+      "value": 41.75363590792176
+    },
+    {
+      "name": "1989-10-20 GCR p>10",
+      "case": "r11",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "gcr",
+      "value": 1.522330439112062
+    },
+    {
+      "name": "0.72 AU table 10 g/cm2 p>10",
+      "case": "r12",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": null,
+      "value": 9034.87554645112
+    },
+    {
+      "name": "0.72 AU table 10 g/cm2 n>1",
+      "case": "r12",
+      "species": "n",
+      "lo": 1,
+      "hi": 100000.0,
+      "component": null,
+      "value": 4262.608858142662
     }
   ],
   "dose": [
@@ -542,6 +662,15 @@
       "mSv_day": 1.231738620279483,
       "charged_mGy_day": 0.49056329551047234,
       "neutral_mGy_day": 0.06770990617227143
+    },
+    {
+      "name": "0.72 AU table 10 g/cm2 dose",
+      "case": "r12",
+      "material": "water",
+      "mGy_day": 1792.092625696843,
+      "mSv_day": 2422.9941276249438,
+      "charged_mGy_day": 1771.557538216266,
+      "neutral_mGy_day": 20.535087480576806
     }
   ],
   "phi": [
@@ -587,5 +716,68 @@
       "month": "2025-12",
       "age_days": 325.0
     }
-  ]
+  ],
+  "spectra": {
+    "2003-10-29T06:15": {
+      "description": "GOES-11, 2003-10-29 06:15 UTC (event start 2003-10-28 12:15). Band fit to >=5 to >=100 MeV, within 0.78 to 1.16 of every channel; >=500 MeV (0.178 pfu, background 0.091) entered as an upper limit",
+      "spec": {
+        "kind": "band",
+        "band": [
+          5623000.0,
+          0.0,
+          12.6,
+          0.05163
+        ]
+      }
+    },
+    "1989-10-20T16:05": {
+      "description": "GOES-7 EPS with GOES-6 HEPAD, 1989-10-20 16:05 UTC (event start 1989-10-19 13:05). Band fit to >=5 to >=500 MeV, within 0.95 to 1.07 of every channel",
+      "spec": {
+        "kind": "band",
+        "band": [
+          72350.0,
+          1.572,
+          7.242,
+          0.1157
+        ]
+      }
+    },
+    "1989-10-20T16:05 table": {
+      "description": "The same moment as its background-subtracted integral points (the fallback form), with the exponential tail fitted to the top two points",
+      "spec": {
+        "kind": "table",
+        "table": [
+          [
+            5,
+            1184000.0
+          ],
+          [
+            10,
+            526500.0
+          ],
+          [
+            30,
+            88970.0
+          ],
+          [
+            50,
+            30790.0
+          ],
+          [
+            60,
+            19230.0
+          ],
+          [
+            100,
+            5768
+          ],
+          [
+            500,
+            12.22
+          ]
+        ],
+        "tail": null
+      }
+    }
+  }
 }

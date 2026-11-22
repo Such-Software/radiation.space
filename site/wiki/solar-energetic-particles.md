@@ -2,7 +2,7 @@
 title: Solar energetic particles
 summary: Protons and ions accelerated by solar flares and coronal-mass-ejection shocks, modeled from measured reference events.
 status: draft
-updated: 2026-11-16
+updated: 2026-11-22
 ---
 
 ## Definition
@@ -32,6 +32,12 @@ shock-associated fits are summed.
 [@caltech_sampex_top30_sep], or for August 1972 to the value in the ECSS standard
 [@ecss_e_st_10_04c].
 
+**Measured spectra.** In place of a reference event the model also takes a spectrum measured at
+one moment, as the integral intensity of protons above each energy at 1 AU: either a Band
+function of the same form, or a table of points interpolated in log-log, continued above the last
+point by an exponential in energy, the form of King [@king_1974]. Below the lowest point of a
+table there is no flux. The intensity scales inward like the peak flux and is held outside 1 AU.
+
 **Heavy ions.** Mean gradual-event abundances relative to oxygen [@reames_2014], applied to the
 proton spectrum at equal energy per nucleon.
 
@@ -44,6 +50,8 @@ r⁻²·⁷ [@lario_2006]. Beyond 1 AU both are held at the 1 AU value, a conser
   extraction. The values used reproduce the GOES fluences above 10 and 30 MeV for the same events
   to within a factor of 0.7 to 1.4 ([validation](validation.md)).
 - Peak spectra reuse the fluence spectral shape; measured peak spectra are usually harder.
+- A measured spectrum describes protons only. Heavier ions keep the gradual-event abundances,
+  which underestimate iron in impulsive, iron-rich events [@reames_2014].
 - Below 10 MeV the fits are extrapolated; there is no flux below 1 MeV.
 - No time profiles and no electrons. The 3D explorer animates events with an illustrative profile;
   the probe reports peak or fluence spectra.

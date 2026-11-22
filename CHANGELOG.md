@@ -68,6 +68,14 @@ Notable changes to radiation.space. The format follows
   `engine/scripts/build_phi_monthly.py` regenerates both tables from the upstream file and refuses
   one that disagrees with Table 2; `docs/workflows.md` has the refresh procedure. The parity
   fixture gains a dated case and φ at seven moments.
+- Model: measured SEP spectra. `evaluate()` takes, in place of a reference-event key, a
+  spectrum object (`{ kind: 'band', band: [J0, g1, g2, R0] }` or
+  `{ kind: 'table', table: [[E, J], ...], tail }`, integral intensity at 1 AU in cm⁻² s⁻¹) with
+  `sepMode: 'rate'`; the engine takes the same object as `sep_event` with `sep_mode='rate'`.
+  Cutoffs, heavy ions, shielding and dose apply as for the presets, and the result is flagged for
+  the heavy-ion assumption. The parity fixture gains three cases built on GOES spectra of
+  2003-10-29 06:15 and 1989-10-20 16:05 UTC (an ISS orbit at Kp 9, 1 AU, and 0.72 AU behind
+  10 g/cm²).
 
 ### Changed
 

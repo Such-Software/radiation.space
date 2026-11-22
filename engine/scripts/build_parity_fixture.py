@@ -11,7 +11,9 @@ Produces ``model/test/fixtures/python_reference.json``:
   the sum over components;
 * ``dose``: dose and dose-equivalent rates behind shielding (``spacerad.shielding.dose``);
 * ``phi``: the monthly modulation potential for given moments (``spacerad.gcr.phi_record``), with
-  the month it comes from and its age; the last moment lies past the table's end.
+  the month it comes from and its age; the last moment lies past the table's end;
+* ``spectra``: the measured SEP spectra the 'rate' cases use, each with where it comes from. The
+  cases name them as SPECTRA['<key>'], and the JavaScript test reads them from here.
 
 The JavaScript test evaluates the same cases with the browser model and compares. The tolerance
 belongs to that test, not to this file.
@@ -37,6 +39,31 @@ from spacerad import Conditions, Orbit, orbit_average, interplanetary, shielding
 GENERATOR = 'engine/scripts/build_parity_fixture.py'
 DEFAULT_OUT = os.path.join(REPO_DIR, 'model', 'test', 'fixtures', 'python_reference.json')
 D = datetime(2025, 1, 1, tzinfo=timezone.utc)
+T2003 = datetime(2003, 10, 29, 6, 15, tzinfo=timezone.utc)
+T1989 = datetime(1989, 10, 20, 16, 5, tzinfo=timezone.utc)
+
+# Measured SEP spectra: omnidirectional integral intensity J(>E) = 4 pi (I - B) in cm^-2 s^-1 at
+# 1 AU, from the NOAA NCEI 5-minute GOES files (eps_5m corrected integrals p2..p7_flux_ic for
+# >=5, 10, 30, 50, 60 and 100 MeV; hepad_5m P10 x 190 MeV + P11 for >=500 MeV), B the median of
+# the 24 h before the SWPC event start. These are inputs to the parity test, fitted once by least
+# squares in log J (a scratch fit, not the live fitting code); the test checks that the browser
+# model evaluates a given spectrum as the engine does, not the fit.
+SPECTRA = {
+    '2003-10-29T06:15': dict(
+        description='GOES-11, 2003-10-29 06:15 UTC (event start 2003-10-28 12:15). Band fit to >=5 to '
+                    '>=100 MeV, within 0.78 to 1.16 of every channel; >=500 MeV (0.178 pfu, background '
+                    '0.091) entered as an upper limit',
+        spec=dict(kind='band', band=[5.623e6, 0.0, 12.6, 0.05163])),
+    '1989-10-20T16:05': dict(
+        description='GOES-7 EPS with GOES-6 HEPAD, 1989-10-20 16:05 UTC (event start 1989-10-19 13:05). '
+                    'Band fit to >=5 to >=500 MeV, within 0.95 to 1.07 of every channel',
+        spec=dict(kind='band', band=[7.235e4, 1.572, 7.242, 0.1157])),
+    '1989-10-20T16:05 table': dict(
+        description='The same moment as its background-subtracted integral points (the fallback form), '
+                    'with the exponential tail fitted to the top two points',
+        spec=dict(kind='table', table=[[5, 1.184e6], [10, 5.265e5], [30, 8.897e4], [50, 3.079e4],
+                                       [60, 1.923e4], [100, 5768], [500, 12.22]], tail=None)),
+}
 
 # name: (description, Python expression evaluated with the names imported above)
 CASES = {
@@ -61,6 +88,20 @@ CASES = {
     'r9': ('Quiet interplanetary space at 1 AU on 2009-09-15, phi from the monthly table (the deepest '
            'minimum of the space age)',
            "interplanetary(1.0, Conditions(date=datetime(2009, 9, 15, tzinfo=timezone.utc)))"),
+    # measured SEP spectra ('rate' mode). The orbit case keeps D for the field and the Sun (the
+    # browser's orbit tables are for that epoch) and takes phi for its moment from the table.
+    'r10': ('ISS-like orbit (400 km, 51.6 deg) with the measured SEP spectrum of 2003-10-29 06:15 UTC, '
+            'Kp 9 (GFZ, 06-09 UTC), phi for that moment from the monthly table, solar minimum belts',
+            "orbit_average(Orbit.circular(400, 51.6), Conditions(date=D, phi_MV=gcr.phi_record(T2003)['phi'], "
+            "kp=9, trapped_solar='min', sep_event=SPECTRA['2003-10-29T06:15']['spec'], sep_mode='rate'))[0]"),
+    'r11': ('Interplanetary space at 1 AU with the measured SEP spectrum of 1989-10-20 16:05 UTC, phi from '
+            'the monthly table',
+            "interplanetary(1.0, Conditions(date=T1989, sep_event=SPECTRA['1989-10-20T16:05']['spec'], "
+            "sep_mode='rate'))"),
+    'r12': ('The 1989-10-20 16:05 spectrum as a table of integral points, at 0.72 AU behind 10 g/cm2 of '
+            'aluminum, phi from the monthly table',
+            "shielding.fold(interplanetary(0.72, Conditions(date=T1989, "
+            "sep_event=SPECTRA['1989-10-20T16:05 table']['spec'], sep_mode='rate')), 10.0)"),
 }
 
 # (name, case, species, lo, hi, component or None for the total)
@@ -120,6 +161,19 @@ INTEGRALS = [
     ('2009-09 GCR p>10', 'r9', 'H', 10, 1e5, 'gcr'),
     ('2009-09 GCR Fe>10', 'r9', 'Fe', 10, 1e5, 'gcr'),
     ('2009-09 ACR O', 'r9', 'O', 1, 100, 'acr'),
+    # measured SEP spectra
+    ('ISS 2003-10-29 SEP p>10', 'r10', 'H', 10, 1e5, 'sep'),
+    ('ISS 2003-10-29 SEP p>100', 'r10', 'H', 100, 1e5, 'sep'),
+    ('ISS 2003-10-29 SEP O>10', 'r10', 'O', 10, 1e5, 'sep'),
+    ('ISS 2003-10-29 GCR p>10', 'r10', 'H', 10, 1e5, 'gcr'),
+    ('1989-10-20 SEP p 1-10', 'r11', 'H', 1, 10, 'sep'),
+    ('1989-10-20 SEP p>10', 'r11', 'H', 10, 1e5, 'sep'),
+    ('1989-10-20 SEP p>100', 'r11', 'H', 100, 1e5, 'sep'),
+    ('1989-10-20 SEP p>500', 'r11', 'H', 500, 1e5, 'sep'),
+    ('1989-10-20 SEP Fe>10', 'r11', 'Fe', 10, 1e5, 'sep'),
+    ('1989-10-20 GCR p>10', 'r11', 'H', 10, 1e5, 'gcr'),
+    ('0.72 AU table 10 g/cm2 p>10', 'r12', 'H', 10, 1e5, None),
+    ('0.72 AU table 10 g/cm2 n>1', 'r12', 'n', 1, 1e5, None),
 ]
 
 # Moments (UTC, ISO 8601) for the phi table: the first month, a month boundary, a GLE, the last
@@ -132,6 +186,7 @@ DOSES = [
     ('10 g/cm2 dose', 'r6', 'water'),
     ('1 g/cm2 dose', 'r7', 'water'),
     ('30 g/cm2 dose', 'r8', 'water'),
+    ('0.72 AU table 10 g/cm2 dose', 'r12', 'water'),
 ]
 
 
@@ -141,8 +196,7 @@ def build():
     import spacepy
     if not spacerad.trapped.HAVE_IRBEM:
         raise SystemExit('build_parity_fixture.py needs SpacePy (IRBEM) for the trapped-belt cases: pip install spacepy')
-    names = dict(D=D, Conditions=Conditions, Orbit=Orbit, orbit_average=orbit_average,
-                 interplanetary=interplanetary, shielding=shielding, datetime=datetime, timezone=timezone)
+    names = eval_names()
     results = {k: eval(expr, names) for k, (_, expr) in CASES.items()}
     integrals = []
     for name, case, sp, lo, hi, comp in INTEGRALS:
@@ -163,7 +217,14 @@ def build():
                   units='integrals: cm^-2 s^-1 over [lo, hi] in MeV (MeV/n for nuclei); dose: per day; '
                         'phi: MV, age in days'),
         cases={k: dict(description=desc, python=expr) for k, (desc, expr) in CASES.items()},
-        integrals=integrals, dose=dose, phi=phi)
+        integrals=integrals, dose=dose, phi=phi, spectra=SPECTRA)
+
+
+def eval_names():
+    """The names the case expressions are evaluated with."""
+    return dict(D=D, T2003=T2003, T1989=T1989, SPECTRA=SPECTRA, Conditions=Conditions, Orbit=Orbit,
+                orbit_average=orbit_average, interplanetary=interplanetary, shielding=shielding, gcr=gcr,
+                datetime=datetime, timezone=timezone)
 
 
 def phi_at(iso):

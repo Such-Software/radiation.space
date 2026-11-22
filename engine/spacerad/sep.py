@@ -24,6 +24,18 @@ spectrum at the same MeV/n.  Unlisted elements are omitted.
 Radial scaling (ECSS-E-ST-10-04C 9.2.2d): fluence x r^-2 for r < 1 AU, x1 for r > 1 AU.
 Peak flux: r^-2.7 inside 1 AU (Lario et al. 2006, 4-13 MeV; ~r^-1.9 at 27-37 MeV), x1 outside
 (conservative, mirrors ECSS).  User-overridable.
+
+Measured spectra (mode='rate'): in place of a reference-event key, a dict gives the
+omnidirectional integral intensity J(>E) of protons at 1 AU in cm^-2 s^-1, for example fitted to
+the GOES integral channels as 4 pi (I - B):
+    {'kind': 'band', 'band': [J0, g1, g2, R0]}       the Band function above, J0 in cm^-2 s^-1
+    {'kind': 'table', 'table': [[E, J], ...], 'tail': Ef}
+        J(>E) at ascending E (MeV), log-log interpolated; above the last point
+        J(>E) = J_n exp(-(E - E_n) / Ef), the exponential form of King (1974), with Ef (MeV)
+        fitted to the top two points when 'tail' is absent or None.
+Below the first point of a table there is no flux (the spectrum is not extended below the lowest
+measured threshold). The rate scales as r^-2.7 inside 1 AU, like the peak flux, and is held
+outside. Twin of the 'rate' mode of model/src/sep.js.
 """
 import numpy as np
 from .constants import rigidity_GV
@@ -71,8 +83,50 @@ def band_integral(R, J0, g1, g2, R0):
     return np.where(R <= Rb, lo, hi)
 
 
+def check_measured(spec):
+    """Validate a measured spectrum dict; return the tail e-folding energy (MeV) of a table, or None
+    for a Band function. Raises ValueError on a malformed spectrum."""
+    kind = spec.get('kind') if isinstance(spec, dict) else None
+    if kind == 'band':
+        b = spec.get('band')
+        ok = (isinstance(b, (list, tuple)) and len(b) == 4 and all(np.isfinite(float(v)) for v in b)
+              and b[0] >= 0 and b[3] > 0 and b[2] > b[1])
+        if not ok:
+            raise ValueError('SEP spectrum: band must be [J0 >= 0, g1, g2 > g1, R0 > 0]')
+        return None
+    if kind == 'table':
+        t = np.asarray(spec.get('table'), float)
+        if t.ndim != 2 or t.shape[0] < 2 or t.shape[1] != 2 or not np.all(np.isfinite(t)):
+            raise ValueError('SEP spectrum: table must hold at least two [E, J] rows')
+        if np.any(t <= 0) or np.any(np.diff(t[:, 0]) <= 0):
+            raise ValueError('SEP spectrum: table energies must ascend and every J must be positive')
+        tail = spec.get('tail')
+        if tail is None:
+            tail = (t[-1, 0] - t[-2, 0]) / np.log(t[-2, 1] / t[-1, 1])
+        if not (np.isfinite(tail) and tail > 0):
+            raise ValueError('SEP spectrum: the tail above the last point needs a positive e-folding energy')
+        return float(tail)
+    raise ValueError("SEP spectrum: kind must be 'band' or 'table'")
+
+
+def measured_integral(spec, E_MeV):
+    """Omnidirectional integral intensity J(>E) [cm^-2 s^-1] of a measured spectrum at 1 AU (NaN below
+    a table's first point)."""
+    tail = check_measured(spec)
+    E = np.asarray(E_MeV, float)
+    if spec['kind'] == 'band':
+        return band_integral(rigidity_GV(E, 1, 1), *spec['band'])
+    t = np.asarray(spec['table'], float)
+    lE, lJ = np.log(t[:, 0]), np.log(t[:, 1])
+    out = np.exp(np.interp(np.log(E), lE, lJ, left=np.nan, right=np.nan))
+    return np.where(E > t[-1, 0], t[-1, 1] * np.exp(-(E - t[-1, 0]) / tail), out)
+
+
 def integral_fluence(event, E_MeV):
-    """Omnidirectional integral proton fluence F(>E) [cm^-2] at 1 AU."""
+    """Omnidirectional integral proton fluence F(>E) [cm^-2] at 1 AU; for a measured spectrum
+    (a dict), its integral intensity [cm^-2 s^-1]."""
+    if isinstance(event, dict):
+        return measured_integral(event, E_MeV)
     ev = EVENTS[event]
     E = np.asarray(E_MeV, float)
     if 'band' in ev:
@@ -105,17 +159,24 @@ def proton_spectrum(event, E_MeV, mode='peak', duration_h=None, r_AU=1.0,
     mode='fluence' -> differential fluence, cm^-2 MeV^-1 (omni)
     mode='average' -> fluence / duration_h, cm^-2 s^-1 MeV^-1 (omni)
     mode='peak'    -> fluence shape scaled to the >10 MeV peak, cm^-2 s^-1 MeV^-1 (omni)
+    mode='rate'    -> a measured spectrum (event is a dict): -dJ/dE, cm^-2 s^-1 MeV^-1 (omni),
+                      scaled with distance like the peak flux
     """
-    ev = EVENTS[event]
+    measured = isinstance(event, dict)
+    if measured != (mode == 'rate'):
+        raise ValueError('mode="rate" takes a measured spectrum dict, and a measured spectrum needs mode="rate"')
     E = np.asarray(E_MeV, float)
     dF = np.where((E >= E_MIN) & (E <= E_MAX), differential_fluence(event, E), 0.0)
-    if mode == 'fluence':
+    if measured:
+        out, k = dF, peak_exp_in
+    elif mode == 'fluence':
         out, k = dF, fluence_exp_in
     elif mode == 'average':
         if not duration_h:
             raise ValueError('mode="average" needs duration_h')
         out, k = dF / (duration_h * 3600.0), fluence_exp_in
     elif mode == 'peak':
+        ev = EVENTS[event]
         if ev['peak_pfu'] is None:
             raise ValueError('No observed peak flux bundled for %s; use mode="average"' % event)
         F10 = integral_fluence(event, 10.0)
