@@ -142,7 +142,7 @@ export function renderResult(res, { root }) {
   drawDoseChart(ctx, { x: left, y: 8, w: box.w - left - 10, h: box.h - 34 }, res, C, {
     font: box.w < 500 ? 11 : 12,
   });
-  const storms = res.episodes.length;
+  const storms = p.storms.length;
   $('r-chart-cap').textContent =
     `Crew dose over the cruise: ${fmt2(res.gcr)} mSv from cosmic rays (grey) and ${fmt2(res.storm)} mSv from ${storms} storm${storms === 1 ? '' : 's'} (amber), against the 600 mSv career limit (dashed).`;
   cv.setAttribute('aria-label', $('r-chart-cap').textContent);

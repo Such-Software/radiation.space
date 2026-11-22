@@ -78,19 +78,26 @@ export function drawDoseChart(ctx, r, res, C, { font = 12 } = {}) {
   ctx.textBaseline = 'top';
   ctx.font = `${font}px ${C.sans}`;
   ctx.fillText('Career limit, 600 mSv', r.x + r.w - 4, Y(CAREER_MSV) + 4);
-  // storms
+  // storms: a tick at each storm's onset, a label for each storm beat (storms that overlap in
+  // time play as one beat, and the label says how many it holds)
+  ctx.strokeStyle = rgba(C.warn, 0.7);
+  for (const st of plan.storms || []) {
+    const d = (st.onsetMs - plan.depMs) / DAY_MS;
+    if (d < 0 || d > days) continue;
+    const x = X(d);
+    ctx.beginPath();
+    ctx.moveTo(x, r.y + 14);
+    ctx.lineTo(x, r.y + r.h);
+    ctx.stroke();
+  }
   const seen = new Set();
   for (const e of res.episodes || []) {
     const d = (e.startMs - plan.depMs) / DAY_MS;
     if (d < 0 || d > days) continue;
     const x = X(d);
-    ctx.strokeStyle = rgba(C.warn, 0.7);
-    ctx.beginPath();
-    ctx.moveTo(x, r.y + 14);
-    ctx.lineTo(x, r.y + r.h);
-    ctx.stroke();
     const dt = new Date(e.startMs);
-    const label = `S${e.maxS} ${dt.getUTCDate()} ${MON[dt.getUTCMonth()]}`;
+    const n = e.storms?.length || 1;
+    const label = `S${e.maxS} ${dt.getUTCDate()} ${MON[dt.getUTCMonth()]}${n > 1 ? `, ${n} storms` : ''}`;
     const key = Math.round(x / 40);
     if (seen.has(key)) continue;
     seen.add(key);
