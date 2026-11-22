@@ -1,0 +1,70 @@
+{
+  "rows": {
+    "sw": "sw",
+    "gcr_p": "gcrp",
+    "gcr_he": "gcrhe",
+    "gcr_hz": "gcrhz",
+    "acr": "acr",
+    "jov": "jov",
+    "sep": "sep",
+    "flare": "flare",
+    "sn": "sn",
+    "tp": "tp",
+    "te": "te",
+    "alb": "alb",
+    "gcre": "gcre"
+  },
+  "presets": {
+    "Overview": "overview",
+    "Radiation belts": "belts",
+    "Inner heliosphere": "inner",
+    "Jovian electrons": "jovian",
+    "Solar storm": "storm",
+    "Cosmic rays near Earth": "cosmic",
+    "Everything": "everything",
+    "All bands": "allbands"
+  },
+  "none": "none",
+  "ctx": ["spiral", "orbits", "field", "mp", "sats", "probes", "labels", "stars"],
+  "bodies": {
+    "sun": "sun",
+    "mercury": "mercury",
+    "venus": "venus",
+    "earth": "earth",
+    "moon": "moon",
+    "mars": "mars",
+    "jupiter": "jupiter",
+    "saturn": "saturn",
+    "uranus": "uranus",
+    "neptune": "neptune"
+  },
+  "probes": {
+    "voyager1": "voyager1",
+    "voyager2": "voyager2",
+    "newhorizons": "newhorizons",
+    "pioneer10": "pioneer10",
+    "pioneer11": "pioneer11"
+  },
+  "orbits": {
+    "c_400_51.6": "iss",
+    "c_800_98": "sso",
+    "c_1400_51.6": "leo1400",
+    "c_20200_51.6": "gps",
+    "geo": "geo",
+    "molniya": "molniya",
+    "gto": "gto"
+  },
+  "free": "free",
+  "events": {
+    "sep1989_sep29": "1989sep29",
+    "sep1989_oct19": "1989oct19",
+    "sep2000_jul14": "2000jul14",
+    "sep2001_nov04": "2001nov04",
+    "sep2003_oct28": "2003oct28",
+    "sep2005_jan20": "2005jan20",
+    "sep2006_dec13": "2006dec13",
+    "sep1972_aug04": "1972aug04"
+  },
+  "flares": ["M1", "X1", "X5", "X10", "X17", "X28"],
+  "panels": ["now", "dose", "spectra", "layers", "time", "help"]
+}

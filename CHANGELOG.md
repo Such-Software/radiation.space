@@ -52,7 +52,17 @@ Notable changes to radiation.space. The format follows
   summary, an hourly-or-on-change history under `derived/`, and the model and code revisions.
   It is wired in as a post step and switched off until the live-model physics lands.
   `status.json` records the code revision of each run.
-
+- 3D explorer: short, readable links to a view (version 2: `?v=2&t=20031028T1110Z&r=600&l=storm`).
+  The address bar follows the view, so copying it shares what is on screen; going somewhere new,
+  following an orbit, going live or setting the time adds a history step that Back returns from,
+  and on touch screens Back also closes the dose panel and the sheets. A link without a time opens
+  live; a moment opens paused, or playing with a rate. Every older link keeps working and is
+  rewritten once in the new form, a pixel pin as a point in space. Format and rules:
+  `docs/architecture/state-and-links.md`; the wiki's quick start lists examples.
+- 3D explorer: a small public interface for a native shell and tools, `window.radiationSpace`
+  (`navigate`, `shareUrl`, `snapshot`, `ready`, version and revision); debug handles stay behind
+  `?debug=1`. Share links are always on the public site (`SITE_URL`), whatever origin the page
+  runs on.
 - 3D explorer: it opens on every steady population (the Everything preset, now one band each and
   no synthetic storm; the old heavy set is "All bands"). A first visit starts on the Sun and flies
   in to Earth's belts, which light up on arrival.
@@ -204,6 +214,15 @@ Notable changes to radiation.space. The format follows
 - Spectrum explorer on phones: the results come first (scenario line, tiles, chart, tables) and
   the controls after them, with a "Change scenario" link and a sticky "Show the results" link;
   the tiles sit three to a row.
+- 3D explorer: a version 2 link that names a view opens on it without the opening flight, and the
+  welcome and hint appear as on the bare address; only `shot=1` turns all three off. Links
+  without a version keep the old rule, where any parameter made a scripted view.
+- 3D explorer source: `main.js` is split into modules (state store and address, boot, clock,
+  live conditions, the scene's renderer, world, probe tracks, populations, emphasis, flights and
+  orbit rings, labels, controls, panels, sheets, pointer, keyboard, cards, tour, highlights,
+  opening flight) and a frame loop with a fixed, tested step order; `main.js` only wires them.
+  Each step was a move with no change in behavior, checked against before-and-after screenshots
+  and state snapshots. A parameter-free state hook (`testhook.js`) serves regression tooling.
 - 3D explorer: past four populations the legend folds to one line of names (Fluxes expands it).
   Camera flights bring the target into view while zooming in, and pull back before moving out.
 - Spectrum explorer: dark, on the site palette, like the 3D view and the wiki (a light palette

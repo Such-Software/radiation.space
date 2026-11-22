@@ -27,6 +27,8 @@ for people using the site, live in the wiki under `site/wiki/` and are published
   the rules that keep the path extensible.
 - [Charts](architecture/charts.md): the site's own chart for spectra and live data, its touch
   plan, export and text alternative.
+- [State and links](architecture/state-and-links.md): the 3D explorer's share state, the v2
+  link format, the address bar following the view, and links written before v2.
 - [Geant4 in the engine](../engine/GEANT4.md): the shielding matrices and direct runs.
 
 ## Reference, generated

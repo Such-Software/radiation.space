@@ -18,7 +18,7 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { buildWiki } from './lib/wiki.mjs';
 import { repoRoot } from './lib/files.mjs';
-import { loadAnalytics, sharedHead as buildHead } from './lib/site.mjs';
+import { loadAnalytics, sharedHead as buildHead, SITE_URL } from './lib/site.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const args = process.argv.slice(2);
@@ -96,7 +96,13 @@ async function bundle(entry) {
     write: false,
     metafile: true,
     logLevel: 'warning',
-    define: { __VERSION__: JSON.stringify(site.version), __REVISION__: JSON.stringify(site.revision) },
+    // The public address, for share links (apps/shared/share.js): never built from the page's own
+    // origin, which in a native shell is a bundled one.
+    define: {
+      __VERSION__: JSON.stringify(site.version),
+      __REVISION__: JSON.stringify(site.revision),
+      __SITE_URL__: JSON.stringify(SITE_URL),
+    },
   });
   const inputs = Object.values(result.metafile.outputs)[0]?.inputs ?? {};
   const parts = sizeBudgets.map((b) => ({
