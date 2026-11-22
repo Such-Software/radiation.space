@@ -39,6 +39,6 @@ export { EVENTS, sepIntegral } from './src/sep.js';
 export { acrJ } from './src/acr.js';
 export { yieldAt } from './src/albedo.js';
 export { flareNorm, goesFlux, lineFluxes, battaglia } from './src/photons.js';
-export { helioLon } from './src/planets.js';
+export { PLANET_EL, elementsAt, keplerXYZ, helioXYZ, helioLon } from './src/planets.js';
 export { jovConn, jovJ } from './src/jovian.js';
 export { solarNeutron } from './src/solar_neutrons.js';

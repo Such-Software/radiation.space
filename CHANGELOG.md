@@ -102,6 +102,10 @@ Notable changes to radiation.space. The format follows
   under 600 mSv effective dose, is unchanged; the entry now also records the design reference
   storm, the 30-day organ limits, the storm shelter guideline and the new cosmic-ray dose-rate
   requirement.
+- Model: one table of planet elements. `model/src/planets.js` holds all eight planets and exports
+  `helioXYZ` and `keplerXYZ`; the 3D explorer takes its planet positions from there instead of a
+  copy of its own, and the parity test now checks Earth and Mars positions against the Python
+  engine.
 
 ### Fixed
 

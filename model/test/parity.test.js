@@ -92,3 +92,12 @@ for (const d of REF.dose) {
     within(got.mSv_day, d.mSv_day, 0.06, `${d.name} dose equivalent`);
   });
 }
+
+// Planet positions: the same Standish & Williams elements on both sides, so they agree to rounding.
+for (const p of REF.positions) {
+  test(`position: ${p.planet} on ${p.date}`, () => {
+    const got = SR.helioXYZ(p.planet, Date.parse(`${p.date}T00:00:00Z`));
+    const miss = Math.hypot(...got.map((v, k) => v - p.xyz_AU[k]));
+    assert.ok(miss < 1e-9, `${p.planet} ${p.date}: ${miss.toExponential(2)} AU from the Python position`);
+  });
+}

@@ -35,8 +35,10 @@ orbit about 60 ms, which is why no server is needed.
 Two things keep them from drifting:
 
 - **Parity tests.** `engine/scripts/build_parity_fixture.py` evaluates a set of scenarios and
-  writes integral fluxes and doses to `model/test/fixtures/python_reference.json`. The browser
-  model must reproduce them to 5 % in free space and 6 % behind a wall.
+  writes integral fluxes, doses and planet positions to `model/test/fixtures/python_reference.json`.
+  The browser model must reproduce them to 5 % in free space and 6 % behind a wall, and the
+  positions of Earth and Mars to 1e-9 AU. The planets' element table lives once in JavaScript,
+  in `model/src/planets.js`; the 3D explorer and the Mars game take positions from there.
 - **Property tests.** `model/test/properties.test.js` asserts what must hold whatever the
   constants are: modulation lowers the flux, a thicker wall stops more of a storm, parts sum to
   totals.

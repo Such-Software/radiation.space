@@ -9,7 +9,9 @@ Produces ``model/test/fixtures/python_reference.json``:
 * ``integrals``: band integrals of the omnidirectional flux over [lo, hi] (MeV, MeV/n for
   nuclei) for one species and one component of a case, in cm^-2 s^-1. ``component`` is null for
   the sum over components;
-* ``dose``: dose and dose-equivalent rates behind shielding (``spacerad.shielding.dose``).
+* ``dose``: dose and dose-equivalent rates behind shielding (``spacerad.shielding.dose``);
+* ``positions``: heliocentric J2000 ecliptic positions of Earth and Mars (``spacerad.planets``),
+  AU, at dates spanning the Mars windows the browser's game and 3D explorer use.
 
 The JavaScript test evaluates the same cases with the browser model and compares. The tolerance
 belongs to that test, not to this file.
@@ -30,7 +32,7 @@ import numpy as np
 
 from _paths import REPO_DIR
 import spacerad
-from spacerad import Conditions, Orbit, orbit_average, interplanetary, shielding
+from spacerad import Conditions, Orbit, orbit_average, interplanetary, shielding, planets
 
 GENERATOR = 'engine/scripts/build_parity_fixture.py'
 DEFAULT_OUT = os.path.join(REPO_DIR, 'model', 'test', 'fixtures', 'python_reference.json')
@@ -120,6 +122,10 @@ DOSES = [
     ('30 g/cm2 dose', 'r8', 'water'),
 ]
 
+# (planet, UTC date) for the position check
+POSITIONS = [(p, d) for p in ('earth', 'mars')
+             for d in ('1996-11-22', '2003-06-08', '2011-11-26', '2026-11-22', '2035-04-01')]
+
 
 def build():
     """Evaluate every case and return the fixture as a JSON-serializable dict."""
@@ -142,12 +148,16 @@ def build():
         k = 86400 * 1e3
         dose.append(dict(name=name, case=case, material=material, mGy_day=d['mGy_day'], mSv_day=d['mSv_day'],
                          charged_mGy_day=d['charged_Gy_s'] * k, neutral_mGy_day=d['neutral_Gy_s'] * k))
+    positions = []
+    for planet, day in POSITIONS:
+        t = datetime.fromisoformat(day).replace(tzinfo=timezone.utc)
+        positions.append(dict(planet=planet, date=day, xyz_AU=[float(v) for v in planets.heliocentric(planet, t)]))
     return dict(
         meta=dict(generator=GENERATOR, engine_version=spacerad.__version__, numpy=np.__version__,
                   scipy=scipy.__version__, spacepy=spacepy.__version__,
                   units='integrals: cm^-2 s^-1 over [lo, hi] in MeV (MeV/n for nuclei); dose: per day'),
         cases={k: dict(description=desc, python=expr) for k, (desc, expr) in CASES.items()},
-        integrals=integrals, dose=dose)
+        integrals=integrals, dose=dose, positions=positions)
 
 
 def main(argv=None):
@@ -163,7 +173,8 @@ def main(argv=None):
     with open(path, 'w') as f:
         json.dump(fixture, f, indent=2)
         f.write('\n')
-    print('wrote %s: %d integrals, %d doses' % (path, len(fixture['integrals']), len(fixture['dose'])))
+    print('wrote %s: %d integrals, %d doses, %d positions'
+          % (path, len(fixture['integrals']), len(fixture['dose']), len(fixture['positions'])))
 
 
 if __name__ == '__main__':
