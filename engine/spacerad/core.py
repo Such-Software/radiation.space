@@ -17,7 +17,8 @@ ALL_COMPONENTS = ('gcr', 'acr', 'jovian', 'sep', 'solar_n', 'trapped', 'trapped_
 
 @dataclass
 class Conditions:
-    """Environmental drivers.  Leave phi_MV=None to take it from `date` (1951-2016 only)."""
+    """Environmental drivers.  Leave phi_MV=None to take it from `date` (the bundled monthly table, from
+    February 1951 to its newest month; gcr.phi_for_date raises outside it)."""
     date: datetime = field(default_factory=lambda: datetime(2025, 1, 1, tzinfo=timezone.utc))
     phi_MV: float = None
     kp: float = 2.0

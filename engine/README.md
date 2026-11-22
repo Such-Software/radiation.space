@@ -43,7 +43,8 @@ and fragments made in the wall, and gives dose and ICRP 60 dose equivalent. See 
   sky hidden by the Earth is removed. Sunlight is the on-axis beam and is zero in eclipse.
 - **Earth-orbit runs:** time averages over the sampled orbit, one day by default.
 - **Modulation potential φ:** on the scale of Usoskin et al. (2017). The bundled monthly table
-  covers 1951 to 2016; for later dates pass φ yourself. Typical values: 390 MV (2009 minimum),
+  runs from February 1951 to the newest month published when it was last refreshed (see
+  `docs/workflows.md`, "Refresh the phi table"); for later dates pass φ yourself. Typical values: 390 MV (2009 minimum),
   480 (typical minimum), 650 (moderate), 900 (typical maximum), 1100 (strong maximum).
 - **Field epoch:** SpacePy 0.7 carries IGRF-13, so epochs after 2025.0 are clamped to it.
 

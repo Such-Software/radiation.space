@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as SR from '../index.js';
-import { ORBITS, SHIELD, orbit } from './helpers.js';
+import { ORBITS, SHIELD, PHI, orbit } from './helpers.js';
 
 const DATE = Date.UTC(2025, 0, 1);
 const quiet = (extra) => SR.evaluate({ where: 'ip', r_AU: 1, phi: 600, dateMs: DATE, ...extra });
@@ -182,4 +182,30 @@ test('the solar wind thins with distance and ends at the termination shock', () 
     far.flags.some((f) => /termination shock/.test(f)),
     'the omission is flagged',
   );
+});
+
+test('the phi table is one value per month, and phi for a date stays inside it or holds the newest month', () => {
+  const [y0, m0] = PHI.first.split('-').map(Number),
+    [y1, m1] = PHI.last.split('-').map(Number);
+  assert.equal(PHI.mv.length, y1 * 12 + m1 - (y0 * 12 + m0) + 1, 'months from first to last');
+  assert.ok(
+    PHI.mv.every((v) => v > 200 && v < 2000),
+    'every month is a plausible phi in MV',
+  );
+  const lo = Math.min(...PHI.mv),
+    hi = Math.max(...PHI.mv);
+  for (let y = y0 + 1; y <= y1; y += 3) {
+    const p = SR.phiForDate(Date.UTC(y, 5, 1), PHI);
+    assert.ok(p.phi >= lo && p.phi <= hi && p.ageDays === 0, `${y}: interpolated inside the table`);
+    assert.equal(p.month, `${y}-06`);
+  }
+  const later = SR.phiForDate(Date.UTC(y1 + 1, m1 - 1, 1), PHI);
+  assert.equal(later.phi, PHI.mv.at(-1), 'past the end the newest value is held');
+  assert.equal(later.month, PHI.last);
+  assert.equal(
+    later.ageDays,
+    (Date.UTC(y1 + 1, m1 - 1, 1) - Date.UTC(y1, m1, 1)) / 864e5,
+    'age counts from the end of the newest month',
+  );
+  assert.throws(() => SR.phiForDate(Date.UTC(y0 - 1, 0, 1), PHI), RangeError);
 });

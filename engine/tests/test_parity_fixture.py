@@ -10,7 +10,7 @@ import os
 
 import pytest
 
-FAST_CASES = ('r2', 'r3', 'r5', 'r6')        # interplanetary cases; the orbit cases need about 10 s
+FAST_CASES = ('r2', 'r3', 'r5', 'r6', 'r9')  # interplanetary cases; the orbit cases need about 10 s
 
 
 @pytest.fixture(scope='module')
@@ -45,9 +45,10 @@ def test_fixture_declares_the_cases_and_checks_the_generator_defines(generator, 
 
 
 def test_fixture_values_are_what_the_engine_computes_now(generator, fixture):
+    from datetime import datetime, timezone
     from spacerad import Conditions, Orbit, interplanetary, orbit_average, shielding
     names = dict(D=generator.D, Conditions=Conditions, Orbit=Orbit, orbit_average=orbit_average,
-                 interplanetary=interplanetary, shielding=shielding)
+                 interplanetary=interplanetary, shielding=shielding, datetime=datetime, timezone=timezone)
     results = {k: eval(generator.CASES[k][1], names) for k in FAST_CASES}
     checked = 0
     for item in fixture['integrals']:
@@ -61,3 +62,13 @@ def test_fixture_values_are_what_the_engine_computes_now(generator, fixture):
             d = shielding.dose(results[item['case']], item['material'])
             assert d['mGy_day'] == pytest.approx(item['mGy_day'], rel=1e-9)
             assert d['mSv_day'] == pytest.approx(item['mSv_day'], rel=1e-9)
+
+
+def test_fixture_phi_dates_are_what_the_engine_table_gives_now(generator, fixture):
+    """A refreshed phi table must be followed by a refreshed fixture (docs/workflows.md)."""
+    assert [p['when'] for p in fixture['phi']] == generator.PHI_DATES
+    for p in fixture['phi']:
+        now = generator.phi_at(p['when'])
+        assert now['month'] == p['month'] and now['age_days'] == pytest.approx(p['age_days'], abs=1e-9)
+        assert now['phi'] == pytest.approx(p['phi'], rel=1e-12), p['when']
+    assert fixture['phi'][-1]['age_days'] > 0, 'the last phi date must lie past the table end'

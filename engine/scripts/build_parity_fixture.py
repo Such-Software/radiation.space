@@ -9,7 +9,9 @@ Produces ``model/test/fixtures/python_reference.json``:
 * ``integrals``: band integrals of the omnidirectional flux over [lo, hi] (MeV, MeV/n for
   nuclei) for one species and one component of a case, in cm^-2 s^-1. ``component`` is null for
   the sum over components;
-* ``dose``: dose and dose-equivalent rates behind shielding (``spacerad.shielding.dose``).
+* ``dose``: dose and dose-equivalent rates behind shielding (``spacerad.shielding.dose``);
+* ``phi``: the monthly modulation potential for given moments (``spacerad.gcr.phi_record``), with
+  the month it comes from and its age; the last moment lies past the table's end.
 
 The JavaScript test evaluates the same cases with the browser model and compares. The tolerance
 belongs to that test, not to this file.
@@ -30,7 +32,7 @@ import numpy as np
 
 from _paths import REPO_DIR
 import spacerad
-from spacerad import Conditions, Orbit, orbit_average, interplanetary, shielding
+from spacerad import Conditions, Orbit, orbit_average, interplanetary, shielding, gcr
 
 GENERATOR = 'engine/scripts/build_parity_fixture.py'
 DEFAULT_OUT = os.path.join(REPO_DIR, 'model', 'test', 'fixtures', 'python_reference.json')
@@ -56,6 +58,9 @@ CASES = {
            "shielding.fold(interplanetary(1.0, Conditions(date=D, phi_MV=450)), 1.0)"),
     'r8': ('Quiet interplanetary space at 1 AU behind 30 g/cm2 of aluminum',
            "shielding.fold(interplanetary(1.0, Conditions(date=D, phi_MV=450)), 30.0)"),
+    'r9': ('Quiet interplanetary space at 1 AU on 2009-09-15, phi from the monthly table (the deepest '
+           'minimum of the space age)',
+           "interplanetary(1.0, Conditions(date=datetime(2009, 9, 15, tzinfo=timezone.utc)))"),
 }
 
 # (name, case, species, lo, hi, component or None for the total)
@@ -111,7 +116,16 @@ INTEGRALS = [
     ('1 g/cm2 n>1', 'r7', 'n', 1, 1e5, None),
     ('30 g/cm2 p>10', 'r8', 'H', 10, 1e5, None),
     ('30 g/cm2 n>1', 'r8', 'n', 1, 1e5, None),
+    # dated: phi from the monthly table
+    ('2009-09 GCR p>10', 'r9', 'H', 10, 1e5, 'gcr'),
+    ('2009-09 GCR Fe>10', 'r9', 'Fe', 10, 1e5, 'gcr'),
+    ('2009-09 ACR O', 'r9', 'O', 1, 100, 'acr'),
 ]
+
+# Moments (UTC, ISO 8601) for the phi table: the first month, a month boundary, a GLE, the last
+# month, and one past the table's end, where the newest value is held and its age reported.
+PHI_DATES = ['1951-02-01T00:00:00Z', '1989-10-20T16:05:00Z', '2003-10-29T06:15:00Z', '2009-09-15T00:00:00Z',
+             '2016-12-31T23:59:59Z', '2025-12-15T12:00:00Z', '2026-11-22T00:00:00Z']
 
 # (name, case, target material)
 DOSES = [
@@ -128,7 +142,7 @@ def build():
     if not spacerad.trapped.HAVE_IRBEM:
         raise SystemExit('build_parity_fixture.py needs SpacePy (IRBEM) for the trapped-belt cases: pip install spacepy')
     names = dict(D=D, Conditions=Conditions, Orbit=Orbit, orbit_average=orbit_average,
-                 interplanetary=interplanetary, shielding=shielding)
+                 interplanetary=interplanetary, shielding=shielding, datetime=datetime, timezone=timezone)
     results = {k: eval(expr, names) for k, (_, expr) in CASES.items()}
     integrals = []
     for name, case, sp, lo, hi, comp in INTEGRALS:
@@ -142,12 +156,19 @@ def build():
         k = 86400 * 1e3
         dose.append(dict(name=name, case=case, material=material, mGy_day=d['mGy_day'], mSv_day=d['mSv_day'],
                          charged_mGy_day=d['charged_Gy_s'] * k, neutral_mGy_day=d['neutral_Gy_s'] * k))
+    phi = [dict(when=w, **phi_at(w)) for w in PHI_DATES]
     return dict(
         meta=dict(generator=GENERATOR, engine_version=spacerad.__version__, numpy=np.__version__,
                   scipy=scipy.__version__, spacepy=spacepy.__version__,
-                  units='integrals: cm^-2 s^-1 over [lo, hi] in MeV (MeV/n for nuclei); dose: per day'),
+                  units='integrals: cm^-2 s^-1 over [lo, hi] in MeV (MeV/n for nuclei); dose: per day; '
+                        'phi: MV, age in days'),
         cases={k: dict(description=desc, python=expr) for k, (desc, expr) in CASES.items()},
-        integrals=integrals, dose=dose)
+        integrals=integrals, dose=dose, phi=phi)
+
+
+def phi_at(iso):
+    """gcr.phi_record for an ISO 8601 UTC moment."""
+    return gcr.phi_record(datetime.fromisoformat(iso.replace('Z', '+00:00')))
 
 
 def main(argv=None):
@@ -163,7 +184,8 @@ def main(argv=None):
     with open(path, 'w') as f:
         json.dump(fixture, f, indent=2)
         f.write('\n')
-    print('wrote %s: %d integrals, %d doses' % (path, len(fixture['integrals']), len(fixture['dose'])))
+    print('wrote %s: %d integrals, %d doses, %d phi dates' % (path, len(fixture['integrals']), len(fixture['dose']),
+                                                              len(fixture['phi'])))
 
 
 if __name__ == '__main__':

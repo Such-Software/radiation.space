@@ -146,6 +146,57 @@ export function forceField(Z, T, phi) {
 }
 
 /**
+ * Monthly modulation potential for a moment, from the published monthly series of Usoskin et al.
+ * (2017) [ref:usoskin_2017] as packed in data/phi_monthly.json, which the caller loads and passes
+ * (the model does no I/O). Twin of phi_record (and phi_for_date with hold=True) in the Python
+ * engine.
+ *
+ * A month's value sits at year + (month - 0.5) / 12 in decimal years (the fraction of the UTC
+ * calendar year elapsed), and phi is interpolated linearly between those points. Past the newest
+ * month the newest value is held, and `ageDays` counts the days from the end of that month, so a
+ * caller can say how old the value is. Before the first month it throws.
+ *
+ * @param {number} ms time, milliseconds since the Unix epoch
+ * @param {{first: string, mv: number[]}} table data/phi_monthly.json: `first` is 'YYYY-MM', and
+ *   mv[k] is the value of the k-th month after it, MV
+ * @returns {{phi: number, month: string, ageDays: number}} phi in MV; the month it describes
+ *   ('YYYY-MM': the calendar month of `ms`, or the newest month when `ms` is past it); age in days
+ *   (0 inside the table)
+ */
+export function phiForDate(ms, table) {
+  const [y0, m0] = table.first.split('-').map(Number),
+    mv = table.mv,
+    n = mv.length;
+  const d = new Date(ms),
+    y = d.getUTCFullYear(),
+    t0 = Date.UTC(y, 0, 1),
+    dy = y + (ms - t0) / (Date.UTC(y + 1, 0, 1) - t0);
+  // Fractional index into mv: month k sits at y0 + (m0 - 1 + k + 0.5) / 12.
+  const x = (dy - (y0 + (m0 - 1 + 0.5) / 12)) * 12;
+  const lastIdx = y0 * 12 + m0 - 1 + n - 1,
+    ly = Math.floor(lastIdx / 12),
+    lm = (lastIdx % 12) + 1;
+  if (x < -0.6) {
+    // The Python engine refuses dates more than 0.05 years before the first month's middle.
+    throw new RangeError(`phiForDate: ${d.toISOString()} is before the phi table (${table.first})`);
+  }
+  let phi;
+  if (x <= 0) phi = mv[0];
+  else if (x >= n - 1) phi = mv[n - 1];
+  else {
+    const i = Math.floor(x);
+    phi = mv[i] + (x - i) * (mv[i + 1] - mv[i]);
+  }
+  const pad = (v) => String(v).padStart(2, '0');
+  const last = `${ly}-${pad(lm)}`;
+  let month = `${y}-${pad(d.getUTCMonth() + 1)}`;
+  if (month < table.first) month = table.first;
+  if (month > last) month = last;
+  const end = Date.UTC(ly, lm, 1);
+  return { phi, month, ageDays: Math.max(0, (ms - end) / 864e5) };
+}
+
+/**
  * Modulation potential at heliocentric distance r. Linear in r out to the point where it has
  * fallen to a quarter of its 1 AU value, then linear to zero at the heliopause.
  * @param {number} phi modulation potential at 1 AU, MV

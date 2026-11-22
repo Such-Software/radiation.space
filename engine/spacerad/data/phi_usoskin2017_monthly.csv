@@ -1,7 +1,9 @@
 # Monthly heliospheric modulation potential phi (MV), force-field approximation with the
 # Vos & Potgieter (2015) proton LIS. Source: Usoskin, Gil, Kovaltsov, Mishev & Mikhailov (2017),
-# J. Geophys. Res. Space Phys. 122, 3875-3887, doi:10.1002/2016JA023819, Table 2 (arXiv:1705.07197).
-# Updated series (beyond 2016) are published by the Oulu Cosmic Ray Station: https://cosmicrays.oulu.fi/phi/
+# J. Geophys. Res. Space Phys. 122, 3875-3887, doi:10.1002/2016JA023819: Table 2 to 2016, then the
+# series as continuously updated by the Oulu Cosmic Ray Station, https://cosmicrays.oulu.fi/phi/
+# (Phi_mon_2017.txt, retrieved 2026-11-22).
+# Written by engine/scripts/build_phi_monthly.py; do not edit by hand.
 year,Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec
 1951,,661,651,642,601,571,600,623,580,574,588,573
 1952,599,609,622,595,557,540,528,529,521,558,541,553
@@ -69,3 +71,12 @@ year,Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec
 2014,630,670,650,639,620,658,640,607,640,636,648,703
 2015,674,672,709,684,654,664,628,622,623,612,603,590
 2016,554,526,531,529,524,525,537,519,518,497,482,483
+2017,465,458,451,466,460,453,477,505,522,493,466,460
+2018,459,451,448,442,446,431,433,433,429,425,430,434
+2019,434,438,421,421,444,426,426,429,419,414,418,417
+2020,410,398,402,391,399,408,411,412,413,416,416,431
+2021,435,464,430,419,422,428,438,428,432,432,453,443
+2022,449,472,474,482,514,551,579,607,583,563,566,622
+2023,634,686,694,662,676,680,712,749,758,720,760,775
+2024,764,770,766,759,812,766,728,788,849,906,894,881
+2025,852,831,838,856,833,918,854,825,856,845,952,908

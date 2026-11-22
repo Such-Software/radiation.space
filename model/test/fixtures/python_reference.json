@@ -5,7 +5,7 @@
     "numpy": "2.5.5",
     "scipy": "1.18.1",
     "spacepy": "0.7.0",
-    "units": "integrals: cm^-2 s^-1 over [lo, hi] in MeV (MeV/n for nuclei); dose: per day"
+    "units": "integrals: cm^-2 s^-1 over [lo, hi] in MeV (MeV/n for nuclei); dose: per day; phi: MV, age in days"
   },
   "cases": {
     "r1": {
@@ -39,6 +39,10 @@
     "r8": {
       "description": "Quiet interplanetary space at 1 AU behind 30 g/cm2 of aluminum",
       "python": "shielding.fold(interplanetary(1.0, Conditions(date=D, phi_MV=450)), 30.0)"
+    },
+    "r9": {
+      "description": "Quiet interplanetary space at 1 AU on 2009-09-15, phi from the monthly table (the deepest minimum of the space age)",
+      "python": "interplanetary(1.0, Conditions(date=datetime(2009, 9, 15, tzinfo=timezone.utc)))"
     }
   },
   "integrals": [
@@ -482,6 +486,33 @@
       "hi": 100000.0,
       "component": null,
       "value": 9.509239671674637
+    },
+    {
+      "name": "2009-09 GCR p>10",
+      "case": "r9",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "gcr",
+      "value": 4.646157397691997
+    },
+    {
+      "name": "2009-09 GCR Fe>10",
+      "case": "r9",
+      "species": "Fe",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "gcr",
+      "value": 0.001412391452688259
+    },
+    {
+      "name": "2009-09 ACR O",
+      "case": "r9",
+      "species": "O",
+      "lo": 1,
+      "hi": 100,
+      "component": "acr",
+      "value": 0.0025319344922372484
     }
   ],
   "dose": [
@@ -511,6 +542,50 @@
       "mSv_day": 1.231738620279483,
       "charged_mGy_day": 0.49056329551047234,
       "neutral_mGy_day": 0.06770990617227143
+    }
+  ],
+  "phi": [
+    {
+      "when": "1951-02-01T00:00:00Z",
+      "phi": 661.0,
+      "month": "1951-02",
+      "age_days": 0.0
+    },
+    {
+      "when": "1989-10-20T16:05:00Z",
+      "phi": 1063.6642694062746,
+      "month": "1989-10",
+      "age_days": 0.0
+    },
+    {
+      "when": "2003-10-29T06:15:00Z",
+      "phi": 917.6102739725917,
+      "month": "2003-10",
+      "age_days": 0.0
+    },
+    {
+      "when": "2009-09-15T00:00:00Z",
+      "phi": 389.3547945205431,
+      "month": "2009-09",
+      "age_days": 0.0
+    },
+    {
+      "when": "2016-12-31T23:59:59Z",
+      "phi": 474.00000683059625,
+      "month": "2016-12",
+      "age_days": 0.0
+    },
+    {
+      "when": "2025-12-15T12:00:00Z",
+      "phi": 909.8684931506594,
+      "month": "2025-12",
+      "age_days": 0.0
+    },
+    {
+      "when": "2026-11-22T00:00:00Z",
+      "phi": 908.0,
+      "month": "2025-12",
+      "age_days": 325.0
     }
   ]
 }

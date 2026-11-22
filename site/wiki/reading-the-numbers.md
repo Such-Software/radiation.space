@@ -3,7 +3,7 @@ title: Units and conventions
 nav: Units and conventions
 summary: Units, flux definitions, environmental parameters and component keys used throughout the models.
 status: draft
-updated: 2026-11-16
+updated: 2026-11-22
 ---
 
 ## Energy
@@ -34,8 +34,8 @@ Earth-orbit results are time averages over the orbit.
 
 **Modulation potential φ (MV).** Parameterizes the exclusion of galactic cosmic rays from the
 inner heliosphere by the solar wind; low at solar minimum, high at solar maximum. Values follow
-the scale of Usoskin et al. [@usoskin_2017], whose monthly series covers 1951 to 2016; current
-values are published by the [Oulu cosmic ray station](https://cosmicrays.oulu.fi/phi/).
+the scale of Usoskin et al. [@usoskin_2017], whose monthly series runs from 1951 and is kept up to date by the [Oulu cosmic ray
+station](https://cosmicrays.oulu.fi/phi/). The model carries it to December 2025.
 
 | φ (MV) | Corresponds to        |
 | ------ | --------------------- |

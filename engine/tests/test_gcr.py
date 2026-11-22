@@ -87,9 +87,52 @@ def test_intensity_rises_outward():
 def test_phi_table_covers_the_neutron_monitor_era_and_refuses_outside_it():
     assert 200.0 < gcr.phi_for_date(1965.5) < 700.0          # a solar minimum
     assert 700.0 < gcr.phi_for_date(1990.5) < 1500.0         # a strong solar maximum
-    for year in (1940.0, 2020.0):
+    for year in (1940.0, 2100.0):
         with pytest.raises(ValueError, match='phi'):
             gcr.phi_for_date(year)
+
+
+def test_phi_table_keeps_table_2_and_reaches_the_published_months_after_it():
+    """Usoskin et al. (2017) Table 2 values stay as printed (spot checks from the paper's table);
+    the Oulu series adds the months after 2016 (December 2025: 908 MV, read 2026-11-22)."""
+    tab = gcr._load_phi()
+    at = {(int(x), int(round((x - int(x)) * 12 - 0.5)) + 1): v for x, v in tab}
+    assert at[(1951, 2)] == 661 and at[(2009, 9)] == 389 and at[(2016, 12)] == 483
+    assert at[(2025, 11)] == 952 and at[(2025, 12)] == 908
+    months = sorted(at)
+    assert all((b[0] * 12 + b[1]) - (a[0] * 12 + a[1]) == 1 for a, b in zip(months, months[1:]))
+
+
+def test_phi_past_the_table_end_is_held_only_on_request():
+    end = gcr._load_phi()[-1]
+    with pytest.raises(ValueError, match='phi'):
+        gcr.phi_for_date(end[0] + 1.0)
+    assert gcr.phi_for_date(end[0] + 1.0, hold=True) == end[1]
+    with pytest.raises(ValueError, match='phi'):
+        gcr.phi_for_date(1900.0, hold=True)
+
+
+def test_phi_record_names_the_month_and_how_old_a_held_value_is():
+    from datetime import datetime, timezone
+    r = gcr.phi_record(datetime(2026, 11, 22, tzinfo=timezone.utc))
+    assert r == dict(phi=908.0, month='2025-12', age_days=325.0)       # 1 Jan 2026 to 22 Nov 2026
+    r = gcr.phi_record(datetime(2025, 12, 31, 12))                      # naive means UTC
+    assert r['month'] == '2025-12' and r['age_days'] == 0.0 and r['phi'] == 908.0
+    r = gcr.phi_record(datetime(2003, 10, 29, 6, 15, tzinfo=timezone.utc))
+    assert r['month'] == '2003-10' and r['age_days'] == 0.0
+    assert r['phi'] == pytest.approx(gcr.phi_for_date(2003 + (301 + (6 + 0.25) / 24) / 365))
+
+
+def test_browser_phi_table_holds_the_same_months_as_the_engine_table(repo_dir):
+    """data/phi_monthly.json and the engine CSV come from one generator run; they must agree."""
+    import json
+    with open(os.path.join(repo_dir, 'data', 'phi_monthly.json')) as f:
+        js = json.load(f)
+    tab = gcr._load_phi()
+    assert js['units'] == 'MV' and js['ref'] == 'usoskin_2017'
+    assert len(js['mv']) == len(tab) and list(map(float, js['mv'])) == list(tab[:, 1])
+    first = '%04d-%02d' % (int(tab[0, 0]), int(round((tab[0, 0] - int(tab[0, 0])) * 12 - 0.5)) + 1)
+    assert js['first'] == first
 
 
 def test_every_element_has_a_spectrum_and_iron_is_rarer_than_helium():

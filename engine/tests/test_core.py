@@ -75,8 +75,9 @@ def test_phi_comes_from_the_date_inside_the_table_and_must_be_given_outside_it()
     from datetime import datetime, timezone
     inside = Conditions(date=datetime(2003, 10, 28, tzinfo=timezone.utc))
     assert 700 < inside.phi() < 1500                                            # near solar maximum
+    assert 800 < Conditions(date=datetime(2025, 1, 1, tzinfo=timezone.utc)).phi() < 900   # the Oulu series after Table 2
     with pytest.raises(ValueError, match='phi'):
-        Conditions(date=datetime(2025, 1, 1, tzinfo=timezone.utc)).phi()
+        Conditions(date=datetime(2100, 1, 1, tzinfo=timezone.utc)).phi()
     assert Conditions(phi_MV=450).phi() == 450.0
 
 

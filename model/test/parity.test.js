@@ -12,7 +12,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as SR from '../index.js';
-import { ORBITS, SHIELD, orbit, fixture } from './helpers.js';
+import { ORBITS, SHIELD, PHI, orbit, fixture } from './helpers.js';
 
 const REF = fixture('python_reference.json');
 const DATE = Date.UTC(2025, 0, 1);
@@ -56,6 +56,10 @@ const CASES = {
   r6: () => SR.shield(quiet1AU(), 10, SHIELD),
   r7: () => SR.shield(quiet1AU(), 1, SHIELD),
   r8: () => SR.shield(quiet1AU(), 30, SHIELD),
+  r9: () => {
+    const dateMs = Date.UTC(2009, 8, 15);
+    return SR.evaluate({ where: 'ip', r_AU: 1.0, phi: SR.phiForDate(dateMs, PHI).phi, dateMs });
+  },
 };
 const SHIELDED = new Set(['r6', 'r7', 'r8']);
 const cache = {};
@@ -82,6 +86,15 @@ for (const c of REF.integrals) {
     assert.ok(F, `${c.species}/${c.component} is missing from the model result`);
     const value = SR.integrate(res.E, F, c.lo, c.hi);
     within(value, c.value, SHIELDED.has(c.case) ? 0.06 : 0.05, c.name);
+  });
+}
+
+for (const p of REF.phi) {
+  test(`phi for a date: ${p.when}`, () => {
+    const got = SR.phiForDate(Date.parse(p.when), PHI);
+    assert.equal(got.month, p.month);
+    assert.ok(Math.abs(got.ageDays - p.age_days) < 1e-6, `age ${got.ageDays} vs Python ${p.age_days}`);
+    within(got.phi, p.phi, 1e-9, `phi on ${p.when}`);
   });
 }
 

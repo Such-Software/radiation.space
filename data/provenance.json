@@ -35,9 +35,9 @@
           "basis": "primary"
         },
         {
-          "used_for": "Monthly φ, 1951–2016 (`data/phi_usoskin2017_monthly.csv`)",
+          "used_for": "Monthly φ, February 1951 to December 2025 (`engine/spacerad/data/phi_usoskin2017_monthly.csv`, `data/phi_monthly.json`), and φ for a date (`phi_for_date`, `phiForDate`)",
           "refs": ["usoskin_2017"],
-          "detail": "Table 2. Updates: https://cosmicrays.oulu.fi/phi/",
+          "detail": "Table 2 to 2016; after it, Dataset 2 of the Oulu Cosmic Ray Station φ page (https://cosmicrays.oulu.fi/phi/, file Phi_mon_2017.txt, \"continuously updated\"), retrieved 2026-11-22. Past the newest month its value is held and its age stated until the table is refreshed (docs/workflows.md). Terms, read 2026-11-22: the φ page asks only that the series be cited as Usoskin et al. (2017) and states no restriction on use. The Oulu neutron-monitor readme on the same site says its data are \"strictly for research/educational purposes and public non-commercial services\" and asks commercial users to contact the station manager; whether that covers the derived φ series is not stated. The public site is a non-commercial service; ask the station before any commercial use, such as a paid app.",
           "basis": "primary dataset"
         },
         {

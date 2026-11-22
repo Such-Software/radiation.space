@@ -60,6 +60,14 @@ Notable changes to radiation.space. The format follows
 - Every page footer credits Such Software, with a link to the product page.
 - 3D explorer: a free view. Esc, the Free button or a second click on the body in focus leaves
   the body where the view is, and right-drag or Shift-drag then moves the view.
+- Model: φ for a date. The monthly modulation potential of Usoskin et al. (2017) now runs from
+  February 1951 to December 2025 (Table 2 of the paper to 2016, then the series the Oulu Cosmic
+  Ray Station keeps up to date), in the engine table and in a new `data/phi_monthly.json` for the
+  browser. `phiForDate(ms, table)` in the browser model and `gcr.phi_record` in the engine return
+  φ with the month it comes from; past the newest month they hold its value and give its age.
+  `engine/scripts/build_phi_monthly.py` regenerates both tables from the upstream file and refuses
+  one that disagrees with Table 2; `docs/workflows.md` has the refresh procedure. The parity
+  fixture gains a dated case and φ at seven moments.
 
 ### Changed
 
@@ -98,6 +106,9 @@ Notable changes to radiation.space. The format follows
   field lines and the magnetopause start hidden, and fewer field lines are drawn when shown.
 - 3D explorer: planet orbits fade out near a body, where they crossed the view as straight lines.
 - 3D explorer: on small screens the welcome card is a title and two buttons.
+- Engine: `Conditions(phi_MV=None)` takes φ from the monthly table for any date from February
+  1951 to December 2025; it refused dates after 2016. Dates late in December 2016 now interpolate
+  toward January 2017 instead of holding December.
 
 ### Fixed
 
