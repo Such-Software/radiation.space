@@ -1019,6 +1019,19 @@
     "accessed": "2026-11-15",
     "note": "The bibliography this project started from cited this as \"Potgieter, M.S. & Nndanganeni, R.R. (2018)\" without a title; the publisher lists Nndanganeni first."
   },
+  "noaa_goes_xrs_reports": {
+    "kind": "data",
+    "label": "NOAA NCEI, GOES XRS solar flare reports",
+    "title": "GOES X-ray Sensor (XRS) solar flare event reports (yearly files goes-xrs-report_YYYY.txt)",
+    "publisher": "NOAA National Centers for Environmental Information",
+    "url": "https://www.ngdc.noaa.gov/stp/space-weather/solar-data/solar-features/solar-flares/x-rays/goes/xrs/",
+    "license": "public-domain",
+    "strength": "gov_data",
+    "verify": true,
+    "verified_via": "publisher page",
+    "accessed": "2026-11-22",
+    "note": "Start, end and maximum times, X-ray class and position of each flare. Used for four proton injections that the NOAA proton event list gives no flare for: 29 Oct and 2 Nov 2003, 17 and 20 Jan 2005."
+  },
   "noaa_swpc": {
     "kind": "web",
     "label": "NOAA SWPC, GOES Proton Flux",
@@ -1479,6 +1492,19 @@
     "title": "NOAA Space Weather Scales (R, S, G)",
     "url": "https://www.swpc.noaa.gov/noaa-scales-explanation",
     "note": "Current levels and three-day forecast fetched from services.swpc.noaa.gov/products/noaa-scales.json."
+  },
+  "swpc_sep_list": {
+    "kind": "data",
+    "label": "NOAA SWPC, solar proton events affecting the Earth environment",
+    "title": "Solar Proton Events Affecting the Earth Environment, 1976 - present (preliminary listing)",
+    "publisher": "NOAA Space Environment Center (now the Space Weather Prediction Center); page served by the NASA Goddard Solar Data Analysis Center",
+    "url": "https://umbra.nascom.nasa.gov/SEP/",
+    "license": "public-domain",
+    "strength": "gov_data",
+    "verify": true,
+    "verified_via": "publisher page",
+    "accessed": "2026-11-22",
+    "note": "Every event in which the GOES >10 MeV flux (5-minute means) reached 10 pfu: onset, maximum, peak, associated CME and flare. As served on 2026-11-22 the page lists events from 1976 to December 2006 and three of 2017, none from 2007 to 2016; it points to ftp://ftp.swpc.noaa.gov/pub/indices/SPE.txt for a current listing, which did not answer that day. The Mars game uses 1996 to 2008 (engine/spacerad/data/swpc_sep_events_1996_2008.csv)."
   },
   "tylka_1997": {
     "kind": "paper",

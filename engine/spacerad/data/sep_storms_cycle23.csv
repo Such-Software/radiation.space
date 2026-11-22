@@ -1,0 +1,71 @@
+# The storms of the Mars game: one row per storm, for the 30 largest solar proton events of solar
+# cycle 23 by >30 MeV fluence.
+#
+# Sources:
+#   - Top 30 SEP events of solar cycle 23, Caltech SAMPEX Data Center, Top30_SEP_List3.pdf
+#     (reference caltech_sampex_top30_sep), retrieved 2026-11-22: rank, start date, flare latitude
+#     and longitude (Cane et al. 2006), X-ray class (X1 = 1.0), peak >10 MeV intensity, and the
+#     GOES >10 and >30 MeV fluences. Transcribed from the PDF's text layer and checked against the
+#     page image.
+#   - NOAA SWPC, Solar Proton Events Affecting the Earth Environment (reference swpc_sep_list),
+#     rows in swpc_sep_events_1996_2008.csv: onset, time of maximum, 5-minute peak, flare.
+#   - NOAA NCEI, GOES XRS flare reports (reference noaa_goes_xrs_reports), for the four injections
+#     NOAA's SEP list gives no flare for (ranks 8, 9, 10, 14).
+#
+# Columns:
+#   id            Top 30 start date (rank 14 read as 2 Nov 2003, see its note)
+#   top30_rank    rank in the Top 30 list
+#   onset, max    proton onset (10 pfu crossed) and >10 MeV maximum, UTC; source in `timing`:
+#                 noaa (the list's row), noaa-footnote (the list's footnote on January 2005), flare
+#                 (an injection inside an ongoing event: onset taken at the flare maximum),
+#                 estimated (no time of maximum listed: the generator uses the median rise time)
+#   peak_pfu      >10 MeV peak in pfu, from `peak_src`; NOAA's 5-minute value where listed, since
+#                 the NOAA S scale is defined on it (reference swpc_scales)
+#   flare_max, flare_class, flare_src
+#                 the associated flare: NOAA's list first, else the NCEI XRS report; none when
+#                 neither lists one (a backside event)
+#   lat, lon      heliographic position of the flare (lon positive west); from the same source
+#                 as the flare, or the Top 30 where NOAA's position is a range or garbled, and for
+#                 backside events
+#   f10, f30      Top 30 event fluence above 10 and 30 MeV, protons cm^-2
+#   top30_peak, top30_xray
+#                 the Top 30's own peak and X-ray class, kept for comparison
+#   library_key   key of model/src/sep.js EVENTS when the model's spectrum stands for the storm
+#   rp            storm id of the site's replay catalog, where one exists
+#   covers        every Top 30 rank and NOAA row (by onset) this storm consumes; no rank or row may
+#                 appear in two storms (the mission tests check this)
+#   note          decisions and disagreements between the lists
+#
+# Transcribed and cross-checked on 2026-11-22 by the build of the Mars game; a second person's
+# check of the rows against the two lists is still to be done before it is treated as final.
+id,top30_rank,onset,max,peak_pfu,peak_src,flare_max,flare_class,flare_src,lat,lon,f10,f30,top30_peak,top30_xray,library_key,rp,covers,timing,note
+1997-11-06,16,1997-11-06T13:05Z,1997-11-07T02:55Z,490,noaa,1997-11-06T11:55Z,X9,noaa,-18,63,5.39E+08,1.63E+08,490,9,,,top30:16;noaa:1997-11-06T13:05Z,noaa,
+1998-04-20,12,1998-04-20T14:00Z,1998-04-21T12:05Z,1700,noaa,1998-04-20T10:21Z,M1,noaa,-43,90,1.62E+09,3.50E+08,1700,0.1,,,top30:12;noaa:1998-04-20T14:00Z,noaa,
+1998-05-02,30,1998-05-02T14:20Z,1998-05-02T16:50Z,150,noaa,1998-05-02T13:42Z,X1,noaa,-15,15,5.86E+07,1.85E+07,150,1,,,top30:30;noaa:1998-05-02T14:20Z,noaa,
+1998-08-24,22,1998-08-24T23:55Z,1998-08-26T10:55Z,670,noaa,1998-08-24T22:12Z,X1,noaa,30,-7,5.65E+08,4.69E+07,670,1,,,top30:22;noaa:1998-08-24T23:55Z,noaa,
+1998-09-30,26,1998-09-30T15:20Z,1998-10-01T00:25Z,1200,noaa,1998-09-30T13:50Z,M2,noaa,23,81,5.64E+08,4.38E+07,1200,0.2,,,top30:26;noaa:1998-09-30T15:20Z,noaa,
+1998-11-14,28,1998-11-14T08:10Z,1998-11-14T12:40Z,310,noaa,1998-11-14T05:18Z,C1,noaa,28,90,1.39E+08,3.16E+07,310,0.01,,,top30:28;noaa:1998-11-14T08:10Z,noaa,
+2000-07-14,1,2000-07-14T10:45Z,2000-07-15T12:30Z,24000,noaa,2000-07-14T10:24Z,X5,noaa,22,7,1.65E+10,4.31E+09,24000,5,sep2000_jul14,,top30:1;noaa:2000-07-14T10:45Z,noaa,Library spectrum sep2000_jul14 (GLE 59)
+2000-11-08,3,2000-11-08T23:50Z,2000-11-09T16:00Z,14800,noaa,2000-11-08T23:28Z,M7,noaa,10,75,1.08E+10,3.19E+09,14800,0.7,,,top30:3;noaa:2000-11-08T23:50Z,noaa,NOAA location N00-10 W75-80 (several regions); the Top 30 position N10 W75 is used
+2000-11-25,23,2000-11-24T15:20Z,2000-11-26T20:30Z,942,noaa,2000-11-24T05:02Z,X2,noaa,20,5,4.90E+08,4.59E+07,100,2,,,top30:23;noaa:2000-11-24T15:20Z,noaa,The Top 30 dates this event 25 Nov with its source at N07 E50; NOAA's event began 24 Nov after the X2 flare at N20 W05 and peaked 26 Nov. NOAA's timing and flare are used
+2001-04-02,18,2001-04-02T23:40Z,2001-04-03T07:45Z,1110,noaa,2001-04-02T21:51Z,X20,noaa,14,82,6.61E+08,9.70E+07,2150,20,,,top30:18;noaa:2001-04-02T23:40Z,noaa,NOAA location N14 W82; Top 30 N18 W82
+2001-04-10,29,2001-04-10T08:50Z,2001-04-11T20:55Z,355,noaa,2001-04-10T05:26Z,X2,noaa,-23,9,2.67E+08,2.56E+07,355,2,,,top30:29;noaa:2001-04-10T08:50Z,noaa,
+2001-04-15,17,2001-04-15T14:10Z,2001-04-15T19:20Z,951,noaa,2001-04-15T13:50Z,X14,noaa,-20,85,5.12E+08,1.45E+08,1350,14,,,top30:17;noaa:2001-04-15T14:10Z,noaa,"Top 30 hourly peak 1350 pfu, NOAA 5-minute 951; the S level uses NOAA's"
+2001-04-18,24,2001-04-18T03:15Z,2001-04-18T10:45Z,321,noaa,,,none,-20,120,1.93E+08,4.48E+07,321,,,,top30:24;noaa:2001-04-18T03:15Z,noaa,"Backside: the Top 30 gives no X-ray class and longitude W120. NOAA associates a C2/2B flare at S20 on the west limb (02:14), not used"
+2001-08-16,19,2001-08-16T01:35Z,2001-08-16T03:55Z,493,noaa,,,none,,140,2.77E+08,9.70E+07,493,,,,top30:19;noaa:2001-08-16T01:35Z,noaa,"No flare: NOAA lists none (far backside); Top 30 longitude 140, no latitude"
+2001-09-24,5,2001-09-24T12:15Z,2001-09-25T22:35Z,12900,noaa,2001-09-24T10:38Z,X2,noaa,-16,-23,7.41E+09,1.22E+09,12900,2,,,top30:5;noaa:2001-09-24T12:15Z,noaa,
+2001-10-01,20,2001-10-01T11:45Z,2001-10-02T08:10Z,2360,noaa,2001-10-01T05:15Z,M9,noaa,-22,91,9.62E+08,8.50E+07,2360,0.9,,,top30:20;noaa:2001-10-01T11:45Z,noaa,
+2001-11-04,2,2001-11-04T17:05Z,2001-11-06T02:15Z,31700,noaa,2001-11-04T16:20Z,X1,noaa,6,18,1.52E+10,3.40E+09,31700,1,sep2001_nov04,,top30:2;noaa:2001-11-04T17:05Z,noaa,Library spectrum sep2001_nov04 (GLE 62)
+2001-11-22,6,2001-11-22T23:20Z,2001-11-24T05:55Z,18900,noaa,2001-11-22T23:30Z,M9,noaa,-15,34,8.11E+09,8.48E+08,18900,0.9,,,top30:6;noaa:2001-11-22T23:20Z,noaa,"NOAA lists the flare maximum (23:30) ten minutes after the proton onset (23:20), as given"
+2002-04-21,7,2002-04-21T02:25Z,2002-04-21T23:20Z,2520,noaa,2002-04-21T01:51Z,X1,noaa,-14,84,2.86E+09,6.80E+08,2520,1,,,top30:7;noaa:2002-04-21T02:25Z,noaa,"NOAA prints the location as S14W8; the Top 30 gives W84, used here"
+2002-08-24,21,2002-08-24T01:40Z,2002-08-24T08:35Z,317,noaa,2002-08-24T01:12Z,X3,noaa,-8,90,3.40E+08,5.30E+07,317,3,,,top30:21;noaa:2002-08-24T01:40Z,noaa,
+2003-10-28,4,2003-10-28T12:15Z,2003-10-29T06:15Z,29500,noaa,2003-10-28T11:10Z,X17,noaa,-16,-8,1.17E+10,3.07E+09,29500,17,sep2003_oct28,2003-10,top30:4;noaa:2003-10-28T12:15Z,noaa,"Library spectrum sep2003_oct28 (GLE 65). Taken as 28 Oct alone: its fit over the listed fluences is 1.29 at >10 MeV and 0.69 at >30 MeV, the same pattern as the single events of Jul 2000 and Nov 2001, whereas over the sum of 28 and 29 Oct it would be 1.09 and 0.59. The integration interval in Hu & Semones (2022) Table A.1 was not confirmed (the publisher refused automated access on 2026-11-22); if it includes 29 Oct, rank 9 joins this storm"
+2003-10-29,9,2003-10-29T20:49Z,,1570,top30,2003-10-29T20:49Z,X10,xrs,-15,2,2.16E+09,5.34E+08,1570,10,,2003-10,top30:9,estimated,"Inside NOAA event 2003-10-28, which lists no separate event; flare from the NCEI XRS report (GLE 66). Onset taken at the flare maximum; time of maximum not listed (estimated by the generator); peak is the Top 30 hourly value, which equals NOAA's 5-minute peak of the 2 Nov event"
+2003-11-02,14,2003-11-02T11:05Z,2003-11-03T08:15Z,1570,noaa,2003-11-02T17:25Z,X8.3,xrs,-14,56,1.43E+09,1.95E+08,353,8,,,top30:14;noaa:2003-11-02T11:05Z,noaa,"The Top 30 prints the start as 1.2.03, but NOAA lists no event in January 2003; its class (X8) and longitude (W56) match the X8.3 flare of 2 Nov 2003 at S14 W56 in the NCEI XRS report, so the row is read as 11.2.03. NOAA's event began at 11:05, before that flare. Top 30 hourly peak 353 pfu, NOAA 5-minute 1570"
+2003-11-04,27,2003-11-04T22:25Z,2003-11-05T06:00Z,353,noaa,2003-11-04T19:29Z,X28,noaa,-19,83,2.11E+08,3.17E+07,100,28,,,top30:27;noaa:2003-11-04T22:25Z,noaa,"Top 30 hourly peak 100 pfu, NOAA 5-minute 353"
+2004-11-07,25,2004-11-07T19:10Z,2004-11-08T01:15Z,495,noaa,2004-11-07T16:06Z,X2,noaa,9,17,5.15E+08,4.40E+07,495,2,,,top30:25;noaa:2004-11-07T19:10Z,noaa,
+2005-01-17,8,2005-01-17T12:40Z,2005-01-17T17:50Z,5040,noaa-footnote,2005-01-17T09:52Z,X3.8,xrs,15,25,2.69E+09,6.50E+08,4000,4,,,top30:8;noaa:2005-01-16T02:10Z,noaa-footnote,"Inside NOAA event 2005-01-16: onset and peak of the second injection from the NOAA footnote (began 17 Jan 12:40, 5040 pfu at 17:50); flare from the NCEI XRS report"
+2005-01-20,10,2005-01-20T07:01Z,2005-01-20T08:10Z,1860,noaa-footnote,2005-01-20T07:01Z,X7.1,xrs,14,61,8.27E+08,4.10E+08,1680,7,sep2005_jan20,,top30:10,flare,"Library spectrum sep2005_jan20 (GLE 69). Inside NOAA event 2005-01-16: the flux was about 19 pfu when this injection began; onset taken at the flare maximum (NCEI XRS), peak 1860 pfu at 08:10 from the NOAA footnote"
+2005-09-07,13,2005-09-08T02:15Z,2005-09-11T04:25Z,1880,noaa,2005-09-07T17:40Z,X17,noaa,-6,-89,1.96E+09,3.00E+08,1880,17,,,top30:13;noaa:2005-09-08T02:15Z,noaa,"NOAA event onset 8 Sep 02:15, after the X17 flare of 7 Sep at the east limb"
+2006-12-05,11,2006-12-06T15:55Z,2006-12-07T19:30Z,1980,noaa,2006-12-05T10:35Z,X9,noaa,-7,-79,2.02E+09,3.65E+08,1980,6.5,,,top30:11;noaa:2006-12-06T15:55Z,noaa,"NOAA event onset 6 Dec 15:55, after the X9 flare of 5 Dec"
+2006-12-13,15,2006-12-13T03:10Z,2006-12-13T09:25Z,698,noaa,2006-12-13T02:40Z,X3,noaa,-5,23,4.62E+08,1.67E+08,698,3.4,sep2006_dec13,,top30:15;noaa:2006-12-13T03:10Z,noaa,Library spectrum sep2006_dec13 (GLE 70)

@@ -60,6 +60,11 @@ Notable changes to radiation.space. The format follows
 - Every page footer credits Such Software, with a link to the product page.
 - 3D explorer: a free view. Esc, the Free button or a second click on the body in focus leaves
   the body where the view is, and right-drag or Shift-drag then moves the view.
+- Data for the Mars game: the 30 largest proton events of solar cycle 23 as one table of storms
+  (Top 30 list and NOAA's event list, with each decision noted), NOAA's proton events of 1996 to
+  2008, and the monthly modulation potential from 2017 to December 2025 (Oulu updated series,
+  `tools/fetch-oulu-phi.mjs`). New references: NOAA's proton event list and the NCEI GOES flare
+  reports.
 
 ### Changed
 
