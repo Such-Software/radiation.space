@@ -50,7 +50,8 @@ import { installLive } from './live/conditions.js';
 import { installRenderer, GLOW } from './scene/renderer.js';
 import { installWorld } from './scene/world.js';
 import { installEmphasis } from './scene/emphasis.js';
-import { installPopulations, smooth } from './scene/populations.js';
+import { installPopulations } from './scene/populations.js';
+import { installFlight } from './scene/flight.js';
 
 const $ = (id) => document.getElementById(id);
 const D2R = Math.PI / 180;
@@ -67,37 +68,29 @@ const app = createApp({ store });
 // What the extracted modules call in main.js, until it moves too (app.js).
 Object.assign(app, {
   endHighlight,
-  flyTo,
-  freeView,
   spotlight,
   tourStep,
   endTour,
   selectOrbit,
-  stopFollow,
-  follow,
   closeCard,
   clearPin,
   startIntro,
   dismissHint,
   welcome,
   dropPin,
-  camView,
+  satEcl,
   idleHighlight,
 });
 expose(app, {
   link: () => link,
   canvas: () => canvas,
-  NAV: () => NAV,
   seen: () => seen,
   tour: () => tour,
-  isProbe: () => isProbe,
   followRate: () => followRate,
   chipHover: { get: () => chipHover, set: (v) => (chipHover = v) },
   intro: () => intro,
   hintTimer: { get: () => hintTimer, set: (v) => (hintTimer = v) },
   pointer: { get: () => pointer, set: (v) => (pointer = v) },
-  origin: () => origin,
-  bodyRadiusAU: () => bodyRadiusAU,
   prevSE: { get: () => prevSE, set: (v) => (prevSE = v) },
   spotId: () => spotId,
 });
@@ -115,118 +108,8 @@ const populations = installPopulations(app);
 const { layers, bandKey, setLayer, clearLayers, setLayers, mergeSpec, rebuild, rowOn } = populations;
 
 // ------------------------------------------------------------------ focus and camera flights
-const origin = [0, 0, 0];
-let flight = null;
-const NAV = [
-  { key: 'sun', name: 'Sun' },
-  ...PLANETS.flatMap((p) => (p.key === 'earth' ? [p, MOON] : [p])).map((p) => ({ key: p.key, name: p.name })),
-];
-const isProbe = (key) => !!PROBE_BY_KEY[key];
-const bodyPos = (key) =>
-  key === 'sun'
-    ? [0, 0, 0]
-    : key === 'free'
-      ? [...st.free]
-      : key === 'moon'
-        ? moonPos(st.ms)
-        : isProbe(key)
-          ? probePos(key, st.ms) || helio('earth', st.ms)
-          : helio(key, st.ms);
-const bodyRadiusAU = (key) =>
-  key === 'sun'
-    ? R_SUN_AU
-    : key === 'earth'
-      ? R_E_AU
-      : key === 'free'
-        ? 1e-6
-        : isProbe(key)
-          ? 1e-7
-          : bodies[key].r_AU;
-const defaultDist = (key) =>
-  key === 'earth'
-    ? 30 * R_E_AU
-    : key === 'sun'
-      ? 3.2
-      : key === 'moon'
-        ? 0.0012
-        : isProbe(key)
-          ? 0.35
-          : Math.max(90 * bodyRadiusAU(key), 0.004);
-/** Unit vector a fraction k of the way from a to b along the great circle between them. */
-function slerpDir(a, b, k) {
-  const ang = a.angleTo(b);
-  if (ang < 1e-6) return a.clone();
-  const axis = new THREE.Vector3().crossVectors(a, b);
-  if (axis.lengthSq() < 1e-12)
-    axis.crossVectors(a, Math.abs(a.z) < 0.9 ? camera.up : new THREE.Vector3(1, 0, 0));
-  return a.clone().applyAxisAngle(axis.normalize(), ang * k);
-}
-const dirFrom = (az, el) =>
-  new THREE.Vector3(
-    Math.cos(el * D2R) * Math.cos(az * D2R),
-    Math.cos(el * D2R) * Math.sin(az * D2R),
-    Math.sin(el * D2R),
-  );
-/**
- * A probe is seen from its sunlit side, a little off the Sun line and above the ecliptic, so the
- * dish (which faces Earth, close to the Sun's direction this far out) shows its lit face.
- */
-function probeViewDir(pos) {
-  const s = new THREE.Vector3(-pos[0], -pos[1], -pos[2]).normalize(),
-    up = new THREE.Vector3(0, 0, 1),
-    side = new THREE.Vector3().crossVectors(s, up).normalize();
-  return s.multiplyScalar(0.72).addScaledVector(side, 0.6).addScaledVector(up, 0.35).normalize();
-}
-function flyTo(key, { dist, az, el, instant = false, dur = 1.8, onDone = null } = {}) {
-  if (st.follow) {
-    st.follow = null;
-    prevU = null;
-    probe.setFollowing(false);
-  }
-  st.pin = null;
-  st.focus = key;
-  controls.enablePan = key === 'free';
-  const d1 = dist || defaultDist(key);
-  const dir1 =
-    az !== undefined
-      ? dirFrom(az, el ?? 20)
-      : isProbe(key) && probePos(key, st.ms)
-        ? probeViewDir(probePos(key, st.ms))
-        : camera.position.clone().normalize();
-  if (instant) {
-    const o = bodyPos(key);
-    origin[0] = o[0];
-    origin[1] = o[1];
-    origin[2] = o[2];
-    camera.position.copy(dir1.multiplyScalar(d1));
-    flight = null;
-  } else
-    flight = {
-      t: 0,
-      o0: [...origin],
-      d0: camera.position.length(),
-      d1,
-      dir0: camera.position.clone().normalize(),
-      dir1,
-      dur,
-      onDone,
-    };
-  if (key !== 'free') probe.setLocation(key);
-  syncNav();
-  app.store.touch('focus', { nav: true });
-}
-/** Detach the camera from the focused body where it is now; the probe stays where it was. */
-function freeView() {
-  if (st.focus === 'free' && !st.follow) return;
-  st.free = [...origin];
-  flyTo('free', { dist: camera.position.length(), instant: true, keepDir: true });
-}
-/** The camera around the focus as a link keeps it: where a running flight will end, else where it is. */
-function camView() {
-  const v = flight ? flight.dir1.clone().multiplyScalar(flight.d1) : camera.position;
-  const dist = v.length();
-  return { dist, az: Math.atan2(v.y, v.x) / D2R, el: Math.asin(Math.max(-1, Math.min(1, v.z / dist))) / D2R };
-}
+const flight3d = installFlight(app);
+const { origin, NAV, isProbe, bodyRadiusAU, flyTo, freeView, follow, stopFollow, camView } = flight3d;
 
 // ------------------------------------------------------------------ labels (clickable)
 const labelBox = $('labels'),
@@ -397,13 +280,11 @@ function hoverText(h, pos) {
 // ------------------------------------------------------------------ spacecraft orbits: select, label, follow
 // Rings are the targets (they hold still); the moving dots are only markers. Click a ring to put the
 // probe on it, double-click (or "Follow") to ride along.
-let prevU = null,
-  chipHover = null,
+let chipHover = null,
   ringHover = null,
   prevSE = 1;
 const ringProj = {}; // per ring: projected pick points {x, y, d, ok}
-const sat3 = new THREE.Vector3(),
-  q3 = new THREE.Quaternion();
+const sat3 = new THREE.Vector3();
 function satEcl(key, ms, scale) {
   // spacecraft offset from Earth's center, ecliptic axes
   const v = kep(ORBIT_BY_KEY[key], meanAnom(ORBIT_BY_KEY[key], ms)),
@@ -443,48 +324,6 @@ function selectOrbit(key, { quiet = false } = {}) {
     probe.open();
     flash($('probe'));
   }
-}
-function follow(key, { instant = false } = {}) {
-  const o = ORBIT_BY_KEY[key];
-  if (!o) return;
-  if (st.orbit !== key) {
-    st.orbit = key;
-    probe.setOrbit(key);
-  }
-  if (st.focus !== 'earth') {
-    st.focus = 'earth';
-    probe.setLocation('earth');
-  }
-  st.follow = key;
-  prevU = null;
-  if (st.rate > followRate(key)) setRate(followRate(key));
-  const p0 = satEcl(key, st.ms, 1),
-    p1 = satEcl(key, st.ms + 1000, 1),
-    r = Math.hypot(...p0);
-  const u = new THREE.Vector3(...p0).normalize(),
-    v = new THREE.Vector3(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]).normalize();
-  const dir1 = u.multiplyScalar(0.62).addScaledVector(v, -0.78).normalize(); // behind and above the spacecraft
-  const d1 = Math.max(0.3, 0.16 * r) * R_E_AU;
-  if (instant) {
-    flight = null;
-    camera.position.copy(dir1.multiplyScalar(d1));
-  } else
-    flight = {
-      t: 0,
-      o0: [...origin],
-      d0: camera.position.length(),
-      d1,
-      dir0: camera.position.clone().normalize(),
-      dir1,
-    };
-  probe.setFollowing(true);
-  probe.open();
-  syncNav();
-  app.store.touch('follow', { nav: true });
-}
-function stopFollow() {
-  if (!st.follow) return;
-  flyTo('earth', { dist: 12 * R_E_AU });
 }
 function ringLabel(key) {
   const id = 'orb:' + key;
@@ -557,7 +396,7 @@ const pinRay = new THREE.Raycaster(),
   pinPlane = new THREE.Plane(),
   pinHit = new THREE.Vector3();
 function dropPin(px, py) {
-  if (flight) return;
+  if (app.flight) return;
   pinNdc.set((px / canvas.clientWidth) * 2 - 1, -(py / canvas.clientHeight) * 2 + 1);
   pinRay.setFromCamera(pinNdc, camera);
   const camDist = camera.position.length();
@@ -891,7 +730,7 @@ for (const ev of ['pointerdown', 'wheel', 'keydown', 'touchstart'])
   addEventListener(ev, noteInput, { passive: true, capture: true });
 function idleHighlight(now, camDist, sE) {
   if (hlRow && !app.emph) endHighlight();
-  if (!st.highlights || reducedMotion || tour || flight || intro || hlRow || document.hidden) return;
+  if (!st.highlights || reducedMotion || tour || app.flight || intro || hlRow || document.hidden) return;
   if (card.classList.contains('open') || now < nextHighlight || now - lastInput < 9000) return;
   nextHighlight = now + 22000 + Math.random() * 14000;
   const nearEarth = st.focus === 'earth' && camDist < 80 * R_E_AU * sE;
@@ -939,8 +778,8 @@ function endIntro(interrupted) {
   if (!intro) return;
   const w = intro.welcome;
   intro = null;
-  if (interrupted && flight) {
-    flight = null;
+  if (interrupted && app.flight) {
+    app.flight = null;
     controls.enabled = true;
   }
   if (w) welcome();
@@ -957,49 +796,12 @@ function frame(now) {
   world3d.rebuildOrbits(F);
   resize();
 
-  if (st.focus === 'free' && controls.target.lengthSq() > 0) {
-    for (let i = 0; i < 3; i++) st.free[i] += controls.target.getComponent(i);
-    camera.position.sub(controls.target);
-    controls.target.set(0, 0, 0);
-  }
+  flight3d.pan(F);
   world3d.positions(F);
   const { pos } = F;
-  let tgt = pos[st.focus];
-  let satOff = null;
-  if (st.follow) {
-    satOff = satEcl(st.follow, st.ms, R_E_AU * prevSE);
-    tgt = [tgt[0] + satOff[0], tgt[1] + satOff[1], tgt[2] + satOff[2]];
-  }
-  if (flight) {
-    flight.t = Math.min(1, flight.t + dt / (flight.dur || 1.8));
-    const k = smooth(flight.t);
-    // Zooming in, the target arrives early so it is in view while the camera closes in; zooming
-    // out, the camera pulls back first and then moves.
-    const ko =
-      flight.d1 < flight.d0
-        ? smooth(Math.min(1, flight.t / 0.6))
-        : smooth(Math.max(0, (flight.t - 0.4) / 0.6));
-    for (let i = 0; i < 3; i++) origin[i] = flight.o0[i] + (tgt[i] - flight.o0[i]) * ko;
-    const d = Math.exp(Math.log(flight.d0) + (Math.log(flight.d1) - Math.log(flight.d0)) * k);
-    camera.position.copy(slerpDir(flight.dir0, flight.dir1, k).multiplyScalar(d));
-    controls.enabled = false;
-    if (flight.t >= 1) {
-      const done = flight.onDone;
-      flight = null;
-      controls.enabled = true;
-      if (done) done();
-    }
-  } else {
-    origin[0] = tgt[0];
-    origin[1] = tgt[1];
-    origin[2] = tgt[2];
-  }
-  if (satOff) {
-    // chase camera: rotate the view with the spacecraft around Earth
-    const u = new THREE.Vector3(...satOff).normalize();
-    if (prevU && !flight) camera.position.applyQuaternion(q3.setFromUnitVectors(prevU, u));
-    prevU = u;
-  }
+  flight3d.track(F);
+  flight3d.chase(F);
+  const { tgt, satOff } = F;
   world3d.place(F);
   const { camDist, camW, dist, sSun, dispR, eP, sE } = F;
   world3d.earthStep(F);
@@ -1178,7 +980,7 @@ function frame(now) {
   });
   placePin();
   if (!pointer || (down && down.drag)) ringHover = null;
-  if (pointer && !(down && down.drag) && !flight) {
+  if (pointer && !(down && down.drag) && !app.flight) {
     let best = null,
       bd = 1e9;
     for (const c of pickables) {
@@ -1316,5 +1118,5 @@ offerHook(st, () => ({
   tour: tour && tour.i,
   card: card.classList.contains('open') ? card.querySelector('.ct')?.textContent || '' : null,
   intro: !!intro,
-  flight: !!flight,
+  flight: !!app.flight,
 }));
