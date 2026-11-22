@@ -1,9 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { FEEDS, isoUTC, xrayClass, alertHeadline, pickWindow } from '../feeds.mjs';
+import {
+  FEEDS,
+  isoUTC,
+  xrayClass,
+  alertHeadline,
+  pickWindow,
+  f32,
+  kpLabel,
+  DPROTON_CHANNELS,
+} from '../feeds.mjs';
 import { mergeWindow, unarchived, nextMark } from '../store.mjs';
 import { run, alertAction, checkRows } from '../run.mjs';
 
@@ -54,6 +64,101 @@ test('protons pivot by channel, one row per time', () => {
   const t = raw.find((r) => r.energy === '>=10 MeV');
   const row = rows.find((r) => r[0] === isoUTC(t.time_tag));
   assert.equal(row[3], t.flux);
+});
+
+test('32-bit fluxes keep their shortest exact decimal', () => {
+  assert.equal(f32(0.008484059944748878), 0.00848406);
+  assert.equal(f32(96.30349731445312), 96.3035);
+  assert.equal(f32(0), 0);
+  assert.equal(f32(0.1), 0.1); // not a 32-bit float: kept as it is
+  assert.equal(f32(null), null);
+  for (const r of load('dprotons')) {
+    const v = f32(r.flux);
+    assert.equal(Math.fround(v), r.flux, `${r.channel} ${r.flux} did not survive`);
+    assert.ok(JSON.stringify(v).length <= JSON.stringify(r.flux).length);
+  }
+});
+
+test('differential protons pivot by channel, with their bands in the fields', () => {
+  const f = feed('dprotons');
+  const raw = load('dprotons');
+  const rows = f.normalize(raw);
+  assert.equal(rows.length, new Set(raw.map((r) => r.time_tag)).size);
+  assert.deepEqual(
+    f.fields.map((x) => x.name),
+    DPROTON_CHANNELS.map(([c]) => c.toLowerCase()),
+  );
+  for (const r of raw) {
+    const i = DPROTON_CHANNELS.findIndex(([c]) => c === r.channel);
+    assert.equal(r.energy, `${f.fields[i].band_keV[0]}-${f.fields[i].band_keV[1]} keV`);
+    const row = rows.find((x) => x[0] === r.time_tag);
+    assert.equal(Math.fround(row[i + 1]), r.flux);
+  }
+  assert.deepEqual(f.summary(rows, raw), { t: rows.at(-1)[0], satellite: 18 });
+});
+
+test('differential fluxes are per keV: above 11.6 MeV they add up to the >=10 MeV integral', () => {
+  // Same satellite, same minutes. P4 (5.8 to 11 MeV) lies below 10 MeV and is left out, and the
+  // integral also counts protons above P10's 404 MeV, so agreement within a factor 2 is the test
+  // of the unit (a per-MeV reading would be off by 1000).
+  const f = feed('dprotons');
+  const ge10 = new Map(
+    feed('protons')
+      .normalize(load('protons'))
+      .map((r) => [r[0], r[3]]),
+  );
+  let n = 0;
+  for (const row of f.normalize(load('dprotons'))) {
+    if (!ge10.has(row[0])) continue;
+    let sum = 0;
+    f.fields.forEach((x, i) => {
+      if (x.band_keV[0] >= 10000) sum += row[i + 1] * (x.band_keV[1] - x.band_keV[0]);
+    });
+    const ratio = sum / ge10.get(row[0]);
+    assert.ok(ratio > 0.5 && ratio < 2, `${row[0]}: ratio ${ratio}`);
+    n++;
+  }
+  assert.ok(n >= 5);
+});
+
+test('a relabeled differential band fails the feed instead of recording under the old energies', () => {
+  const raw = load('dprotons');
+  raw[0] = { ...raw[0], energy: '1000-1900 keV' };
+  assert.throws(() => feed('dprotons').normalize(raw), /now 1000-1900 keV/);
+});
+
+test('electrons keep the >=2 MeV integral and the satellite it came from', () => {
+  const f = feed('electrons');
+  const raw = load('electrons');
+  const rows = f.normalize(raw);
+  assert.equal(rows.length, raw.length);
+  rows.forEach((r, i) => assert.equal(Math.fround(r[1]), raw[i].flux));
+  const s = f.summary(rows, raw);
+  assert.equal(s.t, isoUTC(raw.at(-1).time_tag));
+  assert.equal(s.satellite, 19);
+  assert.equal(s.unit, 'cm-2 s-1 sr-1');
+});
+
+test('1-minute Kp keeps the estimate in thirds, falling back on its label', () => {
+  assert.equal(kpLabel('1M'), 0.67);
+  assert.equal(kpLabel('0P'), 0.33);
+  assert.equal(kpLabel('5Z'), 5);
+  assert.equal(kpLabel('9P'), null);
+  assert.equal(kpLabel('0M'), null);
+  assert.equal(kpLabel(''), null);
+  const f = feed('kp1m');
+  const raw = load('kp1m');
+  const rows = f.normalize(raw);
+  assert.equal(rows.length, raw.length);
+  assert.equal(rows[0][0], isoUTC(raw[0].time_tag));
+  assert.ok(rows[0][0].endsWith('Z'));
+  for (const [i, r] of rows.entries()) {
+    assert.equal(r[1], raw[i].estimated_kp);
+    assert.equal(r[1], kpLabel(raw[i].kp), `${raw[i].kp} against ${raw[i].estimated_kp}`);
+  }
+  const noEstimate = raw.map((r) => ({ ...r, estimated_kp: null }));
+  assert.deepEqual(f.normalize(noEstimate), rows);
+  assert.deepEqual(f.summary(rows), { t: rows.at(-1)[0], kp: rows.at(-1)[1] });
 });
 
 test('solar wind keeps only the spacecraft SWPC marks active', () => {
@@ -145,6 +250,10 @@ test('a run writes the summary, windows and archive, and a rerun archives nothin
   assert.equal(count(), n);
   const doc = JSON.parse(fs.readFileSync(path.join(out, 'latest', 'protons.json'), 'utf8'));
   assert.equal(doc.fields.length + 1, doc.rows[0].length);
+  const index = JSON.parse(fs.readFileSync(path.join(out, 'archive', 'index.json'), 'utf8'));
+  assert.deepEqual(index.feeds.dprotons.bands_keV[0], [1020, 1860]);
+  assert.equal(index.feeds.protons.bands_keV, undefined);
+  assert.equal(summary.feeds.electrons.satellite, 19);
   fs.rmSync(out, { recursive: true });
   fs.rmSync(fixtures, { recursive: true });
 });
@@ -159,4 +268,75 @@ test('one broken feed leaves the others publishing', async () => {
   assert.ok(summary.feeds.protons.newest);
   fs.rmSync(out, { recursive: true });
   fs.rmSync(fixtures, { recursive: true });
+});
+
+test('a failing post step alerts the hub, re-alerts hourly, and resolves when it passes or is switched off', async () => {
+  const got = [];
+  const hub = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      got.push(JSON.parse(body));
+      res.end('{}');
+    });
+  });
+  await new Promise((ok) => hub.listen(0, '127.0.0.1', ok));
+  const notify = `http://127.0.0.1:${hub.address().port}/api/notify`;
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'live-out-'));
+  const fixtures = upstreamDir();
+  const now = Date.parse(feed('wind').normalize(load('wind')).at(-1)[0]) + 120e3;
+  let fail = true;
+  const steps = [
+    {
+      id: 'boom',
+      title: 'a step',
+      run: () => {
+        if (fail) throw new Error('disk full');
+      },
+    },
+    { id: 'off', title: 'a switched-off step', enabled: false, run: () => {} },
+  ];
+  const step = async (t) => {
+    got.length = 0;
+    const { status } = await run({ out, fixtures, now: t, notify, steps });
+    return { status, sent: got.filter((b) => /:(boom|off)$/.test(b.key)) };
+  };
+  try {
+    let r = await step(now);
+    assert.equal(r.sent.length, 1);
+    assert.equal(r.sent[0].key, 'radiation-space:live:boom');
+    assert.equal(r.sent[0].level, 'warn');
+    assert.equal(r.sent[0].source, 'radiation-space-live');
+    assert.match(r.sent[0].title, /step failing: a step/);
+    assert.match(r.sent[0].body, /disk full/);
+    assert.equal(r.status.steps.boom.alerting, new Date(now).toISOString());
+
+    // Still failing five minutes later: no repeat within the hour; an hour on, a re-alert.
+    assert.deepEqual((await step(now + 300e3)).sent, []);
+    r = await step(now + 3600e3);
+    assert.deepEqual(
+      r.sent.map((b) => b.key),
+      ['radiation-space:live:boom'],
+    );
+
+    // A step switched off while its alert is open has the alert resolved.
+    const file = path.join(out, 'status.json');
+    const st = JSON.parse(fs.readFileSync(file, 'utf8'));
+    st.steps.off = { error: 'old', alerting: new Date(now).toISOString() };
+    fs.writeFileSync(file, JSON.stringify(st));
+    fail = false;
+    r = await step(now + 3900e3);
+    assert.deepEqual(r.sent.map((b) => [b.key, b.resolve]).sort(), [
+      ['radiation-space:live:boom', true],
+      ['radiation-space:live:off', true],
+    ]);
+    assert.equal(r.status.steps.boom.alerting, undefined);
+    assert.equal(r.status.steps.off.alerting, undefined);
+    assert.equal(r.status.steps.boom.error, null);
+    assert.deepEqual((await step(now + 4200e3)).sent, []);
+  } finally {
+    hub.close();
+    fs.rmSync(out, { recursive: true });
+    fs.rmSync(fixtures, { recursive: true });
+  }
 });

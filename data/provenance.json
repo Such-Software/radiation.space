@@ -717,6 +717,24 @@
           "refs": ["swpc_alerts"],
           "detail": "Headline only; the full text is in the recorded window",
           "basis": "official product"
+        },
+        {
+          "used_for": "GOES differential proton flux, 13 channels from 1.02 to 404 MeV: recorded for a measured solar-particle spectrum and to check integrals derived from them; not shown or used by the model yet",
+          "refs": ["swpc_data"],
+          "detail": "SWPC real-time JSON, primary GOES satellite (SGPS), per keV, every 5 min; bands as SWPC labels them",
+          "basis": "real-time measurement"
+        },
+        {
+          "used_for": "GOES integral electron flux ≥2 MeV at geostationary orbit: recorded for a later rescaling of the outer belt; not shown or used by the model yet",
+          "refs": ["swpc_data"],
+          "detail": "SWPC real-time JSON, primary GOES satellite for electrons (may differ from the one for protons), every 5 min",
+          "basis": "real-time measurement"
+        },
+        {
+          "used_for": "Estimated planetary Kp, 1-minute: recorded for the 3-hour interval not yet published; not shown or used by the model yet",
+          "refs": ["swpc_data"],
+          "detail": "SWPC's running estimate in thirds, noisy; the 3-hour Kp stays the published value. Upstream keeps about 6 hours",
+          "basis": "real-time estimate"
         }
       ]
     },

@@ -3,12 +3,21 @@
  *
  *   latest/<feed>.json        the recent window of one feed, rewritten each run
  *   latest/summary.json       the present state of every feed, the one file the explorer polls
+ *   latest/storms.json        storm episodes over our record (storms.mjs)
+ *   archive/index.json        every feed's fields, units, cadence and coverage (index.mjs)
  *   archive/<feed>/YYYY/YYYY-MM-DD.ndjson   every row ever recorded, one JSON array per line
- *   status.json               per feed: last attempt, last success, error, ETag, newest row
+ *   archive/<feed>/YYYY/index.json          per day: rows, bytes, first and last time, coverage
+ *   archive/<feed>/rollup/1h/YYYY/YYYY-MM.ndjson   hourly rollups (rollup.mjs)
+ *   archive/<feed>/rollup/1d/YYYY.ndjson           daily rollups
+ *   latest/derived.json       dose now, the model on the measured conditions (derive.mjs, once enabled)
+ *   derived/state.json        its memo; derived/YYYY/YYYY-MM-DD.ndjson its history
+ *   status.json               per feed and per post step: last attempt, last success, error; the
+ *                             revision of the code that ran
  *
  * Files the site serves are replaced by rename, so a reader sees the old file or the new one,
  * never part of either. The archive only grows: a row is appended once, when first seen, and an
- * upstream revision of a row already recorded is not applied.
+ * upstream revision of a row already recorded is not applied. Day files are appended to, which is
+ * not atomic, so readers keep complete lines only (parseRows).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -50,6 +59,11 @@ export function unarchived(feed, rows, mark) {
   return rows.filter((r) => !lastT || r[0] > lastT || (r[0] === lastT && !seen.has(key(r))));
 }
 
+/** The day file of a feed for a UTC day 'YYYY-MM-DD'. */
+export const dayFile = (dir, feedId, day) =>
+  path.join(dir, 'archive', feedId, day.slice(0, 4), `${day}.ndjson`);
+
+/** Append rows to their day files; returns the rows appended per UTC day, { 'YYYY-MM-DD': n }. */
 export function appendArchive(dir, feed, rows) {
   const byDay = new Map();
   for (const r of rows) {
@@ -57,11 +71,57 @@ export function appendArchive(dir, feed, rows) {
     if (!byDay.has(day)) byDay.set(day, []);
     byDay.get(day).push(JSON.stringify(r));
   }
+  const counts = {};
   for (const [day, lines] of byDay) {
-    const file = path.join(dir, 'archive', feed.id, day.slice(0, 4), `${day}.ndjson`);
+    const file = dayFile(dir, feed.id, day);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.appendFileSync(file, lines.join('\n') + '\n');
+    counts[day] = lines.length;
   }
+  return counts;
+}
+
+/**
+ * Rows of an ndjson text. Only complete lines count: text after the last newline is a row still
+ * being appended and is dropped; a line that does not parse to an array is skipped and counted.
+ */
+export function parseRows(text) {
+  const end = text.lastIndexOf('\n');
+  const rows = [];
+  let bad = 0;
+  if (end < 0) return { rows, bad };
+  for (const line of text.slice(0, end).split('\n')) {
+    if (!line.trim()) continue;
+    try {
+      const r = JSON.parse(line);
+      if (Array.isArray(r) && typeof r[0] === 'string') rows.push(r);
+      else bad++;
+    } catch {
+      bad++;
+    }
+  }
+  return { rows, bad };
+}
+
+/** The rows of one day file, or no rows when it does not exist. */
+export function readDay(dir, feedId, day) {
+  try {
+    return parseRows(fs.readFileSync(dayFile(dir, feedId, day), 'utf8')).rows;
+  } catch (e) {
+    if (e.code === 'ENOENT') return [];
+    throw e;
+  }
+}
+
+/** Write a served file by rename unless it already holds exactly this text. */
+export function writeIfChanged(file, text) {
+  try {
+    if (fs.readFileSync(file, 'utf8') === text) return false;
+  } catch {
+    // Missing or unreadable: write it.
+  }
+  writeAtomic(file, text);
+  return true;
 }
 
 /** The archive mark after appending: newest time and the keys recorded at it. */
