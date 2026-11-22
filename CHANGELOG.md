@@ -9,20 +9,24 @@ Notable changes to radiation.space. The format follows
 ### Added
 
 - Live data: an archive index (`archive/index.json` and one index per feed and year: rows, bytes,
-  first and last time, coverage, live or backfill), hourly and daily rollups of every feed but
-  alerts (minimum, maximum, mean and last per field) for long charts and fast replay, and
-  `index.mjs --rebuild` to recompute them from the day files.
+  first and last time, coverage, live or backfill), hourly and daily rollups of the fast feeds
+  (minimum, maximum, mean and last per field; not Kp, scales or alerts, whose day files serve
+  every span) for long charts and fast replay, and `index.mjs --rebuild` to recompute them from
+  the day files.
 - Live data: storm episodes in `latest/storms.json`, one per run of SWPC's own S (from S1), G
   (from G1) or R (from R3) level, with start, end, peak level and the measurement behind it, and
-  which are ongoing. Backfilled days get levels from the measurements through the new
-  `apps/shared/swpc-scales.js`, the one copy of the NOAA scale thresholds.
+  which are ongoing. A peak whose measurement arrives after the episode ends (a late Kp) is still
+  picked up. Backfilled days get S and R levels from the measurements through the chart's
+  `apps/shared/swpc-scales.js` once it is in the tree; G waits until our record shows how SWPC
+  levels a Kp of 5-.
 - Live data: `summary.json` carries 24-hour sparklines (`spark`: ≥10 MeV protons, X-rays, Kp, solar
   wind speed and Bz in 30-minute buckets), so a first paint needs one request.
 - Live data: the steps after the feeds (`services/ingest/post.mjs`) run isolated, record their
   errors in `status.json` and alert operators like a stale feed.
 - Live data: three more feeds recorded, not yet shown: GOES differential protons in 13 channels
   from 1 to 404 MeV (`dprotons`, with each channel's band in its fields), GOES ≥2 MeV electrons
-  (`electrons`) and SWPC's 1-minute Kp estimate (`kp1m`). Upstream keeps them for days only.
+  (`electrons`) and SWPC's 1-minute Kp estimate (`kp1m`), recorded now because upstream keeps
+  them for 7 days (`kp1m` for 6 hours) and a day not recorded is lost.
 - Live data: the harness for a server-side dose now (`services/ingest/derive.mjs`): one model
   evaluation per change of inputs, `latest/derived.json`, a compact `derived` entry in the
   summary, an hourly-or-on-change history under `derived/`, and the model and code revisions.

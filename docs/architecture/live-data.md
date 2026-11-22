@@ -1,6 +1,6 @@
 # Live data
 
-> Status: draft · Updated 2026-11-22 · Applies to: services/ingest, apps/viz3d/src/live.js, apps/shared/swpc-scales.js, tools/serve.mjs
+> Status: draft · Updated 2026-11-22 · Applies to: services/ingest, apps/viz3d/src/live.js, tools/serve.mjs
 
 How measured conditions reach the site, and the rules that keep that path extensible. What the
 page shows and what the model takes from it is in the wiki page Live space weather.
@@ -205,12 +205,14 @@ began on one day, solar wind and field on another, the scales on a third, so the
 ## Rollups
 
 Day files suit replay up to about an hour per second and charts up to a few days. Longer spans
-and faster replay read two coarser tiers, kept for every feed but alerts:
+and faster replay read two coarser tiers. Every feed has them but `kp` (eight rows a day),
+`scales` (288) and `alerts`, whose day files are small enough to serve every span and rate
+(`rollup` in `feeds.mjs`; the index lists a feed's tiers under `rollups`):
 
-| Tier | File                                           | Size, measured on our record                                                                        |
-| ---- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| hour | `archive/<feed>/rollup/1h/YYYY/YYYY-MM.ndjson` | 50 to 70 kB a month for wind, field and X-rays; about 175 kB for protons (8 channels); 11 kB for Kp |
-| day  | `archive/<feed>/rollup/1d/YYYY.ndjson`         | 25 to 40 kB a year; about 90 kB for protons                                                         |
+| Tier | File                                           | Size, measured on our record                                                          |
+| ---- | ---------------------------------------------- | ------------------------------------------------------------------------------------- |
+| hour | `archive/<feed>/rollup/1h/YYYY/YYYY-MM.ndjson` | 50 to 75 kB a month for wind, field and X-rays; about 175 kB for protons (8 channels) |
+| day  | `archive/<feed>/rollup/1d/YYYY.ndjson`         | 25 to 40 kB a year; about 90 kB for protons                                           |
 
 A row is `[bucket start, n, min..., max..., mean..., last...]`, one value per field in each block
 in the feed's field order: `n` rows fell in the bucket; `min` and `max` are what a chart draws, so
@@ -235,7 +237,7 @@ record.
   "units": { "S": "pfu", "R": "W m-2", "G": "Kp" },
   "ongoing": [],
   "archived": [],
-  "backfill": { "protons": null, "kp": null, "xrays": null },
+  "backfill": { "protons": null, "xrays": null },
   "episodes": [
     {
       "id": "G-20261119T0112Z",
@@ -273,23 +275,33 @@ record.
 5. **Peaks.** `peak.level` is the highest level in the episode. `peak.t` and `peak.value` are the
    time and value of the highest measurement behind the scale inside it: ≥10 MeV protons (pfu)
    for S, 0.1 to 0.8 nm X-rays (W m⁻²) for R, Kp for G, where every 3-hour interval overlapping
-   the episode counts and `t` is the interval's start. Null when nothing was recorded.
+   the episode counts and `t` is the interval's start. Null when nothing was recorded. The
+   measurement can arrive after the episode ends: a 3-hour Kp is published after its interval,
+   and SWPC's real-time G usually drops before then. So each run looks the peak up again for a
+   closed episode for a day after its end, and for a G episode for as long as upstream keeps Kp
+   (7 days); a lookup that finds nothing new leaves the file as it is.
 6. **Ids are frozen.** An id is the scale and the start, `S-20261120T0310Z`. Runs only extend an
    episode's end and peak. `node services/ingest/storms.mjs --out DIR --rebuild` recomputes from
-   the archive, prints any difference and keeps the stored closed episodes as they are.
-7. **Backfilled days.** Days marked `backfill` in the index have no SWPC scales record. Their
-   levels come from the measurements through `apps/shared/swpc-scales.js` [ref:swpc_scales]: S from
-   the ≥10 MeV flux (10 to 1e5 pfu), R from the 0.1 to 0.8 nm flux on the GOES-R scale (X1, X10,
-   X20 for R3 to R5), G from Kp read in thirds (G1 from 5-, 4.67; G4 includes 9-; G5 from 9).
-   Their episodes carry `src: "backfill"` and `derived: true`, and are recomputed only when the
-   backfilled days change (`backfill` holds their fingerprint).
+   the archive, prints any difference (end, peak level, peak time or value) and keeps the stored
+   closed episodes as they are.
+7. **Backfilled days.** Days marked `backfill` in the index have no SWPC scales record. Their S
+   and R levels come from the measurements through the chart's `apps/shared/swpc-scales.js`
+   [ref:swpc_scales]: S from the ≥10 MeV flux (10 to 1e5 pfu), R from the 0.1 to 0.8 nm flux on
+   the GOES-R scale (X1, X10, X20 for R3 to R5). A missing measurement is missing data, not
+   level 0. Their episodes carry `src: "backfill"` and `derived: true`, and are recomputed only
+   when the backfilled days change (`backfill` holds their fingerprint, per measurement feed).
+   Until `swpc-scales.js` is in the tree, backfilled days are skipped and `backfill` is null.
 8. **Size.** About 300 bytes an episode. Past 200 kB, episodes that ended more than 400 days ago
    move to `archive/storms/YYYY.json` by start year, listed in `archived`.
 
-Whether SWPC counts Kp 5- as G1 is tested, not assumed: `services/ingest/test/storms.test.js`
-maps every recorded 3-hour Kp to G and compares it with the G that SWPC published over the same
-interval. The recorded overlap (2026-11-18 to 2026-11-22) holds a Kp 5 that SWPC called G1 and
-no 5- yet; the fixture is refreshed with the next 5- before any G derived from Kp is published.
+G is not derived from backfilled Kp yet. The NOAA table gives G1 to G5 as Kp 5 to 9, and Kp comes
+in thirds, so it can be read with G1 from 5- (4.67, each level spanning its integer's minus to
+plus, the reading this design takes) or from 5.00; the two differ only at 5-. Which one SWPC uses
+is tested, not assumed: `services/ingest/test/storms.test.js` maps every recorded 3-hour Kp to G
+through `swpc-scales.js` and compares it with the G that SWPC published over the same interval.
+The recorded overlap (2026-11-18 to 2026-11-22) holds a Kp 5 that SWPC called G1 and no 5- yet.
+When the fixture is refreshed with a 5- and the comparison passes, G joins `DERIVED` in
+`storms.mjs`; a test fails if it is added before.
 
 ## Dose now
 

@@ -24,12 +24,12 @@ clock a strip shows the conditions measured now; clicking it opens the details.
 Proton flux is in pfu, particles cm⁻² s⁻¹ sr⁻¹. A value older than its limit is dimmed and its
 age is given; it is never presented as current.
 
-Three more series are recorded but not shown yet, because NOAA keeps them for only a few days
-and a day not recorded is lost [@swpc_data]: the GOES proton flux in 13 energy channels from 1 to
-404 MeV (the spectrum, not only its integrals), the GOES ≥2 MeV electron flux at geostationary
-orbit, and NOAA's 1-minute estimate of Kp for the 3-hour interval not yet published. They are
-there for a measured solar-particle spectrum in the model, the outer electron belt and a Kp that
-does not wait three hours.
+Three more series are recorded already, though not shown yet, because NOAA keeps them for a week
+at most (the 1-minute Kp for 6 hours) and a day not recorded is lost [@swpc_data]: the GOES
+proton flux in 13 energy channels from 1 to 404 MeV (the spectrum, not only its integrals), the
+GOES ≥2 MeV electron flux at geostationary orbit, and NOAA's 1-minute estimate of Kp for the
+3-hour interval not yet published. They are there for a measured solar-particle spectrum in the
+model, the outer electron belt and a Kp that does not wait three hours.
 
 ## What the model takes from it
 
