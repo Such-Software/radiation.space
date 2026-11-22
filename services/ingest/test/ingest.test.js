@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -267,4 +268,75 @@ test('one broken feed leaves the others publishing', async () => {
   assert.ok(summary.feeds.protons.newest);
   fs.rmSync(out, { recursive: true });
   fs.rmSync(fixtures, { recursive: true });
+});
+
+test('a failing post step alerts the hub, re-alerts hourly, and resolves when it passes or is switched off', async () => {
+  const got = [];
+  const hub = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      got.push(JSON.parse(body));
+      res.end('{}');
+    });
+  });
+  await new Promise((ok) => hub.listen(0, '127.0.0.1', ok));
+  const notify = `http://127.0.0.1:${hub.address().port}/api/notify`;
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'live-out-'));
+  const fixtures = upstreamDir();
+  const now = Date.parse(feed('wind').normalize(load('wind')).at(-1)[0]) + 120e3;
+  let fail = true;
+  const steps = [
+    {
+      id: 'boom',
+      title: 'a step',
+      run: () => {
+        if (fail) throw new Error('disk full');
+      },
+    },
+    { id: 'off', title: 'a switched-off step', enabled: false, run: () => {} },
+  ];
+  const step = async (t) => {
+    got.length = 0;
+    const { status } = await run({ out, fixtures, now: t, notify, steps });
+    return { status, sent: got.filter((b) => /:(boom|off)$/.test(b.key)) };
+  };
+  try {
+    let r = await step(now);
+    assert.equal(r.sent.length, 1);
+    assert.equal(r.sent[0].key, 'radiation-space:live:boom');
+    assert.equal(r.sent[0].level, 'warn');
+    assert.equal(r.sent[0].source, 'radiation-space-live');
+    assert.match(r.sent[0].title, /step failing: a step/);
+    assert.match(r.sent[0].body, /disk full/);
+    assert.equal(r.status.steps.boom.alerting, new Date(now).toISOString());
+
+    // Still failing five minutes later: no repeat within the hour; an hour on, a re-alert.
+    assert.deepEqual((await step(now + 300e3)).sent, []);
+    r = await step(now + 3600e3);
+    assert.deepEqual(
+      r.sent.map((b) => b.key),
+      ['radiation-space:live:boom'],
+    );
+
+    // A step switched off while its alert is open has the alert resolved.
+    const file = path.join(out, 'status.json');
+    const st = JSON.parse(fs.readFileSync(file, 'utf8'));
+    st.steps.off = { error: 'old', alerting: new Date(now).toISOString() };
+    fs.writeFileSync(file, JSON.stringify(st));
+    fail = false;
+    r = await step(now + 3900e3);
+    assert.deepEqual(r.sent.map((b) => [b.key, b.resolve]).sort(), [
+      ['radiation-space:live:boom', true],
+      ['radiation-space:live:off', true],
+    ]);
+    assert.equal(r.status.steps.boom.alerting, undefined);
+    assert.equal(r.status.steps.off.alerting, undefined);
+    assert.equal(r.status.steps.boom.error, null);
+    assert.deepEqual((await step(now + 4200e3)).sent, []);
+  } finally {
+    hub.close();
+    fs.rmSync(out, { recursive: true });
+    fs.rmSync(fixtures, { recursive: true });
+  }
 });
