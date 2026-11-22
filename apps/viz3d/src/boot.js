@@ -154,6 +154,10 @@ export function applyShare(app, share, { instant = false, place = true } = {}) {
   // Place and camera. A flight clears the pin, so the pin comes after.
   if (place) {
     if (share.follow) {
+      // follow() places the probe only when it moves the focus to Earth. A link's state already
+      // has the focus at Earth, so place it here, or the probe panel's orbit section (the
+      // chips, the tracker and its Follow button) is never drawn.
+      if (instant || app.probe.loc !== 'earth') app.probe.setLocation('earth');
       if (st.follow !== share.follow) app.follow(share.follow, { instant });
     } else {
       const cam = share.cam || (share.focus === 'earth' ? HOME_CAM : null);
