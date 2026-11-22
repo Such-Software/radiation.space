@@ -1504,7 +1504,7 @@
     "verify": true,
     "verified_via": "publisher page",
     "accessed": "2026-11-22",
-    "note": "Every event in which the GOES >10 MeV flux (5-minute means) reached 10 pfu: onset, maximum, peak, associated CME and flare. As served on 2026-11-22 the page lists events from 1976 to December 2006 and three of 2017, none from 2007 to 2016; it points to ftp://ftp.swpc.noaa.gov/pub/indices/SPE.txt for a current listing, which did not answer that day. The Mars game uses 1996 to 2008 (engine/spacerad/data/swpc_sep_events_1996_2008.csv)."
+    "note": "Every event in which the GOES >10 MeV flux (5-minute means) reached 10 pfu: onset, maximum, peak, associated CME and flare. As served on 2026-11-22 the page lists events from 1976 to December 2006 and three of 2017, none from 2007 to 2016; it points to a current listing, SPE.txt on the NOAA SWPC FTP server, which did not answer that day. The Mars game uses 1996 to 2008 (engine/spacerad/data/swpc_sep_events_1996_2008.csv)."
   },
   "tylka_1997": {
     "kind": "paper",

@@ -65,6 +65,13 @@ Notable changes to radiation.space. The format follows
   2008, and the monthly modulation potential from 2017 to December 2025 (Oulu updated series,
   `tools/fetch-oulu-phi.mjs`). New references: NOAA's proton event list and the NCEI GOES flare
   reports.
+- `data/mission.json` (`tools/build-mission-data.mjs`): what the Mars game needs from the model,
+  computed once so that the game carries no model. Crew dose rates from cosmic rays by solar
+  modulation, distance and wall; each storm's spectrum (the model's library event, or a stand-in
+  fitted to both listed fluences), its >10 MeV time profile and its crew dose at every depth; the
+  Mars windows of cycle 23 and of 2026 to 2035 from a Lambert solver (`tools/lib/lambert.mjs`),
+  with Economy, Standard and Fast transits; and the Curiosity cruise check (the model gives 31
+  mrad(Si)/day behind 10 g/cm², RAD measured 33.2). A drift test recomputes a sample.
 
 ### Changed
 

@@ -1,6 +1,6 @@
 # Workflows
 
-> Status: stable · Updated 2026-11-15 · Applies to: the whole repository
+> Status: stable · Updated 2026-11-22 · Applies to: the whole repository
 
 The common tasks, step by step. Commands run from the repository root.
 
@@ -90,6 +90,24 @@ make fixture && make check
 Verification: `node tools/data-manifest.mjs --check` passes, and the parity tests pass.
 
 Never edit a table by hand. The hash check exists to catch exactly that.
+
+## Rebuild the Mars game data
+
+`data/mission.json` is computed from the browser model, the shielding table, the planet
+elements and four source files in `engine/spacerad/data/`. Rebuild it after any change to those,
+and when a newer monthly phi is published (the Oulu file changes a few times a year).
+
+```
+node tools/fetch-oulu-phi.mjs                   # only to refresh phi: download, check, write
+node tools/build-mission-data.mjs               # about 10 s
+node tools/data-manifest.mjs --write
+npm test
+```
+
+Verification: `apps/mission/test/data.test.js` passes; it recomputes a sample of the file with
+the generator's own functions and fails on any drift. The storm table
+(`sep_storms_cycle23.csv`) and the alert table are transcriptions: correct a row there, with a
+note saying why, never in the JSON.
 
 ## Turn analytics on or off
 

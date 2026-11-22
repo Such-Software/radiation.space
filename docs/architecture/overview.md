@@ -1,6 +1,6 @@
 # Architecture overview
 
-> Status: stable · Updated 2026-11-15 · Applies to: the whole repository
+> Status: stable · Updated 2026-11-22 · Applies to: the whole repository
 
 How the pieces fit, and why they are shaped this way.
 
