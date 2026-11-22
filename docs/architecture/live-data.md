@@ -309,8 +309,9 @@ When the fixture is refreshed with a 5- and the comparison passes, G joins `DERI
 for the measured conditions, computed on the server so that a phone reads it from the summary. It
 is wired into `post.mjs` and **switched off** (`enabled: false`): the physics it runs, which
 measured value becomes which model input and what each place's dose is, belongs to the live-model
-work and has not landed (`loadPhysics()` returns null, and an enabled step without it fails with
-that reason). Even with the physics, no number is labeled "now" until φ comes from a dated
+work. Its parts are in the tree (`inputsAt` in `apps/shared/inputs/`, the dose to targets in
+`model/src/targets.js`); the adapter that assembles the places from them has not landed
+(`loadPhysics()` returns null, and an enabled step without it fails with that reason). Even with the physics, no number is labeled "now" until φ comes from a dated
 source, the belt epoch from a cited rule, and a measured solar-particle spectrum enters the model
 or a flag says it does not.
 

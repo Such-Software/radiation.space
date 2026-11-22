@@ -244,15 +244,15 @@ export function compactOf(doc, physics) {
 }
 
 /**
- * The physics of the live-model track, or null while it has not landed. The dose code moves to
- * model/src/targets.js and the input policy (inputsAt, the SEP fit, Kp and phi) to
- * apps/shared/inputs/; the adapter that assembles the places from them replaces this function.
+ * The physics of the live-model track, or null while it has not landed. Its parts are in the tree:
+ * the dose code in model/src/targets.js and the input policy (inputsAt, the SEP fit, Kp and phi)
+ * in apps/shared/inputs/; the adapter that assembles the places from them replaces this function.
  */
 export async function loadPhysics() {
   return null;
 }
 export const NO_PHYSICS =
-  'no dose physics: the live-model inputs (apps/shared/inputs) and model/src/targets.js have not landed';
+  'no dose physics: the adapter from apps/shared/inputs and model/src/targets.js to the places has not landed';
 
 /**
  * The post step. ctx: { out, now, docs, revision }. Options for tests and for the adapter:
