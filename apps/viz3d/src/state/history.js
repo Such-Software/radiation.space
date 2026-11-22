@@ -145,8 +145,10 @@ export function installHistory(app, win = window) {
     const params = new URLSearchParams(search);
     const link = decode(params, Date.now());
     // A legacy address other than the bare one only exists if the one-time rewrite failed;
-    // reloading boots it exactly as it always booted.
-    if (link.version === 1 && [...params.keys()].some((k) => !['nohl', 'glow'].includes(k))) {
+    // reloading boots it exactly as it always booted. The tab's own presentation and developer
+    // parameters (shot=1, debug=1) ride on every entry, the live default's too, and name no view.
+    const kept = [...PRESENTATION_KEYS, ...DEV_KEYS];
+    if (link.version === 1 && [...params.keys()].some((k) => !kept.includes(k))) {
       win.location.reload();
       return;
     }
