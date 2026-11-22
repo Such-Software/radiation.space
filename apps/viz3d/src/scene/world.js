@@ -277,7 +277,7 @@ void main(){
     const holeR = (earth.mp ? earth.mp.r0 * 1.15 : 11) * sE * R_E_AU;
     Object.assign(F, { holeR });
   }
-  Object.assign(app, { world, bodies, buildOrbits, earth, station, probeObjs });
+  Object.assign(app, { world, bodies, buildOrbits, earth, station, ISS_KEY, probeObjs });
   return {
     world,
     bodies,

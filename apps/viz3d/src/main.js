@@ -52,6 +52,8 @@ import { installWorld } from './scene/world.js';
 import { installEmphasis } from './scene/emphasis.js';
 import { installPopulations } from './scene/populations.js';
 import { installFlight } from './scene/flight.js';
+import { installLabels } from './hud/labels.js';
+import { installEarthSats } from './scene/earthsats.js';
 
 const $ = (id) => document.getElementById(id);
 const D2R = Math.PI / 180;
@@ -71,14 +73,13 @@ Object.assign(app, {
   spotlight,
   tourStep,
   endTour,
-  selectOrbit,
   closeCard,
   clearPin,
   startIntro,
   dismissHint,
   welcome,
   dropPin,
-  satEcl,
+  flash,
   idleHighlight,
 });
 expose(app, {
@@ -86,12 +87,9 @@ expose(app, {
   canvas: () => canvas,
   seen: () => seen,
   tour: () => tour,
-  followRate: () => followRate,
-  chipHover: { get: () => chipHover, set: (v) => (chipHover = v) },
   intro: () => intro,
   hintTimer: { get: () => hintTimer, set: (v) => (hintTimer = v) },
   pointer: { get: () => pointer, set: (v) => (pointer = v) },
-  prevSE: { get: () => prevSE, set: (v) => (prevSE = v) },
   spotId: () => spotId,
 });
 
@@ -111,90 +109,11 @@ const { layers, bandKey, setLayer, clearLayers, setLayers, mergeSpec, rebuild, r
 const flight3d = installFlight(app);
 const { origin, NAV, isProbe, bodyRadiusAU, flyTo, freeView, follow, stopFollow, camView } = flight3d;
 
-// ------------------------------------------------------------------ labels (clickable)
-const labelBox = $('labels'),
-  labelEls = {};
-function label(key, text) {
-  if (!labelEls[key]) {
-    const d = document.createElement('div');
-    d.className = 'lbl';
-    d.textContent = text;
-    d.onclick = () => flyTo(key);
-    d.dataset.tip = `<b>${text}</b><br><span class="m">Click to fly there</span>`;
-    labelBox.appendChild(d);
-    labelEls[key] = d;
-  }
-  return labelEls[key];
-}
-const tmpV = new THREE.Vector3();
-function project(rel) {
-  tmpV.set(rel[0], rel[1], rel[2]).project(camera);
-  return {
-    x: (tmpV.x * 0.5 + 0.5) * canvas.clientWidth,
-    y: (-tmpV.y * 0.5 + 0.5) * canvas.clientHeight,
-    ok: tmpV.z < 1 && Math.abs(tmpV.x) < 1.1 && Math.abs(tmpV.y) < 1.1,
-  };
-}
-// Screen areas the interface covers. A scene label that would land under one is hidden rather
-// than left poking out at a panel's edge. Rects are re-read a few times a second, not per label.
-const HUD_IDS = [
-  'nav',
-  'bar',
-  'wx',
-  'wxpop',
-  'scale',
-  'legend',
-  'left',
-  'probe',
-  'dstrip',
-  'evctl',
-  'mtabs',
-  'card',
-  'hint',
-  'probemenu',
-  'datepop',
-];
-let hudRects = [],
-  hudAt = -1e9;
-function hudCovers(x, y, w, h) {
-  const now = performance.now();
-  if (now - hudAt > 250) {
-    hudAt = now;
-    hudRects = [];
-    for (const id of HUD_IDS) {
-      const e = $(id);
-      if (!e) continue;
-      const r = e.getBoundingClientRect();
-      if (r.width < 1 || r.height < 1) continue;
-      const cs = getComputedStyle(e);
-      if (cs.visibility === 'hidden' || +cs.opacity < 0.05) continue;
-      hudRects.push(r);
-    }
-  }
-  const pad = 4;
-  return hudRects.some(
-    (r) => x < r.right + pad && x + w > r.left - pad && y < r.bottom + pad && y + h > r.top - pad,
-  );
-}
-const labelRects = [];
-const labelHits = (x, y, w) => labelRects.some((r) => Math.abs(r.y - y) < 15 && x < r.x + r.w && r.x < x + w);
-function placeLabel(key, text, rel, dx = 8) {
-  const el = label(key, text),
-    p = project(rel),
-    x = p.x + dx,
-    y = p.y - 9;
-  const w = el._w || 7.5 * text.length + 8;
-  let vis = st.ctx.has('labels') && p.ok;
-  // The first label placed in a frame keeps its spot; a later one that would overlap it is hidden.
-  if (vis && (hudCovers(x, y, w, 18) || labelHits(x, y, w))) vis = false;
-  if (vis) labelRects.push({ x, y, w });
-  el.style.display = vis ? 'block' : 'none';
-  el.classList.toggle('focus', key === st.focus);
-  if (vis) {
-    el.style.transform = `translate(${x}px, ${y}px)`;
-    if (!el._w) el._w = el.offsetWidth;
-  }
-}
+// ------------------------------------------------------------------ labels, spacecraft orbits
+const labels = installLabels(app);
+const { labelBox, labelEls, project, hudCovers, labelRects, labelHits, placeLabel } = labels;
+const earthsats = installEarthSats(app);
+const { ringProj, satEcl, followRate, ringText, selectOrbit, pickRing } = earthsats;
 
 // ------------------------------------------------------------------ probe
 const panels = installPanels(app);
@@ -277,117 +196,6 @@ function hoverText(h, pos) {
   return lines.join('<br>');
 }
 
-// ------------------------------------------------------------------ spacecraft orbits: select, label, follow
-// Rings are the targets (they hold still); the moving dots are only markers. Click a ring to put the
-// probe on it, double-click (or "Follow") to ride along.
-let chipHover = null,
-  ringHover = null,
-  prevSE = 1;
-const ringProj = {}; // per ring: projected pick points {x, y, d, ok}
-const sat3 = new THREE.Vector3();
-function satEcl(key, ms, scale) {
-  // spacecraft offset from Earth's center, ecliptic axes
-  const v = kep(ORBIT_BY_KEY[key], meanAnom(ORBIT_BY_KEY[key], ms)),
-    c = Math.cos(OBLIQ),
-    s = Math.sin(OBLIQ);
-  return [v[0] * scale, (v[1] * c - v[2] * s) * scale, (v[1] * s + v[2] * c) * scale];
-}
-const followRate = (key) => {
-  const P = period(ORBIT_BY_KEY[key]);
-  let r = 1;
-  for (const R of RATES) if (P / R >= 60) r = R;
-  return r;
-};
-const perTxt = (P) => (P < 7200 ? (P / 60).toFixed(0) + ' min' : (P / 3600).toFixed(1) + ' h');
-function ringText(key) {
-  const o = ORBIT_BY_KEY[key],
-    nz = probe.norm(o, st.solar),
-    sel = key === st.orbit;
-  return (
-    `<b>${esc(o.label)}</b><br>${o.info}<br>` +
-    `Period ${perTxt(period(o))} · orbit average <span class="k">p&gt;10 MeV ${fmt(nz.ip)}</span>, <span class="k">e⁻&gt;0.5 MeV ${fmt(nz.ie)}</span> cm⁻² s⁻¹<br>` +
-    `<span class="m">${sel ? (st.follow === key ? 'Following. Esc stops.' : 'The probe is on this orbit. Double-click or press F to follow it.') : 'Click: put the probe on this orbit · Double-click: follow it'}</span>`
-  );
-}
-function selectOrbit(key, { quiet = false } = {}) {
-  if (!ORBIT_BY_KEY[key]) return;
-  st.orbit = key;
-  app.store.touch('orbit');
-  if (st.pin) {
-    st.pin = null;
-    probe.setLocation('earth');
-  }
-  probe.setOrbit(key);
-  if (st.focus !== 'earth' && !st.follow) flyTo('earth');
-  if (st.follow && st.follow !== key) follow(key);
-  if (!quiet) {
-    probe.open();
-    flash($('probe'));
-  }
-}
-function ringLabel(key) {
-  const id = 'orb:' + key;
-  if (!labelEls[id]) {
-    const d = document.createElement('div');
-    d.className = 'lbl olbl';
-    d.style.setProperty('--oc', ORBIT_CLASSES[ORBIT_BY_KEY[key].cls].css);
-    d.innerHTML = `${esc(ORBIT_BY_KEY[key].name)}<span class="cls">${ORBIT_BY_KEY[key].cls}</span>`;
-    d.onclick = () => selectOrbit(key);
-    d.ondblclick = () => follow(key);
-    d.onpointerenter = () => {
-      chipHover = key;
-      d.dataset.tip = ringText(key);
-    };
-    d.onpointerleave = () => {
-      chipHover = null;
-    };
-    labelBox.appendChild(d);
-    labelEls[id] = d;
-  }
-  return labelEls[id];
-}
-// Project every ring's pick points once per frame (used for hover, labels and Earth occlusion)
-function projectRings(earthScr) {
-  const W = canvas.clientWidth,
-    H = canvas.clientHeight,
-    camP = camera.position;
-  for (const s of earth.sats) {
-    s.line.updateMatrixWorld(true);
-    const out = (ringProj[s.o.key] = []);
-    for (const pt of s.pick) {
-      sat3.copy(pt).applyMatrix4(s.line.matrixWorld);
-      const d = sat3.distanceTo(camP);
-      sat3.project(camera);
-      const x = (sat3.x * 0.5 + 0.5) * W,
-        y = (-sat3.y * 0.5 + 0.5) * H;
-      const hid = earthScr && Math.hypot(x - earthScr.x, y - earthScr.y) < earthScr.r && d > earthScr.d;
-      out.push({ x, y, ok: sat3.z < 1 && !hid });
-    }
-  }
-}
-function pickRing(px, py) {
-  let best = null,
-    bd = 1e9;
-  for (const [key, pts] of Object.entries(ringProj)) {
-    const lim = key === ringHover ? 14 : 9;
-    for (let k = 0; k < pts.length; k++) {
-      const a = pts[k],
-        b = pts[(k + 1) % pts.length];
-      if (!a.ok || !b.ok) continue;
-      const dx = b.x - a.x,
-        dy = b.y - a.y,
-        L2 = dx * dx + dy * dy,
-        t = L2 > 0 ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / L2)) : 0;
-      const d = Math.hypot(px - a.x - t * dx, py - a.y - t * dy);
-      if (d < lim && d < bd) {
-        bd = d;
-        best = key;
-      }
-    }
-  }
-  return best;
-}
-
 // ------------------------------------------------------------------ click empty space: pin a point, show the dose there
 // Near Earth the point lies on the plane through Earth's center facing the camera and is fixed to the
 // rotating Earth (same place over the ground); further out it lies on the ecliptic plane.
@@ -401,7 +209,7 @@ function dropPin(px, py) {
   pinRay.setFromCamera(pinNdc, camera);
   const camDist = camera.position.length();
   let pin = null;
-  if (st.focus === 'earth' && camDist < 150 * R_E_AU * prevSE) {
+  if (st.focus === 'earth' && camDist < 150 * R_E_AU * app.prevSE) {
     earth.root.updateMatrixWorld(true);
     const c = earth.root.getWorldPosition(new THREE.Vector3());
     pinPlane.setFromNormalAndCoplanarPoint(camera.position.clone().sub(c).normalize(), c);
@@ -786,7 +594,7 @@ function endIntro(interrupted) {
 }
 const scale = installScale(app);
 function frame(now) {
-  labelRects.length = 0;
+  labels.beginFrame();
   const dt = Math.max(0, Math.min((now - last) / 1000, 0.1));
   last = now;
   tick++;
@@ -813,151 +621,10 @@ function frame(now) {
   populations.update(F);
   const { earthFade, tau, lonSrc, pixK } = F;
 
-  // labels, picking targets
-  pickables = [];
-  const H = canvas.clientHeight,
-    tanH = Math.tan((camera.fov * D2R) / 2);
-  const addPick = (key, name, rel, R, extra = {}) => {
-    const p = project(rel);
-    if (!p.ok) return;
-    const d = Math.hypot(...rel.map((v, i) => v - camera.position.getComponent(i)));
-    pickables.push(Object.assign({ key, name, x: p.x, y: p.y, r: ((R / (d * tanH)) * H) / 2 }, extra));
-  };
-  placeLabel('sun', 'Sun', [-origin[0], -origin[1], -origin[2]]);
-  addPick('sun', 'Sun', [-origin[0], -origin[1], -origin[2]], dispR.sun);
-  for (const p of PLANETS) {
-    const q = pos[p.key],
-      rel = [q[0] - origin[0], q[1] - origin[1], q[2] - origin[2]];
-    placeLabel(p.key, p.name, rel);
-    addPick(p.key, p.name, rel, dispR[p.key]);
-  }
-  {
-    const q = pos.moon,
-      rel = [q[0] - origin[0], q[1] - origin[1], q[2] - origin[2]],
-      vis = bodies.moon.group.visible && dist(eP) < 0.08;
-    if (vis) {
-      placeLabel('moon', 'Moon', rel);
-      addPick('moon', 'Moon', rel, dispR.moon);
-    } else if (labelEls.moon) labelEls.moon.style.display = 'none';
-  }
-  for (const o of Object.values(probeObjs)) {
-    const q = probePos(o.p.key, st.ms);
-    if (!q || !st.ctx.has('probes')) {
-      if (labelEls[o.p.key]) labelEls[o.p.key].style.display = 'none';
-      continue;
-    }
-    const rel = [q[0] - origin[0], q[1] - origin[1], q[2] - origin[2]];
-    placeLabel(o.p.key, o.p.name, rel, st.focus === o.p.key ? 26 : 8); // clear of the drawn craft
-    labelEls[o.p.key].classList.add('probe');
-    addPick(o.p.key, o.p.name, rel, 0);
-  }
-  // Crossing labels after every probe's name, so a name never loses its place to a crossing.
-  for (const o of Object.values(probeObjs)) {
-    if (!probePos(o.p.key, st.ms) || !st.ctx.has('probes')) {
-      o.cross.forEach((_, k) => {
-        const el = labelEls[`${o.p.key}-x${k}`];
-        if (el) el.style.display = 'none';
-      });
-      continue;
-    }
-    o.cross.forEach((c, k) => {
-      const key = `${o.p.key}-x${k}`,
-        txt = `${c.kind === 'heliopause' ? 'Heliopause' : 'Termination shock'} ${c.date.slice(0, 4)} · ${c.r_AU} AU`;
-      const crel = [c.pos[0] - origin[0], c.pos[1] - origin[1], c.pos[2] - origin[2]];
-      const show = (st.focus === o.p.key || camDist > 30) && Date.parse(c.date) <= st.ms;
-      if (show) {
-        placeLabel(key, txt, crel);
-        labelEls[key].classList.add('xing');
-        labelEls[key].onclick = null;
-      } else if (labelEls[key]) labelEls[key].style.display = 'none';
-    });
-  }
-  // spacecraft orbits: styling, dot size (a few px at any zoom), ring projection, labels and the live marker
-  const orbOn = earth.context.orbits.visible;
-  earth.styleOrbits(st.orbit, ringHover || chipHover);
-  earth.root.updateMatrixWorld(true);
-  const eScr = pickables.find((c) => c.key === 'earth');
-  const earthScr = eScr
-    ? { x: eScr.x, y: eScr.y, r: eScr.r, d: earth.root.getWorldPosition(sat3).distanceTo(camera.position) }
-    : null;
-  for (const s of earth.sats) {
-    s.m.getWorldPosition(sat3);
-    const d = sat3.distanceTo(camera.position);
-    s.m.scale.setScalar(s.k * Math.min(1, (d * 0.0028) / (0.03 * R_E_AU * sE)));
-  }
-  if (orbOn) projectRings(earthScr);
-  else for (const k in ringProj) delete ringProj[k];
-  // orbit labels, selected first; a label that would overlap one already placed is left out
-  const placed = [];
-  const order = [...ORBIT_DEFS].sort(
-    (a, b) =>
-      (b.key === st.orbit) - (a.key === st.orbit) ||
-      (b.key === (ringHover || chipHover)) - (a.key === (ringHover || chipHover)),
-  );
-  for (const o of order) {
-    const el = ringLabel(o.key),
-      pts = ringProj[o.key],
-      show = orbOn && st.ctx.has('labels') && (!st.follow || o.key === (ringHover || chipHover));
-    let bp = null;
-    if (show) for (const q of pts) if (q.ok && (!bp || q.x > bp.x)) bp = q;
-    if (bp) {
-      const w = 12 + 7 * (o.name.length + 4);
-      if (
-        placed.some((r) => Math.abs(r.y - bp.y) < 16 && bp.x < r.x + r.w && r.x < bp.x + w) ||
-        hudCovers(bp.x + 6, bp.y - 9, w, 18) ||
-        labelHits(bp.x + 6, bp.y - 9, w)
-      )
-        bp = null;
-      else {
-        placed.push({ x: bp.x, y: bp.y, w });
-        labelRects.push({ x: bp.x + 6, y: bp.y - 9, w });
-      }
-    }
-    el.style.display = bp ? 'block' : 'none';
-    el.classList.toggle('hov', o.key === (ringHover || chipHover));
-    el.classList.toggle('sel', o.key === st.orbit);
-    if (bp) el.style.transform = `translate(${bp.x + 6}px, ${bp.y - 9}px)`;
-  }
-  const mk = $('scmark'),
-    selSat = earth.sats.find((s) => s.o.key === st.orbit);
-  let mkOn = false,
-    issOn = false;
-  if (orbOn && selSat) {
-    selSat.m.getWorldPosition(sat3);
-    const d = sat3.distanceTo(camera.position),
-      pr = project([sat3.x, sat3.y, sat3.z]);
-    // the station model, when following the ISS orbit or close to it
-    // Drawn at up to 170 px, but never wider than 40 % of Earth's on-screen radius, so it does not
-    // dwarf the planet when zoomed out; below 28 px the orbit marker takes over.
-    const issPx = Math.min(170, earthScr ? 0.4 * earthScr.r : 170);
-    issOn = st.orbit === ISS_KEY && (st.follow === ISS_KEY || d < 0.6 * R_E_AU * sE) && issPx >= 28;
-    if (issOn) {
-      const p0 = satEcl(ISS_KEY, st.ms, 1),
-        p1 = satEcl(ISS_KEY, st.ms + 1000, 1);
-      station.update(true, {
-        pos: sat3,
-        radial: tmpV.set(...p0),
-        velocity: new THREE.Vector3(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]),
-        sun: new THREE.Vector3(-eP[0], -eP[1], -eP[2]),
-        pxSize: (2 * d * Math.tan((camera.fov * D2R) / 2)) / canvas.clientHeight,
-        targetPx: issPx,
-      });
-    }
-    const hid = earthScr && Math.hypot(pr.x - earthScr.x, pr.y - earthScr.y) < earthScr.r && d > earthScr.d;
-    if (pr.ok && !hid) {
-      mkOn = true;
-      mk.style.transform = `translate(${pr.x}px, ${pr.y}px)`;
-      mk.firstChild.textContent = station.shown
-        ? 'ISS · not to scale'
-        : st.follow
-          ? ORBIT_BY_KEY[st.orbit].name
-          : '';
-    }
-  }
-  if (!issOn) station.update(false, {});
-  for (const s of earth.sats) s.m.visible = !(station.shown && s.o.key === ISS_KEY);
-  mk.classList.toggle('model', station.shown);
-  mk.style.display = mkOn ? 'block' : 'none';
+  labels.update(F);
+  pickables = F.pickables;
+  earthsats.update(F);
+  const { orbOn, earthScr } = F;
   Object.assign(F, {
     pos,
     tgt,
@@ -979,7 +646,7 @@ function frame(now) {
     pickables,
   });
   placePin();
-  if (!pointer || (down && down.drag)) ringHover = null;
+  if (!pointer || (down && down.drag)) app.ringHover = null;
   if (pointer && !(down && down.drag) && !app.flight) {
     let best = null,
       bd = 1e9;
@@ -996,7 +663,7 @@ function frame(now) {
       orbOn && (!best || (best.key === 'earth' && st.focus === 'earth'))
         ? pickRing(pointer.x, pointer.y)
         : null;
-    ringHover = ring;
+    app.ringHover = ring;
     if (ring) best = { ring: true, key: ring };
     hovered = best;
     canvas.classList.toggle('pick', !!best);
