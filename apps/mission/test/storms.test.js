@@ -4,7 +4,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { windowById, allStorms } from '../src/data.js';
-import { historicalStorms, drawnStorms, analogWindow, todaysStorm, instance, alertNote } from '../src/sim/storms.js';
+import {
+  historicalStorms,
+  drawnStorms,
+  analogWindow,
+  todaysStorm,
+  instance,
+  alertNote,
+} from '../src/sim/storms.js';
 
 test('cycle-23 windows: three of six meet no Top 30 storm on Economy', () => {
   const count = (id, tr = 'eco') => historicalStorms(windowById(id), tr).storms.length;

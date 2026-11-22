@@ -26,7 +26,7 @@
  *   msl       the model's silicon dose rate on Curiosity's cruise, for the reality check
  *   limits    NASA-STD-3001 numbers the game scores against
  *
- *   node tools/build-mission-data.mjs            write data/mission.json (about 20 s)
+ *   node tools/build-mission-data.mjs            write data/mission.json (a few seconds)
  *   node tools/data-manifest.mjs --write         then record its hash
  *
  * INTEGRATOR NOTE (decision D2): dose physics has one home, model/src/targets.js, re-exported

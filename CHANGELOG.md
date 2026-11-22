@@ -80,12 +80,12 @@ Notable changes to radiation.space. The format follows
   flown with one axis (turn to the burn attitude, hold it through the burn; fuel and accuracy feed
   the arrival), and the arrival is an aerocapture run. The result sets the crew dose against
   NASA's 600 mSv career limit, with stars, what-ifs, the Curiosity check, a link that replays the
-  same mission and a 1200 x 630 card to share. Launch now flies the 2026 window with the newest
-  monthly φ and storms drawn by the launch date; Daily is the same mission for everyone each
-  day. Every number names its source; the What is real card lists every liberty. Keys, mouse and
-  touch, Assist, reduced motion, and an upright habitat on phones. Wiki: "Fly to Mars: what is
-  real", which cites Slaba et al. (2017) for the cosmic-ray minimum near 30 g/cm² and Parker
-  (1958) for the field line on the map.
+  same mission and a 1200 x 630 card to share. Launch now flies the Mars window open today, or
+  the next one, with the newest monthly φ and storms drawn by the launch date; Daily is the same
+  mission for everyone each day. Every number names its source; the What is real card lists
+  every liberty. Keys, mouse and touch, Assist, reduced motion, and an upright habitat on phones.
+  Wiki: "Fly to Mars: what is real", which cites Slaba et al. (2017) for the cosmic-ray minimum
+  near 30 g/cm² and Parker (1958) for the field line on the map.
 - Link previews: a page can name its own card; the game's is `og-mission.jpg`.
 
 ### Changed

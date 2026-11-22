@@ -79,6 +79,8 @@ All three apps are plain browser code bundled by esbuild.
   the model through the 3D explorer's dose path, and `apps/mission/test/data.test.js` keeps the
   file from drifting. Its sim (`src/sim/`) has no DOM and runs in the Node tests; the scenes
   (`src/game/`) and screens (`src/ui/`) read it. See the wiki page "Fly to Mars: what is real".
+  The script bundles `data/mission.json` (about 110 kB), so it is about 163 kB minified, above
+  the 120 kB the design aimed for; loading the table as its own file would bring it under.
 
 `apps/viz3d/src/main.js` still holds the scene, the camera, the interface and the frame loop in
 one module of about 1700 lines, divided by section banners. Splitting it along those banners is
