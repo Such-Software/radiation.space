@@ -8,6 +8,16 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- A purpose-built chart in `apps/shared/chart/` to replace Plotly: log, linear and UTC time axes,
+  series grouped by unit (event fluence gets its own legend group, readout group, right-hand axis
+  title and CSV unit), reference lines from the NOAA scales, step and bar marks, gaps at outages,
+  hover, box zoom, touch readout and zoom buttons that leave page scroll and pinch alone, keyboard
+  reading, a text alternative with a data table, "Save image" as a titled PNG and "Download data"
+  as a CSV with a unit per column, and a 3.5 kB (gzip) sparkline entry for live cards. The apps
+  adopt it in their own changes. See `docs/architecture/charts.md`.
+- Shared app code in `apps/shared/`: one number format, one color per radiation component (the 3D
+  view's colors), the NOAA S, R and G thresholds tied to their channels, and file saving that
+  opens the share sheet on phones.
 - 3D explorer: it opens on every steady population (the Everything preset, now one band each and
   no synthetic storm; the old heavy set is "All bands"). A first visit starts on the Sun and flies
   in to Earth's belts, which light up on arrival.
@@ -63,6 +73,9 @@ Notable changes to radiation.space. The format follows
 
 ### Changed
 
+- Number format (the shared `fmt` in `apps/shared/format.js`): 1000 to 9999 print as `1.23e3`,
+  like every other exponent, instead of `1.23e+3`, and a missing value prints `–` instead of `0`.
+  Tiles and tables change as each app adopts it.
 - 3D explorer: past four populations the legend folds to one line of names (Fluxes expands it).
   Camera flights bring the target into view while zooming in, and pull back before moving out.
 - Spectrum explorer: dark, on the site palette, like the 3D view and the wiki (a light palette

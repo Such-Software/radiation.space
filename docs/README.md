@@ -25,6 +25,8 @@ for people using the site, live in the wiki under `site/wiki/` and are published
   installable app.
 - [Live data](architecture/live-data.md): how measured space weather reaches the page, and
   the rules that keep the path extensible.
+- [Charts](architecture/charts.md): the site's own chart for spectra and live data, its touch
+  plan, export and text alternative.
 - [Geant4 in the engine](../engine/GEANT4.md): the shielding matrices and direct runs.
 
 ## Reference, generated
