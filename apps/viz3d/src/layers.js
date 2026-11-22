@@ -269,7 +269,7 @@ export const PRESETS = {
     el: 55,
     event: true,
     layers: { sep: [0, 1, 2], flare: [0, 1, 2], sn: [0], sw: [0] },
-    tip: 'Flare at W60: photons, neutrons and protons leave the Sun at their real speeds',
+    tip: 'An illustrative flare at W60: photons, neutrons and protons leave the Sun at their real speeds',
   },
   'Cosmic rays near Earth': {
     focus: 'earth',
@@ -389,7 +389,7 @@ export const TOUR = [
   },
   {
     title: 'A solar storm',
-    text: 'X17 flare at W60, the October 2003 event. Photons (violet) propagate at c; neutrons (white) follow and decay in transit; protons (orange) propagate along the spiral and reach Earth, which is magnetically connected to the flare site. Clock rate: 10 min/s.',
+    text: 'An illustrative X17 flare at W60, where the Parker spiral connects to Earth. The protons follow the spectrum of the 28 October 2003 event. Photons (violet) propagate at c; neutrons (white) follow and decay in transit; protons (orange) propagate along the spiral field to Earth. Clock rate: 10 min/s.',
     focus: 'sun',
     dist: 2.3,
     az: 285,

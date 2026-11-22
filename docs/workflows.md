@@ -29,9 +29,56 @@ make site && make serve
 
 The site is at `http://127.0.0.1:8080/`. To build somewhere other than `dist/`, set `SITE_OUT`.
 
-The link-preview card (`site/static/og.jpg`) and the PNG app icons are rendered from the running
-explorer by `tools/render-cards.mjs`. Rerun it after a visual change worth showing in link
-previews; it needs playwright-core and a Chromium, named in its header.
+The link-preview card (`site/static/og.jpg`), the PNG app icons and the two install screenshots
+are rendered from a built site by `tools/render-cards.mjs`, with the visual check's fake clock and
+frozen live data (below), so the same code gives the same pictures. Rerun it after a visual
+change worth showing in link previews or the install dialog; `--only og,icons,screens` picks
+what to redraw. It needs playwright-core and a Chromium, named in its header.
+
+## Check the look of a change
+
+```
+make visual                 # the working tree against main
+make visual BASE=HEAD~1     # against any revision
+```
+
+`tools/visual/run.mjs` builds the site twice, at `BASE` and from the working tree, renders every
+view in `tools/visual/views.mjs` from both with the same browser and GPU, and compares them. A view
+is the same when at most 0.05 % of its pixels differ by more than a tenth of full scale and its
+interface text (`hud.txt`) and state snapshot (`state.json`, from the page's state hook once it
+has one) are unchanged. It exits with 1 when any view differs. Nothing is stored in the
+repository: the report is `~/Build/radiation.space/visual/latest/report.html` (set `VISUAL_DIR` to
+put runs elsewhere), with the base, working-tree and difference images side by side. A base
+revision is built once and reused.
+
+Run it before merging a change under `apps/viz3d/src/` that alters drawing (the scene, the
+shaders, `styles.css`) and for every step of a refactor that should change nothing. A refactor
+expects every view the same; a visual change expects exactly the views it meant to change.
+
+It needs playwright-core and a Chromium, which are not dependencies of the site. Point
+`PLAYWRIGHT_CORE` at a playwright-core folder and, optionally, `CHROME` at a browser; without
+`CHROME` it looks for Chrome, then `chromium` on `PATH`, then Playwright's browser cache, and never
+downloads one. `make visual` prints the setup when either is missing.
+
+What keeps two renders of the same code identical:
+
+- The page runs on a fake clock that starts paused at the view's time and steps in 16 ms frames,
+  with `Math.random` seeded; CSS animations are finished or held before the screenshot.
+- Live data come from `tools/visual/fixtures/live`, a frozen copy of the ingest job's `latest/`
+  served at `/live/`, current at `FIXTURE_NOW` in `views.mjs`. The network is never used.
+- Scene views pass `nohl=1`, so idle highlights never fire, and hide the interface.
+- The footer's build revision is written the same in both builds.
+
+Options: `--views a,b` renders only those views; `--profile swiftshader` renders on the CPU (the
+default off macOS; scene views at half size), and renders compare only within one profile.
+`--update` stores the working tree's renders as goldens under `VISUAL_DIR/golden/<profile>/`, and
+`--golden` later compares against them instead of a base build, for drift across many commits.
+
+To add a view, append it to `VIEWS` in `tools/visual/views.mjs` (the fields are described at the top
+of the file). `npm test` checks that its name is unique, its selectors exist on the page and its
+query uses parameters the page reads.
+
+Verification: on an unchanged tree, `make visual` reports every view the same.
 
 ## Change a model
 

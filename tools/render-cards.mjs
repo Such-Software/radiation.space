@@ -1,84 +1,115 @@
 /**
- * Render the site's link-preview card and app icons from the running explorer and the favicon.
+ * Render the site's link-preview card, app icons and install screenshots from a built site and
+ * the favicon.
  *
  * Writes into site/static/ (copied to the site root by build-site.mjs):
- *   og.jpg                1200 x 630  shared-link preview: the explorer near Earth, with the title
- *   apple-touch-icon.png  180 x 180   home-screen icon on iOS, from favicon.svg
- *   icon-512.png          512 x 512   install icon for the web manifest, from favicon.svg
+ *   og.jpg                1200 x 630   shared-link preview: the explorer near Earth, with the title
+ *   apple-touch-icon.png  180 x 180    home-screen icon on iOS, from favicon.svg
+ *   icon-192.png          192 x 192    install icon for the web manifest, from favicon.svg
+ *   icon-512.png          512 x 512    install icon for the web manifest, from favicon.svg
+ *   icon-maskable-512.png 512 x 512    the same artwork inside the maskable safe circle (80 %)
+ *   screen-phone.png      780 x 1688   manifest screenshot, narrow: the live view on a phone
+ *   screen-wide.png       2880 x 1800  manifest screenshot, wide: the live view on a desktop
  *
- * The outputs are committed; rerun this after a visual change worth showing in previews. It needs
- * a Chromium and playwright-core, which are not dependencies of the site:
+ * The outputs are committed; rerun this after a visual change worth showing in previews or the
+ * install dialog. The pages render with `shot=1` on the visual harness's fake clock, with the frozen
+ * live data of tools/visual/fixtures/live, so a rerun of the same code gives the same pictures and
+ * never shows the network's conditions of the day. It needs playwright-core and a Chromium, which
+ * are not dependencies of the site (tools/visual/browser.mjs finds them):
  *
  *   SITE_OUT=~/Build/radiation.space/site node tools/build-site.mjs
- *   node tools/serve.mjs ~/Build/radiation.space/site --port 8137 &
- *   PLAYWRIGHT_CORE=/path/to/node_modules/playwright-core CHROME=/path/to/chrome \
- *     node tools/render-cards.mjs --url http://localhost:8137/
+ *   PLAYWRIGHT_CORE=/path/to/node_modules/playwright-core [CHROME=/path/to/chrome] \
+ *     node tools/render-cards.mjs --site ~/Build/radiation.space/site [--only og,icons,screens]
+ *
+ * --site defaults to SITE_OUT, then dist/. --out writes somewhere other than site/static/.
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { repoRoot } from './lib/files.mjs';
+import { launch, openView, serveSite } from './visual/browser.mjs';
+import { resolveView, FIXTURE_NOW } from './visual/views.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const arg = (name, def) => {
   const i = process.argv.indexOf(name);
   return i > 0 ? process.argv[i + 1] : def;
 };
-const url = arg('--url', 'http://localhost:8137/');
-const out = path.join(ROOT, 'site/static');
-const pw = process.env.PLAYWRIGHT_CORE;
-const chrome = process.env.CHROME;
-if (!pw || !chrome) {
-  console.error(
-    'render-cards: set PLAYWRIGHT_CORE (a playwright-core folder) and CHROME (a Chromium binary).',
-  );
+const site = path.resolve(arg('--site', process.env.SITE_OUT || path.join(ROOT, 'dist')));
+const out = path.resolve(arg('--out', path.join(ROOT, 'site/static')));
+const only = new Set(arg('--only', 'og,icons,screens').split(','));
+const fav = fs.readFileSync(path.join(ROOT, 'site/static/favicon.svg'), 'utf8');
+if (!fs.existsSync(path.join(site, 'index.html'))) {
+  console.error(`render-cards: no built site at ${site}; build it first (node tools/build-site.mjs)`);
   process.exit(2);
 }
-const { chromium } = await import(pathToFileURL(path.join(pw, 'index.mjs')).href);
-const browser = await chromium.launch({
-  executablePath: chrome,
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-});
+fs.mkdirSync(out, { recursive: true });
 
-// 1. The scene: Earth's belts and field from slightly above, every interface element hidden.
-const scene = await (
-  await browser.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2 })
-).newPage();
-const q = new URLSearchParams({
-  focus: 'earth',
-  dist: String((11 * 6371) / 1.495978707e8),
-  az: '205',
-  el: '18',
-  pause: '1',
-  hint: '0',
-});
-await scene.goto(url + '?' + q + '&preset=Radiation%20belts', { waitUntil: 'load' });
-await scene.addStyleTag({
-  content:
-    'body > *:not(canvas):not(#labels) { display: none !important; } #labels { display: none !important; }',
-});
-await scene.waitForTimeout(4000);
-const sceneSrc = 'data:image/png;base64,' + (await scene.screenshot({ type: 'png' })).toString('base64');
+const RE_AU = 6371 / 1.495978707e8;
+const written = [];
+const { browser } = await launch({ tool: 'render-cards' });
+const server = await serveSite(site);
 
-// 2. The card: the scene, a dark wash on the left, the title.
-// Inlined: a page made with setContent cannot load file: URLs.
-const font = (w) =>
-  'data:font/woff2;base64,' +
-  fs
-    .readFileSync(
-      path.join(ROOT, `node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-${w}-normal.woff2`),
-    )
-    .toString('base64');
-const fav = fs.readFileSync(path.join(out, 'favicon.svg'), 'utf8');
-const card = await (
-  await browser.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 })
-).newPage();
-await card.setContent(`<!doctype html><meta charset="utf-8"><style>
+/**
+ * A page of the built site, settled on the fake clock, at twice the CSS pixel density. The footer's
+ * build revision is hidden: it would date the picture and differ on every rerun.
+ */
+const shoot = async (view, file) => {
+  const { page, context } = await openView(browser, server.url, resolveView(view), { deviceScaleFactor: 2 });
+  await page.evaluate(() =>
+    document.querySelectorAll('.rev').forEach((el) => {
+      const before = el.previousSibling;
+      if (before && before.nodeType === Node.TEXT_NODE) before.nodeValue = before.nodeValue.trimEnd();
+      el.remove();
+    }),
+  );
+  const png = await page.screenshot({ type: 'png' });
+  await context.close();
+  if (file) {
+    fs.writeFileSync(path.join(out, file), png);
+    written.push(file);
+  }
+  return png;
+};
+
+// 1. The card: Earth's belts and field from slightly above, then a dark wash on the left and the title.
+if (only.has('og')) {
+  const scene = await shoot(
+    {
+      name: 'og',
+      path: '',
+      query: {
+        focus: 'earth',
+        dist: String(11 * RE_AU),
+        az: '205',
+        el: '18',
+        preset: 'Radiation belts',
+        t: FIXTURE_NOW,
+        pause: '1',
+        nohl: '1',
+        shot: '1',
+      },
+      viewport: { width: 1200, height: 630 },
+      hideUi: true,
+    },
+    null,
+  );
+  // Inlined: a page made with setContent cannot load file: URLs.
+  const font = (w) =>
+    'data:font/woff2;base64,' +
+    fs
+      .readFileSync(
+        path.join(ROOT, `node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-${w}-normal.woff2`),
+      )
+      .toString('base64');
+  const card = await (
+    await browser.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 })
+  ).newPage();
+  await card.setContent(`<!doctype html><meta charset="utf-8"><style>
   @font-face { font-family: Plex; src: url(${font(400)}); font-weight: 400; }
   @font-face { font-family: Plex; src: url(${font(600)}); font-weight: 600; }
   @font-face { font-family: Plex; src: url(${font(700)}); font-weight: 700; }
   html, body { margin: 0; width: 1200px; height: 630px; background: #05070b; overflow: hidden; }
-  .bg { position: absolute; top: 0; bottom: 0; left: 330px; width: 1200px; background: url(${sceneSrc}) center / cover; }
+  .bg { position: absolute; top: 0; bottom: 0; left: 330px; width: 1200px; background: url(data:image/png;base64,${scene.toString('base64')}) center / cover; }
   .wash { position: absolute; inset: 0; background: linear-gradient(90deg, #05070bf2 0%, #05070bd9 38%, #05070b00 72%); }
   .t { position: absolute; left: 72px; top: 150px; width: 560px; font-family: Plex; color: #e8edf5; }
   .brand { display: flex; align-items: center; gap: 18px; font-size: 54px; font-weight: 700; letter-spacing: -0.5px; }
@@ -95,21 +126,58 @@ await card.setContent(`<!doctype html><meta charset="utf-8"><style>
   <p>Particle spectra, shielding and dose at any point, every number traced to its source.</p>
   <div class="live"><i></i>Live space weather from NOAA</div>
 </div>`);
-await card.evaluate(() => document.fonts.ready);
-await card.screenshot({ path: path.join(out, 'og.jpg'), type: 'jpeg', quality: 86 });
-
-// 3. Icons, from the favicon at full bleed (iOS rounds the corners itself).
-for (const [name, px] of [
-  ['apple-touch-icon.png', 180],
-  ['icon-512.png', 512],
-]) {
-  const p = await (await browser.newContext({ viewport: { width: px, height: px } })).newPage();
-  const svg = fav.replace('rx="14"', 'rx="0"');
-  await p.setContent(
-    `<!doctype html><style>html,body{margin:0;background:#05070b}svg{display:block;width:${px}px;height:${px}px}</style>${svg}`,
-  );
-  await p.screenshot({ path: path.join(out, name), type: 'png' });
+  await card.evaluate(() => document.fonts.ready);
+  await card.screenshot({ path: path.join(out, 'og.jpg'), type: 'jpeg', quality: 86 });
+  await card.context().close();
+  written.push('og.jpg');
 }
+
+// 2. Icons from the favicon. "any" icons are full bleed (iOS and launchers round the corners
+// themselves). The maskable icon may be cropped to any shape down to the centered circle of 80 %
+// of its width, so its artwork (25 + 1.25 of 32 units from the center, 82 %) is scaled by 0.8 to
+// about 66 %, on a full-bleed background.
+if (only.has('icons')) {
+  const bg = fav.match(/<rect\b[^>]*\/>/)[0];
+  const fullBleed = fav.replace(bg, bg.replace(/\s*rx="[^"]*"/, ''));
+  const maskable = fav
+    .replace(
+      bg,
+      bg.replace(/\s*rx="[^"]*"/, '') + '<g transform="translate(32 32) scale(0.8) translate(-32 -32)">',
+    )
+    .replace('</svg>', '</g></svg>');
+  for (const [name, px, svg] of [
+    ['apple-touch-icon.png', 180, fullBleed],
+    ['icon-192.png', 192, fullBleed],
+    ['icon-512.png', 512, fullBleed],
+    ['icon-maskable-512.png', 512, maskable],
+  ]) {
+    const p = await (await browser.newContext({ viewport: { width: px, height: px } })).newPage();
+    await p.setContent(
+      `<!doctype html><style>html,body{margin:0;background:#05070b}svg{display:block;width:${px}px;height:${px}px}</style>${svg}`,
+    );
+    await p.screenshot({ path: path.join(out, name), type: 'png' });
+    await p.context().close();
+    written.push(name);
+  }
+}
+
+// 3. Install screenshots: the live first screen, with the frozen live strip, at device scale 2.
+if (only.has('screens')) {
+  const live = { nohl: '1', shot: '1' };
+  await shoot(
+    { name: 'screen-phone', path: '', query: live, viewport: { width: 390, height: 844 }, touch: true },
+    'screen-phone.png',
+  );
+  await shoot(
+    { name: 'screen-wide', path: '', query: live, viewport: { width: 1440, height: 900 } },
+    'screen-wide.png',
+  );
+}
+
 await browser.close();
-for (const f of ['og.jpg', 'apple-touch-icon.png', 'icon-512.png'])
-  console.log(`wrote site/static/${f} (${(fs.statSync(path.join(out, f)).size / 1024).toFixed(0)} kB)`);
+server.close();
+for (const f of written) {
+  const file = path.join(out, f);
+  const shown = file.startsWith(ROOT + path.sep) ? path.relative(ROOT, file) : file;
+  console.log(`wrote ${shown} (${(fs.statSync(file).size / 1024).toFixed(0)} kB)`);
+}

@@ -101,6 +101,15 @@ Notable changes to radiation.space. The format follows
   last hour, flagged. Every rule and choice is in one module, every flag's words in another.
   Tested on NOAA NCEI GOES data of October 1989, October 2003 and September 2017
   (`tools/build-goes-fixtures.mjs`). Docs: `docs/architecture/live-inputs.md`.
+- `make visual`: a visual regression check (`tools/visual/`). It builds the site at a base
+  revision and from the working tree, renders fourteen views of both apps from each on a fake
+  clock with frozen live data, and compares pixels, interface text and state, with a side-by-side
+  report. Local only; `make check` gains its node tests and no browser.
+- Installing the site: the web manifest gains a 192 px icon, a separate maskable icon drawn inside
+  the safe circle (the 512 px icon was marked "any maskable", which crops its edges), two install
+  screenshots (phone and desktop), an id and categories. `tools/render-cards.mjs` renders them
+  from a built site on the visual check's fake clock and frozen live data, and serves the site
+  itself.
 
 ### Changed
 
@@ -151,6 +160,10 @@ Notable changes to radiation.space. The format follows
 
 ### Fixed
 
+- 3D explorer: the "A solar storm" tour stop and the Solar storm preset called the simulated X17
+  flare at W60 "the October 2003 event". That flare is illustrative, placed where the Parker
+  spiral connects to Earth; the 28 October 2003 flare was near disk center. Both now say so, and
+  name the 2003 event as the source of the proton spectrum only.
 - 3D explorer: an idle highlight could freeze the view (the population was drawn inside the
   lookup and could match none). The arrival flash after the opening flight is gone, emphasis is
   gentler, highlights dim the rest only slightly and pick populations with a visible shape, and
