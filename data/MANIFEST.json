@@ -16,6 +16,13 @@
       "sha256": "aa3a63b08e5f2354719d97da516049318fa08ff07716badab8f54d5a52e0448b",
       "bytes": 4114
     },
+    "data/sep_event_flares.json": {
+      "description": "The flare NOAA associates with each reference SEP event of model/src/sep.js: GOES X-ray class, heliographic site, time of maximum and active region, with the source of each field.",
+      "source": "Transcribed from NOAA's GOES X-ray flare reports, its Hα flare event list and the SWPC solar proton event list (references ngdc_goes_xrs_flares, ngdc_halpha_flares, swpc_sep_list), read 2026-11-22.",
+      "tools": "none",
+      "sha256": "502e725210ba211d17e7fe81c6b95ba529eb7a34fc97ae04d060fa84c77dd741",
+      "bytes": 4048
+    },
     "data/shield_data.json": {
       "description": "Geant4 response matrices of a spherical aluminum shell at 0.3, 1, 3, 10, 30, 60 and 100 g/cm², packed for the browser (5 output bins per decade, 0.06 dex steps), with water stopping powers and the neutron and photon dose coefficients.",
       "generator": "engine/scripts/build_shield_data.py",

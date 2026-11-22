@@ -113,6 +113,12 @@
           "basis": "primary"
         },
         {
+          "used_for": "Flare of each reference event: GOES class, site, time and region (`data/sep_event_flares.json`)",
+          "refs": ["ngdc_goes_xrs_flares", "ngdc_halpha_flares", "swpc_sep_list"],
+          "detail": "Class, site and time from NOAA's GOES X-ray flare reports, or for August 1972 the Hα event list (no GOES record before 1975); which flare belongs to which proton event from the SWPC proton event list. Each field names its source in the file. Read 2026-11-22.",
+          "basis": "primary data table"
+        },
+        {
           "used_for": "SEP heavy-ion abundances (gradual events, O = 1000)",
           "refs": ["reames_2014"],
           "detail": "Table 1; H from the Reames (1995a) column of that table",

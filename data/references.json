@@ -1004,6 +1004,32 @@
     "accessed": "2026-11-15",
     "note": "Title and year confirmed from journal notices of the report (for example doi:10.1088/0952-4746/29/3/B01); the publisher page did not render. The 3.1 mSv/yr value was not checked."
   },
+  "ngdc_goes_xrs_flares": {
+    "kind": "data",
+    "publisher": "NOAA National Centers for Environmental Information (formerly NGDC)",
+    "license": "public-domain",
+    "strength": "gov_data",
+    "verify": true,
+    "verified_via": "publisher page",
+    "accessed": "2026-11-22",
+    "label": "NOAA NCEI, GOES X-ray flare reports",
+    "title": "GOES XRS solar flare reports, 1975 to 2017 (goes-xrs-report_<year>.txt)",
+    "url": "https://www.ngdc.noaa.gov/stp/space-weather/solar-data/solar-features/solar-flares/x-rays/goes/xrs/",
+    "note": "One line per flare: start, maximum and end times, position, optical importance, X-ray class with an implied decimal (X172 is X17.2) and NOAA region. Classes are those NOAA reported at the time. Read for 1989, 2000, 2001, 2003, 2005 and 2006."
+  },
+  "ngdc_halpha_flares": {
+    "kind": "data",
+    "publisher": "NOAA National Centers for Environmental Information (formerly NGDC)",
+    "license": "public-domain",
+    "strength": "gov_data",
+    "verify": true,
+    "verified_via": "publisher page",
+    "accessed": "2026-11-22",
+    "label": "NOAA NCEI, Hα flare events",
+    "title": "H-alpha solar flare events (flare-events_<year>.txt)",
+    "url": "https://www.ngdc.noaa.gov/stp/space-weather/solar-data/solar-features/solar-flares/h-alpha/events/",
+    "note": "Reports of each flare by the observing stations, with a combined line. Read for August 1972. The dataset's citation note credits the USAF Solar Observing Optical Network and NGDC."
+  },
   "nndanganeni_potgieter_2018": {
     "kind": "paper",
     "label": "Nndanganeni & Potgieter (2018)",
@@ -1479,6 +1505,19 @@
     "title": "NOAA Space Weather Scales (R, S, G)",
     "url": "https://www.swpc.noaa.gov/noaa-scales-explanation",
     "note": "Current levels and three-day forecast fetched from services.swpc.noaa.gov/products/noaa-scales.json."
+  },
+  "swpc_sep_list": {
+    "kind": "data",
+    "publisher": "NOAA Space Weather Prediction Center",
+    "license": "public-domain",
+    "strength": "gov_data",
+    "verify": true,
+    "verified_via": "publisher page",
+    "accessed": "2026-11-22",
+    "label": "NOAA SWPC, Solar Proton Events Affecting the Earth Environment",
+    "title": "Solar Proton Events Affecting the Earth Environment, 1976 to present (preliminary listing)",
+    "url": "https://umbra.nascom.nasa.gov/SEP/",
+    "note": "Each proton event (>=10 MeV at or above 10 pfu on GOES) with its start, maximum and peak flux, and the associated CME, flare (X-ray class and optical importance), position and region. The list defines an event's start as the first of three consecutive 5-minute points at or above 10 pfu and its end as the last point at or above 10 pfu. The copy read is the one hosted at umbra.nascom.nasa.gov, which names SWPC's own listing as current."
   },
   "tylka_1997": {
     "kind": "paper",

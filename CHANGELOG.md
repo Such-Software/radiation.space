@@ -76,6 +76,11 @@ Notable changes to radiation.space. The format follows
   the heavy-ion assumption. The parity fixture gains three cases built on GOES spectra of
   2003-10-29 06:15 and 1989-10-20 16:05 UTC (an ISS orbit at Kp 9, 1 AU, and 0.72 AU behind
   10 g/cm²).
+- Data: the flare of each reference SEP event, sourced (`data/sep_event_flares.json`): GOES class,
+  site, time and region from NOAA's flare reports, the pairing from the SWPC proton event list,
+  and for August 1972 the Hα site with no class (it predates the GOES reports). The Halloween 2003
+  flare was X17.2 at S16E08, the Bastille Day 2000 flare X5.7 at N22W07. The solar energetic
+  particles page lists them.
 
 ### Changed
 
