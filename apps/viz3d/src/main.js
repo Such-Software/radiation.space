@@ -49,6 +49,8 @@ import { shareUrl } from '../../shared/share.js';
 import { installLive } from './live/conditions.js';
 import { installRenderer, GLOW } from './scene/renderer.js';
 import { installWorld } from './scene/world.js';
+import { installEmphasis } from './scene/emphasis.js';
+import { installPopulations, smooth } from './scene/populations.js';
 
 const $ = (id) => document.getElementById(id);
 const D2R = Math.PI / 180;
@@ -64,15 +66,9 @@ const st = store.state;
 const app = createApp({ store });
 // What the extracted modules call in main.js, until it moves too (app.js).
 Object.assign(app, {
-  bandKey,
-  clearLayers,
-  emphasize,
   endHighlight,
   flyTo,
   freeView,
-  rebuild,
-  setLayer,
-  setLayers,
   spotlight,
   tourStep,
   endTour,
@@ -86,19 +82,17 @@ Object.assign(app, {
   welcome,
   dropPin,
   camView,
+  idleHighlight,
 });
 expose(app, {
   link: () => link,
   canvas: () => canvas,
-  layers: () => layers,
   NAV: () => NAV,
   seen: () => seen,
   tour: () => tour,
   isProbe: () => isProbe,
-  rowOn: () => rowOn,
   followRate: () => followRate,
   chipHover: { get: () => chipHover, set: (v) => (chipHover = v) },
-  reducedMotion: () => reducedMotion,
   intro: () => intro,
   hintTimer: { get: () => hintTimer, set: (v) => (hintTimer = v) },
   pointer: { get: () => pointer, set: (v) => (pointer = v) },
@@ -115,136 +109,10 @@ const { canvas, renderer, scene, camera, controls, sunLight, draw, resize } = in
 const world3d = installWorld(app);
 const { world, bodies, earth, station, ISS_KEY, probeObjs } = world3d;
 
-// ------------------------------------------------------------------ population layers
-const layers = {}; // id|band -> {obj, kind, ...}
-function bandKey(row, b) {
-  return row.id + '|' + b;
-}
-
-function buildLayer(row, b) {
-  const band = row.bands[b],
-    seed = 100 + ROWS.indexOf(row) * 10 + b,
-    color = row.color;
-  let obj = null,
-    info = {};
-  switch (row.kind) {
-    case 'iso': {
-      obj = isotropicCloud({ color, seed, size: 1.7 + 0.35 * b });
-      const fn = (r) => bandIntensity(row.Z, band.lo, band.hi, st.phi, r, row.src);
-      const rw = radialWeights(fn);
-      obj.material.uniforms.uW.value = rw.w;
-      info.flux1AU = 4 * Math.PI * fn(1.0);
-      world.add(obj);
-      break;
-    }
-    case 'sw':
-      obj = solarWind({ color, seed });
-      world.add(obj);
-      info.note = 'n ∝ r⁻², 400 km/s';
-      break;
-    case 'jov':
-      obj = jovianElectrons({ color, seed, speed: 0.6 + 0.6 * b });
-      info.flux1AU = 4 * Math.PI * bandIntensity(0, band.lo, band.hi, st.phi, 1.0, 'jov');
-      world.add(obj);
-      break;
-    case 'sep':
-      obj = sepEvent({ color, seed, beta: band.beta });
-      world.add(obj);
-      break;
-    case 'flare':
-      obj = flarePhotons({ color, seed, duration: band.dur, size: 1.6 + 0.4 * b });
-      world.add(obj);
-      break;
-    case 'sn':
-      obj = solarNeutrons({ color, seed });
-      world.add(obj);
-      break;
-    case 'trapped':
-      obj = earth.trappedLayer(row.sp, [band.lo, band.hi], st.solar, { color, seed });
-      info.jmax = obj.userData.jmax;
-      break;
-    case 'albedo':
-      obj = earth.albedoLayer(st.phi, { color, seed });
-      break;
-    case 'cutoff':
-      obj = earth.cutoffLayer(band.R, { color, seed });
-      break;
-  }
-  obj.layers.enable(GLOW);
-  layers[bandKey(row, b)] = {
-    obj,
-    row,
-    b,
-    info,
-    born: performance.now(),
-    base: obj.material.uniforms.uOpacity.value,
-  };
-}
-function dropLayer(key) {
-  const L = layers[key];
-  if (!L) return;
-  L.obj.parent && L.obj.parent.remove(L.obj);
-  L.obj.geometry.dispose();
-  L.obj.material.dispose();
-  delete layers[key];
-}
-function setLayer(row, b, on) {
-  const key = bandKey(row, b);
-  if (on) {
-    st.on.add(key);
-    if (!layers[key]) buildLayer(row, b);
-  } else {
-    st.on.delete(key);
-    dropLayer(key);
-  }
-  app.store.touch('on');
-}
-function clearLayers() {
-  for (const key of [...st.on]) {
-    dropLayer(key);
-    st.on.delete(key);
-  }
-  app.store.touch('on');
-}
-/** Show exactly the layers in spec ({rowId: [bands]}): layers already on stay, without a rebuild. */
-function setLayers(spec) {
-  const want = new Set();
-  for (const [id, bands] of Object.entries(spec)) for (const b of bands) want.add(`${id}|${b}`);
-  const rowOf = (key) => ROWS.find((r) => r.id === key.split('|')[0]);
-  for (const key of [...st.on]) if (!want.has(key)) setLayer(rowOf(key), +key.split('|')[1], false);
-  for (const key of want) if (!st.on.has(key)) setLayer(rowOf(key), +key.split('|')[1], true);
-}
-/** Union of two layer specs. */
-function mergeSpec(a, b) {
-  const out = {};
-  for (const [id, bands] of [...Object.entries(a), ...Object.entries(b)])
-    out[id] = [...new Set([...(out[id] || []), ...bands])].sort();
-  return out;
-}
-
-// ------------------------------------------------------------------ emphasis
-// A featured population swells and shimmers while the others dim, then everything eases back.
-// The tour, the population cards and the idle highlights use it.
-let emph = null; // { ids: Set of row ids, t0, until, dim }
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-/** strength scales the featured glow (1 = the tour); dim is what the others keep. */
-function emphasize(ids, { ms = 0, dim = 0.14, strength = 1 } = {}) {
-  const now = performance.now();
-  emph =
-    ids && ids.length ? { ids: new Set(ids), t0: now, until: ms ? now + ms : Infinity, dim, strength } : null;
-}
-function rebuild(filter) {
-  // rebuild layers whose content depends on phi / AP8 epoch
-  for (const key of [...st.on]) {
-    const [id, b] = key.split('|');
-    const row = ROWS.find((r) => r.id === id);
-    if (filter(row)) {
-      dropLayer(key);
-      buildLayer(row, +b);
-    }
-  }
-}
-const rowOn = (row) => row.bands.some((_, b) => st.on.has(bandKey(row, b)));
+// ------------------------------------------------------------------ population layers and emphasis
+const { emphasize, reducedMotion } = installEmphasis(app);
+const populations = installPopulations(app);
+const { layers, bandKey, setLayer, clearLayers, setLayers, mergeSpec, rebuild, rowOn } = populations;
 
 // ------------------------------------------------------------------ focus and camera flights
 const origin = [0, 0, 0];
@@ -1001,7 +869,6 @@ const { syncNav, syncBar, syncUI, openGroup } = hud;
 // ------------------------------------------------------------------ frame loop
 let last = performance.now(),
   tick = 0;
-const smooth = (k) => k * k * (3 - 2 * k);
 // ------------------------------------------------------------------ highlights and the opening
 // Now and then, while nobody is touching anything, one population in view steps forward with its
 // name. Any input stops it; the tour, an open card and reduced motion keep it off.
@@ -1011,7 +878,7 @@ let lastInput = performance.now(),
   intro = null; // { welcome } while the opening flight runs
 const capEl = $('spotcap');
 function endHighlight() {
-  if (hlRow && emph && emph.ids.has(hlRow.id) && emph.ids.size === 1) emphasize(null);
+  if (hlRow && app.emph && app.emph.ids.has(hlRow.id) && app.emph.ids.size === 1) emphasize(null);
   hlRow = null;
   capEl.classList.remove('on');
 }
@@ -1023,7 +890,7 @@ function noteInput() {
 for (const ev of ['pointerdown', 'wheel', 'keydown', 'touchstart'])
   addEventListener(ev, noteInput, { passive: true, capture: true });
 function idleHighlight(now, camDist, sE) {
-  if (hlRow && !emph) endHighlight();
+  if (hlRow && !app.emph) endHighlight();
   if (!st.highlights || reducedMotion || tour || flight || intro || hlRow || document.hidden) return;
   if (card.classList.contains('open') || now < nextHighlight || now - lastInput < 9000) return;
   nextHighlight = now + 22000 + Math.random() * 14000;
@@ -1141,54 +1008,8 @@ function frame(now) {
   world3d.sky(F);
   const { holeR } = F;
 
-  // Earth-system tracers: dimmer overall, and fading as the system shrinks on screen (zoomed out, the
-  // magnified belts would otherwise pile up into an opaque white blob over the SEP and flare particles)
-  const eRpx =
-    (((6.6 * R_E_AU * sE) / Math.max(dist(eP), 1e-12) / Math.tan((camera.fov * D2R) / 2)) *
-      canvas.clientHeight) /
-    2;
-  const earthFade = 0.8 * Math.min(1, Math.max(0.05, Math.pow(eRpx / 250, 1.5)));
-  const tau = st.event.on ? (st.ms - st.event.t0) / 1000 : 0;
-  const lonSrc = st.event.lonSrc || 0,
-    src = new THREE.Vector3(Math.cos(lonSrc), Math.sin(lonSrc), 0);
-  if (emph && now >= emph.until) emph = null;
-  idleHighlight(now, camDist, sE);
-  const eAge = emph ? (now - emph.t0) / 1000 : 0,
-    eOut = emph && emph.until < Infinity ? Math.min(1, (emph.until - now) / 900) : 1;
-  // Particles are sized in pixels; on a large canvas they grow with it (about as the square root
-  // of its height against a 900 px reference), so a 4K screen at scale 1 is not a sprinkle of dust.
-  const pixK =
-    Math.min(window.devicePixelRatio || 1, 2) *
-    Math.min(1.8, Math.max(0.85, Math.sqrt(canvas.clientHeight / 900)));
-  for (const L of Object.values(layers)) {
-    const u = L.obj.material.uniforms;
-    u.uPix.value = pixK;
-    u.uOrigin.value.set(origin[0], origin[1], origin[2]);
-    u.uFlow.value = st.flow;
-    u.uTau.value = tau;
-    u.uHole.value.set(eP[0], eP[1], eP[2], holeR);
-    // emphasis: a burst on arrival that settles to a steady glow; the others dim
-    const feat = emph && emph.ids.has(L.row.id);
-    const gT = feat ? (0.6 + 0.4 * Math.exp(-eAge / 1.1)) * eOut * emph.strength : 0,
-      dT = emph && !feat ? 1 - (1 - emph.dim) * eOut : 1;
-    L.glow = (L.glow || 0) + (gT - (L.glow || 0)) * Math.min(1, dt * 6);
-    L.dimK = (L.dimK ?? 1) + (dT - (L.dimK ?? 1)) * Math.min(1, dt * 3);
-    if (u.uGlow) {
-      u.uGlow.value = L.glow;
-      u.uSizeK.value = 0.75 + 0.25 * L.dimK;
-      u.uTime.value = reducedMotion ? 0 : now / 1000;
-    }
-    u.uOpacity.value =
-      L.base *
-      smooth(Math.min(1, (now - L.born) / 900)) *
-      (L.row.section === 'Earth' ? earthFade : 1) *
-      L.dimK;
-    if (u.uR) u.uR.value = 1.4 * camDist;
-    if (u.uJup) u.uJup.value.set(...pos.jupiter);
-    if (u.uOn) u.uOn.value = st.event.on ? 1 : 0;
-    if (u.uLonSrc) u.uLonSrc.value = lonSrc;
-    if (u.uSrc) u.uSrc.value.copy(src);
-  }
+  populations.update(F);
+  const { earthFade, tau, lonSrc, pixK } = F;
 
   // labels, picking targets
   pickables = [];
