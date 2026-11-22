@@ -48,6 +48,7 @@ import { runBoot, applyShare } from './boot.js';
 import { shareUrl } from '../../shared/share.js';
 import { installLive } from './live/conditions.js';
 import { installRenderer, GLOW } from './scene/renderer.js';
+import { installWorld } from './scene/world.js';
 
 const $ = (id) => document.getElementById(id);
 const D2R = Math.PI / 180;
@@ -63,7 +64,6 @@ const st = store.state;
 const app = createApp({ store });
 // What the extracted modules call in main.js, until it moves too (app.js).
 Object.assign(app, {
-  buildOrbits,
   bandKey,
   clearLayers,
   emphasize,
@@ -90,7 +90,6 @@ Object.assign(app, {
 expose(app, {
   link: () => link,
   canvas: () => canvas,
-  earth: () => earth,
   layers: () => layers,
   NAV: () => NAV,
   seen: () => seen,
@@ -99,228 +98,22 @@ expose(app, {
   rowOn: () => rowOn,
   followRate: () => followRate,
   chipHover: { get: () => chipHover, set: (v) => (chipHover = v) },
-  bodies: () => bodies,
   reducedMotion: () => reducedMotion,
   intro: () => intro,
   hintTimer: { get: () => hintTimer, set: (v) => (hintTimer = v) },
   pointer: { get: () => pointer, set: (v) => (pointer = v) },
+  origin: () => origin,
+  bodyRadiusAU: () => bodyRadiusAU,
+  prevSE: { get: () => prevSE, set: (v) => (prevSE = v) },
   spotId: () => spotId,
 });
 
 // ------------------------------------------------------------------ renderer, scene, camera
 const { canvas, renderer, scene, camera, controls, sunLight, draw, resize } = installRenderer(app);
 
-// ------------------------------------------------------------------ Sun, planets, orbits, stars
-const world = new THREE.Group();
-scene.add(world); // heliocentric objects, shifted by -origin
-const sunMat = new THREE.ShaderMaterial({
-  uniforms: { uT: { value: 0 } },
-  vertexShader: `#include <common>
-#include <logdepthbuf_pars_vertex>
-varying vec3 vN; varying vec3 vP; void main(){ vN = normalize(normalMatrix * normal); vP = position;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  #include <logdepthbuf_vertex>
-}`,
-  fragmentShader: `#include <common>
-#include <logdepthbuf_pars_fragment>
-uniform float uT; varying vec3 vN; varying vec3 vP;
-float h(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
-float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
-void main(){
-  #include <logdepthbuf_fragment>
-  float mu = clamp(abs(vN.z), 0.0, 1.0);
-  float limb = 0.35 + 0.65 * pow(mu, 0.45);
-  vec3 q = normalize(vP) * 9.0;
-  float g = 0.65 * n3(q + uT * 0.02) + 0.35 * n3(q * 2.3 - uT * 0.03);
-  vec3 c = mix(vec3(1.0, 0.55, 0.18), vec3(1.0, 0.92, 0.7), g) * limb;
-  gl_FragColor = vec4(c, 1.0);
-}`,
-});
-const sun = new THREE.Mesh(new THREE.SphereGeometry(R_SUN_AU, 64, 32), sunMat);
-sun.layers.enable(1); // GLOW
-world.add(sun);
-const glowTex = (() => {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d');
-  const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-  gr.addColorStop(0, 'rgba(255,220,160,0.9)');
-  gr.addColorStop(0.15, 'rgba(255,170,80,0.35)');
-  gr.addColorStop(1, 'rgba(255,140,40,0)');
-  g.fillStyle = gr;
-  g.fillRect(0, 0, 256, 256);
-  return new THREE.CanvasTexture(c);
-})();
-const sunGlow = new THREE.Sprite(
-  new THREE.SpriteMaterial({
-    map: glowTex,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    transparent: true,
-  }),
-);
-world.add(sunGlow);
-
-const bodies = {};
-for (const p of PLANETS) {
-  if (p.key === 'earth') continue;
-  const g = new THREE.Group();
-  const mesh = new THREE.Mesh(
-    zSphere(1, 48, 24),
-    new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.95, metalness: 0 }),
-  );
-  g.add(mesh);
-  if (p.key === 'saturn') {
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(1.24, 2.27, 96),
-      new THREE.MeshBasicMaterial({
-        color: 0xcdbb8f,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.55,
-      }),
-    );
-    ring.rotation.x = 26.7 * D2R;
-    g.add(ring);
-  }
-  world.add(g);
-  bodies[p.key] = { def: p, group: g, r_AU: p.r_km / AU_KM };
-}
-const orbitLines = new THREE.Group();
-world.add(orbitLines);
-function buildOrbits() {
-  orbitLines.clear();
-  for (const p of PLANETS) {
-    const pts = orbitPath(p.key, st.ms, 512).map((v) => new THREE.Vector3(...v));
-    const l = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints(pts),
-      new THREE.LineBasicMaterial({ color: 0x5d6470, transparent: true, opacity: 0.55, depthWrite: false }),
-    );
-    l.frustumCulled = false;
-    orbitLines.add(l);
-  }
-}
-buildOrbits();
-
-// The Moon: a lit sphere at its true geocentric position, with its orbit over one sidereal month.
-{
-  const g = new THREE.Group();
-  g.add(
-    new THREE.Mesh(
-      zSphere(1, 48, 24),
-      new THREE.MeshStandardMaterial({ color: MOON.color, roughness: 1, metalness: 0 }),
-    ),
-  );
-  world.add(g);
-  bodies.moon = { def: MOON, group: g, r_AU: MOON.r_km / AU_KM, magK: 0.0035 };
-}
-const moonOrbit = new THREE.Line(
-  new THREE.BufferGeometry(),
-  new THREE.LineBasicMaterial({ color: 0x8a8780, transparent: true, opacity: 0.45, depthWrite: false }),
-);
-moonOrbit.frustumCulled = false;
-world.add(moonOrbit);
-let moonOrbitMs = null;
-function buildMoonOrbit() {
-  const pts = [];
-  for (let k = 0; k <= 160; k++)
-    pts.push(new THREE.Vector3(...moonGeo(st.ms + (k / 160 - 0.5) * 27.32 * 86400e3)));
-  moonOrbit.geometry.dispose();
-  moonOrbit.geometry = new THREE.BufferGeometry().setFromPoints(pts);
-  moonOrbitMs = st.ms;
-}
-
-// Deep-space probes: the JPL Horizons trajectory (past bright, future faint), a marker, and the
-// heliosphere boundaries they crossed.
-const probeGroup = new THREE.Group();
-world.add(probeGroup);
-const probeObjs = {};
-for (const p of PROBES) {
-  const attr = new THREE.BufferAttribute(trackPoints(p), 3);
-  const mk = (op) => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', attr);
-    const l = new THREE.Line(
-      g,
-      new THREE.LineBasicMaterial({ color: p.color, transparent: true, opacity: op, depthWrite: false }),
-    );
-    l.frustumCulled = false;
-    probeGroup.add(l);
-    return l;
-  };
-  const past = mk(0.55),
-    future = mk(0.16);
-  const mg = new THREE.BufferGeometry();
-  mg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
-  const marker = new THREE.Points(
-    mg,
-    new THREE.PointsMaterial({ color: p.color, size: 7, sizeAttenuation: false, depthWrite: false }),
-  );
-  marker.frustumCulled = false;
-  probeGroup.add(marker);
-  const cross = p.crossings.map((c) => ({ ...c, pos: probeState(p, c.ms).pos }));
-  probeObjs[p.key] = { p, past, future, marker, cross };
-}
-function boundaryRing(r, op) {
-  const pts = [];
-  for (let k = 0; k <= 256; k++) {
-    const a = (k / 256) * 2 * Math.PI;
-    pts.push(new THREE.Vector3(r * Math.cos(a), r * Math.sin(a), 0));
-  }
-  const l = new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints(pts),
-    new THREE.LineDashedMaterial({
-      color: 0x8fa4c4,
-      transparent: true,
-      opacity: op,
-      dashSize: r / 40,
-      gapSize: r / 60,
-      depthWrite: false,
-    }),
-  );
-  l.computeLineDistances();
-  l.frustumCulled = false;
-  probeGroup.add(l);
-  return l;
-}
-const tsRing = boundaryRing(TS_MODEL_AU, 0.22),
-  hpRing = boundaryRing(HP_MODEL_AU, 0.3);
-const probeCraft = new ProbeCraft(scene);
-const stars = (() => {
-  const r = rng(99),
-    n = 6000,
-    pos = new Float32Array(n * 3),
-    col = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) {
-    const d = isoDir(r),
-      R = 2e4;
-    pos.set(
-      d.map((x) => x * R),
-      3 * i,
-    );
-    const b = 0.25 + 0.75 * Math.pow(r(), 6);
-    col.set([b, b * (0.9 + 0.1 * r()), b * (0.85 + 0.2 * r())], 3 * i);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const m = new THREE.Points(
-    g,
-    new THREE.PointsMaterial({ size: 1.4, sizeAttenuation: false, vertexColors: true, depthWrite: false }),
-  );
-  m.frustumCulled = false;
-  return m;
-})();
-scene.add(stars);
-
-const spiral = parkerSpiral({});
-world.add(spiral);
-const earth = new EarthSystem();
-scene.add(earth.root);
-const station = new Station(scene);
-const ISS_KEY = 'c_400_51.6';
+// ------------------------------------------------------------------ Sun, planets, orbits, stars, probes
+const world3d = installWorld(app);
+const { world, bodies, earth, station, ISS_KEY, probeObjs } = world3d;
 
 // ------------------------------------------------------------------ population layers
 const layers = {}; // id|band -> {obj, kind, ...}
@@ -1207,7 +1000,6 @@ const { syncNav, syncBar, syncUI, openGroup } = hud;
 
 // ------------------------------------------------------------------ frame loop
 let last = performance.now(),
-  lastOrbitRebuild = st.ms,
   tick = 0;
 const smooth = (k) => k * k * (3 - 2 * k);
 // ------------------------------------------------------------------ highlights and the opening
@@ -1295,10 +1087,7 @@ function frame(now) {
   // The frame context: what this frame computed, for the modules' update(F) steps (loop order: architecture 3.3).
   const F = { now, dt, tick };
   time.update(F);
-  if (Math.abs(st.ms - lastOrbitRebuild) > 30 * 86400e3) {
-    buildOrbits();
-    lastOrbitRebuild = st.ms;
-  }
+  world3d.rebuildOrbits(F);
   resize();
 
   if (st.focus === 'free' && controls.target.lengthSq() > 0) {
@@ -1306,10 +1095,8 @@ function frame(now) {
     camera.position.sub(controls.target);
     controls.target.set(0, 0, 0);
   }
-  const pos = { sun: [0, 0, 0], free: st.free };
-  for (const p of PLANETS) pos[p.key] = helio(p.key, st.ms);
-  pos.moon = moonPos(st.ms);
-  for (const p of PROBES) pos[p.key] = probePos(p.key, st.ms) || pos.earth;
+  world3d.positions(F);
+  const { pos } = F;
   let tgt = pos[st.focus];
   let satOff = null;
   if (st.follow) {
@@ -1346,84 +1133,13 @@ function frame(now) {
     if (prevU && !flight) camera.position.applyQuaternion(q3.setFromUnitVectors(prevU, u));
     prevU = u;
   }
-  world.position.set(-origin[0], -origin[1], -origin[2]);
-  sunLight.position.set(-origin[0], -origin[1], -origin[2]);
-  const camDist = camera.position.length();
-  controls.minDistance = st.follow ? 3e-7 : bodyRadiusAU(st.focus) * 1.15;
-  const camW = [camera.position.x + origin[0], camera.position.y + origin[1], camera.position.z + origin[2]];
-  const dist = (p) => Math.hypot(p[0] - camW[0], p[1] - camW[1], p[2] - camW[2]);
-  const mag = (key, R) => (st.magnify ? Math.max(1, (0.006 * dist(pos[key])) / R) : 1);
-
-  const sSun = st.magnify ? Math.max(1, (0.0035 * dist([0, 0, 0])) / R_SUN_AU) : 1;
-  sun.scale.setScalar(sSun);
-  sunGlow.scale.setScalar(R_SUN_AU * sSun * 9);
-  sunMat.uniforms.uT.value = st.flow;
-  const dispR = { sun: R_SUN_AU * sSun };
-  for (const [key, B] of Object.entries(bodies)) {
-    const p = pos[key],
-      m = B.magK ? (st.magnify ? Math.max(1, (B.magK * dist(p)) / B.r_AU) : 1) : mag(key, B.r_AU);
-    B.group.position.set(p[0], p[1], p[2]);
-    B.group.scale.setScalar(B.r_AU * m);
-    dispR[key] = B.r_AU * m;
-  }
-  const eP = pos.earth,
-    sunDir = [-eP[0], -eP[1], -eP[2]];
-  const sE = st.magnify ? Math.max(1, (0.006 * dist(eP)) / R_E_AU) : 1;
-  dispR.earth = R_E_AU * sE;
-  earth.update(st.ms, sunDir, eP, origin, sE * R_E_AU, st.playing ? st.rate * 0.6 : 0);
-  prevSE = sE;
-  const near = sE < 40;
-  earth.context.field.visible = st.ctx.has('field') && near;
-  earth.context.mp.visible = st.ctx.has('mp') && near;
-  earth.context.orbits.visible = st.ctx.has('sats') && near;
-  // Planet orbits and the Parker spiral fade out as the camera closes in on a body: seen from inside
-  // the ecliptic, at planetary distances, they are long straight lines across the whole view.
-  const helioFade = Math.min(1, Math.max(0, (Math.log10(camDist) + 2.3) / 1.0));
-  orbitLines.visible = st.ctx.has('orbits') && helioFade > 0.02;
-  orbitLines.children.forEach((l) => {
-    l.material.opacity = 0.55 * helioFade;
-  });
-  spiral.visible = st.ctx.has('spiral') && helioFade > 0.02;
-  spiral.rotation.z = ((OMEGA_SUN * st.ms) / 1000) % (2 * Math.PI);
-  spiral.children.forEach((l) => {
-    l.material.opacity = 0.3 * helioFade;
-  });
-  // The Moon disappears into a magnified Earth when zoomed far out; its orbit shows near Earth only.
-  const eDisp = R_E_AU * sE,
-    mGeo = Math.hypot(pos.moon[0] - eP[0], pos.moon[1] - eP[1], pos.moon[2] - eP[2]);
-  bodies.moon.group.visible = eDisp + dispR.moon < 0.8 * mGeo;
-  if (moonOrbitMs === null || Math.abs(st.ms - moonOrbitMs) > 86400e3) buildMoonOrbit();
-  moonOrbit.position.set(eP[0], eP[1], eP[2]);
-  moonOrbit.visible = st.ctx.has('orbits') && bodies.moon.group.visible && dist(eP) < 0.08;
-  // Probes: past and future track split at the current sample, marker, schematic craft when focused
-  const showProbes = st.ctx.has('probes');
-  probeGroup.visible = showProbes;
-  const far = Math.min(1, Math.max(0, (Math.log10(camDist) - 0.3) / 0.7));
-  tsRing.visible = hpRing.visible = showProbes && far > 0.02;
-  tsRing.material.opacity = 0.22 * far;
-  hpRing.material.opacity = 0.3 * far;
-  const td = (st.ms - Date.UTC(2000, 0, 1, 12)) / 86400e3;
-  for (const o of Object.values(probeObjs)) {
-    const q = probePos(o.p.key, st.ms),
-      on = showProbes && !!q;
-    o.marker.visible = o.past.visible = on;
-    o.future.visible = showProbes;
-    if (!showProbes) continue;
-    let i = o.p.t.findIndex((x) => x > td);
-    if (i < 0) i = o.p.t.length;
-    o.past.geometry.setDrawRange(0, i);
-    o.future.geometry.setDrawRange(Math.max(0, i - 1), o.p.t.length);
-    if (q) o.marker.position.set(q[0], q[1], q[2]);
-  }
-  const fp = isProbe(st.focus) && pos[st.focus] !== pos.earth ? pos[st.focus] : null;
-  probeCraft.update(!!fp && showProbes && camDist < 3, {
-    pos: fp ? [fp[0] - origin[0], fp[1] - origin[1], fp[2] - origin[2]] : [0, 0, 0],
-    toEarth: fp ? [eP[0] - fp[0], eP[1] - fp[1], eP[2] - fp[2]] : [0, 0, 1],
-    px: 40,
-    pxSize: fp ? (2 * Math.tan((camera.fov * D2R) / 2) * dist(fp)) / canvas.clientHeight : 1,
-  });
-  stars.visible = st.ctx.has('stars');
-  const holeR = (earth.mp ? earth.mp.r0 * 1.15 : 11) * sE * R_E_AU;
+  world3d.place(F);
+  const { camDist, camW, dist, sSun, dispR, eP, sE } = F;
+  world3d.earthStep(F);
+  world3d.context(F);
+  world3d.probes(F);
+  world3d.sky(F);
+  const { holeR } = F;
 
   // Earth-system tracers: dimmer overall, and fading as the system shrinks on screen (zoomed out, the
   // magnified belts would otherwise pile up into an opaque white blob over the SEP and flare particles)

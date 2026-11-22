@@ -161,5 +161,6 @@ export function installRenderer(app) {
     }
   }
   Object.assign(app, { draw, resize });
+  app.three = { canvas, renderer, scene, camera, controls, sunLight };
   return { canvas, renderer, scene, camera, controls, sunLight, draw, resize };
 }
