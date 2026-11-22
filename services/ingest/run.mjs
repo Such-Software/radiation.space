@@ -10,13 +10,17 @@
  * --only      run these feeds only
  * --fixtures  read upstream files from DIR (named as the upstream file) instead of the network
  *
- * One feed failing never stops the others. The exit status is nonzero only when the live
+ * After the feeds, the post steps (post.mjs) update the archive index and the rollups; then the
+ * summary is written.
+ *
+ * One feed or step failing never stops the others. The exit status is nonzero only when the live
  * directory itself cannot be written, the one failure no feed's staleness would reveal.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { FEEDS, pickWindow } from './feeds.mjs';
 import { writeAtomic, readJSON, mergeWindow, unarchived, appendArchive, nextMark } from './store.mjs';
+import { POST_STEPS, runPost, stepAlertAction } from './post.mjs';
 
 const UA = 'radiation.space live ingest (+https://radiation.space/)';
 const TIMEOUT_MS = 30e3;
@@ -67,7 +71,7 @@ const newestOf = (rows) => rows.reduce((a, r) => (r[0] > a ? r[0] : a), '') || n
 const validUntil = (feed, newest) =>
   feed.staleMin > 0 && newest ? new Date(Date.parse(newest) + feed.staleMin * 60e3).toISOString() : null;
 
-async function runFeed(feed, out, st, now, fixtures) {
+async function runFeed(feed, out, st, now, fixtures, touched) {
   const file = path.join(out, 'latest', `${feed.id}.json`);
   const prev = readJSON(file, null);
   const url = pickWindow(feed, st.mark ? Date.parse(st.mark.t) : null, now);
@@ -84,7 +88,7 @@ async function runFeed(feed, out, st, now, fixtures) {
   if (!rows.length && feed.staleMin > 0) throw new Error('upstream returned no usable rows');
   const window = mergeWindow(feed, prev && prev.rows, rows, now);
   const fresh = unarchived(feed, rows, st.mark);
-  appendArchive(out, feed, fresh);
+  Object.assign(touched, appendArchive(out, feed, fresh));
   st.mark = nextMark(feed, st.mark, fresh);
   const newest = newestOf(window);
   const doc = {
@@ -130,13 +134,22 @@ export function alertAction(feed, st, newest, now) {
   return null;
 }
 
-export async function run({ out, notify: hub, only, fixtures, now = Date.now() }) {
+/** Send or resolve an alert as alertAction or stepAlertAction decided; st.alerting records it. */
+async function sendAlert(hub, st, act, now, { key, title, body }) {
+  if (act === 'fire') {
+    if (await notify(hub, { key, level: 'warn', title, body })) st.alerting = new Date(now).toISOString();
+  } else if (act === 'resolve' && (await notify(hub, { key, resolve: true, title: '' }))) delete st.alerting;
+}
+
+export async function run({ out, notify: hub, only, fixtures, now = Date.now(), steps = POST_STEPS }) {
   if (!out) throw new Error('--out is required');
   fs.mkdirSync(path.join(out, 'latest'), { recursive: true });
   const statusFile = path.join(out, 'status.json');
   const status = readJSON(statusFile, { v: 1, feeds: {} });
+  status.steps ||= {};
   const want = only ? new Set(only.split(',')) : null;
   const docs = {};
+  const touched = {};
   for (const feed of FEEDS) {
     const st = (status.feeds[feed.id] ||= {});
     if (want && !want.has(feed.id)) {
@@ -144,7 +157,7 @@ export async function run({ out, notify: hub, only, fixtures, now = Date.now() }
       continue;
     }
     try {
-      docs[feed.id] = await runFeed(feed, out, st, now, fixtures);
+      docs[feed.id] = await runFeed(feed, out, st, now, fixtures, (touched[feed.id] = {}));
     } catch (e) {
       st.error = String(e.message || e).slice(0, 300);
       console.error(`${feed.id}: ${st.error}`);
@@ -152,21 +165,26 @@ export async function run({ out, notify: hub, only, fixtures, now = Date.now() }
     }
     const newest = docs[feed.id] && docs[feed.id].newest;
     const act = hub ? alertAction(feed, st, newest, now) : null;
-    const key = `radiation-space:live:${feed.id}`;
-    if (act === 'fire') {
-      const age = newest ? `${Math.round((now - Date.parse(newest)) / 60e3)} min old` : 'no data';
-      const sent = await notify(hub, {
-        key,
-        level: 'warn',
-        title: `radiation.space live feed stale: ${feed.title}`,
-        body:
-          `newest row ${newest || 'none'} (${age}, limit ${feed.staleMin} min)` +
-          (st.error ? `\nlast error: ${st.error}` : ''),
-      });
-      if (sent) st.alerting = new Date(now).toISOString();
-    } else if (act === 'resolve' && (await notify(hub, { key, resolve: true, title: '' })))
-      delete st.alerting;
+    const age = newest ? `${Math.round((now - Date.parse(newest)) / 60e3)} min old` : 'no data';
+    await sendAlert(hub, st, act, now, {
+      key: `radiation-space:live:${feed.id}`,
+      title: `radiation.space live feed stale: ${feed.title}`,
+      body:
+        `newest row ${newest || 'none'} (${age}, limit ${feed.staleMin} min)` +
+        (st.error ? `\nlast error: ${st.error}` : ''),
+    });
   }
+
+  await runPost({ out, now, touched, docs }, status.steps, steps);
+  for (const step of steps) {
+    const st = status.steps[step.id];
+    await sendAlert(hub, st, hub ? stepAlertAction(st, now, REALERT_MS) : null, now, {
+      key: `radiation-space:live:${step.id}`,
+      title: `radiation.space live step failing: ${step.title || step.id}`,
+      body: `last error: ${st.error}`,
+    });
+  }
+
   const summary = { v: 1, generated: new Date(now).toISOString(), feeds: {} };
   for (const feed of FEEDS) {
     const d = docs[feed.id];
@@ -196,9 +214,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }).then(
     ({ status }) => {
       const bad = Object.entries(status.feeds).filter(([, s]) => s.error);
+      const badSteps = Object.entries(status.steps).filter(([, s]) => s.error);
       console.log(
         `live: ${FEEDS.length - bad.length}/${FEEDS.length} feeds ok` +
-          bad.map(([k, s]) => `; ${k}: ${s.error}`).join(''),
+          bad.map(([k, s]) => `; ${k}: ${s.error}`).join('') +
+          `, ${POST_STEPS.length - badSteps.length}/${POST_STEPS.length} steps ok` +
+          badSteps.map(([k, s]) => `; ${k}: ${s.error}`).join(''),
       );
     },
     (e) => {

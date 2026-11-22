@@ -12,6 +12,10 @@
  * `staleMin` is how long after its newest row a feed still describes the present. Past it the
  * client shows the value as stale and the ingest job raises an operator alert.
  *
+ * `cadence_s` is the spacing of a feed's rows as we record them (null for alerts, which are issued
+ * when something happens); the archive index divides a day's rows by it for the day's coverage.
+ * `rollup` marks the feeds whose numeric rows are also kept as hourly and daily rollups.
+ *
  * Sources: GOES protons, X-rays and Kp [ref:swpc_data]; solar wind at L1 [ref:swpc_rtsw]; the
  * NOAA scales [ref:swpc_scales]; alerts, watches and warnings [ref:swpc_alerts].
  */
@@ -108,6 +112,8 @@ export function alertHeadline(message) {
 export const FEEDS = [
   {
     id: 'protons',
+    cadence_s: 300,
+    rollup: true,
     title: 'GOES integral proton flux',
     source: 'swpc_data',
     staleMin: 30,
@@ -127,6 +133,8 @@ export const FEEDS = [
   },
   {
     id: 'xrays',
+    cadence_s: 60,
+    rollup: true,
     title: 'GOES solar X-ray flux',
     source: 'swpc_data',
     staleMin: 30,
@@ -156,6 +164,8 @@ export const FEEDS = [
   },
   {
     id: 'kp',
+    cadence_s: 3 * 3600,
+    rollup: true,
     title: 'Planetary K index',
     source: 'swpc_data',
     // Three-hour intervals, labeled by their start and published after their end.
@@ -175,6 +185,8 @@ export const FEEDS = [
   },
   {
     id: 'wind',
+    cadence_s: 60,
+    rollup: true,
     title: 'Solar wind plasma at L1',
     source: 'swpc_rtsw',
     staleMin: 30,
@@ -196,6 +208,8 @@ export const FEEDS = [
   },
   {
     id: 'mag',
+    cadence_s: 60,
+    rollup: true,
     title: 'Interplanetary magnetic field at L1',
     source: 'swpc_rtsw',
     staleMin: 30,
@@ -213,6 +227,9 @@ export const FEEDS = [
   },
   {
     id: 'scales',
+    // Each run records SWPC's current levels once, so our rows are five minutes apart.
+    cadence_s: 300,
+    rollup: true,
     title: 'NOAA space weather scales',
     source: 'swpc_scales',
     staleMin: 3 * 60,
@@ -250,6 +267,8 @@ export const FEEDS = [
   },
   {
     id: 'alerts',
+    cadence_s: null,
+    rollup: false,
     title: 'SWPC alerts, watches and warnings',
     source: 'swpc_alerts',
     // Issued when something happens, so absence is not staleness.
