@@ -1,16 +1,36 @@
 {
+  "id": "./",
   "name": "radiation.space",
   "short_name": "radiation",
-  "description": "The space radiation environment, from interstellar space to low Earth orbit.",
+  "description": "Live space weather and the radiation it brings, from interstellar space to low Earth orbit.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#05070b",
   "theme_color": "#05070b",
+  "categories": ["weather", "education", "science"],
   "icons": [
     { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    {
+      "src": "screen-phone.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "The 3D view on a phone: Earth's radiation belts and today's space weather"
+    },
+    {
+      "src": "screen-wide.png",
+      "sizes": "2880x1800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "The 3D view on a desktop: radiation belts, live space weather and the spectra at the ISS"
+    }
   ]
 }

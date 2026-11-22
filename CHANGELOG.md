@@ -64,6 +64,11 @@ Notable changes to radiation.space. The format follows
   revision and from the working tree, renders fourteen views of both apps from each on a fake
   clock with frozen live data, and compares pixels, interface text and state, with a side-by-side
   report. Local only; `make check` gains its node tests and no browser.
+- Installing the site: the web manifest gains a 192 px icon, a separate maskable icon drawn inside
+  the safe circle (the 512 px icon was marked "any maskable", which crops its edges), two install
+  screenshots (phone and desktop), an id and categories. `tools/render-cards.mjs` renders them
+  from a built site on the visual check's fake clock and frozen live data, and serves the site
+  itself.
 
 ### Changed
 

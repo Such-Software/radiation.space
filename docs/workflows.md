@@ -29,9 +29,11 @@ make site && make serve
 
 The site is at `http://127.0.0.1:8080/`. To build somewhere other than `dist/`, set `SITE_OUT`.
 
-The link-preview card (`site/static/og.jpg`) and the PNG app icons are rendered from the running
-explorer by `tools/render-cards.mjs`. Rerun it after a visual change worth showing in link
-previews; it needs playwright-core and a Chromium, named in its header.
+The link-preview card (`site/static/og.jpg`), the PNG app icons and the two install screenshots
+are rendered from a built site by `tools/render-cards.mjs`, with the visual check's fake clock and
+frozen live data (below), so the same code gives the same pictures. Rerun it after a visual
+change worth showing in link previews or the install dialog; `--only og,icons,screens` picks
+what to redraw. It needs playwright-core and a Chromium, named in its header.
 
 ## Check the look of a change
 

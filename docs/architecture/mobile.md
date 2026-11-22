@@ -1,6 +1,6 @@
 # Packaging for phones and tablets
 
-> Status: draft · Updated 2026-11-15 · Applies to: site build, apps/viz3d
+> Status: draft · Updated 2026-11-22 · Applies to: site build, apps/viz3d
 
 How the static site becomes something installable, and what is and is not done yet.
 
@@ -21,7 +21,14 @@ already on the GPU, and the model answers in milliseconds.
 - **Touch.** Targets are at least 44 px on coarse pointers. Hover tips are off where nothing
   can hover, so none gets stuck open.
 - **Safe areas.** The viewport covers display cutouts, and fixed bars respect the insets.
-- **A web app manifest**, so the site can be added to a home screen.
+- **A web app manifest** (`site/static/manifest.webmanifest`), so the site can be installed or
+  added to a home screen: the vector favicon, PNG icons at 180, 192 and 512 px, a separate
+  maskable icon whose artwork sits inside the 80 % safe circle (a maskable crop of the full-bleed
+  icon would cut its edges), and two install screenshots, narrow (780 x 1688) and wide
+  (2880 x 1800). `tools/render-cards.mjs` renders all of them, with `shot=1` on a fake clock and
+  the frozen live data of `tools/visual/fixtures/live`, so a rerun gives the same pictures;
+  `tools/test/manifest.test.js` checks that each file exists at its declared size. Shortcuts wait
+  for the v2 link format.
 - **Self-containment.** Relative links, bundled fonts and libraries, and no cross-origin request
   other than the optional analytics script, which an app shell build should leave out.
 
@@ -34,7 +41,8 @@ sheets, and dropping a dose pin by touch. Not yet verified on a physical phone.
   output of `make site`.
 - **Offline for the hosted site.** There is no service worker, so the hosted site needs a
   network on each visit. The one-file copies and a native shell do not.
-- **App icons and splash screens.** The manifest carries one vector icon.
+- **Splash screens.** Browsers build one from the manifest's name, icon and background color;
+  a native shell would need its own.
 - **Performance on real devices.** Tracer counts are fixed and the renderer keeps its drawing
   buffer for screenshots, which costs frame rate on mobile GPUs. Both want a device tier.
 - **Hover-only readouts.** The local readout near Earth and the source tips on the dose ladder
