@@ -425,6 +425,19 @@ export function play(plan, o) {
     if (scene === 'done' && !overlayUntil) finish();
   }
 
+  // The bottom edge the cabin keeps clear for the ticker and the coach (both zoomed on large screens)
+  let clearKey = '',
+    clearBottom = 12;
+  function bottomClear() {
+    const key = `${box.w}x${box.h}`;
+    if (key !== clearKey) {
+      clearKey = key;
+      const z = parseFloat(getComputedStyle($('ticker')).zoom) || 1;
+      clearBottom = box.w < 700 ? 138 : Math.round(56 * z);
+    }
+    return clearBottom;
+  }
+
   function render() {
     box = fit(stage);
     const hudH = document.querySelector('.hud').getBoundingClientRect().height;
@@ -433,7 +446,7 @@ export function play(plan, o) {
     else if (scene === 'aero' || (scene === 'done' && aero))
       aeroR.draw(ctx, box, { sim: aero, time, still: opt.reduced });
     else {
-      view = worldView(box, W, H, { pad: 10, top: hudH + 6, bottom: box.w < 700 ? 138 : 12 });
+      view = worldView(box, W, H, { pad: 10, top: hudH + 6, bottom: bottomClear() });
       const stick = input.pointer.active && input.pointer.touch && !opt.assist ? input.pointer : null;
       cabinR.draw(ctx, box, view, {
         cabin,
