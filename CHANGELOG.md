@@ -27,7 +27,8 @@ Notable changes to radiation.space. The format follows
   sparkline entry (warning above 5 kB gzip).
 - Shared app code in `apps/shared/`: one number format, one color per radiation component (the 3D
   view's colors), the NOAA S, R and G thresholds tied to their channels, and file saving that
-  opens the share sheet on phones.
+  opens the share sheet on phones. G is read in Kp thirds as SWPC's Kp plot names it: G1 from 5-
+  (4.67) to 5+, G4 from 8- through 9-, G5 from 9o.
 - Live data: an archive index (`archive/index.json` and one index per feed and year: rows, bytes,
   first and last time, coverage, live or backfill), hourly and daily rollups of the fast feeds
   (minimum, maximum, mean and last per field; not Kp, scales or alerts, whose day files serve
@@ -36,9 +37,9 @@ Notable changes to radiation.space. The format follows
 - Live data: storm episodes in `latest/storms.json`, one per run of SWPC's own S (from S1), G
   (from G1) or R (from R3) level, with start, end, peak level and the measurement behind it, and
   which are ongoing. A peak whose measurement arrives after the episode ends (a late Kp) is still
-  picked up. Backfilled days get S and R levels from the measurements through the chart's
-  `apps/shared/swpc-scales.js` once it is in the tree; G waits until our record shows how SWPC
-  levels a Kp of 5-.
+  picked up. Backfilled days get S and R levels from the measurements through
+  `apps/shared/swpc-scales.js`; G waits until our record confirms that SWPC's real-time G counts a
+  Kp of 5- as G1.
 - Live data: `summary.json` carries 24-hour sparklines (`spark`: ≥10 MeV protons, X-rays, Kp, solar
   wind speed and Bz in 30-minute buckets), so a first paint needs one request.
 - Live data: the steps after the feeds (`services/ingest/post.mjs`) run isolated, record their

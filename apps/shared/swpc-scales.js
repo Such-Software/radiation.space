@@ -54,10 +54,13 @@ export const R = scale(
 );
 
 /**
- * Geomagnetic storms: Kp of 5, 6, 7, 8 and 9 [ref:swpc_scales]; the scale counts "Kp = 8, including
- * a 9-" as G4, so G5 starts at 9. Kp comes in thirds (4.67 is "5-"). These thresholds read the
- * table literally, so 5- is below G1; whether SWPC counts 5- as G1 is checked against its own
- * recorded G levels by the ingest job's storm index before any derived G is published.
+ * Geomagnetic storms: Kp = 5, 6, 7, 8 (including a 9-) and 9 [ref:swpc_scales]. Kp is published in
+ * thirds (4.67 is "5-", 5.33 is "5+"), and SWPC names a level by the whole thirds around its
+ * integer: its Kp plot's legend reads "Kp = 5 (G1) | ... | Kp = 8, 9- (G4) | Kp = 9o (G5)"
+ * [ref:swpc_kp]. The scale's own "including a 9-" says the same: under a plain "Kp at or above 9"
+ * reading 9- (8.67) would be G4 anyway and need no mention. So G1 starts at 5- (14/3), G2 at 6-,
+ * G3 at 7-, G4 at 8-, and G5 at 9o, the one level that starts on its integer. The thresholds are
+ * the exact thirds, so a published 4.67 is G1 and a 4.33 is not.
  */
 export const G = scale(
   'G',
@@ -69,13 +72,10 @@ export const G = scale(
     unit: '',
     unitLong: '',
   },
-  [5, 6, 7, 8, 9],
+  [14 / 3, 17 / 3, 20 / 3, 23 / 3, 9],
+  [{ kp: '5-' }, { kp: '6-' }, { kp: '7-' }, { kp: '8-' }, { kp: '9' }],
 );
 
-/**
- * X-ray flare classes A, B, C, M and X: decades of the 0.1 to 0.8 nm flux from 1e-8 W m⁻²
- * [ref:swpc_scales]. The number after the letter is the flux in units of the class's floor.
- */
 export const XRAY_CLASSES = {
   channel: 'long',
   unit: 'W m⁻²',

@@ -1523,6 +1523,19 @@
     "url": "https://www.swpc.noaa.gov/products/goes-proton-flux",
     "note": "Fetched every five minutes from services.swpc.noaa.gov (json/goes/primary/integral-protons-*.json, xrays-*.json; products/noaa-planetary-k-index.json). Product pages: goes-proton-flux, goes-x-ray-flux, planetary-k-index. Primary GOES satellite as selected by SWPC; real-time data, not the science-quality NCEI record."
   },
+  "swpc_kp": {
+    "kind": "data",
+    "publisher": "NOAA Space Weather Prediction Center",
+    "license": "public-domain",
+    "strength": "gov_data",
+    "verify": true,
+    "verified_via": "publisher page",
+    "accessed": "2026-11-22",
+    "label": "NOAA SWPC, Planetary K-index",
+    "title": "Planetary K-index: the estimated 3-hour planetary Kp index, with its G-scale legend",
+    "url": "https://www.swpc.noaa.gov/products/planetary-k-index",
+    "note": "The plot's legend names the G levels in Kp thirds: \"Kp < 5 | Kp = 5 (G1) | Kp = 6 (G2) | Kp = 7 (G3) | Kp = 8, 9- (G4) | Kp = 9o (G5)\" (read 2026-11-22). apps/shared/swpc-scales.js reads it as G1 from 5- (4.67) and G5 from 9o."
+  },
   "swpc_rtsw": {
     "kind": "data",
     "publisher": "NOAA Space Weather Prediction Center",

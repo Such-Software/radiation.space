@@ -21,8 +21,9 @@
  * 5. Backfilled days (src "backfill" in the archive index, which have no SWPC scales record) get
  *    levels computed from the measurements with the chart track's apps/shared/swpc-scales.js,
  *    and their episodes carry derived: true. Until that file is in the tree, backfilled days are
- *    skipped. Only S and R are derived (DERIVED): G waits for the open question of whether SWPC
- *    counts Kp 5- as G1 (live-data.md), which our recorded overlap cannot answer yet.
+ *    skipped. Only S and R are derived (DERIVED). swpc-scales.js reads G1 from Kp 5- (4.67), as
+ *    SWPC's Kp legend names the levels; G is derived once our recorded overlap holds a 5- and
+ *    storms.test.js shows SWPC's real-time G agreeing (live-data.md).
  *
  * An episode's peak level is the highest level recorded in it; peak t and value are the time and
  * value of the highest measurement behind that scale inside the episode (>=10 MeV protons in pfu
@@ -57,8 +58,8 @@ export const SWPC_SCALES = await loadScales();
 export const THRESHOLD = Object.freeze({ S: 1, G: 1, R: 3 });
 /**
  * Scales derived from the measurements on backfilled days. G is left out until our recorded
- * overlap holds a Kp 5- and storms.test.js shows how SWPC levels it: the NOAA table can be read
- * with G1 from 5- (4.67) or from 5.00, and backfilled storm days are where the two differ.
+ * overlap holds a Kp 5- and storms.test.js confirms that SWPC's real-time G levels it G1, as
+ * swpc-scales.js does (from SWPC's Kp legend); backfilled storm days are where it matters.
  */
 export const DERIVED = Object.freeze(['S', 'R']);
 export const UNITS = Object.freeze({ S: 'pfu', R: 'W m-2', G: 'Kp' });

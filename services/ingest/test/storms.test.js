@@ -329,9 +329,9 @@ test('without the scales module, backfilled days are skipped until it is there',
 });
 
 test('derived G is withheld until the recorded overlap shows how SWPC levels a Kp 5-', () => {
-  // The two readings of the NOAA table differ only at 5- (4.67): G1 or below it. Once the recorded
-  // Kp holds a 5- inside the SWPC overlap, the comparison test above settles it and G may join
-  // DERIVED; until then a backfilled G would publish an unchecked convention.
+  // swpc-scales.js counts 5- (4.67) as G1, as SWPC's Kp legend names the levels; the plain reading
+  // of the NOAA table (G1 from 5.00) differs only there. Once the recorded Kp holds a 5- inside the
+  // SWPC overlap, the comparison test above confirms it and G may join DERIVED.
   const has5minus = recorded('kp').some((r) => Math.abs(r[1] - 14 / 3) < 0.01);
   assert.ok(has5minus || !DERIVED.includes('G'), 'derived G before a recorded 5- was compared');
   assert.ok(DERIVED.includes('S') && DERIVED.includes('R'));

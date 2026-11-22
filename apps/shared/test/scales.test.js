@@ -18,6 +18,7 @@ import {
   refLines,
   classLabels,
 } from '../swpc-scales.js';
+import { kpText } from '../kp.js';
 import { xrayClass as ingestClass } from '../../../services/ingest/feeds.mjs';
 import { loadFixture } from './fixture.js';
 
@@ -72,9 +73,16 @@ test('the published thresholds', () => {
       [2e-3, 'X20'],
     ],
   );
+  // G in thirds, as SWPC names them (Kp = 5 is 5-, 5 and 5+; 9- is G4, G5 is 9o).
   assert.deepEqual(
-    G.levels.map((l) => l.min),
-    [5, 6, 7, 8, 9],
+    G.levels.map((l) => [l.min, l.kp, kpText(l.min)]),
+    [
+      [14 / 3, '5-', '5-'],
+      [17 / 3, '6-', '6-'],
+      [20 / 3, '7-', '7-'],
+      [23 / 3, '8-', '8-'],
+      [9, '9', '9'],
+    ],
   );
   // each R floor is the flare class it names
   for (const l of R.levels) assert.equal(xrayClass(l.min), l.flare + '.0');
@@ -92,10 +100,15 @@ test('levels of values', () => {
   assert.equal(rLevel(1.3e-3), 4);
   assert.equal(rLevel(2.8e-3), 5);
   assert.equal(gLevel(0.33), 0);
-  assert.equal(gLevel(4.67), 0, '5- is below G1 on the literal table');
-  assert.equal(gLevel(5), 1);
+  // Every published third, as SWPC's decimal feed writes it (two decimals) and as an exact third.
+  const want = { 4.33: 0, 4.67: 1, 5: 1, 5.33: 1, 5.67: 2, 6.33: 2, 6.67: 3, 7.33: 3, 7.67: 4, 8: 4 };
+  for (const [kp, g] of Object.entries(want)) {
+    assert.equal(gLevel(+kp), g, `Kp ${kp}`);
+    assert.equal(gLevel(Math.round(kp * 3) / 3), g, `Kp ${kp} as a third`);
+  }
   assert.equal(gLevel(8.67), 4, '9- is G4');
-  assert.equal(gLevel(9), 5);
+  assert.equal(gLevel(26 / 3), 4, '9- is G4');
+  assert.equal(gLevel(9), 5, '9o is G5');
   assert.equal(levelOf(G, NaN), 0);
 });
 

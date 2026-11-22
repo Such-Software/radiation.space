@@ -295,9 +295,11 @@ record.
    move to `archive/storms/YYYY.json` by start year, listed in `archived`.
 
 G is not derived from backfilled Kp yet. The NOAA table gives G1 to G5 as Kp 5 to 9, and Kp comes
-in thirds, so it can be read with G1 from 5- (4.67, each level spanning its integer's minus to
-plus, the reading this design takes) or from 5.00; the two differ only at 5-. Which one SWPC uses
-is tested, not assumed: `services/ingest/test/storms.test.js` maps every recorded 3-hour Kp to G
+in thirds. `swpc-scales.js` takes G1 from 5- (4.67), each level spanning its integer's minus to
+plus and G5 starting at 9o: SWPC's Kp plot names the levels that way ("Kp = 8, 9- (G4) | Kp = 9o
+(G5)"), and the table's "Kp = 8, including a 9-" would need no mention if a level started on its
+integer. Reading G1 from 5.00 differs only at 5-. The convention is still checked against SWPC
+before it is published: `services/ingest/test/storms.test.js` maps every recorded 3-hour Kp to G
 through `swpc-scales.js` and compares it with the G that SWPC published over the same interval.
 The recorded overlap (2026-11-18 to 2026-11-22) holds a Kp 5 that SWPC called G1 and no 5- yet.
 When the fixture is refreshed with a 5- and the comparison passes, G joins `DERIVED` in
