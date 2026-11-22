@@ -3,7 +3,8 @@
 Produces, next to this script (or under ``--out``):
 
 * ``VALIDATION_RESULTS.md``: tables comparing the models with AMS-02, GOES, OGO-6, Salyut-6,
-  HELIOS, SAMPEX, MSL/RAD, ISS DOSIS and SHIELDOSE-2;
+  HELIOS, SAMPEX, MSL/RAD, ISS DOSIS (behind 20 and 30 g/cm2, and inside the ISS interior
+  distribution) and SHIELDOSE-2;
 * ``fig_gcr_vs_ams02.png``, ``fig_maps_500km.png``, ``fig_radial.png``.
 
 Inputs: the ``spacerad`` package (AP8/AE8 and IGRF through IRBEM, Geant4 response matrices) and
@@ -30,7 +31,7 @@ from matplotlib.colors import LinearSegmentedColormap, LogNorm    # noqa: E402
 
 import spacerad                                       # noqa: E402
 from spacerad import (gcr, sep, geomag, trapped, albedo, acr, jovian, photons, solar_neutrons,    # noqa: E402
-                      shielding, Conditions, Orbit, orbit_average, interplanetary)
+                      shielding, habitat, Conditions, Orbit, orbit_average, interplanetary)
 from spacerad.constants import energy_from_rigidity, dR_dE        # noqa: E402
 from spacerad.plotting import _style, INK, INK2, MUTED            # noqa: E402
 
@@ -299,6 +300,12 @@ def jovian_table():
     return lines
 
 
+# DOSIS passive dosimeters in Columbus (Berger et al. 2016): (epoch, altitude km, absorbed dose
+# range over the 11 locations in uGy/day), and the measured mean quality factor of DOSIS-1.
+DOSIS = ((2010.5, 350.0, (195, 270)), (2012.5, 400.0, (260, 360)))
+DOSIS_Q = 3.3
+
+
 def shielding_tables():
     """Geant4 fold against MSL/RAD, ISS DOSIS and SHIELDOSE-2."""
     if not shielding.available():
@@ -322,17 +329,41 @@ def shielding_tables():
                  '20-30 g/cm^2 Al\n')
     lines.append('| epoch | altitude | measured (uGy/day, 11 locations) | model water 20 / 30 g/cm^2 (uGy/day) '
                  '| model dose equiv. 20 / 30 (uSv/day) | model <Q> 20 / 30 |\n|---|---|---|---|---|---|')
-    for yr, alt, meas in ((2010.5, 350.0, '195-270'), (2012.5, 400.0, '260-360')):
+    interior = []
+    for yr, alt, meas in DOSIS:
         ph = gcr.phi_for_date(yr)
         r_, _ = orbit_average(Orbit.circular(alt, 51.6),
                               Conditions(date=datetime(int(yr), 7, 1, tzinfo=timezone.utc), phi_MV=ph, kp=2))
         v = [shielding.dose(shielding.fold(r_, t), 'water') for t in (20.0, 30.0)]
-        lines.append('| %g (phi %.0f) | %g km | %s | %.0f / %.0f | %.0f / %.0f | %.2f / %.2f |' % (
-            yr, ph, alt, meas, v[0]['mGy_day'] * 1e3, v[1]['mGy_day'] * 1e3, v[0]['mSv_day'] * 1e3, v[1]['mSv_day'] * 1e3,
-            v[0]['Q'], v[1]['Q']))
+        lines.append('| %g (phi %.0f) | %g km | %g-%g | %.0f / %.0f | %.0f / %.0f | %.2f / %.2f |' % (
+            yr, ph, alt, meas[0], meas[1], v[0]['mGy_day'] * 1e3, v[1]['mGy_day'] * 1e3, v[0]['mSv_day'] * 1e3,
+            v[1]['mSv_day'] * 1e3, v[0]['Q'], v[1]['Q']))
+        interior.append((yr, ph, alt, meas, habitat.habitat_dose(r_, habitat.ISS_INTERIOR)))
     lines.append('\nDOSIS-1 measured <Q> = 3.3 +- 0.1 (TLD + track detectors). The model <Q> is lower, because the '
                  'point-dose method leaves out target fragments made inside the body by protons. Trapped protons are '
                  'anisotropic in LEO; the fold treats them as isotropic.')
+
+    lines.append('\n## ISS Columbus (DOSIS) vs model inside the ISS interior distribution\n')
+    lines.append('The same orbits, folded sector by sector through the as-built shielding distribution of a point '
+                 'inside the station (median 55 g/cm^2, 10 %% and 90 %% points at 10 and 100 g/cm^2, Koontz et al. '
+                 '2005; ends at 3 and 200 g/cm^2 assumed), as the website does for the ISS (spacerad.habitat, '
+                 'model/src/targets.js). Measured dose equivalent is the measured absorbed dose times the measured '
+                 '<Q> of %.1f.\n' % DOSIS_Q)
+    lines.append('| epoch | measured absorbed (uGy/day) | model absorbed (uGy/day) | measured / model '
+                 '| measured dose equiv. (uSv/day) | model dose equiv. (uSv/day) | measured / model | model <Q> |'
+                 '\n|---|---|---|---|---|---|---|---|')
+    for yr, ph, alt, (m0, m1), d in interior:
+        D, H = d['mGy_day'] * 1e3, d['mSv_day'] * 1e3
+        lines.append('| %g (phi %.0f, %g km) | %g-%g | %.0f | %.2f-%.2f | %.0f-%.0f | %.0f | %.2f-%.2f | %.2f |' % (
+            yr, ph, alt, m0, m1, D, m0 / D, m1 / D, m0 * DOSIS_Q, m1 * DOSIS_Q, H, m0 * DOSIS_Q / H, m1 * DOSIS_Q / H,
+            d['Q']))
+    lo = min(m[0] / d['mGy_day'] / 1e3 for _, _, _, m, d in interior)
+    hi = max(m[1] / d['mGy_day'] / 1e3 for _, _, _, m, d in interior)
+    lo_h = min(m[0] * DOSIS_Q / d['mSv_day'] / 1e3 for _, _, _, m, d in interior)
+    hi_h = max(m[1] * DOSIS_Q / d['mSv_day'] / 1e3 for _, _, _, m, d in interior)
+    lines.append('\nOver both epochs, measured over model: absorbed dose %.2f to %.2f, dose equivalent %.2f to %.2f. '
+                 'The spread of the measurement is the spread over the 11 locations in Columbus, which sit at '
+                 'different depths; the interior distribution is one typical point.' % (lo, hi, lo_h, hi_h))
     try:
         from spacerad.dose import dose_depth
         lines.append('\n## Proton dose in Si behind Al, Aug 1972 SEP event fluence (Gy): Geant4 fold vs straight-ahead '

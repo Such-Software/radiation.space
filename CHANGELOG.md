@@ -60,6 +60,47 @@ Notable changes to radiation.space. The format follows
 - Every page footer credits Such Software, with a link to the product page.
 - 3D explorer: a free view. Esc, the Free button or a second click on the body in focus leaves
   the body where the view is, and right-drag or Shift-drag then moves the view.
+- Model: φ for a date. The monthly modulation potential of Usoskin et al. (2017) now runs from
+  February 1951 to December 2025 (Table 2 of the paper to 2016, then the series the Oulu Cosmic
+  Ray Station keeps up to date), in the engine table and in a new `data/phi_monthly.json` for the
+  browser. `phiForDate(ms, table)` in the browser model and `gcr.phi_record` in the engine return
+  φ with the month it comes from; past the newest month they hold its value and give its age.
+  `engine/scripts/build_phi_monthly.py` regenerates both tables from the upstream file and refuses
+  one that disagrees with Table 2; `docs/workflows.md` has the refresh procedure. The parity
+  fixture gains a dated case and φ at seven moments.
+- Model: measured SEP spectra. `evaluate()` takes, in place of a reference-event key, a
+  spectrum object (`{ kind: 'band', band: [J0, g1, g2, R0] }` or
+  `{ kind: 'table', table: [[E, J], ...], tail }`, integral intensity at 1 AU in cm⁻² s⁻¹) with
+  `sepMode: 'rate'`; the engine takes the same object as `sep_event` with `sep_mode='rate'`.
+  Cutoffs, heavy ions, shielding and dose apply as for the presets, and the result is flagged for
+  the heavy-ion assumption. The parity fixture gains three cases built on GOES spectra of
+  2003-10-29 06:15 and 1989-10-20 16:05 UTC (an ISS orbit at Kp 9, 1 AU, and 0.72 AU behind
+  10 g/cm²).
+- Data: the flare of each reference SEP event, sourced (`data/sep_event_flares.json`): GOES class,
+  site, time and region from NOAA's flare reports, the pairing from the SWPC proton event list,
+  and for August 1972 the Hα site with no class (it predates the GOES reports). The Halloween 2003
+  flare was X17.2 at S16E08, the Bastille Day 2000 flare X5.7 at N22W07. The solar energetic
+  particles page lists them.
+- Engine: `spacerad.habitat`, the ISS interior shielding distribution and its sector fold, twin
+  of the browser model's (depth dose interpolated between the simulated shells as the browser does
+  it). The parity fixture gains the ISS interior at the wall and at organ depth, for 1 AU and the
+  ISS orbit. On the ISS orbit the browser sits 8 % below the engine: its trapped-proton table
+  (`data/orbit_data.json`) steps from 230 to 303 MeV across the upper edge of AP8 and holds half
+  the 200 to 300 MeV protons, which carry the dose behind tens of g/cm². The test allows 10 %
+  there until the table is rebuilt on a finer grid.
+- Validation: the DOSIS dosimeters in Columbus against the model inside the ISS interior
+  distribution, the shielding the website uses for the ISS. The model's absorbed dose is 1.3 to
+  1.8 times the measurement there; the measured dose equivalent (absorbed dose times the measured
+  quality factor 3.3) is 1.0 to 1.5 times the model's.
+- Measured model inputs (`apps/shared/inputs/`, not yet wired to a page): `inputsAt` turns
+  recorded GOES protons, Kp and the φ table into the model's inputs at a moment. A proton event is
+  on by NOAA's definition; each GOES channel above 5 MeV, less its median over the day before the
+  event, enters as a point or an upper limit, and the Band function is fitted to them and accepted
+  within the registry's 0.7 to 1.4, else the points are used as a table, flagged. Kp is the
+  3-hour index, or for the interval in progress the median of SWPC's 1-minute estimate over the
+  last hour, flagged. Every rule and choice is in one module, every flag's words in another.
+  Tested on NOAA NCEI GOES data of October 1989, October 2003 and September 2017
+  (`tools/build-goes-fixtures.mjs`). Docs: `docs/architecture/live-inputs.md`.
 
 ### Changed
 
@@ -98,6 +139,15 @@ Notable changes to radiation.space. The format follows
   field lines and the magnetopause start hidden, and fewer field lines are drawn when shown.
 - 3D explorer: planet orbits fade out near a body, where they crossed the view as straight lines.
 - 3D explorer: on small screens the welcome card is a title and two buttons.
+- Engine: `Conditions(phi_MV=None)` takes φ from the monthly table for any date from February
+  1951 to December 2025; it refused dates after 2016. Dates late in December 2016 now interpolate
+  toward January 2017 instead of holding December.
+- Model: the dose to targets moved from the 3D explorer into the model, `model/src/targets.js`
+  (`doseAt`, `doseBehind`, `orbitDose`, `computeDoses`, the suit and body depths, the habitats),
+  so the explorer, the live job and later the Mars game compute the same numbers.
+  `apps/viz3d/src/dose.js` re-exports it bound to the shielding table. A record of the dose panel
+  and strip at 14 walls and four environments (`tools/build-targets-fixture.mjs`) was written
+  before the move and holds it: no number changed.
 
 ### Fixed
 
@@ -114,6 +164,9 @@ Notable changes to radiation.space. The format follows
   Flights now turn along a great circle. Panning is off, since it moved the view center off the
   focused body; two-finger gestures zoom. The view no longer flips over the poles.
 - 3D explorer: a tap on a touch screen now selects the orbit ring or planet under it.
+- 3D explorer dose panel: a row whose depth lies beyond the thickest simulated wall printed
+  "(capped at ${...})" literally. It now reads "(computed at 100 g/cm², the thickest simulated
+  wall)".
 
 ## [0.1.0] - 2026-11-15
 

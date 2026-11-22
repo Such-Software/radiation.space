@@ -1,6 +1,6 @@
 # Workflows
 
-> Status: stable · Updated 2026-11-15 · Applies to: the whole repository
+> Status: stable · Updated 2026-11-22 · Applies to: the whole repository
 
 The common tasks, step by step. Commands run from the repository root.
 
@@ -90,6 +90,33 @@ make fixture && make check
 Verification: `node tools/data-manifest.mjs --check` passes, and the parity tests pass.
 
 Never edit a table by hand. The hash check exists to catch exactly that.
+
+## Refresh the phi table
+
+The modulation potential φ for a date comes from the monthly series of Usoskin et al. (2017),
+which the Oulu Cosmic Ray Station keeps up to date. The model holds the newest month it has and
+states its age, so nothing fails when the table is old; refresh it quarterly, or when the file
+date on the [Oulu φ page](https://cosmicrays.oulu.fi/phi/phi.html) changes.
+
+1. Download Dataset 2, `https://cosmicrays.oulu.fi/phi/Phi_mon_2017.txt`, to a scratch directory.
+2. Regenerate both tables from it:
+
+   ```
+   python engine/scripts/build_phi_monthly.py <scratch>/Phi_mon_2017.txt --retrieved <YYYY-MM-DD>
+   ```
+
+   The script refuses a file that leaves a month out or that disagrees with Table 2 of the paper
+   (1951 to 2016), and lists the recent months the station has revised since the last refresh.
+
+3. `node tools/data-manifest.mjs --write`, and update the last month and the retrieval date in the
+   manifest descriptions, in the `gcr` row of `data/provenance.json` and in
+   `site/wiki/reading-the-numbers.md` and `site/wiki/galactic-cosmic-rays.md`.
+4. `make fixture`, `make engine-check` and `make check`. The parity fixture carries a dated case,
+   so a revised month shows up there.
+5. Add a line to `CHANGELOG.md` and commit.
+
+Verification: `data/phi_monthly.json` ends at the newest month of the downloaded file, and the
+checks pass.
 
 ## Turn analytics on or off
 

@@ -1,0 +1,78 @@
+"""Habitat shielding: sectors of a depth distribution and the sector-folded dose."""
+import re
+
+import numpy as np
+import pytest
+
+from spacerad import Conditions, habitat, interplanetary, shielding
+
+
+@pytest.fixture(scope='module')
+def gcr_1AU(date):
+    return interplanetary(1.0, Conditions(date=date, phi_MV=600, components=('gcr',), max_Z=8))
+
+
+@pytest.fixture(scope='module')
+def depth(gcr_1AU):
+    return habitat.DepthDose(gcr_1AU)
+
+
+def test_the_iss_interior_is_the_browser_models(repo_dir):
+    """The distribution is typed in both languages: hold the Python copy to model/src/habitat.js."""
+    with open('%s/model/src/habitat.js' % repo_dir) as f:
+        js = f.read()
+    block = js[js.index('export const ISS_INTERIOR'):]
+    block = block[:block.index('};')]
+    pts = [tuple(float(x) for x in m) for m in re.findall(r'\[\s*([\d.]+),\s*([\d.]+)\s*\]', block)]
+    assert pts == [tuple(p) for p in habitat.ISS_INTERIOR['points']]
+    assert "id: '%s'" % habitat.ISS_INTERIOR['id'] in block
+    assert "name: '%s'" % habitat.ISS_INTERIOR['name'] in block
+
+
+def test_sectors_cover_the_distribution():
+    S = habitat.sectors(habitat.ISS_INTERIOR)
+    assert len(S) == 4 * 16
+    assert sum(w for _, w in S) == pytest.approx(1.0, abs=1e-12)
+    t = [x for x, _ in S]
+    assert t == sorted(t) and t[0] > 3 and t[-1] < 200
+    # half the solid angle lies below the 55 g/cm2 median, 10 % below 10 g/cm2
+    assert sum(w for x, w in S if x < 55) == pytest.approx(0.5, abs=1e-12)
+    assert sum(w for x, w in S if x < 10) == pytest.approx(0.1, abs=1e-12)
+
+
+def test_depth_dose_is_the_fold_at_a_shell_and_held_outside(gcr_1AU, depth):
+    for t in (1.0, 10.0, 30.0):
+        by, at = shielding.dose(shielding.fold(gcr_1AU, t))['by_species'], depth.at(t)
+        assert set(at) == set(by)
+        for sp in by:
+            assert at[sp] == pytest.approx(by[sp], rel=1e-12)
+    g = shielding.available()
+    assert depth.at(g[0] / 3) == depth.shell(g[0])
+    assert depth.at(g[-1] * 2) == depth.shell(g[-1])
+
+
+def test_depth_dose_interpolates_log_log_between_shells(depth):
+    a, b, m = depth.at(10.0), depth.at(30.0), depth.at(np.sqrt(10.0 * 30.0))
+    for sp in m:
+        for k in (0, 1):
+            if a[sp][k] > 0 and b[sp][k] > 0:
+                assert m[sp][k] == pytest.approx(np.sqrt(a[sp][k] * b[sp][k]), rel=1e-12)
+
+
+def test_a_one_depth_habitat_is_a_shell(gcr_1AU, depth):
+    one = dict(id='x', name='x', points=((10.0, 0.0), (10.0, 1.0)))
+    d = habitat.habitat_dose(gcr_1AU, one, depth=depth)
+    ref = shielding.dose(shielding.fold(gcr_1AU, 10.0))
+    assert d['mGy_day'] == pytest.approx(ref['mGy_day'], rel=1e-12)
+    assert d['mSv_day'] == pytest.approx(ref['mSv_day'], rel=1e-12)
+    deeper = habitat.habitat_dose(gcr_1AU, one, extra=5.0, depth=depth)
+    assert deeper['mGy_day'] == pytest.approx(
+        sum(v[0] for v in depth.at(15.0).values()) * 86400e3, rel=1e-12)
+
+
+def test_the_iss_interior_lies_between_its_thinnest_and_thickest_sectors(gcr_1AU, depth):
+    d = habitat.habitat_dose(gcr_1AU, habitat.ISS_INTERIOR, depth=depth)
+    shells = [sum(v[0] for v in depth.at(t).values()) * 86400e3 for t, _ in habitat.sectors(habitat.ISS_INTERIOR)]
+    assert min(shells) <= d['mGy_day'] <= max(shells)
+    assert set(d['by_species']) >= {'H', 'He', 'n'}
+    assert d['Q'] > 1

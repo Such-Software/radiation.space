@@ -35,9 +35,9 @@
           "basis": "primary"
         },
         {
-          "used_for": "Monthly φ, 1951–2016 (`data/phi_usoskin2017_monthly.csv`)",
+          "used_for": "Monthly φ, February 1951 to December 2025 (`engine/spacerad/data/phi_usoskin2017_monthly.csv`, `data/phi_monthly.json`), and φ for a date (`phi_for_date`, `phiForDate`)",
           "refs": ["usoskin_2017"],
-          "detail": "Table 2. Updates: https://cosmicrays.oulu.fi/phi/",
+          "detail": "Table 2 to 2016; after it, Dataset 2 of the Oulu Cosmic Ray Station φ page (https://cosmicrays.oulu.fi/phi/, file Phi_mon_2017.txt, \"continuously updated\"), retrieved 2026-11-22. Past the newest month its value is held and its age stated until the table is refreshed (docs/workflows.md). Terms, read 2026-11-22: the φ page asks only that the series be cited as Usoskin et al. (2017) and states no restriction on use. The Oulu neutron-monitor readme on the same site says its data are \"strictly for research/educational purposes and public non-commercial services\" and asks commercial users to contact the station manager; whether that covers the derived φ series is not stated. The public site is a non-commercial service; ask the station before any commercial use, such as a paid app.",
           "basis": "primary dataset"
         },
         {
@@ -111,6 +111,12 @@
           "refs": ["noaa_swpc"],
           "detail": "swpc.noaa.gov",
           "basis": "primary"
+        },
+        {
+          "used_for": "Flare of each reference event: GOES class, site, time and region (`data/sep_event_flares.json`)",
+          "refs": ["ngdc_goes_xrs_flares", "ngdc_halpha_flares", "swpc_sep_list"],
+          "detail": "Class, site and time from NOAA's GOES X-ray flare reports, or for August 1972 the Hα event list (no GOES record before 1975); which flare belongs to which proton event from the SWPC proton event list. Each field names its source in the file. Read 2026-11-22.",
+          "basis": "primary data table"
         },
         {
           "used_for": "SEP heavy-ion abundances (gradual events, O = 1000)",
@@ -207,6 +213,12 @@
           "refs": ["shea_smart_2015"],
           "detail": "Invited abstract \"Geomagnetic cutoff rigidity values are a valuable tool…\"",
           "basis": "primary (abstract)"
+        },
+        {
+          "used_for": "Live inputs: a flag that the SEP dose on low and geostationary orbits is likely low while Kp is 7 or more, because storm-time cutoffs fall below the linear Kp shift",
+          "refs": ["kress_2010"],
+          "detail": "Cutoffs during the 29 to 31 October 2003 storm; qualitative, no number taken",
+          "basis": "primary"
         },
         {
           "used_for": "No shielding above L = 5",

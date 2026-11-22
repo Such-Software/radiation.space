@@ -1,6 +1,6 @@
 # Features
 
-> Status: stable · Updated 2026-11-15 · Applies to: the whole repository
+> Status: stable · Updated 2026-11-22 · Applies to: the whole repository
 
 Everything the project does that a user or a developer can see, each with the document that
 owns it. A feature without an owner document is hidden; add the row when you add the feature.
@@ -16,6 +16,7 @@ owns it. A feature without an owner document is hidden; add the row when you add
 | Other populations                  | Jovian electrons, cosmic background, quiet Sun, plasma                    | wiki: Jovian electrons, Photons, Plasma                                   |
 | Shielding fold                     | Spectra behind 0.3 to 100 g/cm² of aluminum                               | wiki: Shielding                                                           |
 | Dose                               | Absorbed dose and dose equivalent, by species                             | wiki: Dose                                                                |
+| Dose to targets                    | A person and a chip behind any wall or habitat, at organ depth            | `model/src/targets.js`; wiki: Dose                                        |
 | Caveat flags                       | Notes that apply to the chosen scenario, returned with the result         | wiki: Units and conventions                                               |
 | Command-line tool                  | CSV of binned or differential spectra, and dose                           | [reference/cli.md](reference/cli.md)                                      |
 
@@ -28,6 +29,7 @@ owns it. A feature without an owner document is hidden; add the row when you add
 | Dose here            | Dose to a person and a chip at any point, on a ladder of reference doses  | wiki: Dose                                                     |
 | Deep-space probes    | Voyagers, New Horizons, Pioneers on Horizons tracks; distance, light time | wiki: Using the explorers                                      |
 | Live space weather   | Opens at the present; measured NOAA conditions, magnetopause from L1 wind | [architecture/live-data.md](architecture/live-data.md)         |
+| Measured inputs      | φ, Kp and a fitted SEP spectrum from the recorded measurements at a time  | [architecture/live-inputs.md](architecture/live-inputs.md)     |
 | Solar event playback | Photons, neutrons and protons leaving the Sun at their true speeds        | wiki: What the 3D view draws                                   |
 | Small-screen layout  | Side panels as bottom sheets below 760 px; touch-sized targets            | [architecture/mobile.md](architecture/mobile.md)               |
 | Scripted views       | Starting state from the address, for links and screenshots                | wiki: Using the explorers                                      |

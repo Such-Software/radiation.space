@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as SR from '../index.js';
-import { ORBITS, SHIELD, orbit } from './helpers.js';
+import { ORBITS, SHIELD, PHI, orbit } from './helpers.js';
 
 const DATE = Date.UTC(2025, 0, 1);
 const quiet = (extra) => SR.evaluate({ where: 'ip', r_AU: 1, phi: 600, dateMs: DATE, ...extra });
@@ -181,5 +181,67 @@ test('the solar wind thins with distance and ends at the termination shock', () 
   assert.ok(
     far.flags.some((f) => /termination shock/.test(f)),
     'the omission is flagged',
+  );
+});
+
+test('the phi table is one value per month, and phi for a date stays inside it or holds the newest month', () => {
+  const [y0, m0] = PHI.first.split('-').map(Number),
+    [y1, m1] = PHI.last.split('-').map(Number);
+  assert.equal(PHI.mv.length, y1 * 12 + m1 - (y0 * 12 + m0) + 1, 'months from first to last');
+  assert.ok(
+    PHI.mv.every((v) => v > 200 && v < 2000),
+    'every month is a plausible phi in MV',
+  );
+  const lo = Math.min(...PHI.mv),
+    hi = Math.max(...PHI.mv);
+  for (let y = y0 + 1; y <= y1; y += 3) {
+    const p = SR.phiForDate(Date.UTC(y, 5, 1), PHI);
+    assert.ok(p.phi >= lo && p.phi <= hi && p.ageDays === 0, `${y}: interpolated inside the table`);
+    assert.equal(p.month, `${y}-06`);
+  }
+  const later = SR.phiForDate(Date.UTC(y1 + 1, m1 - 1, 1), PHI);
+  assert.equal(later.phi, PHI.mv.at(-1), 'past the end the newest value is held');
+  assert.equal(later.month, PHI.last);
+  assert.equal(
+    later.ageDays,
+    (Date.UTC(y1 + 1, m1 - 1, 1) - Date.UTC(y1, m1, 1)) / 864e5,
+    'age counts from the end of the newest month',
+  );
+  assert.throws(() => SR.phiForDate(Date.UTC(y0 - 1, 0, 1), PHI), RangeError);
+});
+
+test('a measured SEP spectrum in rate mode carries its integral intensity, scales inward and is flagged', () => {
+  const band = { kind: 'band', band: [7.235e4, 1.572, 7.242, 0.1157] },
+    table = {
+      kind: 'table',
+      table: [
+        [5, 1.184e6],
+        [10, 5.265e5],
+        [30, 8.897e4],
+        [100, 5768],
+        [500, 12.22],
+      ],
+    };
+  for (const sep of [band, table]) {
+    const res = quiet({ sep, sepMode: 'rate' });
+    const ratio = above(res, 'H', 10, 'sep') / SR.sepIntegral(sep, 10);
+    assert.ok(Math.abs(ratio - 1) < 0.02, `${sep.kind}: model ${ratio.toFixed(3)} of J(>10 MeV)`);
+    assert.ok(
+      res.flags.some((f) => /Measured SEP spectrum/.test(f)),
+      'the heavy-ion assumption is flagged',
+    );
+    const inner = above(quiet({ sep, sepMode: 'rate', r_AU: 0.5 }), 'H', 10, 'sep');
+    assert.ok(
+      Math.abs(inner / above(res, 'H', 10, 'sep') / Math.pow(0.5, -2.7) - 1) < 1e-9,
+      'r^-2.7 inside 1 AU',
+    );
+  }
+  assert.ok(Math.abs(SR.sepIntegral(table, 100) / 5768 - 1) < 1e-12, 'a table passes through its points');
+  assert.ok(SR.sepIntegral(table, 700) < 12.22, 'and falls beyond the last one');
+  assert.throws(() => quiet({ sep: band, sepMode: 'peak' }), /rate/);
+  assert.throws(() => quiet({ sep: 'sep2003_oct28', sepMode: 'rate' }), /rate/);
+  assert.throws(
+    () => quiet({ sep: { kind: 'band', band: [1, 2, 1, 0.1] }, sepMode: 'rate' }),
+    /SEP spectrum/,
   );
 });

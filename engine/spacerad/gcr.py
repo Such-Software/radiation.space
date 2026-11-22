@@ -12,7 +12,8 @@ Model chain
 * Electron LIS: Potgieter & Nndanganeni (2013, Astropart. Phys. 48, 25), Eq. 2.
 * Modulation: force-field (Gleeson & Axford 1968) in the Usoskin et al. (2005) formalism,
   Phi_i = phi * Z_i/A_i.
-* Modulation potential phi(t): Usoskin et al. (2017) monthly table (1951-2016), or user value.
+* Modulation potential phi(t): Usoskin et al. (2017) monthly series (Table 2 to 2016, then the
+  continuously updated Oulu series; see engine/scripts/build_phi_monthly.py), or user value.
 * Radial dependence: phi(r) = phi0 * [1 - g (r - 1 AU)] (floored at 0 at the heliopause, 122 AU),
   with g calibrated so 1.7 GV protons show the PAMELA/Ulysses radial gradient of 2.7 %/AU
   (De Simone et al. 2011). This is an engineering approximation, not a transport solution.
@@ -22,8 +23,10 @@ Known limitations: force-field is a 1-parameter fit, not physics; it is least ac
 not included.
 """
 import os
+from datetime import datetime, timezone
 import numpy as np
 from .constants import M_P, M_U, M_E, MASS_NUMBER
+from .orbit import decimal_year
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _DATA = os.path.join(_HERE, 'data')
@@ -142,13 +145,45 @@ def _load_phi():
     return _PHI_TABLE
 
 
-def phi_for_date(decimal_year):
-    """Usoskin et al. (2017) monthly phi (MV). Raises outside 1951-2016 (supply phi yourself)."""
+def phi_for_date(decimal_year, hold=False):
+    """Usoskin et al. (2017) monthly phi (MV), interpolated linearly between the middles of months
+    (a month's value sits at year + (month - 0.5) / 12).
+
+    Raises before the table starts. Past its end it raises too, unless hold=True: then it returns
+    the newest month's value, which is what a live estimate uses until the next month is
+    published (phi_record reports how old that value is)."""
     tab = _load_phi()
-    if decimal_year < tab[0, 0] - 0.05 or decimal_year > tab[-1, 0] + 0.05:
-        raise ValueError('Date outside the bundled phi table (1951-2016). Pass phi_MV explicitly; '
-                         'current values: https://cosmicrays.oulu.fi/phi/')
+    if decimal_year < tab[0, 0] - 0.05 or (not hold and decimal_year > tab[-1, 0] + 0.05):
+        raise ValueError('Date outside the bundled phi table (%s). Pass phi_MV explicitly; '
+                         'current values: https://cosmicrays.oulu.fi/phi/' % _phi_span())
     return float(np.interp(decimal_year, tab[:, 0], tab[:, 1]))
+
+
+def _phi_span():
+    """The months the table covers, as 'YYYY-MM to YYYY-MM'."""
+    tab = _load_phi()
+    month = lambda x: '%04d-%02d' % (int(x), int(round((x - int(x)) * 12 - 0.5)) + 1)
+    return '%s to %s' % (month(tab[0, 0]), month(tab[-1, 0]))
+
+
+def phi_record(when):
+    """phi for a moment, with the month it comes from and its age.
+
+    `when` is a datetime (naive is UTC). Returns dict(phi=MV, month='YYYY-MM', age_days=d): inside
+    the table, phi_for_date at that moment, the calendar month of `when` (clamped to the table)
+    and age 0; past the table's end, the newest month's value, that month, and the days from the
+    end of that month to `when`. Raises before the table starts. Twin of phiForDate in
+    model/src/gcr.js."""
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    phi = phi_for_date(decimal_year(when), hold=True)
+    first, last = _phi_span().split(' to ')
+    month = '%04d-%02d' % (when.year, when.month)
+    month = min(max(month, first), last)
+    ly, lm = int(last[:4]), int(last[5:])
+    end = datetime(ly + lm // 12, lm % 12 + 1, 1, tzinfo=timezone.utc)
+    age = max(0.0, (when - end).total_seconds() / 86400.0)
+    return dict(phi=phi, month=month, age_days=age)
 
 
 PHI_PRESETS = {

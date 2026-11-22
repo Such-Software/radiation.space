@@ -15,6 +15,7 @@ from .core import (Conditions, Result, evaluate_points, at_point, orbit_average,
                    DEFAULT_E, ALL_COMPONENTS)
 from .orbit import Orbit
 from . import gcr, sep, trapped, albedo, photons, plasma, geomag, acr, jovian, solar_neutrons, planets, shielding
+from . import habitat
 
 __version__ = '0.1.0'
 
@@ -22,5 +23,5 @@ __all__ = [
     'Conditions', 'Result', 'Orbit', 'evaluate_points', 'at_point', 'orbit_average', 'interplanetary',
     'DEFAULT_E', 'ALL_COMPONENTS',
     'gcr', 'acr', 'jovian', 'sep', 'solar_neutrons', 'trapped', 'geomag', 'albedo', 'photons', 'plasma',
-    'planets', 'shielding',
+    'planets', 'shielding', 'habitat',
 ]

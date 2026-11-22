@@ -26,6 +26,22 @@
  *
  * Radial scaling inside 1 AU: fluence as r^-2 [ref:ecss_e_st_10_04c] 9.2.2d, peak flux as r^-2.7
  * [ref:lario_2006]. Outside 1 AU both are held at the 1 AU value, which is conservative.
+ *
+ * Measured spectra ('rate' mode): instead of a reference event, a spectrum object gives the
+ * omnidirectional integral intensity J(>E) of protons at 1 AU in cm^-2 s^-1, for example fitted to
+ * the GOES integral channels as 4 pi (I - B):
+ *
+ *     { kind: 'band', band: [J0, g1, g2, R0] }     the Band function above, J0 in cm^-2 s^-1
+ *     { kind: 'table', table: [[E, J], ...], tail } J(>E) at ascending E (MeV), log-log
+ *                                                   interpolated; above the last point
+ *                                                   J(>E) = J_n exp(-(E - E_n) / tail), the
+ *                                                   exponential form of King (1974) [ref:king_1974],
+ *                                                   with tail (MeV) fitted to the top two points
+ *                                                   when it is not given
+ *
+ * Below the first point of a table there is no flux: the spectrum is not extended below the
+ * lowest measured threshold. The rate scales as r^-2.7 inside 1 AU, as the peak flux does, and is
+ * held outside.
  */
 
 import { rigidity } from './kinematics.js';
@@ -124,20 +140,54 @@ export function bandInt(R, [J0, g1, g2, R0]) {
 }
 
 /**
- * Omnidirectional integral proton fluence of an event at 1 AU.
- * @param {string} ev key of {@link EVENTS}
- * @param {number} E threshold kinetic energy, MeV
- * @returns {number} fluence above E, cm^-2 (NaN outside the tabulated range of a table event)
+ * Check a measured spectrum object (see the module comment) and return the e-folding energy of its
+ * tail (MeV) for a table, or null for a Band function. Throws on a malformed object.
+ * @param {object} spec measured spectrum
+ * @returns {?number}
  */
-export function sepIntegral(ev, E) {
-  const e = EVENTS[ev];
-  if (e.band) {
-    const R = rigidity(E, 1);
-    return e.band.reduce((s, c) => s + bandInt(R, c), 0);
+export function checkMeasured(spec) {
+  const fin = (v) => typeof v === 'number' && Number.isFinite(v);
+  if (spec?.kind === 'band') {
+    const b = spec.band;
+    if (!Array.isArray(b) || b.length !== 4 || !b.every(fin) || b[0] < 0 || !(b[3] > 0) || !(b[2] > b[1]))
+      throw new Error('SEP spectrum: band must be [J0 >= 0, g1, g2 > g1, R0 > 0]');
+    return null;
   }
-  if (E > 100) return 7.9e9 * Math.exp((30 - E) / 26.5);
-  const t = e.table,
-    x = Math.log(E);
+  if (spec?.kind === 'table') {
+    const t = spec.table;
+    if (!Array.isArray(t) || t.length < 2 || !t.every((r) => Array.isArray(r) && fin(r[0]) && fin(r[1])))
+      throw new Error('SEP spectrum: table must hold at least two [E, J] rows');
+    for (let i = 0; i < t.length; i++)
+      if (!(t[i][0] > 0 && t[i][1] > 0) || (i && !(t[i][0] > t[i - 1][0])))
+        throw new Error('SEP spectrum: table energies must ascend and every J must be positive');
+    const n = t.length,
+      tail =
+        spec.tail != null ? spec.tail : (t[n - 1][0] - t[n - 2][0]) / Math.log(t[n - 2][1] / t[n - 1][1]);
+    if (!fin(tail) || !(tail > 0))
+      throw new Error('SEP spectrum: the tail above the last point needs a positive e-folding energy');
+    return tail;
+  }
+  throw new Error("SEP spectrum: kind must be 'band' or 'table'");
+}
+
+/**
+ * Integral intensity of a measured spectrum at 1 AU.
+ * @param {object} spec measured spectrum (see the module comment)
+ * @param {number} E threshold kinetic energy, MeV
+ * @returns {number} omnidirectional intensity above E, cm^-2 s^-1 (NaN below a table's first point)
+ */
+export function measuredIntegral(spec, E) {
+  const tail = checkMeasured(spec);
+  if (spec.kind === 'band') return bandInt(rigidity(E, 1), spec.band);
+  const t = spec.table,
+    n = t.length;
+  if (E > t[n - 1][0]) return t[n - 1][1] * Math.exp(-(E - t[n - 1][0]) / tail);
+  return logLogTable(t, E);
+}
+
+/** Log-log interpolation in rows [x, y] at x; NaN outside the rows. */
+function logLogTable(t, E) {
+  const x = Math.log(E);
   for (let i = 0; i < t.length - 1; i++) {
     const a = Math.log(t[i][0]),
       b = Math.log(t[i + 1][0]);
@@ -147,7 +197,29 @@ export function sepIntegral(ev, E) {
   return NaN;
 }
 
-/** Differential fluence -dJ/dE (cm^-2 MeV^-1) by a centered numerical derivative. */
+/**
+ * Omnidirectional integral proton fluence of an event at 1 AU, or the integral intensity of a
+ * measured spectrum.
+ * @param {string|object} ev key of {@link EVENTS}, or a measured spectrum object
+ * @param {number} E threshold kinetic energy, MeV
+ * @returns {number} fluence above E, cm^-2 (a measured spectrum: intensity, cm^-2 s^-1); NaN
+ *   outside the tabulated range of a table
+ */
+export function sepIntegral(ev, E) {
+  if (typeof ev !== 'string') return measuredIntegral(ev, E);
+  const e = EVENTS[ev];
+  if (e.band) {
+    const R = rigidity(E, 1);
+    return e.band.reduce((s, c) => s + bandInt(R, c), 0);
+  }
+  if (E > 100) return 7.9e9 * Math.exp((30 - E) / 26.5);
+  return logLogTable(e.table, E);
+}
+
+/**
+ * Differential fluence -dJ/dE (cm^-2 MeV^-1) by a centered numerical derivative; for a measured
+ * spectrum, the differential intensity (cm^-2 s^-1 MeV^-1).
+ */
 export function sepDiff(ev, E) {
   const h = 1e-3,
     Fm = sepIntegral(ev, E * (1 - h)),
@@ -161,23 +233,30 @@ export function sepDiff(ev, E) {
 
 /**
  * SEP proton spectrum at heliocentric distance r.
- * @param {string} ev key of {@link EVENTS}
+ * @param {string|object} ev key of {@link EVENTS}, or a measured spectrum object ('rate' mode)
  * @param {number} E kinetic energy, MeV (zero outside 1 MeV to 20 GeV)
- * @param {'peak'|'average'|'fluence'} mode peak flux, event average, or event fluence
+ * @param {'peak'|'average'|'fluence'|'rate'} mode peak flux, event average or event fluence of a
+ *   reference event; 'rate' for a measured spectrum
  * @param {number} hours event duration for 'average', h
  * @param {number} r heliocentric distance, AU
  * @returns {number} cm^-2 s^-1 MeV^-1 ('fluence': cm^-2 MeV^-1); NaN for 'peak' without a recorded peak
  */
 export function sepProton(ev, E, mode, hours, r) {
+  const measured = typeof ev !== 'string';
+  if (measured !== (mode === 'rate'))
+    throw new Error(
+      "SEP: 'rate' mode takes a measured spectrum object, and a measured spectrum needs 'rate' mode",
+    );
   if (E < 1 || E > 2e4) return 0;
-  const e = EVENTS[ev];
   let v = sepDiff(ev, E),
     k;
-  if (mode === 'fluence') k = -2;
+  if (measured) k = -2.7;
+  else if (mode === 'fluence') k = -2;
   else if (mode === 'average') {
     v /= hours * 3600;
     k = -2;
   } else {
+    const e = EVENTS[ev];
     if (!e.peak) return NaN;
     v *= (4 * Math.PI * e.peak) / sepIntegral(ev, 10);
     k = -2.7;

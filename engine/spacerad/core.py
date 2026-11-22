@@ -17,13 +17,15 @@ ALL_COMPONENTS = ('gcr', 'acr', 'jovian', 'sep', 'solar_n', 'trapped', 'trapped_
 
 @dataclass
 class Conditions:
-    """Environmental drivers.  Leave phi_MV=None to take it from `date` (1951-2016 only)."""
+    """Environmental drivers.  Leave phi_MV=None to take it from `date` (the bundled monthly table, from
+    February 1951 to its newest month; gcr.phi_for_date raises outside it)."""
     date: datetime = field(default_factory=lambda: datetime(2025, 1, 1, tzinfo=timezone.utc))
     phi_MV: float = None
     kp: float = 2.0
     trapped_solar: str = 'auto'           # 'min' | 'max' | 'auto' (max if phi > 650 MV)
-    sep_event: str = None                 # key of sep.EVENTS, or None
-    sep_mode: str = 'peak'                # 'peak' | 'average' | 'fluence'
+    sep_event: object = None              # key of sep.EVENTS, a measured spectrum dict (sep_mode 'rate';
+                                          # see spacerad.sep), or None
+    sep_mode: str = 'peak'                # 'peak' | 'average' | 'fluence' | 'rate' (measured spectrum)
     sep_duration_h: float = None
     flare: str = None                     # GOES class, e.g. 'X1'
     geo_plasma: str = None                # 'worst' to include ECSS worst-case GEO plasma
@@ -39,7 +41,7 @@ class Conditions:
     acr: bool = True                      # anomalous cosmic rays (He, N, O, Ne, Mg, Si, S, Ar)
     jovian: bool = True                   # Jovian electrons (quiet-time 0.2-30 MeV interplanetary e-)
     solar_neutrons: object = None         # None | '1982jun03' | '2003oct28' | scale factor (x Chupp 1990);
-                                          # flux mode follows sep_mode / sep_duration_h
+                                          # flux mode follows sep_mode / sep_duration_h ('rate': as 'peak')
     Dp_nPa: float = 2.0
     Bz_nT: float = 0.0
     components: tuple = ALL_COMPONENTS
@@ -222,6 +224,7 @@ def evaluate_points(alt_km, lat_deg, lon_deg, cond, E=DEFAULT_E, sun_angle=None,
             f = sep.ion_spectrum(Z, cond.sep_event, E, mode=cond.sep_mode,
                                  duration_h=cond.sep_duration_h, r_AU=1.0)  # near-Earth: 1 AU reference
             _accumulate(res, sp, 'sep', f[None, :] * T, w)
+    _sep_flags(res, cond)
     if 'gcr' in comps or 'jovian' in comps:
         Te = geomag.transmission(_rig_electron(E)[None, :], Rc[:, None], 6.0) * openf[:, None]
     if 'gcr' in comps:
@@ -316,6 +319,16 @@ def evaluate_points(alt_km, lat_deg, lon_deg, cond, E=DEFAULT_E, sun_angle=None,
     return res, series
 
 
+MEASURED_SEP_FLAG = ('Measured SEP spectrum: protons as measured; heavier ions assume mean gradual-event '
+                     'abundances (Reames 2014), which underestimate iron in impulsive events.')
+
+
+def _sep_flags(res, cond):
+    """Caveats of the SEP input: a measured spectrum carries the heavy-ion assumption."""
+    if 'sep' in cond.components and isinstance(cond.sep_event, dict):
+        res.flags.append(MEASURED_SEP_FLAG)
+
+
 def _dedupe_flags(res):
     seen = []
     for f in res.flags:
@@ -383,6 +396,7 @@ def interplanetary(r_AU, cond, E=DEFAULT_E, lon_deg=None):
         if 'sep' in comps and cond.sep_event and Z in sep.SEP_ABUND:
             res.add(sp, 'sep', sep.ion_spectrum(Z, cond.sep_event, E, mode=cond.sep_mode,
                                                 duration_h=cond.sep_duration_h, r_AU=r_AU))
+    _sep_flags(res, cond)
     if 'gcr' in comps:
         res.add('e-', 'gcr', 4 * np.pi * gcr.force_field(-1, E, gcr.phi_at_r(phi, r_AU)))
     if 'jovian' in comps and cond.jovian:
@@ -425,7 +439,8 @@ def interplanetary(r_AU, cond, E=DEFAULT_E, lon_deg=None):
 
 def _cond_meta(c):
     m = dict(phi_MV='%.0f' % c.phi(), kp=c.kp, date=c.date.strftime('%Y-%m-%d'),
-             trapped_model=('AP8/AE8 ' + c.trapped_model().upper()), sep_event=c.sep_event,
+             trapped_model=('AP8/AE8 ' + c.trapped_model().upper()),
+             sep_event=('measured (%s)' % c.sep_event['kind']) if isinstance(c.sep_event, dict) else c.sep_event,
              sep_mode=c.sep_mode if c.sep_event else None, flare=c.flare, geo_plasma=c.geo_plasma,
              trapped_correction=c.trapped_correction, neutron_model=c.neutron_model, acr='on' if c.acr else 'off',
              jovian='on' if c.jovian else 'off', solar_neutrons=c.solar_neutrons)

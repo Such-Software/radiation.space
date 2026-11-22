@@ -7,12 +7,13 @@
  *
  * Tolerances: 5 % in free space. Trapped particles carry the interpolation of the precomputed
  * orbit tables; shielded cases carry the 0.06 dex quantization of the packed response matrices,
- * so they get 6 %.
+ * so they get 6 %. Doses inside a habitat fold the same matrices sector by sector (Python
+ * spacerad.habitat, model/src/targets.js), so they get 6 % too.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as SR from '../index.js';
-import { ORBITS, SHIELD, orbit, fixture } from './helpers.js';
+import { ORBITS, SHIELD, PHI, orbit, fixture } from './helpers.js';
 
 const REF = fixture('python_reference.json');
 const DATE = Date.UTC(2025, 0, 1);
@@ -28,6 +29,21 @@ const onOrbit = (key, extra) =>
     ...extra,
   });
 const quiet1AU = () => SR.evaluate({ where: 'ip', r_AU: 1.0, phi: 450, dateMs: DATE });
+const T2003 = Date.UTC(2003, 9, 29, 6, 15),
+  T1989 = Date.UTC(1989, 9, 20, 16, 5);
+const spectrum = (key) => {
+  assert.ok(REF.spectra?.[key], `measured spectrum "${key}" is missing from the fixture`);
+  return REF.spectra[key].spec;
+};
+const measured1989 = (key, r_AU) =>
+  SR.evaluate({
+    where: 'ip',
+    r_AU,
+    phi: SR.phiForDate(T1989, PHI).phi,
+    sep: spectrum(key),
+    sepMode: 'rate',
+    dateMs: T1989,
+  });
 
 const CASES = {
   r1: () => onOrbit('c_400_51.6', { phi: 600, solar: 'min', sep: 'sep2003_oct28', sepMode: 'peak' }),
@@ -56,8 +72,24 @@ const CASES = {
   r6: () => SR.shield(quiet1AU(), 10, SHIELD),
   r7: () => SR.shield(quiet1AU(), 1, SHIELD),
   r8: () => SR.shield(quiet1AU(), 30, SHIELD),
+  r9: () => {
+    const dateMs = Date.UTC(2009, 8, 15);
+    return SR.evaluate({ where: 'ip', r_AU: 1.0, phi: SR.phiForDate(dateMs, PHI).phi, dateMs });
+  },
+  r10: () =>
+    onOrbit('c_400_51.6', {
+      phi: SR.phiForDate(T2003, PHI).phi,
+      kp: 9,
+      solar: 'min',
+      sep: spectrum('2003-10-29T06:15'),
+      sepMode: 'rate',
+    }),
+  r11: () => measured1989('1989-10-20T16:05', 1.0),
+  r12: () => SR.shield(measured1989('1989-10-20T16:05 table', 0.72), 10, SHIELD),
+  r13: () => quiet1AU(),
+  r14: () => onOrbit('c_400_51.6', { phi: 600, solar: 'min' }),
 };
-const SHIELDED = new Set(['r6', 'r7', 'r8']);
+const SHIELDED = new Set(['r6', 'r7', 'r8', 'r12']);
 const cache = {};
 const run = (id) => {
   assert.ok(CASES[id], `fixture case "${id}" has no scenario in this test; add it to CASES`);
@@ -85,10 +117,47 @@ for (const c of REF.integrals) {
   });
 }
 
+for (const p of REF.phi) {
+  test(`phi for a date: ${p.when}`, () => {
+    const got = SR.phiForDate(Date.parse(p.when), PHI);
+    assert.equal(got.month, p.month);
+    assert.ok(Math.abs(got.ageDays - p.age_days) < 1e-6, `age ${got.ageDays} vs Python ${p.age_days}`);
+    within(got.phi, p.phi, 1e-9, `phi on ${p.when}`);
+  });
+}
+
 for (const d of REF.dose) {
   test(`dose: ${d.name}`, () => {
     const got = SR.dose(run(d.case), SHIELD, ['sep', 'solar_n'], false);
     within(got.mGy_day, d.mGy_day, 0.06, `${d.name} absorbed dose`);
     within(got.mSv_day, d.mSv_day, 0.06, `${d.name} dose equivalent`);
+  });
+}
+
+test('habitat sectors: the same depth distribution and sectors in both engines', () => {
+  const ref = REF.habitats?.[SR.ISS_INTERIOR.id];
+  assert.ok(ref, 'the ISS interior is missing from the fixture');
+  assert.deepEqual(SR.ISS_INTERIOR.points, ref.points);
+  const S = SR.sectors(SR.ISS_INTERIOR);
+  assert.equal(S.length, ref.sectors.length);
+  S.forEach(({ t, w }, i) => {
+    within(t, ref.sectors[i][0], 1e-12, `sector ${i} depth`);
+    within(w, ref.sectors[i][1], 1e-12, `sector ${i} weight`);
+  });
+});
+
+// On the ISS orbit the browser's trapped protons come from data/orbit_data.json, whose 31-point
+// energy grid steps from 230 to 303 MeV across the upper edge of AP8: between 200 and 300 MeV the
+// table holds 0.73 cm^-2 s^-1 where AP8 gives 1.6. Those protons carry the dose behind tens of
+// g/cm2, so the browser's ISS interior dose is about 8 % below the engine's. Known, and held at 10 %
+// until the table is rebuilt on a finer grid.
+const HABITAT_TOL = { r14: 0.1 };
+for (const h of REF.habitat ?? []) {
+  test(`habitat dose: ${h.name}`, () => {
+    const by = SR.doseBehind(run(h.case), h.habitat, SHIELD, h.extra),
+      tol = HABITAT_TOL[h.case] ?? 0.06;
+    const sum = (k) => Object.values(by).reduce((a, d) => a + d[k], 0);
+    within(sum('mGy_day'), h.mGy_day, tol, `${h.name} absorbed dose`);
+    within(sum('mSv_day'), h.mSv_day, tol, `${h.name} dose equivalent`);
   });
 }

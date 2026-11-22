@@ -2,7 +2,7 @@
 title: Validation
 summary: Comparison of the models with measurements not used in their fitting.
 status: draft
-updated: 2026-11-16
+updated: 2026-11-22
 ---
 
 ## Method
@@ -21,6 +21,10 @@ Unresolved discrepancies:
   Unresolved.
 - **Mean quality factor on the Space Station.** The model gives 1.7 to 1.9 against a measured
   3.3, because a point dose omits target fragments produced in the body.
+- **Absorbed dose inside the Space Station.** Folded through the as-built shielding distribution
+  the website uses for the ISS, the model's absorbed dose is 1.3 to 1.8 times the DOSIS
+  measurement in Columbus. The thinnest sectors, whose end point of 3 g/cm² is an assumption,
+  carry most of the trapped-proton dose; behind a uniform 20 to 30 g/cm² the two agree better.
 
 ## Figures
 

@@ -26,16 +26,31 @@ export { evaluate } from './src/evaluate.js';
 export { shield } from './src/shielding.js';
 export { dose } from './src/dose.js';
 export { ISS_INTERIOR, sectors } from './src/habitat.js';
+export {
+  SUIT,
+  BODY,
+  HABITATS,
+  CATEGORIES,
+  categoryOf,
+  SI_PER_WATER,
+  mmAl,
+  wallText,
+  maxShell,
+  doseAt,
+  doseBehind,
+  orbitDose,
+  computeDoses,
+} from './src/targets.js';
 
 // Working with a result
 export { total, integrate } from './src/numerics.js';
 
 // Individual models, for callers that need one quantity at one point
 export { rigidity, energyFromR } from './src/kinematics.js';
-export { forceField, phiAtR, HELIOPAUSE } from './src/gcr.js';
+export { forceField, phiAtR, phiForDate, HELIOPAUSE } from './src/gcr.js';
 export { solarWind, TERMINATION_SHOCK } from './src/plasma.js';
 export { cutoff } from './src/geomagnetic.js';
-export { EVENTS, sepIntegral } from './src/sep.js';
+export { EVENTS, sepIntegral, checkMeasured } from './src/sep.js';
 export { acrJ } from './src/acr.js';
 export { yieldAt } from './src/albedo.js';
 export { flareNorm, goesFlux, lineFluxes, battaglia } from './src/photons.js';

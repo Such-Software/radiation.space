@@ -2,7 +2,7 @@
 title: Galactic cosmic rays
 summary: Galactic nuclei (Z = 1 to 28) and electrons, modulated by the solar wind; the dominant penetrating radiation in interplanetary space.
 status: draft
-updated: 2026-11-18
+updated: 2026-11-22
 ---
 
 ## Definition
@@ -34,7 +34,10 @@ only weakly and converts part of the flux into secondary particles.
    [@potgieter_nndanganeni_2013].
 2. **Solar modulation.** The force-field approximation [@gleeson_axford_1968], in the form of
    Usoskin et al. [@usoskin_2005], shifts each spectrum in energy by the modulation potential φ
-   scaled by the charge-to-mass ratio.
+   scaled by the charge-to-mass ratio. For a given date φ comes from the monthly series of
+   Usoskin et al. [@usoskin_2017], which the model carries from February 1951 to December 2025,
+   interpolated between months. After the newest month its value is held, and the model reports
+   how old it is.
 3. **Radial dependence.** φ decreases linearly with distance, at a rate that reproduces the
    2.7 %/AU gradient of 1.7 GV protons measured by PAMELA and Ulysses [@de_simone_2011], and
    reaches zero at the heliopause, taken as 122 AU [@stone_2013].

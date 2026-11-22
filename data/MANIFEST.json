@@ -8,6 +8,21 @@
       "sha256": "8323dc3f3c6fdb7cc9a5e446a59863f750a2d79b6b4e75c354b2e7df510e44b8",
       "bytes": 523849
     },
+    "data/phi_monthly.json": {
+      "description": "The monthly φ series of engine/spacerad/data/phi_usoskin2017_monthly.csv, packed for the browser model and the live job (`phiForDate` in model/src/gcr.js): first and last month, one value per month in MV, the source, its retrieval date and the SHA-256 of the upstream file.",
+      "generator": "engine/scripts/build_phi_monthly.py",
+      "inputs": "Phi_mon_2017.txt from https://cosmicrays.oulu.fi/phi/ (retrieved 2026-11-22)",
+      "tools": "Python standard library",
+      "sha256": "aa3a63b08e5f2354719d97da516049318fa08ff07716badab8f54d5a52e0448b",
+      "bytes": 4114
+    },
+    "data/sep_event_flares.json": {
+      "description": "The flare NOAA associates with each reference SEP event of model/src/sep.js: GOES X-ray class, heliographic site, time of maximum and active region, with the source of each field.",
+      "source": "Transcribed from NOAA's GOES X-ray flare reports, its Hα flare event list and the SWPC solar proton event list (references ngdc_goes_xrs_flares, ngdc_halpha_flares, swpc_sep_list), read 2026-11-22.",
+      "tools": "none",
+      "sha256": "502e725210ba211d17e7fe81c6b95ba529eb7a34fc97ae04d060fa84c77dd741",
+      "bytes": 4048
+    },
     "data/shield_data.json": {
       "description": "Geant4 response matrices of a spherical aluminum shell at 0.3, 1, 3, 10, 30, 60 and 100 g/cm², packed for the browser (5 output bins per decade, 0.06 dex steps), with water stopping powers and the neutron and photon dose coefficients.",
       "generator": "engine/scripts/build_shield_data.py",
@@ -24,11 +39,12 @@
       "bytes": 55165
     },
     "engine/spacerad/data/phi_usoskin2017_monthly.csv": {
-      "description": "Monthly solar modulation potential, 1951 to 2016, in MV.",
-      "source": "Transcribed from Usoskin et al. (2017), Table 2 (reference usoskin_2017).",
-      "tools": "none",
-      "sha256": "53f4e63eebafb0da64205b646f0d34380a5bf485c632be52ce663b6dc76eb5fd",
-      "bytes": 3976
+      "description": "Monthly solar modulation potential φ in MV, February 1951 to December 2025: Table 2 of Usoskin et al. (2017) to 2016, then the series as continuously updated by the Oulu Cosmic Ray Station (reference usoskin_2017).",
+      "generator": "engine/scripts/build_phi_monthly.py",
+      "inputs": "Phi_mon_2017.txt from https://cosmicrays.oulu.fi/phi/ (retrieved 2026-11-22; its SHA-256 is recorded in data/phi_monthly.json)",
+      "tools": "Python standard library",
+      "sha256": "78ab4ee5703d5827602653f2cb35f4e334223577995f9e1b9596b135d27ff1dd",
+      "bytes": 4554
     },
     "engine/spacerad/data/shield/Al_0.3gcm2.npz": {
       "description": "Response matrices of a spherical aluminum shell of 0.3 g/cm²: what an isotropic field outside becomes inside, by incident species and energy.",

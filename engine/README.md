@@ -1,6 +1,6 @@
 # spacerad: the Python reference engine
 
-> Status: draft · Updated 2026-11-15 · Applies to: engine
+> Status: draft · Updated 2026-11-22 · Applies to: engine
 
 `spacerad` estimates the particle and photon flux in space, binned by energy, from low Earth orbit
 to interplanetary space (0.3 to about 30 AU), outside or inside a spacecraft wall. Every number
@@ -35,6 +35,8 @@ It is a tool for estimates. It is not a design tool for missions or a source of 
 Behind a wall (`spacerad.shielding`) the same populations are folded through Geant4 response
 matrices for a spherical aluminum shell, which adds the neutrons, photons, electrons, pions, muons
 and fragments made in the wall, and gives dose and ICRP 60 dose equivalent. See [GEANT4.md](GEANT4.md).
+Inside a habitat (`spacerad.habitat`) the dose is the mean over a distribution of depths, such as
+the as-built ISS interior, folded sector by sector as the browser model does.
 
 ## Conventions
 
@@ -43,7 +45,8 @@ and fragments made in the wall, and gives dose and ICRP 60 dose equivalent. See 
   sky hidden by the Earth is removed. Sunlight is the on-axis beam and is zero in eclipse.
 - **Earth-orbit runs:** time averages over the sampled orbit, one day by default.
 - **Modulation potential φ:** on the scale of Usoskin et al. (2017). The bundled monthly table
-  covers 1951 to 2016; for later dates pass φ yourself. Typical values: 390 MV (2009 minimum),
+  runs from February 1951 to the newest month published when it was last refreshed (see
+  `docs/workflows.md`, "Refresh the phi table"); for later dates pass φ yourself. Typical values: 390 MV (2009 minimum),
   480 (typical minimum), 650 (moderate), 900 (typical maximum), 1100 (strong maximum).
 - **Field epoch:** SpacePy 0.7 carries IGRF-13, so epochs after 2025.0 are clamped to it.
 
@@ -109,6 +112,9 @@ res.flags                                  # the caveats that apply to this run
 inside = shielding.fold(res, 5.0)          # spectra behind 5 g/cm^2 of aluminum
 shielding.dose(inside, 'water')            # {'mGy_day': ..., 'mSv_day': ..., 'Q': ..., 'by_species': ...}
 
+from spacerad import habitat
+habitat.habitat_dose(res, habitat.ISS_INTERIOR)   # inside the ISS: {'mGy_day': ..., 'mSv_day': ..., ...}
+
 from spacerad.dose import dose_depth
 dose_depth(res)                            # SHIELDOSE-2, rad(Si)/s against mm of aluminum
 ```
@@ -151,8 +157,9 @@ record known defects; each carries its explanation.
 
 `validation/run_validation.py` regenerates
 [validation/VALIDATION_RESULTS.md](validation/VALIDATION_RESULTS.md) and three figures. The tables
-compare the models with AMS-02, GOES, OGO-6, Salyut-6, HELIOS, SAMPEX, MSL/RAD, ISS DOSIS and
-SHIELDOSE-2, and say where the agreement is poor.
+compare the models with AMS-02, GOES, OGO-6, Salyut-6, HELIOS, SAMPEX, MSL/RAD, ISS DOSIS (behind
+20 and 30 g/cm² and inside the ISS interior distribution) and SHIELDOSE-2, and say where the
+agreement is poor.
 
 ## Layout
 

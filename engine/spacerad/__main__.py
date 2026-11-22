@@ -86,7 +86,7 @@ def main(argv=None):
     for name in ('orbit', 'point', 'ip'):
         s = sub.add_parser(name)
         s.add_argument('--date', default='2025-01-01')
-        s.add_argument('--phi', type=float, default=None, help='modulation potential, MV (default: from date, 1951-2016)')
+        s.add_argument('--phi', type=float, default=None, help='modulation potential, MV (default: from date, monthly table from 1951-02)')
         s.add_argument('--kp', type=float, default=2.0)
         s.add_argument('--solar', default='auto', choices=['auto', 'min', 'max'], help='AP8/AE8 MIN or MAX')
         s.add_argument('--sep', default=None, help='SEP reference event key (see list-events)')

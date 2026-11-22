@@ -38,6 +38,9 @@ MEASUREMENTS AND PUBLISHED VALUES
 
 Constants, fits and comparison data come from the works listed in
 data/references.json, each cited where it is used. The monthly modulation
-potential in engine/spacerad/data/phi_usoskin2017_monthly.csv is transcribed
-from Usoskin et al. (2017), and the proton flux table under engine/validation/
-from the AMS Collaboration (2015). They remain the work of their authors.
+potential in engine/spacerad/data/phi_usoskin2017_monthly.csv and
+data/phi_monthly.json is the series of Usoskin et al. (2017), from Table 2 of
+the paper and, after 2016, as updated by the Oulu Cosmic Ray Station
+(https://cosmicrays.oulu.fi/phi/). The proton flux table under
+engine/validation/ is from the AMS Collaboration (2015). They remain the work of
+their authors.
