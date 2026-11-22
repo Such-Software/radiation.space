@@ -73,24 +73,33 @@ Both explorers are plain browser code bundled by esbuild.
   stable from 100 AU down to a few hundred kilometers.
 - `apps/explorer/` is one page of controls and Plotly charts.
 
-`apps/viz3d/src/main.js` is being split into modules along its section banners, a block at a
-time and without changing behavior. It still holds the scene, the camera flights, labels,
-picking, the cards and tour, and the frame loop. Already apart:
+The 3D explorer is a set of modules, each owning one part of the page; `main.js` only installs
+them in order and boots:
 
+- `scene/`: the renderer, camera and glow pass (`renderer.js`); the Sun, planets, Moon, stars,
+  spiral, Earth and station (`world.js`); the probes' positions and panel text (`probes3d.js`,
+  free of three.js so node tests load it) and their drawn tracks (`probetracks.js`); the particle
+  populations (`populations.js`) and emphasis (`emphasis.js`); the focus, flights, following and
+  chase camera around a floating origin (`flight.js`); the spacecraft orbit rings (`earthsats.js`).
+- `hud/`: labels (`labels.js`), the controls and legend, the scale line, the probe and dose
+  panels, the small-screen sheets.
+- `input/`: the pointer, picking and pins (`pointer.js`), the keyboard (`keys.js`).
+- `story/`: population cards, the tour and welcome, the idle highlights, the opening flight.
+- `time.js` (the simulated clock), `live/conditions.js` (going live, the measured magnetopause,
+  the space weather strip), `format.js`.
 - `state/`: the state store (`store.js`); the address, decoded by `url.js` (codec v2 in
   `codec.js`, older links in `legacy.js`), and kept in step with the view by `history.js`
   (see [State and links](state-and-links.md)); nothing else reads or writes the query.
-- `boot.js`: what the address asks for at load (a preset, a focus, an event, the tour), or the
-  opening flight.
-- `time.js` (the simulated clock), `live/conditions.js` (going live, the measured magnetopause,
-  the space weather strip), `hud/` (the controls, the scale line, the probe and dose panels, the
-  small-screen sheets), `format.js` and the data part of `scene/probes3d.js`.
+- `boot.js`: what the address asks for at load (a view, the tour, a panel), or the opening flight.
+- `loop.js`: the frame loop. Each frame builds a frame context `F` and runs the modules' frame
+  steps in a fixed order (`FRAME_STEPS`, held by `test/loop.test.js`): positions first, then the
+  camera, magnification, populations, labels and picking targets, rings, pointer, interface, draw.
 
-Each extracted module is a factory installed where its block stood. Until the split is finished
-they share a transitional app context (`app.js`) through which a moved block calls code that has
-not moved yet; `frame()` hands a frame context to their `update(F)` steps in a fixed order.
-`testhook.js` gives regression tooling a state snapshot, without a query parameter, when the
-harness asks for one.
+Each module is a factory, `installX(app)`, that publishes its entry points on a transitional app
+context (`app.js`), through which modules call one another at call time; values one module owns
+and others read are published as getters. The next step replaces the context with plain ES module
+imports. `testhook.js` gives regression tooling a state snapshot, without a query parameter, when
+the harness asks for one.
 
 ## The build
 

@@ -77,10 +77,12 @@ Notable changes to radiation.space. The format follows
 - 3D explorer: a version 2 link that names a view opens on it without the opening flight, and the
   welcome and hint appear as on the bare address; only `shot=1` turns all three off. Links
   without a version keep the old rule, where any parameter made a scripted view.
-- 3D explorer source: the first stage of splitting `main.js` into modules (state store and
-  address decoding, boot, clock, live conditions, controls, scale line, panels, sheets), each a
-  move with no change in behavior, checked against before-and-after screenshots and state
-  snapshots. A parameter-free state hook (`testhook.js`) serves regression tooling.
+- 3D explorer source: `main.js` is split into modules (state store and address, boot, clock,
+  live conditions, the scene's renderer, world, probe tracks, populations, emphasis, flights and
+  orbit rings, labels, controls, panels, sheets, pointer, keyboard, cards, tour, highlights,
+  opening flight) and a frame loop with a fixed, tested step order; `main.js` only wires them.
+  Each step was a move with no change in behavior, checked against before-and-after screenshots
+  and state snapshots. A parameter-free state hook (`testhook.js`) serves regression tooling.
 - 3D explorer: past four populations the legend folds to one line of names (Fluxes expands it).
   Camera flights bring the target into view while zooming in, and pull back before moving out.
 - Spectrum explorer: dark, on the site palette, like the 3D view and the wiki (a light palette
