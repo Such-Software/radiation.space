@@ -198,6 +198,8 @@ function indexFeed(out, feed, { now, touched, rebuild, range }) {
     years: [...new Set(all.map(([d]) => +d.slice(0, 4)))],
     rollups: feed.rollup ? Object.keys(TIERS) : [],
   };
+  // Differential channels name their energy band, so a reader of the archive needs no upstream file.
+  if (feed.fields.some((f) => f.band_keV)) entry.bands_keV = feed.fields.map((f) => f.band_keV || null);
   if (all.some(([, e]) => e.src === 'backfill')) {
     const live = all.filter(([, e]) => e.src === 'live');
     entry.live_from = live.length ? live[0][0] : null;

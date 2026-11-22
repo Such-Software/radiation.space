@@ -16,8 +16,8 @@
  * when something happens); the archive index divides a day's rows by it for the day's coverage.
  * `rollup` marks the feeds whose numeric rows are also kept as hourly and daily rollups.
  *
- * Sources: GOES protons, X-rays and Kp [ref:swpc_data]; solar wind at L1 [ref:swpc_rtsw]; the
- * NOAA scales [ref:swpc_scales]; alerts, watches and warnings [ref:swpc_alerts].
+ * Sources: GOES protons, electrons, X-rays and Kp [ref:swpc_data]; solar wind at L1 [ref:swpc_rtsw];
+ * the NOAA scales [ref:swpc_scales]; alerts, watches and warnings [ref:swpc_alerts].
  */
 
 const SWPC = 'https://services.swpc.noaa.gov';
@@ -58,6 +58,80 @@ const PROTON_CHANNELS = [
 ];
 const XRAY_CHANNELS = ['0.1-0.8nm', '0.05-0.4nm'];
 const PFU = 'cm-2 s-1 sr-1';
+const DIFF = 'cm-2 s-1 sr-1 keV-1';
+
+/**
+ * The 13 SGPS differential proton channels SWPC publishes for the primary GOES-R satellite, with
+ * the band each covers in keV as SWPC labels it (the same labels for GOES-18 and GOES-19, checked
+ * 2026-11-22). A row stores the flux of each channel under its lowercase name; the bands are in the
+ * feed's fields, so a reader integrating over energy never parses an upstream string.
+ */
+export const DPROTON_CHANNELS = [
+  ['P1', 1020, 1860],
+  ['P2A', 1900, 2300],
+  ['P2B', 2310, 3340],
+  ['P3', 3400, 6480],
+  ['P4', 5840, 11000],
+  ['P5', 11640, 23270],
+  ['P6', 25900, 38100],
+  ['P7', 40300, 73400],
+  ['P8A', 83700, 98500],
+  ['P8B', 99900, 118000],
+  ['P8C', 115000, 143000],
+  ['P9', 160000, 242000],
+  ['P10', 276000, 404000],
+];
+
+/**
+ * GOES fluxes arrive as 32-bit floats written out in full double precision (0.008484059944748878).
+ * The shortest decimal that reads back as the same 32-bit float (0.00848406) loses nothing and
+ * takes about 11 characters instead of 18, which matters for a feed of 13 channels every 5 minutes.
+ * A value that is not a 32-bit float is kept as it is.
+ */
+export function f32(x) {
+  const v = num(x);
+  if (v === null || Math.fround(v) !== v) return v;
+  for (let p = 1; p <= 9; p++) {
+    const s = Number(v.toPrecision(p));
+    if (Math.fround(s) === v) return s;
+  }
+  return v;
+}
+
+/**
+ * Pivot SWPC's per-channel differential records into rows, checking each record's band against
+ * DPROTON_CHANNELS: if SWPC relabels a band, the feed fails loudly (an operator alert) instead of
+ * recording fluxes under the wrong energies.
+ */
+function dprotonRows(list) {
+  const want = new Map(DPROTON_CHANNELS.map(([c, lo, hi]) => [c, `${lo}-${hi} keV`]));
+  for (const r of list) {
+    const band = want.get(r && r.channel);
+    if (band && String(r.energy).trim() !== band)
+      throw new Error(`differential channel ${r.channel} is now ${r.energy}, recorded as ${band}`);
+  }
+  const rows = pivot(
+    list,
+    (r) => r.channel,
+    DPROTON_CHANNELS.map(([c]) => c),
+  );
+  return rows.map(([t, ...v]) => [t, ...v.map(f32)]);
+}
+
+/** The satellite of the newest record of an SWPC GOES list, e.g. 18. */
+function satelliteOf(list) {
+  let best = null;
+  for (const r of list || []) if (r && r.time_tag && (!best || r.time_tag > best.time_tag)) best = r;
+  return best && Number.isFinite(+best.satellite) ? +best.satellite : null;
+}
+
+/** "1M" -> 0.67, "0P" -> 0.33, "5Z" -> 5: SWPC's Kp label in thirds. */
+export function kpLabel(s) {
+  const m = /^([0-9])([MZP])$/.exec(String(s || '').trim());
+  if (!m) return null;
+  const v = +m[1] + { M: -1 / 3, Z: 0, P: 1 / 3 }[m[2]];
+  return v < 0 || v > 9 ? null : Math.round(v * 100) / 100;
+}
 
 /** GOES X-ray class of a 0.1-0.8 nm flux in W/m2, e.g. 2.3e-6 -> "C2.3". */
 export function xrayClass(flux) {
@@ -132,6 +206,52 @@ export const FEEDS = [
     },
   },
   {
+    id: 'dprotons',
+    cadence_s: 300,
+    rollup: true,
+    title: 'GOES differential proton flux',
+    source: 'swpc_data',
+    staleMin: 30,
+    keepHours: 24,
+    windows: [
+      [6, `${SWPC}/json/goes/primary/differential-protons-6-hour.json`],
+      [24, `${SWPC}/json/goes/primary/differential-protons-1-day.json`],
+      [72, `${SWPC}/json/goes/primary/differential-protons-3-day.json`],
+      [168, `${SWPC}/json/goes/primary/differential-protons-7-day.json`],
+    ],
+    fields: DPROTON_CHANNELS.map(([c, lo, hi]) => ({
+      name: c.toLowerCase(),
+      unit: DIFF,
+      band_keV: [lo, hi],
+    })),
+    normalize: dprotonRows,
+    summary(rows, raw) {
+      const r = rows[rows.length - 1];
+      return r && { t: r[0], satellite: satelliteOf(raw) };
+    },
+  },
+  {
+    id: 'electrons',
+    cadence_s: 300,
+    rollup: true,
+    title: 'GOES integral electron flux',
+    source: 'swpc_data',
+    staleMin: 30,
+    keepHours: 24,
+    windows: [
+      [6, `${SWPC}/json/goes/primary/integral-electrons-6-hour.json`],
+      [24, `${SWPC}/json/goes/primary/integral-electrons-1-day.json`],
+      [72, `${SWPC}/json/goes/primary/integral-electrons-3-day.json`],
+      [168, `${SWPC}/json/goes/primary/integral-electrons-7-day.json`],
+    ],
+    fields: [{ name: 'ge2', unit: PFU }],
+    normalize: (raw) => pivot(raw, (r) => r.energy, ['>=2 MeV']).map(([t, v]) => [t, f32(v)]),
+    summary(rows, raw) {
+      const r = latestWith(rows, 1);
+      return r && { t: r[0], ge2: r[1], unit: PFU, satellite: satelliteOf(raw) };
+    },
+  },
+  {
     id: 'xrays',
     cadence_s: 60,
     rollup: true,
@@ -178,6 +298,30 @@ export const FEEDS = [
         .map((r) => [isoUTC(r.time_tag), num(r.Kp)])
         .filter((r) => r[0])
         .sort((a, b) => (a[0] < b[0] ? -1 : 1)),
+    summary(rows) {
+      const r = latestWith(rows, 1);
+      return r && { t: r[0], kp: r[1] };
+    },
+  },
+  {
+    id: 'kp1m',
+    cadence_s: 60,
+    rollup: true,
+    title: 'Estimated planetary K index, 1-minute',
+    source: 'swpc_data',
+    // SWPC's running estimate of the open 3-hour interval; noisy by design (live-data.md).
+    staleMin: 30,
+    keepHours: 24,
+    windows: [[6, `${SWPC}/json/planetary_k_index_1m.json`]],
+    fields: [{ name: 'kp', unit: '1' }],
+    normalize: (raw) => {
+      const out = new Map();
+      for (const r of raw) {
+        const t = isoUTC(r.time_tag);
+        if (t) out.set(t, [t, num(r.estimated_kp) ?? kpLabel(r.kp)]);
+      }
+      return [...out.values()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    },
     summary(rows) {
       const r = latestWith(rows, 1);
       return r && { t: r[0], kp: r[1] };

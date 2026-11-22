@@ -60,11 +60,54 @@ the summary. The summary comes last so that everything it points at is already c
    text up to the last newline and skips a line that does not parse. Every other file is replaced
    by rename.
 
+## The feeds
+
+| Feed        | What                                                  | Upstream (SWPC)                                 | Rows every | Stale after |
+| ----------- | ----------------------------------------------------- | ----------------------------------------------- | ---------- | ----------- |
+| `protons`   | GOES integral protons, ≥1 to ≥500 MeV, pfu            | `json/goes/primary/integral-protons-*.json`     | 5 min      | 30 min      |
+| `dprotons`  | GOES differential protons, 13 channels, 1 to 404 MeV  | `json/goes/primary/differential-protons-*.json` | 5 min      | 30 min      |
+| `electrons` | GOES integral electrons ≥2 MeV, pfu                   | `json/goes/primary/integral-electrons-*.json`   | 5 min      | 30 min      |
+| `xrays`     | GOES X-rays, 0.1 to 0.8 nm and 0.05 to 0.4 nm, W m⁻²  | `json/goes/primary/xrays-*.json`                | 1 min      | 30 min      |
+| `kp`        | Planetary Kp, preliminary, per closed 3-hour interval | `products/noaa-planetary-k-index.json`          | 3 h        | 7 h         |
+| `kp1m`      | Planetary Kp, SWPC's 1-minute estimate                | `json/planetary_k_index_1m.json`                | 1 min      | 30 min      |
+| `wind`      | Solar wind speed, density, temperature at L1          | `json/rtsw/rtsw_wind_1m.json`                   | 1 min      | 30 min      |
+| `mag`       | IMF Bt and Bz (GSM) at L1                             | `json/rtsw/rtsw_mag_1m.json`                    | 1 min      | 30 min      |
+| `scales`    | NOAA R, S and G levels and the 3-day forecast         | `products/noaa-scales.json`                     | 5 min      | 3 h         |
+| `alerts`    | Alerts, watches and warnings                          | `products/alerts.json`                          | as issued  | never       |
+
+`dprotons`, `electrons` and `kp1m` are recorded but not yet shown or used by the model: upstream
+keeps 7 days (6 hours for `kp1m`), and every day not recorded is gone. They are there for the
+measured solar-particle spectrum, a later rescaling of the outer belt at geostationary orbit and
+the Kp of the interval not yet published.
+
+- **`dprotons`.** One value per channel of the SGPS on the primary GOES-R satellite, in
+  cm⁻² s⁻¹ sr⁻¹ keV⁻¹. Each field carries its band, `band_keV: [low, high]`, as SWPC labels it
+  (P1 1020 to 1860 keV through P10 276 to 404 MeV; P8B and P8C overlap, as upstream defines
+  them), and `archive/index.json` repeats the bands as `bands_keV`. If SWPC relabels a band the
+  feed fails with an alert rather than record fluxes under the wrong energies. The test checks the
+  unit: summed over the channels above 11.6 MeV, the fluxes times their band widths match the
+  ≥10 MeV integral recorded the same minutes within a factor of 2 (0.7 to 1.4 on a quiet
+  2026-11-18, where counting noise dominates).
+- **`electrons`.** The ≥2 MeV integral, pfu. SWPC takes electrons from a different primary
+  satellite than protons at times (GOES-19 for electrons and GOES-18 for protons in November
+  2026); the feed's summary names the satellite.
+- **`kp1m`.** SWPC's running estimate of Kp in thirds, one row a minute. It is noisy (on a quiet
+  evening it flips between 0.33 and 0.67 minute to minute) and is not the published 3-hour value;
+  `kp` stays the record of Kp. A run after an outage longer than 6 hours leaves a gap, since
+  upstream offers no longer file.
+- **Values as recorded.** GOES fluxes arrive as 32-bit floats written out in full (0.008484059944748878).
+  `dprotons` and `electrons` keep the shortest decimal that reads back as the same 32-bit float
+  (0.00848406), which loses nothing and saves about a third of a `dprotons` day file. The older
+  GOES feeds keep upstream's spelling.
+- **Size, measured.** A day file is about 50 kB for `dprotons` (15 kB compressed), 10 kB for
+  `electrons` and 41 kB for `kp1m`; together about 37 MB a year before compression. The hourly
+  rollup of `dprotons` is about 350 kB a month.
+
 ## The summary
 
 `latest/summary.json` (version 1) holds each feed's present state and, in `spark`, the last
 24 hours of five conditions in 30-minute buckets, so the first paint of a page needs this one
-request (about 3 kB, 1 kB compressed):
+request (about 4 kB, 1.2 kB compressed):
 
 ```json
 "spark": { "t0": "2026-11-21T19:00:00Z", "step_s": 1800, "n": 48,
@@ -258,7 +301,9 @@ no 5- yet; the fixture is refreshed with the next 5- before any G derived from K
   when the feed is fresh again. A failing post step does the same under
   `radiation-space:live:<step>` (`index`, `storms`). such-hq delivers to Telegram.
 - **Upstream load.** Requests carry the previous ETag, so an unchanged file costs a 304; normal
-  runs read 6-hour files. About 35 MB a day, compressed.
+  runs read 6-hour files. About 39 MB a day, compressed, of which the three feeds added in
+  November 2026 take about 4 MB (the 6-hour differential proton file is 11 kB compressed, and
+  it changes every 5 minutes).
 - **Repairs.** After restoring the archive from a backup:
   `node services/ingest/index.mjs --out DIR --rebuild` and
   `node services/ingest/storms.mjs --out DIR --rebuild`.

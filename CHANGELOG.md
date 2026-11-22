@@ -20,6 +20,9 @@ Notable changes to radiation.space. The format follows
   wind speed and Bz in 30-minute buckets), so a first paint needs one request.
 - Live data: the steps after the feeds (`services/ingest/post.mjs`) run isolated, record their
   errors in `status.json` and alert operators like a stale feed.
+- Live data: three more feeds recorded, not yet shown: GOES differential protons in 13 channels
+  from 1 to 404 MeV (`dprotons`, with each channel's band in its fields), GOES ≥2 MeV electrons
+  (`electrons`) and SWPC's 1-minute Kp estimate (`kp1m`). Upstream keeps them for days only.
 
 - 3D explorer: it opens on every steady population (the Everything preset, now one band each and
   no synthetic storm; the old heavy set is "All bands"). A first visit starts on the Sun and flies
