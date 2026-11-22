@@ -1062,6 +1062,20 @@
     "accessed": "2026-11-15",
     "note": "The bibliography this project started from gave NTRS 20150016022 for this report; that ID is the ICRC 2015 conference version (see golge_2015)."
   },
+  "parker_1958": {
+    "kind": "paper",
+    "label": "Parker (1958)",
+    "authors": "E. N. Parker",
+    "title": "Dynamics of the Interplanetary Gas and Magnetic Fields",
+    "year": 1958,
+    "venue": "The Astrophysical Journal, 128, 664",
+    "doi": "10.1086/146579",
+    "url": "https://doi.org/10.1086/146579",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "Crossref",
+    "accessed": "2026-11-22"
+  },
   "pdg_2024": {
     "kind": "paper",
     "label": "Particle Data Group (2024)",
@@ -1324,6 +1338,20 @@
     "verify": true,
     "verified_via": "Crossref",
     "accessed": "2026-11-15"
+  },
+  "slaba_2017": {
+    "kind": "paper",
+    "label": "Slaba et al. (2017)",
+    "authors": "T. C. Slaba, A. A. Bahadori, B. D. Reddell, R. C. Singleterry, M. S. Clowdsley, S. R. Blattnig",
+    "title": "Optimal shielding thickness for galactic cosmic ray environments",
+    "year": 2017,
+    "venue": "Life Sciences in Space Research, 12, 1–15",
+    "doi": "10.1016/j.lssr.2016.12.003",
+    "url": "https://doi.org/10.1016/j.lssr.2016.12.003",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "Crossref",
+    "accessed": "2026-11-22"
   },
   "smart_shea_2009": {
     "kind": "paper",

@@ -72,6 +72,21 @@ Notable changes to radiation.space. The format follows
   Mars windows of cycle 23 and of 2026 to 2035 from a Lambert solver (`tools/lib/lambert.mjs`),
   with Economy, Standard and Fast transits; and the Curiosity cruise check (the model gives 31
   mrad(Si)/day behind 10 g/cm², RAD measured 33.2). A drift test recomputes a sample.
+- Fly to Mars (`/mission/`), a game on the model's numbers. Plan the outbound leg of a crewed
+  Mars mission (a launch window of cycle 23 or the one open today, Economy, Standard or Fast, a
+  hull wall from 3 to 60 g/cm²), fly the cruise as the commander floating through the habitat
+  (push off rails, do science), and in each solar storm get the crew into the shelter and carry
+  water panels to its thinnest walls while the true storm clock runs. Two course corrections are
+  flown with one axis (turn to the burn attitude, hold it through the burn; fuel and accuracy feed
+  the arrival), and the arrival is an aerocapture run. The result sets the crew dose against
+  NASA's 600 mSv career limit, with stars, what-ifs, the Curiosity check, a link that replays the
+  same mission and a 1200 x 630 card to share. Launch now flies the 2026 window with the newest
+  monthly φ and storms drawn by the launch date; Daily is the same mission for everyone each
+  day. Every number names its source; the What is real card lists every liberty. Keys, mouse and
+  touch, Assist, reduced motion, and an upright habitat on phones. Wiki: "Fly to Mars: what is
+  real", which cites Slaba et al. (2017) for the cosmic-ray minimum near 30 g/cm² and Parker
+  (1958) for the field line on the map.
+- Link previews: a page can name its own card; the game's is `og-mission.jpg`.
 
 ### Changed
 

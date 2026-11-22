@@ -1,6 +1,6 @@
 # Packaging for phones and tablets
 
-> Status: draft · Updated 2026-11-15 · Applies to: site build, apps/viz3d
+> Status: draft · Updated 2026-11-22 · Applies to: site build, apps/viz3d, apps/mission
 
 How the static site becomes something installable, and what is and is not done yet.
 
@@ -27,6 +27,18 @@ already on the GPU, and the model answers in milliseconds.
 
 Verified so far in a desktop browser engine at phone size with touch emulation: the layout, the
 sheets, and dropping a dose pin by touch. Not yet verified on a physical phone.
+
+**Fly to Mars on phones.** The game turns its habitat upright when the screen is portrait, takes
+a floating stick under the thumb (two fingers pause), keeps its map and coach lines in a band
+below the habitat, and uses the shell's `RadiationSpaceShell.haptic` when present, else
+`navigator.vibrate`, never under reduced motion. Its share button hands the card image to the
+platform's share sheet where the browser accepts files.
+
+**The live base.** The apps read live data from a relative `live/` folder at the site root:
+`live/` from the 3D explorer, `../live/` from `mission/` (the page carries its root in a
+`rs-root` meta tag). In a native shell, `live/` is not on the app's origin; whichever way the
+shell solves that (an absolute base with the matching `connect-src`, or a proxy) applies to both
+apps, and the one-file copies show no live data.
 
 ## What is not done
 

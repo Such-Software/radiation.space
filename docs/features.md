@@ -1,6 +1,6 @@
 # Features
 
-> Status: stable · Updated 2026-11-15 · Applies to: the whole repository
+> Status: stable · Updated 2026-11-22 · Applies to: the whole repository
 
 Everything the project does that a user or a developer can see, each with the document that
 owns it. A feature without an owner document is hidden; add the row when you add the feature.
@@ -32,7 +32,18 @@ owns it. A feature without an owner document is hidden; add the row when you add
 | Small-screen layout  | Side panels as bottom sheets below 760 px; touch-sized targets            | [architecture/mobile.md](architecture/mobile.md)               |
 | Scripted views       | Starting state from the address, for links and screenshots                | wiki: Using the explorers                                      |
 | Spectrum explorer    | Spectra, editable energy bins, nuclei table, CSV copy                     | wiki: Using the explorers                                      |
-| One-file copies      | Each explorer as a single file that works without a network               | [architecture/overview.md](architecture/overview.md#the-build) |
+| One-file copies      | Each app as a single file that works without a network                    | [architecture/overview.md](architecture/overview.md#the-build) |
+
+## The Mars game
+
+| Feature             | What it does                                                                                    | Owner                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Fly to Mars         | Plan a crewed cruise (window, transit, wall), fly it through real storms, arrive by aerocapture | wiki: Fly to Mars: what is real                     |
+| Zero-g shelter dash | Push off rails, carry water panels to the shelter's thinnest sectors in a storm                 | wiki: Fly to Mars: what is real                     |
+| Course corrections  | Two trajectory-correction burns flown with one axis; fuel and accuracy feed the arrival         | wiki: Fly to Mars: what is real                     |
+| Launch now          | The Mars window open today, with the newest φ and storms drawn by the launch date               | wiki: Fly to Mars: what is real                     |
+| Result and card     | Dose against the career limit, stars, what-ifs, a Curiosity check, a shareable link and PNG     | wiki: Fly to Mars: what is real                     |
+| Mission data        | Doses, storms and transfers computed ahead of time, with a drift test                           | `tools/build-mission-data.mjs`; `data/mission.json` |
 
 ## Trust and provenance
 

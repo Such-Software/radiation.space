@@ -17,7 +17,7 @@ measurements ──► engine/ (Python reference) ──► data/ (tables, with 
 - `engine/` is the reference. It is the only part compared with measurements.
 - `data/` holds what the reference computed ahead of time, and the two catalogs.
 - `model/` is the runtime. Everything a user sees is computed by it, in their browser.
-- `apps/` are the two explorers. `site/` is the wiki and the shared look.
+- `apps/` are the two explorers and the Fly to Mars game. `site/` is the wiki and the shared look.
 - `tools/` builds one static site from all of it and checks the result.
 
 ## Two engines, one answer
@@ -67,13 +67,18 @@ It does not mean every value taken from the work was rechecked.
 
 ## The apps
 
-Both explorers are plain browser code bundled by esbuild.
+All three apps are plain browser code bundled by esbuild.
 
 - `apps/viz3d/` draws with three.js. Every tracer position is a closed-form function of time
   and a per-tracer seed, evaluated in the vertex shader, so it needs no compute shaders and no
   per-frame work on the CPU. A floating origin and a logarithmic depth buffer keep the view
   stable from 100 AU down to a few hundred kilometers.
 - `apps/explorer/` is one page of controls and Plotly charts.
+- `apps/mission/` is the Fly to Mars game, 2D canvas and DOM. It carries no model: every dose it
+  shows is a lookup in `data/mission.json`, which `tools/build-mission-data.mjs` computes with
+  the model through the 3D explorer's dose path, and `apps/mission/test/data.test.js` keeps the
+  file from drifting. Its sim (`src/sim/`) has no DOM and runs in the Node tests; the scenes
+  (`src/game/`) and screens (`src/ui/`) read it. See the wiki page "Fly to Mars: what is real".
 
 `apps/viz3d/src/main.js` still holds the scene, the camera, the interface and the frame loop in
 one module of about 1700 lines, divided by section banners. Splitting it along those banners is
@@ -87,8 +92,9 @@ known work.
 | --------------------- | ----------------------------------------------------------------- |
 | `index.html`          | the 3D explorer                                                   |
 | `explorer/index.html` | the spectrum explorer                                             |
+| `mission/index.html`  | the Fly to Mars game                                              |
 | `wiki/*.html`         | `site/wiki/*.md`, rendered by `tools/lib/wiki.mjs`                |
-| `download/*.html`     | each explorer as one self-contained file                          |
+| `download/*.html`     | each app as one self-contained file                               |
 | `assets/`             | scripts and styles with a content hash in the name, and the fonts |
 | root files            | `site/static/`: icons, manifest, `robots.txt`, link-preview card  |
 

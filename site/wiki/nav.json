@@ -19,7 +19,7 @@
       "plasma"
     ]
   },
-  { "title": "Inside a spacecraft", "pages": ["shielding", "dose"] },
+  { "title": "Inside a spacecraft", "pages": ["shielding", "dose", "mission"] },
   {
     "title": "How it is built",
     "pages": ["visual-encoding", "validation", "data", "limits", "references", "about"]
