@@ -1,0 +1,100 @@
+/**
+ * The v2 link registry: every population, preset, place, orbit, event and flare has a slug; slugs
+ * are link-safe and unambiguous; and no shipped slug ever changes or disappears.
+ *
+ * The snapshot is fixtures/url-registry-v2.json. A new slug is added to it with
+ *   UPDATE_URL_REGISTRY=1 node --test apps/viz3d/test/registry.test.js
+ * which appends additions and refuses to change or drop a shipped one.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import * as R from '../src/state/registry.js';
+import { ROWS, PRESETS, TOUR } from '../src/layers.js';
+import { ORBIT_DEFS } from '../src/orbits.js';
+import { PLANETS, MOON } from '../src/astro.js';
+import { PROBES } from '../src/spacecraft.js';
+import { DEFAULT_CTX } from '../src/state/schema.js';
+import { isUnreserved } from '../../shared/url.js';
+import * as SR from '../../../model/index.js';
+
+const FIXTURE = fileURLToPath(new URL('./fixtures/url-registry-v2.json', import.meta.url));
+const HTML = fs.readFileSync(fileURLToPath(new URL('../index.html', import.meta.url)), 'utf8');
+
+const current = () => ({
+  rows: { ...R.ROW_SLUGS },
+  presets: { ...R.PRESET_SLUGS },
+  none: R.NO_LAYERS_SLUG,
+  ctx: [...R.CTX_FLAGS],
+  bodies: { ...R.BODY_SLUGS },
+  probes: { ...R.PROBE_SLUGS },
+  orbits: { ...R.ORBIT_SLUGS },
+  free: R.FREE_SLUG,
+  events: { ...R.EVENT_SLUGS },
+  flares: [...R.FLARES],
+  panels: [...R.PANELS],
+});
+
+test('every population, preset, place, orbit and event has a slug', () => {
+  assert.deepEqual(Object.keys(R.ROW_SLUGS).sort(), ROWS.map((r) => r.id).sort());
+  assert.deepEqual(Object.keys(R.PRESET_SLUGS).sort(), Object.keys(PRESETS).sort());
+  assert.deepEqual(Object.keys(R.ORBIT_SLUGS).sort(), ORBIT_DEFS.map((o) => o.key).sort());
+  assert.deepEqual(Object.keys(R.BODY_SLUGS).sort(), ['sun', ...PLANETS.map((p) => p.key), MOON.key].sort());
+  assert.deepEqual(Object.keys(R.PROBE_SLUGS).sort(), PROBES.map((p) => p.key).sort());
+  assert.deepEqual(Object.keys(R.EVENT_SLUGS).sort(), Object.keys(SR.EVENTS).sort());
+});
+
+test('flare classes and display flags are the ones the interface offers', () => {
+  const flares = [
+    ...HTML.match(/<select id="flare">([\s\S]*?)<\/select>/)[1].matchAll(/<option[^>]*>([^<]+)</g),
+  ].map((m) => m[1]);
+  assert.deepEqual(R.FLARES, flares);
+  const ctx = [...HTML.matchAll(/data-ctx="([a-z]+)"/g)].map((m) => m[1]);
+  assert.deepEqual([...R.CTX_FLAGS].sort(), [...ctx].sort());
+  for (const f of DEFAULT_CTX) assert.ok(R.CTX_FLAGS.includes(f), f);
+  for (const s of TOUR) for (const f of s.ctx || []) assert.ok(R.CTX_FLAGS.includes(f), f);
+});
+
+test('slugs are link-safe and unambiguous', () => {
+  const rows = Object.values(R.ROW_SLUGS);
+  for (const s of rows)
+    assert.match(s, /^[a-z]+$/, `population slug ${s}: letters only, so band digits can follow`);
+  assert.equal(new Set(rows).size, rows.length);
+  const presets = [...Object.values(R.PRESET_SLUGS), R.NO_LAYERS_SLUG];
+  for (const s of presets) assert.match(s, /^[a-z]+$/, `preset slug ${s}`);
+  assert.equal(new Set(presets).size, presets.length);
+  for (const s of R.CTX_FLAGS) assert.match(s, /^[a-z]+$/);
+  const places = [
+    ...Object.values(R.BODY_SLUGS),
+    ...Object.values(R.PROBE_SLUGS),
+    ...Object.values(R.ORBIT_SLUGS),
+    R.FREE_SLUG,
+  ];
+  assert.equal(new Set(places).size, places.length, 'a focus slug names one place');
+  for (const s of places) assert.match(s, /^[a-z][a-z0-9]*$/);
+  for (const s of Object.values(R.EVENT_SLUGS)) assert.match(s, /^\d{4}[a-z]{3}\d{2}$/);
+  for (const s of [...R.FLARES, ...R.PANELS])
+    assert.ok(isUnreserved(s) && !s.includes('_') && !s.includes('.'));
+});
+
+test('no shipped slug changed or disappeared (additions only)', () => {
+  const now = current();
+  let shipped = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
+  const check = (a, b, path) => {
+    if (Array.isArray(a)) {
+      for (const x of a) assert.ok(b.includes(x), `${path}: ${x} was removed`);
+    } else if (typeof a === 'object') {
+      for (const [k, v] of Object.entries(a)) {
+        assert.ok(Object.hasOwn(b, k), `${path}.${k} was removed`);
+        assert.equal(b[k], v, `${path}.${k} changed from ${v} to ${b[k]}`);
+      }
+    } else assert.equal(b, a, `${path} changed`);
+  };
+  for (const [k, v] of Object.entries(shipped)) check(v, now[k], k);
+  if (process.env.UPDATE_URL_REGISTRY) {
+    shipped = now;
+    fs.writeFileSync(FIXTURE, JSON.stringify(shipped, null, 2) + '\n');
+  }
+  assert.deepEqual(now, shipped, 'a slug was added: run with UPDATE_URL_REGISTRY=1 to record it');
+});
