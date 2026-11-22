@@ -9,6 +9,7 @@
 import { setting } from '../settings.js';
 import { show } from '../show.js';
 import { Run } from '../sim/run.js';
+import { alertNote } from '../sim/storms.js';
 import { tcmStart, tcmStep, tcmAssist, tcmMiss } from '../sim/tcm.js';
 import { aeroStart, aeroStep, aeroAssist } from '../sim/aero.js';
 import { fmt2 } from '../sim/score.js';
@@ -215,13 +216,8 @@ export function play(plan, o) {
     } else if (e.type === 'alert') {
       const st = e.st;
       cabin.alert(st);
-      if (!e.st.flareMs)
-        hud.banner(
-          st.kind === 'today'
-            ? "<b>Today's storm.</b> NOAA reports protons now. You fly a cycle-23 storm of the same level."
-            : '<b>No flare seen from Earth’s side.</b> Protons rising.',
-          { kind: 'warn', ms: 4200 },
-        );
+      const note = alertNote(st);
+      if (note) hud.banner(note, { kind: 'warn', ms: 4200 });
       if (firstStorm) {
         firstStorm = false;
         hud.coach(

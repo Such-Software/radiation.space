@@ -84,6 +84,19 @@ export function instance(s, { shiftMs = 0, kind = 'historical' } = {}) {
   };
 }
 
+/**
+ * The banner line for a storm alert that has no flare warning before it, or null when the flare
+ * beat already announced it. A front-side flare whose listed maximum is not earlier than the
+ * proton onset is still named: it was seen, it just gave no lead time.
+ */
+export function alertNote(st) {
+  if (st.flareMs != null) return null;
+  if (st.kind === 'today')
+    return "<b>Today's storm.</b> NOAA reports protons now. You fly a cycle-23 storm of the same level.";
+  if (st.backside || !st.flareClass) return '<b>No flare seen from Earth’s side.</b> Protons rising.';
+  return `<b>${st.flareClass} flare</b>${st.where ? ` at ${st.where}` : ''}. Protons already rising.`;
+}
+
 /** >10 MeV intensity (pfu) `h` hours after onset. */
 export function flux(st, h) {
   if (h <= 0) return 0;

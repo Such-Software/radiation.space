@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { windowById, allStorms } from '../src/data.js';
-import { historicalStorms, drawnStorms, analogWindow, todaysStorm, instance } from '../src/sim/storms.js';
+import { historicalStorms, drawnStorms, analogWindow, todaysStorm, instance, alertNote } from '../src/sim/storms.js';
 
 test('cycle-23 windows: three of six meet no Top 30 storm on Economy', () => {
   const count = (id, tr = 'eco') => historicalStorms(windowById(id), tr).storms.length;
@@ -32,6 +32,29 @@ test('storms: flares come before their protons, backside storms have none', () =
     if (st.flareMs != null) assert.ok(st.flareMs < st.onsetMs, s.id);
     assert.ok(st.maxMs >= st.onsetMs && st.clearMs > st.maxMs, s.id);
     if (st.backside) assert.equal(st.flareClass, null, s.id);
+  }
+});
+
+test('storms: a front-side flare with no lead time is named, not called backside', () => {
+  // Four front-side storms list their flare maximum at or after the proton onset
+  const byId = new Map(allStorms().map((s) => [s.id, s]));
+  const want = {
+    '2001-11-22': '<b>M9 flare</b> at S15W34. Protons already rising.',
+    '2003-10-29': '<b>X10 flare</b> at S15W02. Protons already rising.',
+    '2003-11-02': '<b>X8.3 flare</b> at S14W56. Protons already rising.',
+    '2005-01-20': '<b>X7.1 flare</b> at N14W61. Protons already rising.',
+  };
+  for (const [id, note] of Object.entries(want)) {
+    const st = instance(byId.get(id));
+    assert.equal(st.flareMs, null, id);
+    assert.equal(st.backside, false, id);
+    assert.equal(alertNote(st), note, id);
+  }
+  for (const s of allStorms()) {
+    const st = instance(s);
+    if (st.flareMs != null) assert.equal(alertNote(st), null, s.id);
+    else if (st.backside) assert.match(alertNote(st), /No flare seen/, s.id);
+    else assert.doesNotMatch(alertNote(st), /No flare seen/, s.id);
   }
 });
 
