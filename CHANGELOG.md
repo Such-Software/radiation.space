@@ -280,6 +280,8 @@ Notable changes to radiation.space. The format follows
 
 ### Fixed
 
+- 3D explorer: the tour's solar storm stops open on the event their text describes (an X17 flare
+  at W60 with the spectrum of 28 October 2003), not on the last event chosen in the controls.
 - 3D explorer: the "A solar storm" tour stop and the Solar storm preset called the simulated X17
   flare at W60 "the October 2003 event". That flare is illustrative, placed where the Parker
   spiral connects to Earth; the 28 October 2003 flare was near disk center. Both now say so, and

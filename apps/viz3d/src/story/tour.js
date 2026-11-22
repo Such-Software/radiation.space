@@ -38,7 +38,11 @@ export function installTour(app) {
         });
       }
       if (s.event) {
-        if (!st.event.on) app.startEvent();
+        // The stop's own event: chosen if another was, and started unless it is already running.
+        const e = st.event;
+        const same = e.key === s.event.key && e.flare === s.event.flare && e.west === s.event.west;
+        if (!same) app.setEvent(s.event);
+        if (!same || !e.on) app.startEvent();
       } else app.stopEvent();
       if (s.live) app.goLive();
       else if (s.rate) app.setRate(s.rate);

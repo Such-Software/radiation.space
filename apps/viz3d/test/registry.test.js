@@ -57,6 +57,21 @@ test('flare classes and display flags are the ones the interface offers', () => 
   for (const s of TOUR) for (const f of s.ctx || []) assert.ok(R.CTX_FLAGS.includes(f), f);
 });
 
+test('the tour storm stops name the event their text describes', () => {
+  // Set explicitly, so a stop opens on it whatever event was chosen before.
+  const stops = TOUR.filter((s) => s.event);
+  assert.ok(stops.length >= 1);
+  for (const s of stops) {
+    assert.ok(Object.hasOwn(R.EVENT_SLUGS, s.event.key), s.title);
+    assert.ok(R.FLARES.includes(s.event.flare), s.title);
+    assert.ok(Number.isInteger(s.event.west), s.title);
+  }
+  const storm = TOUR.find((s) => s.title === 'A solar storm');
+  assert.deepEqual(storm.event, { key: 'sep2003_oct28', flare: 'X17', west: 60 });
+  assert.match(storm.text, /X17 flare at W60/);
+  assert.match(storm.text, /28 October 2003/);
+});
+
 test('slugs are link-safe and unambiguous', () => {
   const rows = Object.values(R.ROW_SLUGS);
   for (const s of rows)

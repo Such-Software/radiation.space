@@ -308,6 +308,12 @@ export const PRESETS = {
 };
 
 // Guided tour: each step sets layers, context, camera, speed and (optionally) an event.
+/**
+ * The simulated event of the tour's storm stops, whatever was chosen before: their text names the
+ * X17 flare at W60 with the spectrum of 28 October 2003.
+ */
+const TOUR_EVENT = { key: 'sep2003_oct28', flare: 'X17', west: 60 };
+
 export const TOUR = [
   {
     title: 'Space radiation, from interstellar space to low Earth orbit',
@@ -395,7 +401,7 @@ export const TOUR = [
     az: 285,
     el: 55,
     rate: 600,
-    event: true,
+    event: TOUR_EVENT,
     layers: { sep: [0, 1, 2], flare: [0], sn: [0] },
     ctx: ['spiral', 'orbits', 'labels', 'stars'],
   },
@@ -407,7 +413,7 @@ export const TOUR = [
     az: 205,
     el: 18,
     rate: 600,
-    event: true,
+    event: TOUR_EVENT,
     shield: 10,
     highlight: 'probe',
     layers: { tp: [1], te: [1], sep: [1] },
