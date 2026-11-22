@@ -4,6 +4,7 @@ dist/
 package-lock.json
 
 # Generated tables and fixtures: written by their generators, never reformatted.
+data/mission.json
 data/orbit_data.json
 data/phi_monthly.json
 data/shield_data.json

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{{title}}</title>
+    {{head}}
+    <!--online-->
+    <meta name="rs-root" content="{{root}}" />
+    <!--/online-->
+    <link rel="stylesheet" href="{{css}}" />
+  </head>
+  <body>
+    <main id="screens">
+      <!-- Title -->
+      <section id="title" class="screen" aria-labelledby="t-h">
+        <canvas id="title-bg" aria-hidden="true"></canvas>
+        <div class="title-in">
+          <!--online-->
+          <nav class="sitelinks" aria-label="Site">
+            <a href="{{root}}">3D view</a><a href="{{root}}explorer/">Spectra</a
+            ><a href="{{root}}wiki/mission.html">How it works</a>
+          </nav>
+          <!--/online-->
+          <p class="kicker">radiation.space</p>
+          <h1 id="t-h">Fly to Mars</h1>
+          <p class="lede">Get a crew to Mars without spending their careers on the way.</p>
+          <p id="challenge" class="challenge" hidden></p>
+          <div class="cta">
+            <button id="go-now" class="btn big acc">Launch now</button>
+            <p id="now-note" class="note"></p>
+            <div class="row">
+              <button id="go-pick" class="btn">Pick a window</button>
+              <button id="go-daily" class="btn">Daily mission</button>
+            </div>
+          </div>
+          <div id="wx" class="wx" hidden></div>
+          <p class="foot-links">
+            <button id="open-real" class="link">What is real</button>
+            <span aria-hidden="true">·</span>
+            <label class="check"><input type="checkbox" id="opt-assist" /> Assist</label>
+            <span aria-hidden="true">·</span>
+            <label class="check"><input type="checkbox" id="opt-calm" /> Reduce motion</label>
+          </p>
+        </div>
+      </section>
+
+      <!-- Plan -->
+      <section id="plan" class="screen" hidden aria-labelledby="p-h">
+        <div class="plan-in">
+          <header class="plan-head">
+            <button id="plan-back" class="btn ghost" aria-label="Back to the title">‹ Back</button>
+            <h2 id="p-h">Plan the mission</h2>
+            <span id="plan-mode" class="tag"></span>
+          </header>
+          <div class="plan-grid">
+            <fieldset class="prow" id="row-window">
+              <legend><span class="n">1</span> Launch window</legend>
+              <canvas id="cycle" class="cycle" aria-hidden="true"></canvas>
+              <div id="windows" class="cards" role="radiogroup" aria-label="Launch window"></div>
+            </fieldset>
+            <fieldset class="prow" id="row-transit">
+              <legend><span class="n">2</span> Transit</legend>
+              <div id="transits" class="cards" role="radiogroup" aria-label="Transit"></div>
+            </fieldset>
+            <fieldset class="prow" id="row-wall">
+              <legend><span class="n">3</span> Hull wall <span class="sub">aluminum equivalent</span></legend>
+              <div id="walls" class="cards walls" role="radiogroup" aria-label="Hull wall"></div>
+            </fieldset>
+          </div>
+          <aside id="summary" class="summary" aria-live="polite"></aside>
+          <div class="plan-go">
+            <button id="launch" class="btn big acc">Launch</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game -->
+      <section id="game" class="screen" hidden aria-label="Mission">
+        <canvas
+          id="stage"
+          tabindex="0"
+          aria-label="The habitat. Arrows, WASD, a held mouse or a drag to move."
+        ></canvas>
+        <header class="hud">
+          <div class="hud-l">
+            <b id="h-day"></b>
+            <span id="h-date"></span>
+          </div>
+          <div class="hud-m">
+            <div class="dose">
+              <span id="h-dose"></span>
+              <div class="dbar" aria-hidden="true"><i class="g"></i><i class="s"></i><b class="lim"></b></div>
+              <span id="h-rate" class="rate"></span>
+            </div>
+          </div>
+          <div class="hud-r">
+            <button id="h-assist" class="btn sm" aria-pressed="false" title="Assist flies for you">
+              Assist
+            </button>
+            <button id="h-pause" class="btn sm" aria-label="Pause">❚❚</button>
+          </div>
+        </header>
+        <div id="stormbar" class="stormbar" hidden>
+          <span id="sb-s" class="sl"></span>
+          <span id="sb-clock" class="clk"></span>
+          <div class="meter" aria-hidden="true"><i></i></div>
+          <span id="sb-what" class="what"></span>
+        </div>
+        <div id="banner" class="banner" hidden></div>
+        <div id="coach" class="coach" hidden></div>
+        <div id="ticker" class="ticker" aria-live="off"></div>
+        <button id="map-btn" class="mapwrap" aria-label="Expand the map of the inner solar system">
+          <canvas id="map"></canvas>
+        </button>
+        <button id="ff" class="btn acc ff" hidden>Fast-forward <kbd>F</kbd></button>
+        <div id="flash" class="flash" aria-hidden="true"></div>
+        <div id="overlay" class="overlay" hidden></div>
+        <div id="pausemenu" class="pausemenu" hidden role="dialog" aria-modal="true" aria-labelledby="pm-h">
+          <div class="pm-in">
+            <h2 id="pm-h">Paused</h2>
+            <button id="pm-resume" class="btn big acc">Resume</button>
+            <label class="check"><input type="checkbox" id="pm-assist" /> Assist flies for you</label>
+            <label class="check"><input type="checkbox" id="pm-calm" /> Reduce motion</label>
+            <button id="pm-real" class="btn">What is real</button>
+            <button id="pm-quit" class="btn ghost">Abandon the mission</button>
+            <p class="keys">
+              <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> or <kbd>WASD</kbd> push · <kbd>Space</kbd> drop
+              a panel · <kbd>F</kbd> fast-forward · <kbd>M</kbd> map · <kbd>P</kbd> pause
+            </p>
+          </div>
+        </div>
+        <div id="narr" class="sr" aria-live="polite"></div>
+      </section>
+
+      <!-- Result -->
+      <section id="result" class="screen" hidden aria-labelledby="r-h">
+        <div class="result-in">
+          <p class="kicker">Mission report</p>
+          <h2 id="r-h"></h2>
+          <p id="r-sub" class="lede small"></p>
+          <div class="r-top">
+            <div id="r-band" class="band"></div>
+            <div id="r-stars" class="stars"></div>
+            <div id="r-score" class="score"></div>
+          </div>
+          <figure class="chart">
+            <canvas id="r-chart" role="img"></canvas>
+            <figcaption id="r-chart-cap"></figcaption>
+          </figure>
+          <div class="r-cols">
+            <section>
+              <h3>What if</h3>
+              <ul id="r-whatif" class="lines"></ul>
+            </section>
+            <section>
+              <h3>This flight</h3>
+              <table id="r-table" class="facts"></table>
+            </section>
+          </div>
+          <section class="reality">
+            <h3>Checked against Curiosity</h3>
+            <p id="r-msl"></p>
+          </section>
+          <div class="r-share">
+            <button id="r-share" class="btn acc">Share</button>
+            <button id="r-card" class="btn">Save the card</button>
+            <button id="r-copy" class="btn">Copy link</button>
+            <span id="r-shared" class="note" aria-live="polite"></span>
+          </div>
+          <div class="r-next">
+            <button id="r-again" class="btn big acc">Fly again</button>
+            <button id="r-home" class="btn">Title</button>
+            <button id="r-real" class="btn ghost">What is real</button>
+            <!--online-->
+            <a id="r-see" class="btn ghost" href="{{root}}">See it in 3D</a>
+            <a class="btn ghost" href="{{root}}wiki/mission.html">How it works</a>
+            <!--/online-->
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- What is real -->
+    <div id="real" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="real-h">
+      <div class="modal-in">
+        <button id="real-close" class="x" aria-label="Close">×</button>
+        <h2 id="real-h">What is real</h2>
+        <div id="real-body"></div>
+      </div>
+    </div>
+
+    <p class="foot">
+      radiation.space {{version}} ({{revision}}). A game built on the model's numbers, for learning. Not for
+      mission design or medical decisions. Developed and hosted by
+      <a href="https://such.software/radiationspace">Such Software</a>.
+    </p>
+    <script src="{{js}}"></script>
+  </body>
+</html>

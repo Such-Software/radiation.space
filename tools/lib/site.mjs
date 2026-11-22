@@ -91,9 +91,10 @@ export const SITE_URL = 'https://radiation.space';
 
 /**
  * Head elements shared by every hosted page. `root` is the relative path from the page to the
- * site root ('' or '../').
+ * site root ('' or '../'). `image` names a 1200 x 630 link-preview card at the site root (default
+ * og.jpg), with its `imageAlt`.
  */
-export function sharedHead(root, { title, description }, analytics = null) {
+export function sharedHead(root, { title, description, image, imageAlt }, analytics = null) {
   return [
     `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(analytics)}">`,
     `<meta name="description" content="${description}">`,
@@ -103,10 +104,10 @@ export function sharedHead(root, { title, description }, analytics = null) {
     '<meta property="og:type" content="website">',
     '<meta property="og:site_name" content="radiation.space">',
     // Link previews need an absolute image URL; the card is rendered by tools/render-cards.mjs.
-    `<meta property="og:image" content="${SITE_URL}/og.jpg">`,
+    `<meta property="og:image" content="${SITE_URL}/${image || 'og.jpg'}">`,
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
-    '<meta property="og:image:alt" content="The radiation.space 3D explorer: Earth inside its radiation belts">',
+    `<meta property="og:image:alt" content="${imageAlt || 'The radiation.space 3D explorer: Earth inside its radiation belts'}">`,
     '<meta name="twitter:card" content="summary_large_image">',
     `<link rel="icon" href="${root}favicon.svg" type="image/svg+xml">`,
     `<link rel="apple-touch-icon" href="${root}apple-touch-icon.png">`,

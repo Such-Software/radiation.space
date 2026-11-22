@@ -17,6 +17,8 @@ Produces ``model/test/fixtures/python_reference.json``:
   at 5 g/cm2 further in (organ depth);
 * ``spectra``: the measured SEP spectra the 'rate' cases use, each with where it comes from. The
   cases name them as SPECTRA['<key>'], and the JavaScript test reads them from here.
+* ``positions``: heliocentric J2000 ecliptic positions of Earth and Mars (``spacerad.planets``),
+  AU, at dates spanning the Mars windows the browser's game and 3D explorer use.
 
 The JavaScript test evaluates the same cases with the browser model and compares. The tolerance
 belongs to that test, not to this file.
@@ -37,7 +39,7 @@ import numpy as np
 
 from _paths import REPO_DIR
 import spacerad
-from spacerad import Conditions, Orbit, orbit_average, interplanetary, shielding, gcr, habitat
+from spacerad import Conditions, Orbit, orbit_average, interplanetary, shielding, gcr, habitat, planets
 
 GENERATOR = 'engine/scripts/build_parity_fixture.py'
 DEFAULT_OUT = os.path.join(REPO_DIR, 'model', 'test', 'fixtures', 'python_reference.json')
@@ -207,6 +209,10 @@ HABITAT = [
 ]
 HABITATS = {habitat.ISS_INTERIOR['id']: habitat.ISS_INTERIOR}
 
+# (planet, UTC date) for the position check
+POSITIONS = [(p, d) for p in ('earth', 'mars')
+             for d in ('1996-11-22', '2003-06-08', '2011-11-26', '2026-11-22', '2035-04-01')]
+
 
 def build():
     """Evaluate every case and return the fixture as a JSON-serializable dict."""
@@ -237,13 +243,18 @@ def build():
         hab.append(dict(name=name, case=case, habitat=key, extra=extra, mGy_day=d['mGy_day'], mSv_day=d['mSv_day']))
     habitats = {k: dict(points=[list(p) for p in h['points']], sectors=[list(x) for x in habitat.sectors(h)])
                 for k, h in HABITATS.items()}
+    positions = []
+    for planet, day in POSITIONS:
+        t = datetime.fromisoformat(day).replace(tzinfo=timezone.utc)
+        positions.append(dict(planet=planet, date=day, xyz_AU=[float(v) for v in planets.heliocentric(planet, t)]))
     return dict(
         meta=dict(generator=GENERATOR, engine_version=spacerad.__version__, numpy=np.__version__,
                   scipy=scipy.__version__, spacepy=spacepy.__version__,
                   units='integrals: cm^-2 s^-1 over [lo, hi] in MeV (MeV/n for nuclei); dose: per day; '
-                        'phi: MV, age in days'),
+                        'phi: MV, age in days; positions: AU'),
         cases={k: dict(description=desc, python=expr) for k, (desc, expr) in CASES.items()},
-        integrals=integrals, dose=dose, phi=phi, habitats=habitats, habitat=hab, spectra=SPECTRA)
+        integrals=integrals, dose=dose, phi=phi, habitats=habitats, habitat=hab, spectra=SPECTRA,
+        positions=positions)
 
 
 def eval_names():
@@ -271,8 +282,9 @@ def main(argv=None):
     with open(path, 'w') as f:
         json.dump(fixture, f, indent=2)
         f.write('\n')
-    print('wrote %s: %d integrals, %d doses, %d habitat doses, %d phi dates'
-          % (path, len(fixture['integrals']), len(fixture['dose']), len(fixture['habitat']), len(fixture['phi'])))
+    print('wrote %s: %d integrals, %d doses, %d habitat doses, %d phi dates, %d positions'
+          % (path, len(fixture['integrals']), len(fixture['dose']), len(fixture['habitat']), len(fixture['phi']),
+             len(fixture['positions'])))
 
 
 if __name__ == '__main__':

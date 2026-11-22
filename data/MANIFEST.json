@@ -115,6 +115,36 @@
       "tools": "JPL Horizons API (network), Python standard library",
       "sha256": "bb132c7775d2c47f0e7cdae44bc93a549151d2e70d104f5e6042a00b2985ba94",
       "bytes": 530998
+    },
+    "engine/spacerad/data/sep_storms_cycle23.csv": {
+      "description": "The storms of the Mars game: one row per storm for the 30 largest solar proton events of cycle 23, with fluences above 10 and 30 MeV, proton onset, maximum and peak, the associated flare, the model library spectrum where one stands for the storm, and the list rows each storm covers.",
+      "source": "Transcribed from the Caltech SAMPEX Top 30 list (reference caltech_sampex_top30_sep) and the NOAA list of solar proton events (reference swpc_sep_list), with four flares from the NCEI GOES XRS reports (reference noaa_goes_xrs_reports); decisions in each row note.",
+      "tools": "none",
+      "sha256": "71d7bb92134115d4554789e310eddd2e32c4fba3b5b58e9bb43122551d0c3655",
+      "bytes": 10294
+    },
+    "engine/spacerad/data/swpc_sep_events_1996_2008.csv": {
+      "description": "Every solar proton event of 1996 to 2008 that reached 10 pfu above 10 MeV: onset, maximum, peak, associated flare and CME. The Mars game sounds the ones not in the storm table as minor alerts.",
+      "source": "Transcribed from the NOAA list of solar proton events affecting the Earth environment (reference swpc_sep_list), retrieved 2026-11-22.",
+      "tools": "none",
+      "sha256": "d91fc46a2eae9c953406e0583ecc165cddf6162356652a05e5692c0b0c6dc411",
+      "bytes": 9411
+    },
+    "engine/spacerad/data/phi_oulu_monthly.csv": {
+      "description": "Monthly solar modulation potential from January 2017, the continuation of the Usoskin et al. (2017) Table 2 series on the same scale.",
+      "generator": "tools/fetch-oulu-phi.mjs",
+      "inputs": "https://cosmicrays.oulu.fi/phi/Phi_mon_2017.txt (reference usoskin_2017)",
+      "tools": "Node.js",
+      "sha256": "f59253cce3cfdbe451cdacfe67c4784d6d025006d0f9280dcb7cf711360188e1",
+      "bytes": 1104
+    },
+    "data/mission.json": {
+      "description": "Everything the Fly to Mars game takes from the model, computed once: crew dose equivalent rates from the quiet environment by solar modulation, distance and depth; the 30 storms of cycle 23 with their spectra (library or fitted stand-in), >10 MeV time profiles and crew doses at every depth the game can produce; minor alerts; the Mars launch windows of cycle 23 and of 2026 to 2035 with three transits each; monthly phi; the Curiosity cruise check; NASA-STD-3001 limits.",
+      "generator": "tools/build-mission-data.mjs",
+      "inputs": "engine/spacerad/data/phi_usoskin2017_monthly.csv, engine/spacerad/data/phi_oulu_monthly.csv, engine/spacerad/data/sep_storms_cycle23.csv, engine/spacerad/data/swpc_sep_events_1996_2008.csv, model/, data/shield_data.json, tools/lib/lambert.mjs",
+      "tools": "Node.js (the browser model)",
+      "sha256": "bfe4c3e2493c8e5ee9bf09fd2252e1bdbcf24262f0bbd319b2ccf57db2911a9f",
+      "bytes": 110714
     }
   }
 }

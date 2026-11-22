@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Build the static site: the 3D explorer at the root, the spectrum explorer under explorer/, the
- * wiki under wiki/, and one-file offline copies of both apps under download/.
+ * Fly to Mars game under mission/, the wiki under wiki/, and one-file offline copies of the apps
+ * under download/.
  *
  *   node tools/build-site.mjs [--out DIR] [--dev]
  *
@@ -156,9 +157,10 @@ function singleFile(html, css, js) {
 
 /**
  * Build one app. Its stylesheet is the site tokens, then the shared stylesheets it lists in `css`
- * (site check rejects @import), then its own styles.css.
+ * (site check rejects @import), then its own styles.css. `image` and `imageAlt` name its own link
+ * preview card in place of the site's.
  */
-async function buildApp({ id, dir, outDir, title, description, css: shared = [] }) {
+async function buildApp({ id, dir, outDir, title, description, css: shared = [], image, imageAlt }) {
   const root = outDir ? '../' : '';
   const tokens = read('site/styles/tokens.css');
   const css = [tokens, ...shared.map(read), read(`${dir}/styles.css`)].join('\n');
@@ -167,7 +169,7 @@ async function buildApp({ id, dir, outDir, title, description, css: shared = [] 
   const values = { root, version: site.version, revision: site.revision, title };
   const page = fill(template.replace(/<!--\/?online-->\n?/g, ''), {
     ...values,
-    head: sharedHead(root, { title, description }),
+    head: sharedHead(root, { title, description, image, imageAlt }),
     css: root + emitHashed(id, 'css', css),
     js: root + emitHashed(id, 'js', js),
   });
@@ -202,6 +204,19 @@ apps.push(
       'Particle and photon spectra for any Earth orbit or heliocentric distance, outside or inside a spacecraft wall, ' +
       'with energy bins you choose and CSV export.',
     css: ['apps/shared/chart/chart.css'],
+  }),
+);
+apps.push(
+  await buildApp({
+    id: 'mission',
+    dir: 'apps/mission',
+    outDir: 'mission',
+    title: 'Fly to Mars: radiation.space',
+    description:
+      'Plan and fly a crewed cruise to Mars through real solar storms: pick the window, the speed ' +
+      'and the wall, shelter the crew, fly the course corrections and the aerocapture, and see the dose the model gives them.',
+    image: 'og-mission.jpg',
+    imageAlt: 'Fly to Mars: a transfer orbit from Earth to Mars around the Sun, and the game title',
   }),
 );
 

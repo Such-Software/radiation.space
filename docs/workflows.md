@@ -165,6 +165,24 @@ date on the [Oulu φ page](https://cosmicrays.oulu.fi/phi/phi.html) changes.
 Verification: `data/phi_monthly.json` ends at the newest month of the downloaded file, and the
 checks pass.
 
+## Rebuild the Mars game data
+
+`data/mission.json` is computed from the browser model, the shielding table, the planet
+elements and four source files in `engine/spacerad/data/`. Rebuild it after any change to those,
+and when a newer monthly phi is published (the Oulu file changes a few times a year).
+
+```
+node tools/fetch-oulu-phi.mjs                   # only to refresh phi: download, check, write
+node tools/build-mission-data.mjs               # about 10 s
+node tools/data-manifest.mjs --write
+npm test
+```
+
+Verification: `apps/mission/test/data.test.js` passes; it recomputes a sample of the file with
+the generator's own functions and fails on any drift. The storm table
+(`sep_storms_cycle23.csv`) and the alert table are transcriptions: correct a row there, with a
+note saying why, never in the JSON.
+
 ## Turn analytics on or off
 
 The site runs no analytics unless it is configured. A hosting deployment passes the

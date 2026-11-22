@@ -1,0 +1,49 @@
+/**
+ * Space weather now, on the title: NOAA's R, S and G levels and the GOES >10 MeV protons, with
+ * their age. It reads this site's own live/ folder through the 3D explorer's live client (the
+ * shared Now-card module will replace it when it lands); a copy with no live data hides the chip.
+ */
+import { createLive, fresh, ago } from '../../../viz3d/src/live.js';
+import { show } from '../show.js';
+
+/** The site root from the page ('' at the root, '../' under mission/), or null offline. */
+export function siteRoot() {
+  const m = document.querySelector('meta[name="rs-root"]');
+  return m ? m.getAttribute('content') : null;
+}
+
+const fmtFlux = (x) => (x >= 100 ? x.toFixed(0) : x >= 1 ? x.toFixed(1) : x.toPrecision(2));
+
+/**
+ * Start the live client and keep `el` up to date. Calls `onNow({S, ge10, fresh, summary})` when the
+ * summary changes.
+ */
+export function startLive(el, onNow) {
+  const root = siteRoot();
+  if (root == null || location.protocol === 'file:') return null;
+  const live = createLive({ base: `${root}live/` });
+  live.subscribe((s) => {
+    const now = Date.now();
+    const sc = fresh(s, 'scales', now);
+    const pr = fresh(s, 'protons', now);
+    if (!sc && !pr) {
+      el.hidden = true;
+      onNow({ S: null, ge10: null, fresh: false, summary: s });
+      return;
+    }
+    const lvl = (k) => (sc && sc[k] != null ? sc[k] : null);
+    const chip = (k) => {
+      const v = lvl(k);
+      return `<b class="sc l${v == null ? 'x' : Math.min(v, 3)}">${k}${v == null ? '?' : v}</b>`;
+    };
+    el.innerHTML =
+      '<span class="dot on" aria-hidden="true"></span><span class="wxl">Space weather now</span>' +
+      `<span class="chips" title="NOAA space weather scales">${chip('R')}${chip('S')}${chip('G')}</span>` +
+      (pr
+        ? `<span>Protons ≥10 MeV ${show(fmtFlux(pr.ge10), 'pfu', '[ref:swpc_data]')}</span><span class="age">${ago(pr.newest, now)}</span>`
+        : '');
+    el.hidden = false;
+    onNow({ S: lvl('S'), ge10: pr ? pr.ge10 : null, fresh: true, summary: s });
+  });
+  return live;
+}

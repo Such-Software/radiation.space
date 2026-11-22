@@ -155,6 +155,33 @@ Notable changes to radiation.space. The format follows
   screenshots (phone and desktop), an id and categories. `tools/render-cards.mjs` renders them
   from a built site on the visual check's fake clock and frozen live data, and serves the site
   itself.
+- Data for the Mars game: the 30 largest proton events of solar cycle 23 as one table of storms
+  (Top 30 list and NOAA's event list, with each decision noted), NOAA's proton events of 1996 to
+  2008, and the monthly modulation potential from 2017 to December 2025 (Oulu updated series,
+  `tools/fetch-oulu-phi.mjs`). New references: NOAA's proton event list and the NCEI GOES flare
+  reports.
+- `data/mission.json` (`tools/build-mission-data.mjs`): what the Mars game needs from the model,
+  computed once so that the game carries no model. Crew dose rates from cosmic rays by solar
+  modulation, distance and wall; each storm's spectrum (the model's library event, or a stand-in
+  fitted to both listed fluences), its >10 MeV time profile and its crew dose at every depth; the
+  Mars windows of cycle 23 and of 2026 to 2035 from a Lambert solver (`tools/lib/lambert.mjs`),
+  with Economy, Standard and Fast transits; and the Curiosity cruise check (the model gives 31
+  mrad(Si)/day behind 10 g/cm², RAD measured 33.2). A drift test recomputes a sample.
+- Fly to Mars (`/mission/`), a game on the model's numbers. Plan the outbound leg of a crewed
+  Mars mission (a launch window of cycle 23 or the one open today, Economy, Standard or Fast, a
+  hull wall from 3 to 60 g/cm²), fly the cruise as the commander floating through the habitat
+  (push off rails, do science), and in each solar storm get the crew into the shelter and carry
+  water panels to its thinnest walls while the true storm clock runs. Two course corrections are
+  flown with one axis (turn to the burn attitude, hold it through the burn; fuel and accuracy feed
+  the arrival), and the arrival is an aerocapture run. The result sets the crew dose against
+  NASA's 600 mSv career limit, with stars, what-ifs, the Curiosity check, a link that replays the
+  same mission and a 1200 x 630 card to share. Launch now flies the Mars window open today, or
+  the next one, with the newest monthly φ and storms drawn by the launch date; Daily is the same
+  mission for everyone each day. Every number names its source; the What is real card lists
+  every liberty. Keys, mouse and touch, Assist, reduced motion, and an upright habitat on phones.
+  Wiki: "Fly to Mars: what is real", which cites Slaba et al. (2017) for the cosmic-ray minimum
+  near 30 g/cm² and Parker (1958) for the field line on the map.
+- Link previews: a page can name its own card; the game's is `og-mission.jpg`.
 
 ### Changed
 
@@ -221,6 +248,14 @@ Notable changes to radiation.space. The format follows
   `apps/viz3d/src/dose.js` re-exports it bound to the shielding table. A record of the dose panel
   and strip at 14 walls and four environments (`tools/build-targets-fixture.mjs`) was written
   before the move and holds it: no number changed.
+- References: NASA-STD-3001 Vol. 1 is cited at Revision C (approved 2023-09-15). The career limit,
+  under 600 mSv effective dose, is unchanged; the entry now also records the design reference
+  storm, the 30-day organ limits, the storm shelter guideline and the new cosmic-ray dose-rate
+  requirement.
+- Model: one table of planet elements. `model/src/planets.js` holds all eight planets and exports
+  `helioXYZ` and `keplerXYZ`; the 3D explorer takes its planet positions from there instead of a
+  copy of its own, and the parity test now checks Earth and Mars positions against the Python
+  engine.
 
 ### Fixed
 

@@ -17,9 +17,9 @@ measurements ──► engine/ (Python reference) ──► data/ (tables, with 
 - `engine/` is the reference. It is the only part compared with measurements.
 - `data/` holds what the reference computed ahead of time, and the two catalogs.
 - `model/` is the runtime. Everything a user sees is computed by it, in their browser.
-- `apps/` are the two explorers, and `apps/shared/` the app code they share: the chart,
-  number formatting, the component palette, the NOAA scale thresholds. `site/` is the wiki and
-  the shared look.
+- `apps/` are the two explorers and the Fly to Mars game, and `apps/shared/` the app code they
+  share: the chart, number formatting, the component palette, the NOAA scale thresholds. `site/`
+  is the wiki and the shared look.
 - `tools/` builds one static site from all of it and checks the result.
 
 ## Two engines, one answer
@@ -37,8 +37,10 @@ orbit about 60 ms, which is why no server is needed.
 Two things keep them from drifting:
 
 - **Parity tests.** `engine/scripts/build_parity_fixture.py` evaluates a set of scenarios and
-  writes integral fluxes and doses to `model/test/fixtures/python_reference.json`. The browser
-  model must reproduce them to 5 % in free space and 6 % behind a wall.
+  writes integral fluxes, doses and planet positions to `model/test/fixtures/python_reference.json`.
+  The browser model must reproduce them to 5 % in free space and 6 % behind a wall, and the
+  positions of Earth and Mars to 1e-9 AU. The planets' element table lives once in JavaScript,
+  in `model/src/planets.js`; the 3D explorer and the Mars game take positions from there.
 - **Property tests.** `model/test/properties.test.js` asserts what must hold whatever the
   constants are: modulation lowers the flux, a thicker wall stops more of a storm, parts sum to
   totals.
@@ -74,7 +76,7 @@ It does not mean every value taken from the work was rechecked.
 
 ## The apps
 
-Both explorers are plain browser code bundled by esbuild.
+All three apps are plain browser code bundled by esbuild.
 
 - `apps/viz3d/` draws with three.js. Every tracer position is a closed-form function of time
   and a per-tracer seed, evaluated in the vertex shader, so it needs no compute shaders and no
@@ -82,6 +84,13 @@ Both explorers are plain browser code bundled by esbuild.
   stable from 100 AU down to a few hundred kilometers.
 - `apps/explorer/` is one page of controls, a spectrum chart and tables. On a phone the results
   come first and the controls after them.
+- `apps/mission/` is the Fly to Mars game, 2D canvas and DOM. It carries no model: every dose it
+  shows is a lookup in `data/mission.json`, which `tools/build-mission-data.mjs` computes with
+  the model's dose to targets (`model/src/targets.js`), and `apps/mission/test/data.test.js` keeps
+  the file from drifting. Its sim (`src/sim/`) has no DOM and runs in the Node tests; the scenes
+  (`src/game/`) and screens (`src/ui/`) read it. See the wiki page "Fly to Mars: what is real".
+  The script bundles `data/mission.json` (about 110 kB), so it is about 163 kB minified, above
+  the 120 kB the design aimed for; loading the table as its own file would bring it under.
 
 ### Charts
 
@@ -106,8 +115,9 @@ known work.
 | --------------------- | ----------------------------------------------------------------- |
 | `index.html`          | the 3D explorer                                                   |
 | `explorer/index.html` | the spectrum explorer                                             |
+| `mission/index.html`  | the Fly to Mars game                                              |
 | `wiki/*.html`         | `site/wiki/*.md`, rendered by `tools/lib/wiki.mjs`                |
-| `download/*.html`     | each explorer as one self-contained file                          |
+| `download/*.html`     | each app as one self-contained file                               |
 | `assets/`             | scripts and styles with a content hash in the name, and the fonts |
 | root files            | `site/static/`: icons, manifest, `robots.txt`, link-preview card  |
 

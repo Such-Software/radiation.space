@@ -4,6 +4,7 @@
  *
  * Writes into site/static/ (copied to the site root by build-site.mjs):
  *   og.jpg                1200 x 630   shared-link preview: the explorer near Earth, with the title
+ *   og-mission.jpg        1200 x 630   preview of the Fly to Mars game: its title art and name
  *   apple-touch-icon.png  180 x 180    home-screen icon on iOS, from favicon.svg
  *   icon-192.png          192 x 192    install icon for the web manifest, from favicon.svg
  *   icon-512.png          512 x 512    install icon for the web manifest, from favicon.svg
@@ -15,11 +16,12 @@
  * install dialog. The pages render with `shot=1` on the visual harness's fake clock, with the frozen
  * live data of tools/visual/fixtures/live, so a rerun of the same code gives the same pictures and
  * never shows the network's conditions of the day. It needs playwright-core and a Chromium, which
- * are not dependencies of the site (tools/visual/browser.mjs finds them):
+ * are not dependencies of the site (tools/visual/browser.mjs finds them). `--only mission` renders
+ * the game's card alone:
  *
  *   SITE_OUT=~/Build/radiation.space/site node tools/build-site.mjs
  *   PLAYWRIGHT_CORE=/path/to/node_modules/playwright-core [CHROME=/path/to/chrome] \
- *     node tools/render-cards.mjs --site ~/Build/radiation.space/site [--only og,icons,screens]
+ *     node tools/render-cards.mjs --site ~/Build/radiation.space/site [--only og,icons,screens,mission]
  *
  * --site defaults to SITE_OUT, then dist/. --out writes somewhere other than site/static/.
  */
@@ -36,7 +38,7 @@ const arg = (name, def) => {
 };
 const site = path.resolve(arg('--site', process.env.SITE_OUT || path.join(ROOT, 'dist')));
 const out = path.resolve(arg('--out', path.join(ROOT, 'site/static')));
-const only = new Set(arg('--only', 'og,icons,screens').split(','));
+const only = new Set(arg('--only', 'og,icons,screens,mission').split(','));
 const fav = fs.readFileSync(path.join(ROOT, 'site/static/favicon.svg'), 'utf8');
 if (!fs.existsSync(path.join(site, 'index.html'))) {
   console.error(`render-cards: no built site at ${site}; build it first (node tools/build-site.mjs)`);
@@ -71,6 +73,15 @@ const shoot = async (view, file) => {
   return png;
 };
 
+// Inlined: a page made with setContent cannot load file: URLs.
+const font = (w) =>
+  'data:font/woff2;base64,' +
+  fs
+    .readFileSync(
+      path.join(ROOT, `node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-${w}-normal.woff2`),
+    )
+    .toString('base64');
+
 // 1. The card: Earth's belts and field from slightly above, then a dark wash on the left and the title.
 if (only.has('og')) {
   const scene = await shoot(
@@ -93,14 +104,6 @@ if (only.has('og')) {
     },
     null,
   );
-  // Inlined: a page made with setContent cannot load file: URLs.
-  const font = (w) =>
-    'data:font/woff2;base64,' +
-    fs
-      .readFileSync(
-        path.join(ROOT, `node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-${w}-normal.woff2`),
-      )
-      .toString('base64');
   const card = await (
     await browser.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 })
   ).newPage();
@@ -172,6 +175,46 @@ if (only.has('screens')) {
     { name: 'screen-wide', path: '', query: live, viewport: { width: 1440, height: 900 } },
     'screen-wide.png',
   );
+}
+
+// 4. The game's card: its title art (the orbits, the transfer arc, a ship on it) and its name.
+if (only.has('mission')) {
+  const { page, context } = await openView(
+    browser,
+    server.url,
+    resolveView({ name: 'og-mission', path: 'mission/', query: {}, viewport: { width: 1200, height: 630 } }),
+    { deviceScaleFactor: 2 },
+  );
+  await page.addStyleTag({ content: '.title-in { display: none !important; }' });
+  await page.clock.runFor(1500);
+  const art = 'data:image/png;base64,' + (await page.screenshot({ type: 'png' })).toString('base64');
+  await context.close();
+  const card = await (
+    await browser.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 })
+  ).newPage();
+  await card.setContent(`<!doctype html><meta charset="utf-8"><style>
+  @font-face { font-family: Plex; src: url(${font(400)}); font-weight: 400; }
+  @font-face { font-family: Plex; src: url(${font(600)}); font-weight: 600; }
+  @font-face { font-family: Plex; src: url(${font(700)}); font-weight: 700; }
+  html, body { margin: 0; width: 1200px; height: 630px; background: #05070b; overflow: hidden; }
+  .bg { position: absolute; inset: 0; background: url(${art}) center / cover; }
+  .t { position: absolute; left: 72px; top: 132px; width: 680px; font-family: Plex; color: #f0efec; }
+  .k { font-size: 20px; letter-spacing: 0.14em; text-transform: uppercase; color: #8fd0ff; }
+  h1 { font-size: 92px; font-weight: 700; letter-spacing: -1.5px; line-height: 1; margin: 14px 0 22px; }
+  p { font-size: 27px; line-height: 1.4; margin: 0; color: #b9b7b0; max-width: 600px; }
+  .s { margin-top: 30px; font-size: 20px; color: #ffcf7a; }
+</style>
+<div class="bg"></div>
+<div class="t">
+  <div class="k">radiation.space</div>
+  <h1>Fly to Mars</h1>
+  <p>Get a crew to Mars through real solar storms without spending their careers on the way.</p>
+  <div class="s">Pick the window, the speed and the wall. Shelter the crew. Brake at Mars.</div>
+</div>`);
+  await card.evaluate(() => document.fonts.ready);
+  await card.screenshot({ path: path.join(out, 'og-mission.jpg'), type: 'jpeg', quality: 86 });
+  await card.context().close();
+  written.push('og-mission.jpg');
 }
 
 await browser.close();

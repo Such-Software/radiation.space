@@ -992,18 +992,18 @@
   },
   "nasa_std_3001": {
     "kind": "standard",
-    "label": "NASA-STD-3001 Vol. 1 Rev. B (2022)",
-    "title": "NASA Space Flight Human-System Standard: Volume 1: Crew Health",
-    "year": 2022,
-    "venue": "NASA-STD-3001, Volume 1, Revision B (approved 2022-01-05)",
+    "label": "NASA-STD-3001 Vol. 1 Rev. C (2023)",
+    "title": "NASA Spaceflight Human-System Standard, Volume 1: Crew Health",
+    "year": 2023,
+    "venue": "NASA-STD-3001, Volume 1, Revision C (approved 2023-09-15; supersedes Revision B)",
     "publisher": "National Aeronautics and Space Administration",
-    "url": "https://www.nasa.gov/wp-content/uploads/2020/10/2022-01-05_nasa-std-3001_vol.1_rev._b_final_draft_with_signature_010522.pdf",
+    "url": "https://www.nasa.gov/wp-content/uploads/2023/11/nasa-std-3001-vol-1-rev-c-with-signature.pdf",
     "license": "public-domain",
     "strength": "gov_data",
     "verify": true,
     "verified_via": "publisher PDF",
-    "accessed": "2026-11-15",
-    "note": "Clause 4.8.2 [V1 4030] sets the career limit at less than 600 mSv effective dose. NASA's standards page now offers a later Volume 1 dated 2023-11-01; whether the limit changed there was not checked."
+    "accessed": "2026-11-22",
+    "note": "Read from the Revision C PDF on 2026-11-22. Clause 4.8.2 [V1 4030]: career effective dose \"shall be less than 600 mSv\", the same limit as Revision B. Also in Revision C: 4.8.3 [V1 4031], the design reference SPE (sum of the October 1989 events, Table 4.8-3) to less than 250 mSv effective dose; Table 4.8-1, 30-day limit of 250 mGy-Eq for blood-forming organs; Table 4.8-2, RBE 1.5 for protons above 2 MeV; Table 4.8-4, recommended SPE shielding beyond low Earth orbit of 15 g/cm2 water equivalent for missions under six months and 20 g/cm2 for longer ones; 4.8.5 [V1 4033] (new), GCR effective dose rate below 1.3 mSv/day in free space for systems that hold a crew more than 60 days. Revision B (2022-01-05) was the edition cited before 2026-11-22."
   },
   "ncrp_160": {
     "kind": "standard",
@@ -1060,6 +1060,19 @@
     "accessed": "2026-11-15",
     "note": "The bibliography this project started from cited this as \"Potgieter, M.S. & Nndanganeni, R.R. (2018)\" without a title; the publisher lists Nndanganeni first."
   },
+  "noaa_goes_xrs_reports": {
+    "kind": "data",
+    "label": "NOAA NCEI, GOES XRS solar flare reports",
+    "title": "GOES X-ray Sensor (XRS) solar flare event reports (yearly files goes-xrs-report_YYYY.txt)",
+    "publisher": "NOAA National Centers for Environmental Information",
+    "url": "https://www.ngdc.noaa.gov/stp/space-weather/solar-data/solar-features/solar-flares/x-rays/goes/xrs/",
+    "license": "public-domain",
+    "strength": "gov_data",
+    "verify": true,
+    "verified_via": "publisher page",
+    "accessed": "2026-11-22",
+    "note": "Start, end and maximum times, X-ray class and position of each flare. Used for four proton injections that the NOAA proton event list gives no flare for: 29 Oct and 2 Nov 2003, 17 and 20 Jan 2005."
+  },
   "noaa_swpc": {
     "kind": "web",
     "label": "NOAA SWPC, GOES Proton Flux",
@@ -1089,6 +1102,20 @@
     "verified_via": "NASA NTRS",
     "accessed": "2026-11-15",
     "note": "The bibliography this project started from gave NTRS 20150016022 for this report; that ID is the ICRC 2015 conference version (see golge_2015)."
+  },
+  "parker_1958": {
+    "kind": "paper",
+    "label": "Parker (1958)",
+    "authors": "E. N. Parker",
+    "title": "Dynamics of the Interplanetary Gas and Magnetic Fields",
+    "year": 1958,
+    "venue": "The Astrophysical Journal, 128, 664",
+    "doi": "10.1086/146579",
+    "url": "https://doi.org/10.1086/146579",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "Crossref",
+    "accessed": "2026-11-22"
   },
   "pdg_2024": {
     "kind": "paper",
@@ -1353,6 +1380,20 @@
     "verified_via": "Crossref",
     "accessed": "2026-11-15"
   },
+  "slaba_2017": {
+    "kind": "paper",
+    "label": "Slaba et al. (2017)",
+    "authors": "T. C. Slaba, A. A. Bahadori, B. D. Reddell, R. C. Singleterry, M. S. Clowdsley, S. R. Blattnig",
+    "title": "Optimal shielding thickness for galactic cosmic ray environments",
+    "year": 2017,
+    "venue": "Life Sciences in Space Research, 12, 1–15",
+    "doi": "10.1016/j.lssr.2016.12.003",
+    "url": "https://doi.org/10.1016/j.lssr.2016.12.003",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "Crossref",
+    "accessed": "2026-11-22"
+  },
   "smart_shea_2009": {
     "kind": "paper",
     "label": "Smart & Shea (2009)",
@@ -1523,7 +1564,7 @@
   },
   "swpc_sep_list": {
     "kind": "data",
-    "publisher": "NOAA Space Weather Prediction Center",
+    "publisher": "NOAA Space Environment Center (now the Space Weather Prediction Center); page served by the NASA Goddard Solar Data Analysis Center",
     "license": "public-domain",
     "strength": "gov_data",
     "verify": true,
@@ -1532,7 +1573,7 @@
     "label": "NOAA SWPC, Solar Proton Events Affecting the Earth Environment",
     "title": "Solar Proton Events Affecting the Earth Environment, 1976 to present (preliminary listing)",
     "url": "https://umbra.nascom.nasa.gov/SEP/",
-    "note": "Each proton event (>=10 MeV at or above 10 pfu on GOES) with its start, maximum and peak flux, and the associated CME, flare (X-ray class and optical importance), position and region. The list defines an event's start as the first of three consecutive 5-minute points at or above 10 pfu and its end as the last point at or above 10 pfu. The copy read is the one hosted at umbra.nascom.nasa.gov, which names SWPC's own listing as current."
+    "note": "Each proton event (>=10 MeV at or above 10 pfu on GOES) with its start, maximum and peak flux, and the associated CME, flare (X-ray class and optical importance), position and region. The list defines an event's start as the first of three consecutive 5-minute points at or above 10 pfu and its end as the last point at or above 10 pfu. The copy read is the one hosted at umbra.nascom.nasa.gov, which names SWPC's own listing as current. As served on 2026-11-22 the page lists events from 1976 to December 2006 and three of 2017, none from 2007 to 2016; the current listing it points to, SPE.txt on the NOAA SWPC FTP server, did not answer that day. The Mars game uses 1996 to 2008 (engine/spacerad/data/swpc_sep_events_1996_2008.csv)."
   },
   "tylka_1997": {
     "kind": "paper",

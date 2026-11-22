@@ -667,7 +667,7 @@
         {
           "used_for": "NASA career limit 600 mSv effective dose",
           "refs": ["nasa_std_3001"],
-          "detail": "Vol. 1 Rev. B (2022)",
+          "detail": "Vol. 1 Rev. C (2023), clause 4.8.2 [V1 4030], unchanged from Rev. B",
           "basis": "standard"
         },
         {
@@ -765,6 +765,60 @@
           "refs": [],
           "detail": "Low-precision series of the Astronomical Almanac, about 0.3° and 0.2 Earth radii; checked against JPL Horizons to within 1000 km",
           "basis": "standard series"
+        }
+      ]
+    },
+    {
+      "id": "mission",
+      "title": "Fly to Mars (mission game data)",
+      "rows": [
+        {
+          "used_for": "Storms of the game: start dates, >10 and >30 MeV fluences and flare classes of the 30 largest proton events of solar cycle 23",
+          "refs": ["caltech_sampex_top30_sep"],
+          "detail": "engine/spacerad/data/sep_storms_cycle23.csv; flare positions of Cane et al. (2006) as the list gives them",
+          "basis": "published event list"
+        },
+        {
+          "used_for": "Storm onsets, maxima and 5-minute peaks, and the minor alerts that add no dose; S levels",
+          "refs": ["swpc_sep_list", "swpc_scales"],
+          "detail": "engine/spacerad/data/swpc_sep_events_1996_2008.csv",
+          "basis": "event list"
+        },
+        {
+          "used_for": "Flares of four injections that NOAA lists inside a longer event",
+          "refs": ["noaa_goes_xrs_reports"],
+          "detail": "29 Oct and 2 Nov 2003, 17 and 20 Jan 2005",
+          "basis": "event list"
+        },
+        {
+          "used_for": "Monthly solar modulation potential for each cruise and for Launch now",
+          "refs": ["usoskin_2017"],
+          "detail": "Table 2 to December 2016; the Oulu updated series from January 2017 (engine/spacerad/data/phi_oulu_monthly.csv)",
+          "basis": "primary reconstruction"
+        },
+        {
+          "used_for": "Storm spectra: the model library where it holds the event, otherwise the library shape nearest in F(>30)/F(>10), tilted by a power of rigidity to match both listed fluences",
+          "refs": ["hu_semones_2022", "tylka_dietrich_2009"],
+          "detail": "tools/build-mission-data.mjs",
+          "basis": "derived"
+        },
+        {
+          "used_for": "Earth to Mars transfers, launch windows and departure burns",
+          "refs": ["standish_williams_1992", "prsa_2016"],
+          "detail": "Lambert arcs between the planets' positions (tools/lib/lambert.mjs); burn from a 400 km circular parking orbit with the IAU 2015 nominal GM and radius of Earth",
+          "basis": "two-body calculation"
+        },
+        {
+          "used_for": "Career limit, storm shelter guideline and design reference storm",
+          "refs": ["nasa_std_3001"],
+          "detail": "Vol. 1 Rev. C: 4.8.2 [V1 4030], Table 4.8-4, 4.8.3 [V1 4031]",
+          "basis": "standard"
+        },
+        {
+          "used_for": "Check against Curiosity: silicon dose rate in cruise",
+          "refs": ["zeitlin_2013"],
+          "detail": "33.2 mrad(Si)/day measured by RAD, December 2011 to July 2012",
+          "basis": "measurement"
         }
       ]
     }
