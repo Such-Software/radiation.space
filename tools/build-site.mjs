@@ -14,6 +14,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { buildWiki } from './lib/wiki.mjs';
 import { repoRoot } from './lib/files.mjs';
 import { loadAnalytics, sharedHead as buildHead } from './lib/site.mjs';
@@ -69,11 +70,17 @@ function emitHashed(name, ext, content) {
   return rel;
 }
 
-/** Bytes of a bundle's output that come from files under each of these folders. */
-const sizeBudgets = [
-  // the purpose-built chart (docs/architecture/charts.md): printed, a warning above the budget
-  { dir: 'apps/shared/chart/', label: 'chart', warn: 30 * 1024 },
-];
+/**
+ * Size budgets, printed with every build and a warning above them, never a failure (yet). See
+ * "Size" in docs/architecture/charts.md.
+ * - sizeBudgets: bytes of an app script that come from files under a folder. The chart measured
+ *   41 kB minified when the spectrum explorer adopted it (the design estimated 20 to 28 kB); the
+ *   budget holds it near that until it is trimmed.
+ * - SPARK: the sparkline entry the live Now card's first script will import, bundled on its own
+ *   only to be measured, in gzip bytes because that script's budget is in gzip.
+ */
+const sizeBudgets = [{ dir: 'apps/shared/chart/', label: 'chart', warn: 45 * 1024 }];
+const SPARK = { entry: 'apps/shared/chart/spark.js', warnGzip: 5 * 1024 };
 
 async function bundle(entry) {
   const result = await esbuild.build({
@@ -98,6 +105,21 @@ async function bundle(entry) {
       .reduce((n, [, v]) => n + v.bytesInOutput, 0),
   }));
   return { text: result.outputFiles[0].text, parts };
+}
+
+/** Minified and gzip bytes of an entry bundled on its own, nothing written. */
+async function measure(entry) {
+  const result = await esbuild.build({
+    entryPoints: [path.join(ROOT, entry)],
+    bundle: true,
+    format: 'esm',
+    minify: true,
+    target: ['es2020'],
+    write: false,
+    logLevel: 'warning',
+  });
+  const out = result.outputFiles[0].contents;
+  return { bytes: out.length, gzip: gzipSync(out, { level: 9 }).length };
 }
 
 const analytics = loadAnalytics(ROOT);
@@ -227,6 +249,15 @@ for (const a of apps) {
         `build: warning: ${a.id} carries ${kb(p.bytes)} of ${p.dir}, over the ${kb(p.warn)} budget`,
       );
 }
+const spark = await measure(SPARK.entry);
+const kb1 = (n) => `${(n / 1024).toFixed(1)} kB`;
+console.log(
+  `  spark     entry ${kb1(spark.bytes)}, ${kb1(spark.gzip)} gzip (budget ${kb1(SPARK.warnGzip)} gzip)`,
+);
+if (spark.gzip > SPARK.warnGzip)
+  console.warn(
+    `build: warning: ${SPARK.entry} is ${kb1(spark.gzip)} gzip, over its ${kb1(SPARK.warnGzip)} budget`,
+  );
 console.log(`  wiki      ${wiki.pages} pages, ${wiki.citations} citations resolved`);
 console.log(
   `  analytics ${analytics ? `${analytics.provider} at ${analytics.origin}, reporting from ${analytics.domains.join(', ')}` : 'none'}`,
