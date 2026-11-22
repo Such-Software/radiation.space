@@ -10,7 +10,7 @@ import os
 
 import pytest
 
-FAST_CASES = ('r2', 'r3', 'r5', 'r6', 'r9', 'r11', 'r12')  # interplanetary; the orbit cases need about 10 s
+FAST_CASES = ('r2', 'r3', 'r5', 'r6', 'r9', 'r11', 'r12', 'r13')  # interplanetary; the orbit cases need about 10 s
 
 
 @pytest.fixture(scope='module')
@@ -40,8 +40,10 @@ def test_fixture_declares_the_cases_and_checks_the_generator_defines(generator, 
     assert {k: v['python'] for k, v in fixture['cases'].items()} == {k: expr for k, (_, expr) in generator.CASES.items()}
     assert [(i['name'], i['case']) for i in fixture['integrals']] == [(n, c) for n, c, *_ in generator.INTEGRALS]
     assert all(i['value'] > 0 for i in fixture['integrals'])
-    used = {i['case'] for i in fixture['integrals']} | {d['case'] for d in fixture['dose']}
+    used = ({i['case'] for i in fixture['integrals']} | {d['case'] for d in fixture['dose']}
+            | {h['case'] for h in fixture['habitat']})
     assert used == set(fixture['cases'])
+    assert [(h['name'], h['case'], h['habitat'], h['extra']) for h in fixture['habitat']] == generator.HABITAT
 
 
 def test_fixture_values_are_what_the_engine_computes_now(generator, fixture):
@@ -60,6 +62,20 @@ def test_fixture_values_are_what_the_engine_computes_now(generator, fixture):
             d = shielding.dose(results[item['case']], item['material'])
             assert d['mGy_day'] == pytest.approx(item['mGy_day'], rel=1e-9)
             assert d['mSv_day'] == pytest.approx(item['mSv_day'], rel=1e-9)
+    from spacerad import habitat
+    for item in fixture['habitat']:
+        if item['case'] in results:
+            d = habitat.habitat_dose(results[item['case']], generator.HABITATS[item['habitat']], extra=item['extra'])
+            assert d['mGy_day'] == pytest.approx(item['mGy_day'], rel=1e-9), item['name']
+            assert d['mSv_day'] == pytest.approx(item['mSv_day'], rel=1e-9), item['name']
+
+
+def test_fixture_habitats_are_the_engines(generator, fixture):
+    from spacerad import habitat
+    for k, h in generator.HABITATS.items():
+        assert fixture['habitats'][k]['points'] == [list(p) for p in h['points']]
+        flat = [v for x in fixture['habitats'][k]['sectors'] for v in x]
+        assert flat == pytest.approx([v for x in habitat.sectors(h) for v in x], rel=1e-12)
 
 
 def test_fixture_phi_dates_are_what_the_engine_table_gives_now(generator, fixture):

@@ -2,7 +2,7 @@
 title: Dose
 summary: Absorbed dose and dose equivalent in water and silicon computed from shielded spectra, and the reference doses used for comparison.
 status: draft
-updated: 2026-11-16
+updated: 2026-11-22
 ---
 
 ## Quantities
@@ -66,6 +66,12 @@ integrated over the selected duration, and placed on a logarithmic scale of refe
   protons, which dominate in low Earth orbit, are strongly attenuated by it. The result depends
   mainly on the thinnest sectors: closing the distribution at 1 or 5 g/cm² instead of 3 gives
   0.50 or 0.40 mGy/day at solar minimum.
+- At the epochs of the DOSIS measurements (mid-2010 at 350 km and mid-2012 at 400 km, φ from the
+  monthly table), the Python engine gives 0.34 and 0.46 mGy/day inside the same distribution, so
+  the model's absorbed dose is 1.3 to 1.8 times the measured range. Dose equivalent goes the other
+  way: the measured absorbed dose times the measured mean quality factor of 3.3 [@berger_2016] is
+  1.0 to 1.5 times the model's, because the model's quality factor is low (below). The rows are in
+  [validation](validation.md).
 - The model mean quality factor on the Station is below the measured value [@berger_2016], since a
   point dose omits target fragments produced inside the body.
 

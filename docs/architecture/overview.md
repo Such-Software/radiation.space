@@ -41,12 +41,12 @@ Two things keep them from drifting:
   constants are: modulation lowers the flux, a thicker wall stops more of a storm, parts sum to
   totals.
 
-One layer of the browser model has no Python twin: `model/src/targets.js`, the dose to a person
-and a chip behind a wall or a habitat, which every surface that shows a dose calls. It
-interpolates doses between the simulated shells, where the engine interpolates the folded spectra;
-at the shells both are the same fold, which the parity tests hold. `model/test/targets.test.js`
-holds it to a record of its outputs at 14 walls, written by `tools/build-targets-fixture.mjs`
-before the code moved there from the 3D explorer.
+`model/src/targets.js` is the dose to a person and a chip behind a wall or inside a habitat, which
+every surface that shows a dose calls. Between the simulated shells it interpolates doses, where
+`spacerad.shielding.fold` interpolates the folded spectra; `spacerad.habitat` computes depth and
+habitat doses the browser's way, and the parity fixture holds the two for the ISS interior.
+`model/test/targets.test.js` also holds it to a record of its outputs at 14 walls, written by
+`tools/build-targets-fixture.mjs` before the code moved there from the 3D explorer.
 
 Constants are still typed in both languages. Moving them to one shared file is the next step
 toward a single owner.

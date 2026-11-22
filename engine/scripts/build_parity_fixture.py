@@ -12,6 +12,9 @@ Produces ``model/test/fixtures/python_reference.json``:
 * ``dose``: dose and dose-equivalent rates behind shielding (``spacerad.shielding.dose``);
 * ``phi``: the monthly modulation potential for given moments (``spacerad.gcr.phi_record``), with
   the month it comes from and its age; the last moment lies past the table's end;
+* ``habitat``: dose inside a habitat, the solid-angle mean over the sectors of its depth
+  distribution (``spacerad.habitat.habitat_dose``), with the sectors themselves, at the wall and
+  at 5 g/cm2 further in (organ depth);
 * ``spectra``: the measured SEP spectra the 'rate' cases use, each with where it comes from. The
   cases name them as SPECTRA['<key>'], and the JavaScript test reads them from here.
 
@@ -19,7 +22,7 @@ The JavaScript test evaluates the same cases with the browser model and compares
 belongs to that test, not to this file.
 
 Inputs: the ``spacerad`` package, including AP8/AE8 through IRBEM and the Geant4 response
-matrices in ``spacerad/data/shield``. Runtime: about 5 seconds. Needs numpy, scipy and
+matrices in ``spacerad/data/shield``. Runtime: about 15 seconds. Needs numpy, scipy and
 SpacePy 0.7. The output is deterministic.
 
     python scripts/build_parity_fixture.py                # writes <repo>/model/test/fixtures/python_reference.json
@@ -34,7 +37,7 @@ import numpy as np
 
 from _paths import REPO_DIR
 import spacerad
-from spacerad import Conditions, Orbit, orbit_average, interplanetary, shielding, gcr
+from spacerad import Conditions, Orbit, orbit_average, interplanetary, shielding, gcr, habitat
 
 GENERATOR = 'engine/scripts/build_parity_fixture.py'
 DEFAULT_OUT = os.path.join(REPO_DIR, 'model', 'test', 'fixtures', 'python_reference.json')
@@ -102,6 +105,12 @@ CASES = {
             'aluminum, phi from the monthly table',
             "shielding.fold(interplanetary(0.72, Conditions(date=T1989, "
             "sep_event=SPECTRA['1989-10-20T16:05 table']['spec'], sep_mode='rate')), 10.0)"),
+    # unshielded, for the habitat fold
+    'r13': ('Quiet interplanetary space at 1 AU (unshielded; folded through the ISS interior distribution)',
+            "interplanetary(1.0, Conditions(date=D, phi_MV=450))"),
+    'r14': ('ISS-like orbit (400 km, 51.6 deg), quiet Sun, solar minimum belts (unshielded; folded through '
+            'the ISS interior distribution)',
+            "orbit_average(Orbit.circular(400, 51.6), Conditions(date=D, phi_MV=600, kp=2, trapped_solar='min'))[0]"),
 }
 
 # (name, case, species, lo, hi, component or None for the total)
@@ -189,6 +198,15 @@ DOSES = [
     ('0.72 AU table 10 g/cm2 dose', 'r12', 'water'),
 ]
 
+# (name, unshielded case, habitat, further depth in g/cm2)
+HABITAT = [
+    ('1 AU, ISS interior', 'r13', 'iss', 0.0),
+    ('1 AU, ISS interior, organ depth', 'r13', 'iss', 5.0),
+    ('ISS orbit, ISS interior', 'r14', 'iss', 0.0),
+    ('ISS orbit, ISS interior, organ depth', 'r14', 'iss', 5.0),
+]
+HABITATS = {habitat.ISS_INTERIOR['id']: habitat.ISS_INTERIOR}
+
 
 def build():
     """Evaluate every case and return the fixture as a JSON-serializable dict."""
@@ -211,13 +229,21 @@ def build():
         dose.append(dict(name=name, case=case, material=material, mGy_day=d['mGy_day'], mSv_day=d['mSv_day'],
                          charged_mGy_day=d['charged_Gy_s'] * k, neutral_mGy_day=d['neutral_Gy_s'] * k))
     phi = [dict(when=w, **phi_at(w)) for w in PHI_DATES]
+    depth = {}
+    hab = []
+    for name, case, key, extra in HABITAT:
+        dd = depth.setdefault(case, habitat.DepthDose(results[case]))
+        d = habitat.habitat_dose(results[case], HABITATS[key], extra=extra, depth=dd)
+        hab.append(dict(name=name, case=case, habitat=key, extra=extra, mGy_day=d['mGy_day'], mSv_day=d['mSv_day']))
+    habitats = {k: dict(points=[list(p) for p in h['points']], sectors=[list(x) for x in habitat.sectors(h)])
+                for k, h in HABITATS.items()}
     return dict(
         meta=dict(generator=GENERATOR, engine_version=spacerad.__version__, numpy=np.__version__,
                   scipy=scipy.__version__, spacepy=spacepy.__version__,
                   units='integrals: cm^-2 s^-1 over [lo, hi] in MeV (MeV/n for nuclei); dose: per day; '
                         'phi: MV, age in days'),
         cases={k: dict(description=desc, python=expr) for k, (desc, expr) in CASES.items()},
-        integrals=integrals, dose=dose, phi=phi, spectra=SPECTRA)
+        integrals=integrals, dose=dose, phi=phi, habitats=habitats, habitat=hab, spectra=SPECTRA)
 
 
 def eval_names():
@@ -245,8 +271,8 @@ def main(argv=None):
     with open(path, 'w') as f:
         json.dump(fixture, f, indent=2)
         f.write('\n')
-    print('wrote %s: %d integrals, %d doses, %d phi dates' % (path, len(fixture['integrals']), len(fixture['dose']),
-                                                              len(fixture['phi'])))
+    print('wrote %s: %d integrals, %d doses, %d habitat doses, %d phi dates'
+          % (path, len(fixture['integrals']), len(fixture['dose']), len(fixture['habitat']), len(fixture['phi'])))
 
 
 if __name__ == '__main__':

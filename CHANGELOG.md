@@ -81,6 +81,17 @@ Notable changes to radiation.space. The format follows
   and for August 1972 the Hα site with no class (it predates the GOES reports). The Halloween 2003
   flare was X17.2 at S16E08, the Bastille Day 2000 flare X5.7 at N22W07. The solar energetic
   particles page lists them.
+- Engine: `spacerad.habitat`, the ISS interior shielding distribution and its sector fold, twin
+  of the browser model's (depth dose interpolated between the simulated shells as the browser does
+  it). The parity fixture gains the ISS interior at the wall and at organ depth, for 1 AU and the
+  ISS orbit. On the ISS orbit the browser sits 8 % below the engine: its trapped-proton table
+  (`data/orbit_data.json`) steps from 230 to 303 MeV across the upper edge of AP8 and holds half
+  the 200 to 300 MeV protons, which carry the dose behind tens of g/cm². The test allows 10 %
+  there until the table is rebuilt on a finer grid.
+- Validation: the DOSIS dosimeters in Columbus against the model inside the ISS interior
+  distribution, the shielding the website uses for the ISS. The model's absorbed dose is 1.3 to
+  1.8 times the measurement there; the measured dose equivalent (absorbed dose times the measured
+  quality factor 3.3) is 1.0 to 1.5 times the model's.
 
 ### Changed
 
