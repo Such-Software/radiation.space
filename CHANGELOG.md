@@ -196,6 +196,9 @@ Notable changes to radiation.space. The format follows
 
 ### Changed
 
+- Fly to Mars shares through the site's shared helpers (`apps/shared/share.js`, `save.js`): result
+  links are always on the public site, also from the one-file copy or a native shell, and the card
+  is saved as the chart's exports are (the share sheet on phones). `share()` takes files for that.
 - Number format (the shared `fmt` in `apps/shared/format.js`): 1000 to 9999 print as `1.23e3`,
   like every other exponent, instead of `1.23e+3`, and a missing value prints `–` instead of `0`.
   The spectrum explorer's tiles and tables use it; the 3D view's probe changes as it adopts it.

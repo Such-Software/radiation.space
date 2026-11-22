@@ -59,3 +59,21 @@ test('then the clipboard; copy skips the share sheets', async () => {
   assert.equal(copied, payload.url);
   await assert.rejects(share(payload, { env: { navigator: {} } }));
 });
+
+test('files go to a share sheet that takes them, else the link goes alone', async () => {
+  const files = [{ name: 'card.png' }];
+  let shared = null;
+  const env = {
+    navigator: { share: async (p) => (shared = p), canShare: (p) => !p.files || p.files === files },
+  };
+  assert.equal(await share({ ...payload, files }, { env }), 'shared');
+  assert.deepEqual(shared, { ...payload, files });
+  env.navigator.canShare = (p) => !p.files;
+  assert.equal(await share({ ...payload, files }, { env }), 'shared');
+  assert.deepEqual(shared, payload);
+  // The shell bridge gets the link only.
+  const got = [];
+  const shellEnv = { RadiationSpaceShell: { share: async (p) => got.push(p) } };
+  await share({ ...payload, files }, { env: shellEnv });
+  assert.deepEqual(got, [payload]);
+});

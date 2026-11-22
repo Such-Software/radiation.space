@@ -15,7 +15,8 @@ import { renderPlan } from './ui/plan.js';
 import { buildResult, renderResult } from './ui/result.js';
 import { realHtml } from './ui/real.js';
 import { cardBlob } from './ui/card.js';
-import { share, shareUrl, copy, saveBlob } from './ui/share.js';
+import { share, shareUrl } from '../../shared/share.js';
+import { saveBlob } from '../../shared/save.js';
 import { startLive, siteRoot } from './ui/live.js';
 
 const $ = (id) => document.getElementById(id);
@@ -203,6 +204,8 @@ function launch() {
 
 // ------------------------------------------------------------------ result
 
+/** The result's link on the public site, whatever origin the game runs on (apps/shared/share.js). */
+const missionUrl = (query) => shareUrl(query, { path: '/mission/' });
 const shareText = (r) =>
   `My crew reached Mars with about ${fmt2(r.crew)} mSv in the ${r.plan.winId} window (${r.band.name.toLowerCase()} the career limit band). Fly the same mission:`;
 $('r-share').onclick = async () => {
@@ -210,7 +213,12 @@ $('r-share').onclick = async () => {
   const blob = await cardBlob(r);
   const files =
     blob && typeof File === 'function' ? [new File([blob], 'fly-to-mars.png', { type: 'image/png' })] : [];
-  const how = await share({ url: shareUrl(r.query), title: 'Fly to Mars', text: shareText(r), files });
+  const how = await share({
+    url: missionUrl(r.query),
+    title: 'Fly to Mars',
+    text: shareText(r),
+    files,
+  }).catch(() => 'failed');
   $('r-shared').textContent =
     how === 'copied'
       ? 'Link copied.'
@@ -221,8 +229,8 @@ $('r-share').onclick = async () => {
           : '';
 };
 $('r-copy').onclick = async () => {
-  const ok = await copy(shareUrl(lastResult.query));
-  $('r-shared').textContent = ok ? 'Link copied.' : 'Could not copy.';
+  const how = await share({ url: missionUrl(lastResult.query) }, { copy: true }).catch(() => 'failed');
+  $('r-shared').textContent = how === 'copied' ? 'Link copied.' : 'Could not copy.';
 };
 $('r-card').onclick = async () => saveBlob(await cardBlob(lastResult), 'fly-to-mars.png');
 $('r-again').onclick = () => openPlan({});

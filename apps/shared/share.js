@@ -25,11 +25,13 @@ export function shareUrl(query, { path = '/', base = SITE } = {}) {
  * sheet (navigator.share), else the clipboard. Resolves 'shared', 'copied' or 'cancelled' (the
  * visitor closed the share sheet). Rejects when nothing could share or copy (the caller then shows
  * the link for a manual copy).
- * @param {{ url: string, title?: string, text?: string }} payload
+ * @param {{ url: string, title?: string, text?: string, files?: File[] }} payload  files (an
+ *   image of the result) go to a share sheet that accepts them, else the link is shared alone;
+ *   the shell bridge and the clipboard take the link only
  * @param {{ copy?: boolean, env?: object }} [opts]  copy: skip the share sheets and copy (the
  *   desktop popover's Copy link); env: the global object, for tests
  */
-export async function share({ url, title, text }, { copy = false, env = globalThis } = {}) {
+export async function share({ url, title, text, files }, { copy = false, env = globalThis } = {}) {
   const payload = { url, ...(title ? { title } : {}), ...(text ? { text } : {}) };
   const shell = env.RadiationSpaceShell;
   if (!copy && shell && typeof shell.share === 'function') {
@@ -38,8 +40,9 @@ export async function share({ url, title, text }, { copy = false, env = globalTh
   }
   const nav = env.navigator;
   if (!copy && nav && typeof nav.share === 'function' && (!nav.canShare || nav.canShare(payload))) {
+    const withFiles = files && files.length ? { ...payload, files } : null;
     try {
-      await nav.share(payload);
+      await nav.share(withFiles && nav.canShare && nav.canShare(withFiles) ? withFiles : payload);
       return 'shared';
     } catch (e) {
       if (e && e.name === 'AbortError') return 'cancelled';

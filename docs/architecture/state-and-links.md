@@ -118,7 +118,9 @@ screen, and a pixel pin arrives as a point in space.
 own origin, which in a native shell is a bundled one; the base is `SITE_URL` from
 `tools/lib/site.mjs`, compiled in as `__SITE_URL__`. `share()` hands a link to a native shell's
 bridge (`window.RadiationSpaceShell.share`) when there is one, else to the system share sheet,
-else to the clipboard. `apps/shared/kp.js` writes Kp in thirds (`5+`, `5-`), as it is published.
+else to the clipboard; files (the Fly to Mars result card) go to a share sheet that accepts
+them, and the link goes alone otherwise. The game shares and copies its result links through it,
+on `/mission/`. `apps/shared/kp.js` writes Kp in thirds (`5+`, `5-`), as it is published.
 
 `window.radiationSpace` is the page's small public surface: `version`, `revision`, `ready` (a
 promise, settled after boot), `navigate(address)` (a new entry, then the view: a shell's deep
