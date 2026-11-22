@@ -105,6 +105,10 @@ Notable changes to radiation.space. The format follows
 
 ### Fixed
 
+- 3D explorer: the "A solar storm" tour stop and the Solar storm preset called the simulated X17
+  flare at W60 "the October 2003 event". That flare is illustrative, placed where the Parker
+  spiral connects to Earth; the 28 October 2003 flare was near disk center. Both now say so, and
+  name the 2003 event as the source of the proton spectrum only.
 - 3D explorer: an idle highlight could freeze the view (the population was drawn inside the
   lookup and could match none). The arrival flash after the opening flight is gone, emphasis is
   gentler, highlights dim the rest only slightly and pick populations with a visible shape, and
