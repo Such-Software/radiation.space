@@ -11,7 +11,7 @@
  * --fixtures  read upstream files from DIR (named as the upstream file) instead of the network
  *
  * After the feeds, the post steps (post.mjs) update the archive index and the rollups; then the
- * summary is written.
+ * summary is written, with 24-hour sparklines (spark.mjs).
  *
  * One feed or step failing never stops the others. The exit status is nonzero only when the live
  * directory itself cannot be written, the one failure no feed's staleness would reveal.
@@ -21,6 +21,7 @@ import path from 'node:path';
 import { FEEDS, pickWindow } from './feeds.mjs';
 import { writeAtomic, readJSON, mergeWindow, unarchived, appendArchive, nextMark } from './store.mjs';
 import { POST_STEPS, runPost, stepAlertAction } from './post.mjs';
+import { spark } from './spark.mjs';
 
 const UA = 'radiation.space live ingest (+https://radiation.space/)';
 const TIMEOUT_MS = 30e3;
@@ -198,6 +199,7 @@ export async function run({ out, notify: hub, only, fixtures, now = Date.now(), 
         }
       : { title: feed.title, source: feed.source, newest: null, valid_until: null };
   }
+  summary.spark = spark(docs, now);
   writeAtomic(path.join(out, 'latest', 'summary.json'), JSON.stringify(summary));
   status.updated = summary.generated;
   writeAtomic(statusFile, JSON.stringify(status, null, 1));
