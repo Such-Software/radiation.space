@@ -54,6 +54,8 @@ import { installPopulations } from './scene/populations.js';
 import { installFlight } from './scene/flight.js';
 import { installLabels } from './hud/labels.js';
 import { installEarthSats } from './scene/earthsats.js';
+import { installPointer } from './input/pointer.js';
+import { installKeys } from './input/keys.js';
 
 const $ = (id) => document.getElementById(id);
 const D2R = Math.PI / 180;
@@ -74,11 +76,8 @@ Object.assign(app, {
   tourStep,
   endTour,
   closeCard,
-  clearPin,
   startIntro,
-  dismissHint,
   welcome,
-  dropPin,
   flash,
   idleHighlight,
 });
@@ -88,8 +87,7 @@ expose(app, {
   seen: () => seen,
   tour: () => tour,
   intro: () => intro,
-  hintTimer: { get: () => hintTimer, set: (v) => (hintTimer = v) },
-  pointer: { get: () => pointer, set: (v) => (pointer = v) },
+  card: () => card,
   spotId: () => spotId,
 });
 
@@ -119,201 +117,9 @@ const { ringProj, satEcl, followRate, ringText, selectOrbit, pickRing } = earths
 const panels = installPanels(app);
 const { probe, dose } = panels;
 
-// ------------------------------------------------------------------ 3D hover and click picking
-let pointer = null,
-  down = null,
-  hovered = null,
-  pickables = [];
-canvas.addEventListener('pointermove', (e) => {
-  pointer = { x: e.clientX, y: e.clientY, still: 0 };
-  if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) down.drag = true;
-});
-canvas.addEventListener('pointerleave', () => {
-  pointer = null;
-  hovered = null;
-  hideTip();
-  canvas.classList.remove('pick');
-});
-canvas.addEventListener('pointerdown', (e) => {
-  down = { x: e.clientX, y: e.clientY, drag: false };
-  if (e.pointerType !== 'mouse') pointer = { x: e.clientX, y: e.clientY, still: 0 };
-  $('datepop').classList.remove('open');
-  dismissHint();
-});
-canvas.addEventListener('wheel', dismissHint, { passive: true });
-canvas.addEventListener('dblclick', () => {
-  // move closer to the focus (or fly to the body under the cursor)
-  if (hovered && hovered.ring) {
-    follow(hovered.key);
-    return;
-  }
-  if (hovered && hovered.key !== st.focus) {
-    flyTo(hovered.key);
-    return;
-  }
-  const d = camera.position.length();
-  flyTo(st.focus, { dist: Math.max(d * 0.35, bodyRadiusAU(st.focus) * 1.3) });
-});
-let hintTimer = null;
-function dismissHint() {
-  $('hint').classList.add('gone');
-  clearTimeout(hintTimer);
-}
-canvas.addEventListener('pointerup', (e) => {
-  if (down && !down.drag) {
-    if (hovered) activate(hovered);
-    else dropPin(e.clientX, e.clientY);
-  }
-  down = null;
-});
-function activate(h) {
-  if (h.ring) {
-    selectOrbit(h.key);
-    return;
-  }
-  flyTo(h.key);
-}
-function hoverText(h, pos) {
-  if (h.ring) return ringText(h.key);
-  const p = pos[h.key],
-    r = Math.hypot(...p),
-    e = pos.earth,
-    dE = Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]);
-  const lines = [`<b>${h.name}</b>`];
-  if (h.key !== 'sun')
-    lines.push(
-      `<span class="k">${r.toFixed(2)} AU</span> from the Sun · light ${((r * 499.0) / 60).toFixed(1)} min`,
-    );
-  if (h.key !== 'earth' && h.key !== 'sun')
-    lines.push(`<span class="k">${dE.toFixed(2)} AU</span> from Earth`);
-  if (h.key === 'jupiter') {
-    const c = SR.jovConn(st.ms, 1, null);
-    lines.push(`Jovian-electron connection to Earth today: ×${c.toFixed(2)} (1 = average)`);
-  }
-  if (h.key === 'earth') lines.push('Magnetosphere, belts, albedo, cosmic-ray cutoff');
-  if (h.key === 'sun') lines.push('Source of the wind, flares and SEPs');
-  lines.push(`<span class="m">${h.key === st.focus ? 'In focus' : 'Click to fly here'}</span>`);
-  return lines.join('<br>');
-}
-
-// ------------------------------------------------------------------ click empty space: pin a point, show the dose there
-// Near Earth the point lies on the plane through Earth's center facing the camera and is fixed to the
-// rotating Earth (same place over the ground); further out it lies on the ecliptic plane.
-const pinRay = new THREE.Raycaster(),
-  pinNdc = new THREE.Vector2(),
-  pinPlane = new THREE.Plane(),
-  pinHit = new THREE.Vector3();
-function dropPin(px, py) {
-  if (app.flight) return;
-  pinNdc.set((px / canvas.clientWidth) * 2 - 1, -(py / canvas.clientHeight) * 2 + 1);
-  pinRay.setFromCamera(pinNdc, camera);
-  const camDist = camera.position.length();
-  let pin = null;
-  if (st.focus === 'earth' && camDist < 150 * R_E_AU * app.prevSE) {
-    earth.root.updateMatrixWorld(true);
-    const c = earth.root.getWorldPosition(new THREE.Vector3());
-    pinPlane.setFromNormalAndCoplanarPoint(camera.position.clone().sub(c).normalize(), c);
-    if (!pinRay.ray.intersectPlane(pinPlane, pinHit)) return;
-    const g = earth.geo.worldToLocal(pinHit.clone()),
-      rg = g.length();
-    if (rg < 1.02) {
-      showTipAt(
-        '<b>That is the ground</b><br><span class="m">The atmosphere is not modeled. Click in space around Earth to pin a point.</span>',
-        px,
-        py,
-      );
-      return;
-    }
-    pin = { kind: 'near', g: [g.x, g.y, g.z] };
-  } else {
-    pinPlane.set(new THREE.Vector3(0, 0, 1), origin[2]); // ecliptic: world z = -origin z
-    if (!pinRay.ray.intersectPlane(pinPlane, pinHit)) return;
-    const p = [pinHit.x + origin[0], pinHit.y + origin[1], pinHit.z + origin[2]],
-      r = Math.hypot(...p);
-    if (r < 0.05 || r > 60) return;
-    pin = { kind: 'helio', p };
-  }
-  st.pin = pin;
-  app.store.touch('pin');
-  probe.setPin(pin);
-  probe.open();
-  placePin();
-  if (!dose.isOpen) {
-    closeCard();
-    dose.open();
-  }
-  hideTip();
-  dismissHint();
-}
-function clearPin() {
-  if (!st.pin) return;
-  st.pin = null;
-  app.store.touch('pin');
-  if (st.focus !== 'free') probe.setLocation(st.focus);
-  if (st.focus === 'earth') probe.setOrbit(st.orbit);
-}
-const pinV = new THREE.Vector3();
-function placePin() {
-  const mk = $('pinmk');
-  if (!st.pin) {
-    mk.style.display = 'none';
-    return;
-  }
-  if (st.pin.kind === 'near') {
-    pinV.set(...st.pin.g);
-    earth.geo.localToWorld(pinV);
-  } else pinV.set(st.pin.p[0] - origin[0], st.pin.p[1] - origin[1], st.pin.p[2] - origin[2]);
-  const pr = project([pinV.x, pinV.y, pinV.z]);
-  mk.style.display = pr.ok ? 'block' : 'none';
-  if (pr.ok) mk.style.transform = `translate(${pr.x}px, ${pr.y}px)`;
-}
-
-// Hovering empty space near Earth: L shell, altitude, AP8/AE8 flux and cosmic-ray cutoff at that point
-// (on the plane through Earth's center facing the camera).
-const ray = new THREE.Raycaster(),
-  ndc = new THREE.Vector2(),
-  plane = new THREE.Plane(),
-  hit = new THREE.Vector3();
-function spaceReadout() {
-  ndc.set((pointer.x / canvas.clientWidth) * 2 - 1, -(pointer.y / canvas.clientHeight) * 2 + 1);
-  ray.setFromCamera(ndc, camera);
-  const c = earth.root.position,
-    n = camera.position.clone().sub(c).normalize();
-  plane.setFromNormalAndCoplanarPoint(n, c);
-  if (!ray.ray.intersectPlane(plane, hit)) return null;
-  earth.root.updateMatrixWorld(true);
-  const m = earth.magE.worldToLocal(hit.clone()),
-    g = earth.geo.worldToLocal(hit.clone());
-  const r = m.length(),
-    rg = g.length();
-  if (rg < 1.0 || r > 14) return null;
-  const lam = Math.asin(m.z / r),
-    cl = Math.cos(lam),
-    L = r / (cl * cl),
-    bb0 = Math.sqrt(1 + 3 * Math.sin(lam) ** 2) / cl ** 6;
-  const sol = st.solar;
-  const jp = earth.localFlux(`p_${sol}_10_100`, L, bb0) + earth.localFlux(`p_${sol}_100_400`, L, bb0);
-  const je = earth.localFlux(`e_${sol}_0.5_2`, L, bb0) + earth.localFlux(`e_${sol}_2_7`, L, bb0);
-  const cg = Math.sqrt(m.x * m.x + m.y * m.y) / r,
-    Rc = (14.5 * cg ** 4) / (r * r),
-    Ep = (Math.sqrt(Rc * Rc + 0.938 ** 2) - 0.938) * 1000;
-  const alt = (rg - 1) * 6371.2;
-  if (L > 15)
-    return (
-      `<b>This point</b> <span class="m">(on the plane through Earth facing you)</span><br>` +
-      `${alt < 1e5 ? Math.round(alt).toLocaleString('en-US') + ' km' : rg.toFixed(1) + ' R_E'} out · mag. lat ${(lam / D2R).toFixed(0)}°<br>` +
-      `Outside the closed dipole field (L &gt; 15): no trapped belts, and cosmic rays and solar particles arrive essentially unshielded.<br>` +
-      `<span class="m">Beyond ~10 R_E sunward the real field is the magnetosheath or the open tail lobes, not a dipole.</span>`
-    );
-  return (
-    `<b>This point</b> <span class="m">(on the plane through Earth facing you)</span><br>` +
-    `<span class="k">L = ${L.toFixed(2)}</span> · ${alt < 1e5 ? Math.round(alt).toLocaleString('en-US') + ' km' : rg.toFixed(1) + ' R_E'} altitude · mag. lat ${(lam / D2R).toFixed(0)}°<br>` +
-    `Trapped p &gt; 10 MeV: ${jp > 0 ? `<span class="k">${fmt(jp)}</span> cm⁻² s⁻¹` : '<span class="m">none (outside the AP8 belt)</span>'}<br>` +
-    `Trapped e⁻ &gt; 0.5 MeV: ${je > 0 ? `<span class="k">${fmt(je)}</span> cm⁻² s⁻¹` : '<span class="m">none (outside the AE8 belt)</span>'}<br>` +
-    `<span class="m">AP8/AE8 ${sol.toUpperCase()}, dipole B/B0 = ${bb0.toFixed(1)}</span><br>` +
-    `Cosmic-ray cutoff ${Rc.toFixed(2)} GV: protons above ${Ep < 1 ? (Ep * 1000).toFixed(0) + ' keV' : Ep < 1000 ? Ep.toFixed(0) + ' MeV' : (Ep / 1000).toFixed(1) + ' GeV'} reach here`
-  );
-}
+// ------------------------------------------------------------------ 3D hover and click picking, pins
+const input = installPointer(app);
+const { dropPin, clearPin, dismissHint } = input;
 
 // ------------------------------------------------------------------ cards: spotlight, tour, welcome
 const card = $('card');
@@ -622,7 +428,7 @@ function frame(now) {
   const { earthFade, tau, lonSrc, pixK } = F;
 
   labels.update(F);
-  pickables = F.pickables;
+  const { pickables } = F;
   earthsats.update(F);
   const { orbOn, earthScr } = F;
   Object.assign(F, {
@@ -645,34 +451,8 @@ function frame(now) {
     orbOn,
     pickables,
   });
-  placePin();
-  if (!pointer || (down && down.drag)) app.ringHover = null;
-  if (pointer && !(down && down.drag) && !app.flight) {
-    let best = null,
-      bd = 1e9;
-    for (const c of pickables) {
-      const d = Math.hypot(c.x - pointer.x, c.y - pointer.y),
-        lim = Math.max(c.r + 6, 16);
-      if (d < lim && d - c.r < bd) {
-        bd = d - c.r;
-        best = c;
-      }
-    }
-    // orbit rings beat the focused Earth itself (its globe is not a useful click target while in focus)
-    const ring =
-      orbOn && (!best || (best.key === 'earth' && st.focus === 'earth'))
-        ? pickRing(pointer.x, pointer.y)
-        : null;
-    app.ringHover = ring;
-    if (ring) best = { ring: true, key: ring };
-    hovered = best;
-    canvas.classList.toggle('pick', !!best);
-    const here = !best && st.focus === 'earth' && sE < 1.5 && camDist < 120 * R_E_AU ? spaceReadout() : null;
-    if (best) showTipAt(best.ring ? ringText(best.key) : hoverText(best, pos), pointer.x, pointer.y);
-    else if (here && pointer.still > 6) showTipAt(here, pointer.x, pointer.y);
-    else if (tick % 2 === 0) hideTip();
-    pointer.still = (pointer.still || 0) + 1;
-  }
+  input.pin(F);
+  input.hover(F);
 
   // HUD
   scale.update(F);
@@ -692,49 +472,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-window.addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-  if (e.key === 'Escape') {
-    if ($('help').classList.contains('open')) $('help').classList.remove('open');
-    else if ($('wxpop').classList.contains('open')) {
-      $('wxpop').classList.remove('open');
-      $('wx').setAttribute('aria-expanded', false);
-    } else if (tour) endTour();
-    else if (card.classList.contains('open')) closeCard();
-    else if (st.pin) clearPin();
-    else if (dose.isOpen) dose.close();
-    else if (st.follow) stopFollow();
-    else if (st.focus !== 'free') freeView();
-    $('datepop').classList.remove('open');
-    return;
-  }
-  if (tour && e.key === 'ArrowRight') {
-    tourStep(tour.i + 1);
-    return;
-  }
-  if (tour && e.key === 'ArrowLeft') {
-    tourStep(tour.i - 1);
-    return;
-  }
-  if (e.code === 'Space') {
-    st.playing = !st.playing;
-    app.store.touch('playing');
-    if (!st.playing) setLive(false);
-    syncBar();
-    e.preventDefault();
-  } else if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('hide-panels');
-  else if (e.key === 't' || e.key === 'T') tourStep(0);
-  else if (e.key === 'd' || e.key === 'D') {
-    closeCard();
-    dose.toggle();
-  } else if (e.key === 'f' || e.key === 'F') {
-    if (st.follow) stopFollow();
-    else follow(st.orbit);
-  } else if (e.key === '?') $('help').classList.toggle('open');
-  else if (e.key === ',') stepRate(-1);
-  else if (e.key === '.') stepRate(1);
-  else if (/^[0-9]$/.test(e.key)) flyTo(NAV[+e.key].key);
-});
+installKeys(app);
 
 if (link.dev.debug)
   window.addEventListener('error', (e) => {
