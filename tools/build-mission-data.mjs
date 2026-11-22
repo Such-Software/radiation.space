@@ -36,6 +36,7 @@ import * as SR from '../model/index.js';
 import * as targets from '../model/src/targets.js';
 import SHIELD from '../data/shield_data.json' with { type: 'json' };
 import { rigidity } from '../model/src/kinematics.js';
+import { sLevel } from '../apps/shared/swpc-scales.js';
 import PHI_MONTHLY from '../data/phi_monthly.json' with { type: 'json' };
 import { repoRoot } from './lib/files.mjs';
 import {
@@ -271,8 +272,8 @@ function readCsv(file) {
   return lines.slice(1).map((l) => Object.fromEntries(split(l).map((v, i) => [head[i], v])));
 }
 
-/** NOAA S level of a >10 MeV peak in pfu [ref: swpc_scales]: S1 at 10, one level per decade. */
-export const sLevel = (pfu) => (pfu >= 10 ? Math.min(5, Math.floor(Math.log10(pfu))) : 0);
+/** NOAA S level of a >10 MeV peak in pfu: the site's one copy of the thresholds (D1). */
+export { sLevel };
 
 /** The storm rows, typed. */
 export function readStorms() {

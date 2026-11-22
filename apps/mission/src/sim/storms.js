@@ -11,6 +11,7 @@
  * dose received between two moments is the share of that integral, so most of the dose arrives
  * after the peak, as in the data.
  */
+import { sLevel } from '../../../shared/swpc-scales.js';
 import { DAY_MS, HOUR_MS, allStorms, alert, pastWindows, storm as stormById } from '../data.js';
 import { setting } from '../settings.js';
 
@@ -118,8 +119,8 @@ export function received(st, h) {
 /** Share received at an absolute time. */
 export const receivedAt = (st, ms) => received(st, (ms - st.onsetMs) / HOUR_MS);
 
-/** NOAA S level of an intensity in pfu [ref:swpc_scales]. */
-export const sOf = (pfu) => (pfu >= 10 ? Math.min(5, Math.floor(Math.log10(pfu))) : 0);
+/** NOAA S level of an intensity in pfu [ref:swpc_scales], from the site's one copy of the thresholds. */
+export const sOf = sLevel;
 
 // ------------------------------------------------------------------ storms of a cruise
 
