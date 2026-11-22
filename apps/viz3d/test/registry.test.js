@@ -4,7 +4,8 @@
  *
  * The snapshot is fixtures/url-registry-v2.json. A new slug is added to it with
  *   UPDATE_URL_REGISTRY=1 node --test apps/viz3d/test/registry.test.js
- * which appends additions and refuses to change or drop a shipped one.
+ * which appends additions, writes the file formatted as prettier would, and refuses to change or
+ * drop a shipped one.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -78,7 +79,7 @@ test('slugs are link-safe and unambiguous', () => {
     assert.ok(isUnreserved(s) && !s.includes('_') && !s.includes('.'));
 });
 
-test('no shipped slug changed or disappeared (additions only)', () => {
+test('no shipped slug changed or disappeared (additions only)', async () => {
   const now = current();
   let shipped = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
   const check = (a, b, path) => {
@@ -94,7 +95,10 @@ test('no shipped slug changed or disappeared (additions only)', () => {
   for (const [k, v] of Object.entries(shipped)) check(v, now[k], k);
   if (process.env.UPDATE_URL_REGISTRY) {
     shipped = now;
-    fs.writeFileSync(FIXTURE, JSON.stringify(shipped, null, 2) + '\n');
+    // Written as the repo's formatter writes it, so `make check` passes without a format step.
+    const prettier = await import('prettier');
+    const options = { ...(await prettier.resolveConfig(FIXTURE)), filepath: FIXTURE };
+    fs.writeFileSync(FIXTURE, await prettier.format(JSON.stringify(shipped), options));
   }
   assert.deepEqual(now, shipped, 'a slug was added: run with UPDATE_URL_REGISTRY=1 to record it');
 });

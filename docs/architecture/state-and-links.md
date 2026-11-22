@@ -60,8 +60,9 @@ keys. The encoder picks the shortest form.
 **Slugs.** Every name in a link comes from `state/registry.js`. A slug, once shipped, stays:
 `apps/viz3d/test/fixtures/url-registry-v2.json` records every one, and the test fails if one
 changes or disappears. A new population, preset or orbit needs a slug there before it ships;
-record it with `UPDATE_URL_REGISTRY=1 node --test apps/viz3d/test/registry.test.js`. Changing a
-shipped slug needs `v=3`, with the v2 decoder kept.
+record it with `UPDATE_URL_REGISTRY=1 node --test apps/viz3d/test/registry.test.js`, which writes
+the fixture formatted as prettier would, so `make check` passes as it is. Changing a shipped slug
+needs `v=3`, with the v2 decoder kept.
 
 **Damaged links open.** A value that does not parse is ignored and the default stands.
 
@@ -132,5 +133,13 @@ link), `shareUrl()` (the link to the view now) and `snapshot()` (the share state
   shipped slug changes.
 - `apps/viz3d/test/history.test.js`: the write policy and throttle, the decoder choice, the share
   state of the explorer, the parameters a tab keeps.
-- `apps/viz3d/test/legacy.test.js`: legacy links decode as before.
+- `apps/viz3d/test/history-install.test.js`: the store subscriber against a stand-in tab: what
+  pushes and what replaces, the tour's start, steps and end, panels on touch screens, nothing
+  written before start, during the opening flight, for the boot's changes or while Back applies an
+  entry, and Back to an entry that carries only developer parameters (`?shot=1`) without a reload.
+- `apps/viz3d/test/boot.test.js`: `applyShare()` against a stand-in app; a v2 link that follows an
+  orbit opens with the probe panel placed at Earth.
+- `apps/viz3d/test/legacy.test.js`: legacy links decode as before. The equivalence test of
+  architecture 4.5 (every link of the legacy corpus boots to the snapshot captured from the
+  pre-v2 build, and its v2 re-encode decodes to the same share state) waits on that corpus.
 - `apps/shared/test/`: the query primitives, Kp in thirds, share links and the share fallbacks.
