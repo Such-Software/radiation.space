@@ -180,7 +180,9 @@ test('backfilled days are marked from provenance; a range can be reindexed alone
   const { report } = updateIndex({ out, now: NOW, feed: 'kp', from: '2003-10-28', to: '2003-11-01' });
   assert.deepEqual(report.kp.changed, ['2003-10-29', '2003-10-30', '2003-10-31']);
   assert.equal(report.wind.recounted, 0);
-  assert.equal(lines(out, 'archive/kp/rollup/1d/2003.ndjson').length, 3);
+  // Kp's day files serve every rate: no rollups (architecture 6.4).
+  assert.ok(!fs.existsSync(path.join(out, 'archive/kp/rollup')));
+  assert.deepEqual(json(out, 'archive/index.json').feeds.kp.rollups, []);
 
   const snapshot = () =>
     fs

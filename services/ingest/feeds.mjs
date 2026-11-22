@@ -14,7 +14,9 @@
  *
  * `cadence_s` is the spacing of a feed's rows as we record them (null for alerts, which are issued
  * when something happens); the archive index divides a day's rows by it for the day's coverage.
- * `rollup` marks the feeds whose numeric rows are also kept as hourly and daily rollups.
+ * `rollup` marks the feeds whose numeric rows are also kept as hourly and daily rollups. Kp (eight
+ * rows a day), the scales (288) and the alerts are small enough that their day files serve every
+ * span and rate, so they have none (architecture 6.4).
  *
  * Sources: GOES protons, electrons, X-rays and Kp [ref:swpc_data]; solar wind at L1 [ref:swpc_rtsw];
  * the NOAA scales [ref:swpc_scales]; alerts, watches and warnings [ref:swpc_alerts].
@@ -285,7 +287,7 @@ export const FEEDS = [
   {
     id: 'kp',
     cadence_s: 3 * 3600,
-    rollup: true,
+    rollup: false,
     title: 'Planetary K index',
     source: 'swpc_data',
     // Three-hour intervals, labeled by their start and published after their end.
@@ -373,7 +375,7 @@ export const FEEDS = [
     id: 'scales',
     // Each run records SWPC's current levels once, so our rows are five minutes apart.
     cadence_s: 300,
-    rollup: true,
+    rollup: false,
     title: 'NOAA space weather scales',
     source: 'swpc_scales',
     staleMin: 3 * 60,

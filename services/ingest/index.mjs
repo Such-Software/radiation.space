@@ -231,7 +231,7 @@ export function updateIndex({
   const range = feed && (from || to) ? { from: from || '0000-00-00', to: to || '9999-99-99' } : null;
   const index = {
     v: 1,
-    generated: new Date(now).toISOString(),
+    generated: new Date(now).toISOString().slice(0, 19) + 'Z',
     feeds: {},
     rollup: {
       // rollupPath of a placeholder day spells the pattern: rollup/1h/YYYY/YYYY-MM.ndjson.
