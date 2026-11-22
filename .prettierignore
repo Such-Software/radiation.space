@@ -10,6 +10,7 @@ data/spacecraft.json
 data/trapped.json
 model/test/fixtures/
 services/ingest/test/fixtures/
+apps/shared/test/fixtures/
 
 # Generated reference documents
 docs/reference/

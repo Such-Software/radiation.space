@@ -19,6 +19,14 @@ import {
   classLabels,
 } from '../swpc-scales.js';
 import { xrayClass as ingestClass } from '../../../services/ingest/feeds.mjs';
+import { loadFixture } from './fixture.js';
+
+test('the channels the scales name are field names of our live feeds', () => {
+  const fields = (name) => loadFixture(name).fields.map((f) => f.name);
+  assert.ok(fields('protons-24h').includes(S.channel));
+  assert.ok(fields('xrays-24h').includes(R.channel));
+  assert.ok(fields('kp-7d').includes(G.channel));
+});
 
 test('levels ascend, one to five, each named and tied to a channel and unit', () => {
   for (const [key, s] of Object.entries(SCALES)) {
