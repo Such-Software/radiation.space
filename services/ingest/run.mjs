@@ -10,8 +10,8 @@
  * --only      run these feeds only
  * --fixtures  read upstream files from DIR (named as the upstream file) instead of the network
  *
- * After the feeds, the post steps (post.mjs) update the archive index and the rollups; then the
- * summary is written, with 24-hour sparklines (spark.mjs).
+ * After the feeds, the post steps (post.mjs) update the archive index, the rollups and the storm
+ * episodes; then the summary is written, with 24-hour sparklines (spark.mjs).
  *
  * One feed or step failing never stops the others. The exit status is nonzero only when the live
  * directory itself cannot be written, the one failure no feed's staleness would reveal.

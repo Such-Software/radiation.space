@@ -11,9 +11,11 @@
  * A later step that derives products from the feeds (the dose model) is one more entry here.
  */
 import { updateIndex } from './index.mjs';
+import { updateStorms } from './storms.mjs';
 
 export const POST_STEPS = [
   { id: 'index', title: 'archive index and rollups', run: (ctx) => updateIndex(ctx) },
+  { id: 'storms', title: 'storm episodes', run: (ctx) => updateStorms(ctx) },
 ];
 
 /** Run the steps; st is status.steps, updated in place. Returns { [id]: result | undefined }. */
