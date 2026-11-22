@@ -1,6 +1,6 @@
 # Features
 
-> Status: stable · Updated 2026-11-15 · Applies to: the whole repository
+> Status: stable · Updated 2026-11-22 · Applies to: the whole repository
 
 Everything the project does that a user or a developer can see, each with the document that
 owns it. A feature without an owner document is hidden; add the row when you add the feature.
@@ -31,7 +31,7 @@ owns it. A feature without an owner document is hidden; add the row when you add
 | Solar event playback | Photons, neutrons and protons leaving the Sun at their true speeds        | wiki: What the 3D view draws                                   |
 | Small-screen layout  | Side panels as bottom sheets below 760 px; touch-sized targets            | [architecture/mobile.md](architecture/mobile.md)               |
 | Scripted views       | Starting state from the address, for links and screenshots                | wiki: Using the explorers                                      |
-| Spectrum explorer    | Spectra, editable energy bins, nuclei table, CSV copy                     | wiki: Using the explorers                                      |
+| Spectrum explorer    | Spectra, bins, nuclei table; CSV copy, spectrum CSV and image export      | wiki: Using the explorers                                      |
 | One-file copies      | Each explorer as a single file that works without a network               | [architecture/overview.md](architecture/overview.md#the-build) |
 
 ## Trust and provenance

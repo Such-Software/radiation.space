@@ -13,8 +13,18 @@ Notable changes to radiation.space. The format follows
   title and CSV unit), reference lines from the NOAA scales, step and bar marks, gaps at outages,
   hover, box zoom, touch readout and zoom buttons that leave page scroll and pinch alone, keyboard
   reading, a text alternative with a data table, "Save image" as a titled PNG and "Download data"
-  as a CSV with a unit per column, and a 3.5 kB (gzip) sparkline entry for live cards. The apps
-  adopt it in their own changes. See `docs/architecture/charts.md`.
+  as a CSV with a unit per column, and a 4.2 kB (gzip) sparkline entry for live cards. The
+  spectrum explorer uses it; the 3D view's probe and the live charts follow in their own changes.
+  See `docs/architecture/charts.md`.
+- Spectrum explorer: "Save image" (a titled PNG with the scenario, legend and date) and "Download
+  spectrum" (CSV of every component on the model's energy grid, a unit per column) under the
+  download button beside the species tabs. The address keeps the species tab and the hidden lines
+  (`?sp=iron&hide=acr`), so a link reopens the same view.
+- Spectrum explorer: the chart and the bin table answer each other. A row under the pointer or the
+  keyboard shades its bin in the chart, the chart's readout marks its bin in the table, and a
+  hidden line dims its column.
+- The build prints the chart's share of each app script (warning above 45 kB) and the size of the
+  sparkline entry (warning above 5 kB gzip).
 - Shared app code in `apps/shared/`: one number format, one color per radiation component (the 3D
   view's colors), the NOAA S, R and G thresholds tied to their channels, and file saving that
   opens the share sheet on phones.
@@ -75,7 +85,23 @@ Notable changes to radiation.space. The format follows
 
 - Number format (the shared `fmt` in `apps/shared/format.js`): 1000 to 9999 print as `1.23e3`,
   like every other exponent, instead of `1.23e+3`, and a missing value prints `–` instead of `0`.
-  Tiles and tables change as each app adopts it.
+  The spectrum explorer's tiles and tables use it; the 3D view's probe changes as it adopts it.
+- Spectrum explorer: drawn by the site's own chart instead of Plotly, so its script is 1.03 MB
+  instead of 5.71 MB. Hovering reads every visible line at one energy, a drag zooms, a legend click
+  hides a line (twice quickly shows only it). On touch a vertical swipe over the chart scrolls the
+  page; a tap reads values into the legend and Zoom in, Zoom out and Reset are buttons. Hidden
+  lines are kept per species and, like the zoom, survive a change of the scenario.
+- Spectrum explorer: the component colors are the 3D view's (`apps/shared/palette.js`), one color
+  per population, with dashes as a second cue.
+- Spectrum explorer: in "Event fluence" mode the SEP and solar-neutron lines get their own legend
+  group and a right-hand axis title in cm⁻² MeV⁻¹; the bin table heads their columns "(fluence,
+  cm⁻²)" and the Total "(rates)"; and "Copy CSV" gains a `# units:` line with the event columns
+  marked as fluence outside the total. Column names are unchanged. When the clipboard is refused,
+  "Copy CSV" saves the file instead.
+- Spectrum explorer: the flux axis for nuclei reads (MeV/n)⁻¹, and the photon axis "photon energy".
+- Spectrum explorer on phones: the results come first (scenario line, tiles, chart, tables) and
+  the controls after them, with a "Change scenario" link and a sticky "Show the results" link;
+  the tiles sit three to a row.
 - 3D explorer: past four populations the legend folds to one line of names (Fluxes expands it).
   Camera flights bring the target into view while zooming in, and pull back before moving out.
 - Spectrum explorer: dark, on the site palette, like the 3D view and the wiki (a light palette
@@ -127,6 +153,13 @@ Notable changes to radiation.space. The format follows
   Flights now turn along a great circle. Panning is off, since it moved the view center off the
   focused body; two-finger gestures zoom. The view no longer flips over the poles.
 - 3D explorer: a tap on a touch screen now selects the orbit ring or planet under it.
+
+### Removed
+
+- Plotly.js, the spectrum explorer's former chart library (`plotly.js-dist-min`), from the
+  dependencies, the bundles, the notices and the credits.
+- The spectrum explorer's light palette and its theme listeners: nothing could switch to it, and
+  four of its series colors fell below 3:1 contrast. The site is dark only.
 
 ## [0.1.0] - 2026-11-15
 

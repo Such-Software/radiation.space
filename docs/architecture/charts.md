@@ -1,18 +1,18 @@
 # Charts
 
-> Status: draft · Updated 2026-11-22 · Applies to: apps/shared/chart, apps/shared (format, palette, scales, save)
+> Status: draft · Updated 2026-11-22 · Applies to: apps/shared/chart, apps/shared (format, palette, scales, save), apps/explorer
 
 The site draws its charts with a small chart of its own in `apps/shared/chart/`, not with a
-general library. It replaces Plotly in the spectrum explorer, draws the 3D explorer's probe
-spectrum and sparkline, and the live space weather charts. This page says what it does, how it is
-built and how to use it. The apps switch to it in their own changes; until then nothing on the
-site loads it.
+general library. It draws the spectrum explorer's chart (in place of Plotly since 2026-11-22),
+and is meant for the 3D explorer's probe spectrum and sparkline and the live space weather charts,
+which move onto it in their own changes. This page says what it does, how it is built and how to
+use it.
 
 ## Why its own
 
 - Size. Plotly is 4.56 MB of the spectrum explorer's 5.71 MB script. The whole chart is about
-  41 kB minified (16 kB gzip), and the sparkline entry that the live Now card needs is 7.9 kB
-  minified (3.5 kB gzip), small enough for a first script.
+  41 kB minified (16 kB gzip), and the sparkline entry that the live Now card needs is 9.8 kB
+  minified (4.2 kB gzip), small enough for a first script.
 - Units. In the explorer's "event fluence" mode the SEP and solar-neutron lines are in a different
   unit from every other line. The chart groups series by unit in the legend, the readout, a
   right-hand axis title and the CSV, instead of a suffix on a legend name.
@@ -82,7 +82,8 @@ chart.update({
 
 Options: `legend` (`'toggle'`, `'passive'`, `'none'` or an element), `readout` (`'auto'`,
 `'hover'`, `'none'` or a function returning HTML), `menu` (`{ png, csv, csvLabel, mount }` or
-`false`), `zoom`, `height`, `footer`, `format`, and the callbacks `onHover`, `onToggle`, `onZoom`.
+`false`; `csv` may be a function returning the file's text, for an app that exports more than it
+draws), `zoom`, `height`, `footer`, `format`, and the callbacks `onHover`, `onToggle`, `onZoom`.
 Methods: `update`, `setHidden`, `setView`, `highlight` (a band, for a bin table row), `emphasize`,
 `resetZoom`, `redraw` (after a theme change), `toPNG`, `toCSV`, `destroy`, and the promise
 `ready` (fonts loaded and the first frame drawn).
@@ -111,9 +112,9 @@ views.
   time axis), Home and End go to the ends, + and - zoom around the crosshair, 0 resets, Escape
   clears. A polite live region reads the values while the plot has focus, at most every 400 ms.
 
-This plan still has to be tried on a physical iPhone in Safari and an Android phone in Chrome
-before the spectrum explorer switches; record the result in
-[Packaging for phones and tablets](mobile.md).
+The spectrum explorer switched with this plan checked in Chromium with touch emulation at
+390 x 844. It still has to be tried on a physical iPhone in Safari and an Android phone in
+Chrome; record the result in [Packaging for phones and tablets](mobile.md).
 
 ## Accessibility
 
@@ -136,7 +137,16 @@ box), capped at a device pixel ratio of 2. The plot box has a fixed CSS height,
 
 ## Size
 
-The build prints the chart's share of each app script once an app imports it, and warns above
-30 kB. Measured on 2026-11-22: the full component is 41 kB minified (16 kB gzip), above the
-design's estimate of 20 to 28 kB; `drawSpark` alone is 7.9 kB minified (3.5 kB gzip). The warning
-stays at 30 kB until the owner decides whether to trim or to raise it.
+The build (`tools/build-site.mjs`) prints two budgets with every run and warns above them; it
+does not fail on them.
+
+| What                                                      | Measured 2026-11-22          | Warns above |
+| --------------------------------------------------------- | ---------------------------- | ----------- |
+| The chart's share of an app script (`apps/shared/chart/`) | 41 kB minified (16 kB gzip)  | 45 kB       |
+| The sparkline entry `chart/spark.js`, bundled on its own  | 9.8 kB minified, 4.2 kB gzip | 5 kB gzip   |
+
+The chart came out above the design's estimate of 20 to 28 kB; the budget holds it near its size
+when the spectrum explorer adopted it, and trimming it is open work. The sparkline budget is in
+gzip because the live Now card's first script, which will import it, has a gzip budget. For the
+spectrum explorer the switch from Plotly took its script from 5.71 MB to 1.03 MB, almost all of
+which is now the orbit and shielding tables.

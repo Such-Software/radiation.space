@@ -1,6 +1,6 @@
 # Packaging for phones and tablets
 
-> Status: draft · Updated 2026-11-15 · Applies to: site build, apps/viz3d
+> Status: draft · Updated 2026-11-22 · Applies to: site build, apps/viz3d, apps/explorer
 
 How the static site becomes something installable, and what is and is not done yet.
 
@@ -17,7 +17,13 @@ already on the GPU, and the model answers in milliseconds.
 
 - **A layout for small screens.** Below 760 px the two side panels of the 3D explorer become
   bottom sheets opened from a tab bar, one at a time. A card or the dose panel closes them, so
-  the 3D view is never fully covered. The spectrum explorer and the wiki reflow on their own.
+  the 3D view is never fully covered. The wiki reflows on its own. Below 820 px the spectrum
+  explorer is one column with the results first (the scenario line, tiles, chart and tables)
+  and the controls after them, joined by a "Change scenario" link and a sticky "Show the
+  results" link.
+- **Charts that leave the page's gestures alone.** The spectrum chart keeps vertical scroll and
+  pinch with the page; a tap pins a readout in the legend, a horizontal drag scrubs it, and
+  Zoom in, Zoom out and Reset are buttons ([Charts](charts.md)).
 - **Touch.** Targets are at least 44 px on coarse pointers. Hover tips are off where nothing
   can hover, so none gets stuck open.
 - **Safe areas.** The viewport covers display cutouts, and fixed bars respect the insets.
@@ -26,7 +32,11 @@ already on the GPU, and the model answers in milliseconds.
   other than the optional analytics script, which an app shell build should leave out.
 
 Verified so far in a desktop browser engine at phone size with touch emulation: the layout, the
-sheets, and dropping a dose pin by touch. Not yet verified on a physical phone.
+sheets, dropping a dose pin by touch, and the spectrum explorer's phone order, chart tap, Zoom in
+and legend readout (2026-11-22, Chromium at 390 x 844). Not yet verified on a physical phone: the
+chart's touch plan still needs an iPhone in Safari and an Android phone in Chrome (a vertical
+swipe that starts on the chart, pinch on the chart, tap, scrub, legend tap and double tap, Zoom
+in, Save image, Download spectrum).
 
 ## What is not done
 

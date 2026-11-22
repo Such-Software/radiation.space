@@ -78,7 +78,30 @@ The [spectrum explorer](../explorer/) has five control groups:
 5. **Shielding.** Aluminum wall from 0.3 to 100 g/cm².
 
 Outputs are the differential spectrum per species, fluxes in editable energy bins, a table of
-nuclei above a threshold, and the caveats for the scenario. The bin table exports as CSV.
+nuclei above a threshold, and the caveats for the scenario. On a phone the results come first;
+"Change scenario" jumps to the controls and "Show the results" jumps back.
+
+**Reading the chart.**
+
+| Action                  | Mouse                                                       | Touch                                                   |
+| ----------------------- | ----------------------------------------------------------- | ------------------------------------------------------- |
+| Read values             | Hover; every visible line is read at that energy            | Tap; the values appear in the legend                    |
+| Move along the spectrum | Move the pointer                                            | Drag sideways after a tap                               |
+| Zoom                    | Drag a box; a flat drag zooms energy only                   | Zoom in, Zoom out above the legend                      |
+| Back to the full view   | Double-click, or Reset zoom                                 | Reset                                                   |
+| Hide a line             | Click its legend entry; click twice quickly to show only it | Tap its legend entry; tap twice quickly to show only it |
+
+On a keyboard, focus the chart and use the arrow keys (Shift for a decade), + and - to zoom, 0 to
+reset. A vertical swipe over the chart scrolls the page and a pinch zooms the page, as elsewhere.
+Hovering or focusing a row of the bin table shades its bin in the chart. In "Event fluence" mode
+the event lines have their own legend group and axis title on the right, because they are in
+cm⁻² MeV⁻¹, not per second.
+
+**Saving.** The download button beside the species tabs saves the chart as an image (title,
+scenario, legend and date) or the spectrum as CSV: every component on the model's energy grid,
+with the unit of each column. "Copy CSV" copies the bin table, or saves it as a file where the
+clipboard is not available. The address keeps the species tab and the lines you hid, so a copied
+link opens the same view.
 
 ## Offline copies
 
