@@ -26,6 +26,7 @@ export function installTime(app) {
   const { st } = app;
   function setRate(r) {
     st.rate = Math.min(Math.max(r, RATES[0]), RATES[RATES.length - 1]);
+    app.store.touch('rate');
     if (st.rate !== 1) app.setLive(false);
     app.syncBar();
   }
@@ -36,20 +37,24 @@ export function installTime(app) {
   }
   function setTime(ms) {
     st.ms = ms;
+    app.store.touch('ms', { nav: true });
     app.setLive(false);
     app.buildOrbits();
     app.probe.dirty = true;
     app.syncBar();
   }
-  function startEvent() {
+  /** Start the simulated event at clock time t0 (now by default): the flare site is fixed then. */
+  function startEvent(t0 = st.ms) {
     st.event.on = true;
-    st.event.t0 = st.ms;
-    st.event.lonSrc = (lonDeg(helio('earth', st.ms)) + st.event.west) * D2R;
+    st.event.t0 = t0;
+    st.event.lonSrc = (lonDeg(helio('earth', t0)) + st.event.west) * D2R;
+    app.store.touch('event');
     app.probe.dirty = true;
     app.syncUI();
   }
   function stopEvent() {
     st.event.on = false;
+    app.store.touch('event');
     app.probe.dirty = true;
     app.syncUI();
   }

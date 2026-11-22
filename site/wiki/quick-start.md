@@ -88,16 +88,39 @@ connection.
 - [3D explorer, one file](../download/radiation-space-3d.html)
 - [Spectrum explorer, one file](../download/radiation-space-explorer.html)
 
-## Scripted views
+## Links to a view
 
-The 3D explorer reads its initial state from URL parameters.
+The address bar of the 3D explorer follows the view: copy it to share what is on screen. Moving
+to another body, following an orbit, going live or setting the time adds a step to the browser's
+history, so Back returns to the view before. A link without a time opens live, on whatever is
+happening when it is opened; a link with a time opens at that moment, paused, or playing when it
+also has a rate.
+
+```
+?v=2&l=belts&c=21re_200_12                  the radiation belts, close in
+?v=2&t=20031028T1110Z&r=3600&f=sun&l=inner  28 October 2003 around the Sun, at 1 h/s
+?v=2&t=20261122T1840Z&r=300&e=2003oct28_X17_W60_7200   a simulated event, two hours after onset
+?v=2&tour=5                                 the tour at its fifth stop
+?v=2&f=iss   ?v=2&f=voyager1                follow the ISS orbit; open on a probe
+?v=2&o=geo&u=dose                           the probe on the geostationary orbit, dose panel open
+?v=2&k=phi550_smax                          solar modulation 550 MV, belts at solar maximum
+?nohl=1   ?glow=0                           without idle highlights; without glow (any link)
+```
+
+The keys: `t` moment (UTC), `r` clock rate, `p=1` paused, `f` focus (a body, a probe, an orbit to
+follow), `c` camera (distance in Earth radii or AU, azimuth, elevation), `o` probe orbit, `l`
+populations (a preset, then rows added as `<row><bands>` or removed as `~<row>`), `d` display
+switches, `k` conditions, `e` simulated event, `pin` pinned point, `u` open panel, `tour` stop and
+`s` population card.
+
+Links written before this format keep working, and the address bar rewrites them once in the new
+form:
 
 ```
 ?preset=Radiation%20belts&focus=earth&dist=0.0009&az=200&el=12&pause=1
 ?event=sep2003_oct28&tau=7200      an event, two hours after onset
 ?tour=4                            open the tour at its fifth stop
 ?focus=iss   ?focus=voyager1       follow an orbit by name; open on a probe
-?glow=0   ?nohl=1                  start without glow; without highlights
 ?orbit=geo   ?follow=c_400_51.6    select a probe orbit; follow a spacecraft
 ?rate=3600   ?phi=550   ?t=2025-03-20
 ```

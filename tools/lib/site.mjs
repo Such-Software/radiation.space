@@ -86,7 +86,10 @@ export function analyticsTag(analytics) {
   );
 }
 
-/** The canonical public address, for the few tags that must be absolute (link-preview images). */
+/**
+ * The canonical public address, for the few tags that must be absolute (link-preview images) and for
+ * share links, which the apps get as the __SITE_URL__ build define (apps/shared/share.js).
+ */
 export const SITE_URL = 'https://radiation.space';
 
 /**

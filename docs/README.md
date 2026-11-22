@@ -25,6 +25,8 @@ for people using the site, live in the wiki under `site/wiki/` and are published
   installable app.
 - [Live data](architecture/live-data.md): how measured space weather reaches the page, and
   the rules that keep the path extensible.
+- [State and links](architecture/state-and-links.md): the 3D explorer's share state, the v2
+  link format, the address bar following the view, and links written before v2.
 - [Geant4 in the engine](../engine/GEANT4.md): the shielding matrices and direct runs.
 
 ## Reference, generated

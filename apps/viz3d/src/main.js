@@ -46,8 +46,10 @@ import { installControls } from './hud/controls.js';
 import { installScale } from './hud/scale.js';
 import { installPanels } from './hud/panels.js';
 import { installSheets } from './hud/sheets.js';
-import { decode } from './state/url.js';
-import { runBoot } from './boot.js';
+import { decode, encode, toShareState } from './state/url.js';
+import { installHistory } from './state/history.js';
+import { runBoot, applyShare } from './boot.js';
+import { shareUrl } from '../../shared/share.js';
 import { installLive } from './live/conditions.js';
 
 const $ = (id) => document.getElementById(id);
@@ -82,6 +84,8 @@ controls.maxDistance = 400;
 controls.enablePan = false;
 controls.minPolarAngle = 0.03;
 controls.maxPolarAngle = Math.PI - 0.03;
+// The camera settling after a drag or a zoom (the address bar keeps the view: state/history.js).
+controls.addEventListener('end', () => app.store.touch('cam'));
 scene.add(new THREE.AmbientLight(0xffffff, 0.16));
 const sunLight = new THREE.PointLight(0xffffff, 3.2, 0, 0);
 scene.add(sunLight);
@@ -110,6 +114,7 @@ Object.assign(app, {
   setLayers,
   spotlight,
   tourStep,
+  endTour,
   selectOrbit,
   stopFollow,
   follow,
@@ -119,6 +124,7 @@ Object.assign(app, {
   dismissHint,
   welcome,
   dropPin,
+  camView,
 });
 expose(app, {
   link: () => link,
@@ -137,6 +143,7 @@ expose(app, {
   intro: () => intro,
   hintTimer: { get: () => hintTimer, set: (v) => (hintTimer = v) },
   pointer: { get: () => pointer, set: (v) => (pointer = v) },
+  spotId: () => spotId,
 });
 
 // ------------------------------------------------------------------ Sun, planets, orbits, stars
@@ -433,12 +440,14 @@ function setLayer(row, b, on) {
     st.on.delete(key);
     dropLayer(key);
   }
+  app.store.touch('on');
 }
 function clearLayers() {
   for (const key of [...st.on]) {
     dropLayer(key);
     st.on.delete(key);
   }
+  app.store.touch('on');
 }
 /** Show exactly the layers in spec ({rowId: [bands]}): layers already on stay, without a rebuild. */
 function setLayers(spec) {
@@ -579,12 +588,19 @@ function flyTo(key, { dist, az, el, instant = false, dur = 1.8, onDone = null } 
     };
   if (key !== 'free') probe.setLocation(key);
   syncNav();
+  app.store.touch('focus', { nav: true });
 }
 /** Detach the camera from the focused body where it is now; the probe stays where it was. */
 function freeView() {
   if (st.focus === 'free' && !st.follow) return;
   st.free = [...origin];
   flyTo('free', { dist: camera.position.length(), instant: true, keepDir: true });
+}
+/** The camera around the focus as a link keeps it: where a running flight will end, else where it is. */
+function camView() {
+  const v = flight ? flight.dir1.clone().multiplyScalar(flight.d1) : camera.position;
+  const dist = v.length();
+  return { dist, az: Math.atan2(v.y, v.x) / D2R, el: Math.asin(Math.max(-1, Math.min(1, v.z / dist))) / D2R };
 }
 
 // ------------------------------------------------------------------ labels (clickable)
@@ -790,6 +806,7 @@ function ringText(key) {
 function selectOrbit(key, { quiet = false } = {}) {
   if (!ORBIT_BY_KEY[key]) return;
   st.orbit = key;
+  app.store.touch('orbit');
   if (st.pin) {
     st.pin = null;
     probe.setLocation('earth');
@@ -838,6 +855,7 @@ function follow(key, { instant = false } = {}) {
   probe.setFollowing(true);
   probe.open();
   syncNav();
+  app.store.touch('follow', { nav: true });
 }
 function stopFollow() {
   if (!st.follow) return;
@@ -944,6 +962,7 @@ function dropPin(px, py) {
     pin = { kind: 'helio', p };
   }
   st.pin = pin;
+  app.store.touch('pin');
   probe.setPin(pin);
   probe.open();
   placePin();
@@ -957,6 +976,7 @@ function dropPin(px, py) {
 function clearPin() {
   if (!st.pin) return;
   st.pin = null;
+  app.store.touch('pin');
   if (st.focus !== 'free') probe.setLocation(st.focus);
   if (st.focus === 'earth') probe.setOrbit(st.orbit);
 }
@@ -1025,9 +1045,12 @@ function spaceReadout() {
 
 // ------------------------------------------------------------------ cards: spotlight, tour, welcome
 const card = $('card');
-let tour = null;
+let tour = null,
+  spotId = null; // the population whose card is open
 const seen = new Set(JSON.parse(remember.get('seen') || '[]'));
 function closeCard() {
+  if (spotId) app.store.touch('spot');
+  spotId = null;
   card.classList.remove('welcome');
   card.classList.remove('open');
   card.innerHTML = '';
@@ -1106,6 +1129,8 @@ function spotlight(row, { auto = false } = {}) {
     <div class="acts"><span class="dots"></span>${auto ? '' : '<button class="btn sm" id="c-go">Take me there</button>'}
       <button class="btn sm acc" id="c-ok">${auto ? 'Got it' : 'Close'}</button></div>`;
   card.classList.add('open');
+  spotId = row.id;
+  app.store.touch('spot');
   card.querySelector('.x').onclick = closeCard;
   card.querySelector('#c-ok').onclick = closeCard;
   const go = card.querySelector('#c-go');
@@ -1135,6 +1160,8 @@ function tourStep(i) {
     return;
   }
   tour = { i };
+  spotId = null;
+  app.store.touch('tour');
   const s = TOUR[i];
   document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse'));
   if (!s.keep) {
@@ -1177,6 +1204,7 @@ function tourStep(i) {
 }
 function endTour() {
   tour = null;
+  app.store.touch('tour');
   emphasize(null);
   closeCard();
   remember.set('welcomed', '1');
@@ -1187,6 +1215,7 @@ function endTour() {
 }
 function welcome() {
   const s = TOUR[0];
+  spotId = null;
   card.classList.add('welcome');
   card.innerHTML = `<button class="x" aria-label="Close">×</button><div class="ct">${esc(s.title)}</div><p>${s.text}</p>
     <div class="acts"><span class="dots"></span><button class="btn sm" id="c-own">Explore on my own</button><button class="btn sm acc" id="c-tour">Take the tour</button></div>`;
@@ -1830,6 +1859,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'Space') {
     st.playing = !st.playing;
+    app.store.touch('playing');
     if (!st.playing) setLive(false);
     syncBar();
     e.preventDefault();
@@ -1859,10 +1889,38 @@ installSheets(app);
 const { goLive, setLive } = installLive(app);
 
 // ------------------------------------------------------------------ boot
-runBoot(app, link);
+const smallScreen = matchMedia('(max-width: 760px)');
+/** The panel a link reopens: the shortcuts, the dose panel, or a sheet on a small screen. */
+function openPanel() {
+  if ($('help').classList.contains('open')) return 'help';
+  if (dose.isOpen) return 'dose';
+  const sheet = smallScreen.matches ? document.body.dataset.sheet : '';
+  return sheet === 'left' ? 'layers' : sheet === 'probe' ? 'spectra' : null;
+}
+/** The share state of the view now (state/url.js): the state, the settled camera, the panel, the tour and card. */
+const shareState = () =>
+  toShareState(st, { cam: camView(), panel: openPanel(), tour: tour ? tour.i : null, spot: spotId });
+Object.assign(app, { shareState, applyShare: (share, opts) => applyShare(app, share, opts) });
+// The address bar follows the view from here on (state/history.js); a legacy address is rewritten
+// once as the v2 link of what it opened, after its boot actions settle.
+const hist = installHistory(app);
+const ready = runBoot(app, link).then(() => {
+  hist.rewrite();
+  hist.start();
+});
 requestAnimationFrame(frame);
-// Handles for scripted screenshots and debugging; present only when the address asks for them.
-if (link.dev.debug) window.radiationSpace = { state: st, flyTo, ringProjection: ringProj };
+// The public surface, for a native shell and for tools: open an address, the link to this view,
+// the share state. Debug handles are added only when the address asks for them.
+/* global __VERSION__, __REVISION__ */
+window.radiationSpace = {
+  version: typeof __VERSION__ === 'string' ? __VERSION__ : 'dev',
+  revision: typeof __REVISION__ === 'string' ? __REVISION__ : 'dev',
+  ready,
+  navigate: hist.navigate,
+  shareUrl: () => shareUrl(encode(shareState())),
+  snapshot: () => JSON.parse(JSON.stringify(shareState())),
+  ...(link.dev.debug ? { state: st, flyTo, ringProjection: ringProj } : {}),
+};
 // A state snapshot for regression tooling, offered only to a harness that asked for it (testhook.js).
 offerHook(st, () => ({
   tour: tour && tour.i,

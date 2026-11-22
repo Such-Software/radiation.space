@@ -29,6 +29,7 @@ export function installLive(app) {
     st.playing = true;
     st.rate = 1;
     st.live = true;
+    app.store.touch('live', { nav: true });
     app.buildOrbits();
     app.probe.dirty = true;
     app.syncBar();
@@ -38,6 +39,7 @@ export function installLive(app) {
   function setLive(on) {
     if (st.live === on) return;
     st.live = on;
+    app.store.touch('live');
     liveConditions();
     renderWx();
   }

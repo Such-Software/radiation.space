@@ -77,8 +77,9 @@ Both explorers are plain browser code bundled by esbuild.
 time and without changing behavior. It still holds the scene, the camera flights, labels,
 picking, the cards and tour, and the frame loop. Already apart:
 
-- `state/`: the state store (`store.js`) and the address, read once by `url.js` and
-  `legacy.js`; nothing else reads the query.
+- `state/`: the state store (`store.js`); the address, decoded by `url.js` (codec v2 in
+  `codec.js`, older links in `legacy.js`), and kept in step with the view by `history.js`
+  (see [State and links](state-and-links.md)); nothing else reads or writes the query.
 - `boot.js`: what the address asks for at load (a preset, a focus, an event, the tour), or the
   opening flight.
 - `time.js` (the simulated clock), `live/conditions.js` (going live, the measured magnetopause,

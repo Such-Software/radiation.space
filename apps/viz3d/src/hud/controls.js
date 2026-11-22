@@ -20,7 +20,10 @@ const GROUP_TIP = {
     "<b>Earth</b><br>Earth's magnetosphere: the AP8/AE8 radiation belts, albedo neutrons from cosmic rays hitting the atmosphere, and where the field lets cosmic rays in.",
 };
 
-/** Install the controls on the app: publishes buildUI, syncNav, syncBar, syncUI, applyPreset, legend, openGroup. */
+/**
+ * Install the controls on the app: publishes buildUI, syncNav, syncBar, syncUI, applyPreset, legend,
+ * openGroup, and the setters a link uses (setConditions, setCtx, setEvent).
+ */
 export function installControls(app) {
   const { st, $ } = app;
   function bandTip(row, b) {
@@ -141,6 +144,7 @@ export function installControls(app) {
     // transport bar
     $('play').onclick = () => {
       st.playing = !st.playing;
+      app.store.touch('playing');
       if (!st.playing) app.setLive(false);
       syncBar();
     };
@@ -177,12 +181,14 @@ export function installControls(app) {
       $('phiv').textContent = st.phi + ' MV';
     };
     $('phi').onchange = () => {
+      app.store.touch('phi');
       app.rebuild((r) => ['iso', 'jov', 'albedo'].includes(r.kind));
       app.probe.dirty = true;
       legend();
     };
     $('solar').onchange = (e) => {
       st.solar = e.target.value;
+      app.store.touch('solar');
       app.rebuild((r) => r.kind === 'trapped');
       app.probe.dirty = true;
       legend();
@@ -190,12 +196,14 @@ export function installControls(app) {
     $('dp').oninput = (e) => {
       st.userCond = true;
       st.Dp = +e.target.value;
+      app.store.touch('Dp');
       $('dpv').textContent = st.Dp.toFixed(1) + ' nPa';
       app.earth._magnetopause(st.Dp, st.Bz);
     };
     $('bz').oninput = (e) => {
       st.userCond = true;
       st.Bz = +e.target.value;
+      app.store.touch('Bz');
       $('bzv').textContent = st.Bz.toFixed(0) + ' nT';
       app.earth._magnetopause(st.Dp, st.Bz);
     };
@@ -220,17 +228,20 @@ export function installControls(app) {
     ev.value = st.event.key;
     ev.onchange = (e) => {
       st.event.key = e.target.value;
+      app.store.touch('event');
       app.probe.dirty = true;
       syncUI();
     };
     $('flare').value = st.event.flare;
     $('flare').onchange = (e) => {
       st.event.flare = e.target.value;
+      app.store.touch('event');
       app.probe.dirty = true;
       syncUI();
     };
     $('west').oninput = (e) => {
       st.event.west = +e.target.value;
+      app.store.touch('event');
       $('westv').textContent = (st.event.west >= 0 ? 'W' : 'E') + Math.abs(st.event.west);
     };
     $('go').onclick = () => {
@@ -271,6 +282,7 @@ export function installControls(app) {
       cb.checked = st.ctx.has(cb.dataset.ctx);
       cb.onchange = () => {
         cb.checked ? st.ctx.add(cb.dataset.ctx) : st.ctx.delete(cb.dataset.ctx);
+        app.store.touch('ctx');
       };
     });
     $('shot').onclick = () => {
@@ -348,6 +360,55 @@ export function installControls(app) {
     app.probe.dirty = true;
     syncUI();
   }
+  /**
+   * Set the conditions a link or a history entry names, as the controls would: phi and the belt
+   * model rebuild what depends on them; Dp and Bz set by hand hold the magnetopause, otherwise it
+   * follows the measured solar wind again.
+   */
+  function setConditions({ phi, solar, Dp, Bz, userCond }) {
+    const newPhi = phi !== st.phi,
+      newSolar = solar !== st.solar;
+    st.phi = phi;
+    st.solar = solar;
+    $('phi').value = phi;
+    $('phiv').textContent = phi + ' MV';
+    $('solar').value = solar;
+    if (newPhi) app.rebuild((r) => ['iso', 'jov', 'albedo'].includes(r.kind));
+    if (newSolar) app.rebuild((r) => r.kind === 'trapped');
+    if (userCond) {
+      Object.assign(st, { userCond: true, Dp, Bz });
+      $('dp').value = Dp;
+      $('bz').value = Bz;
+      $('dpv').textContent = Dp.toFixed(1) + ' nPa';
+      $('bzv').textContent = Bz.toFixed(0) + ' nT';
+      $('dpv').dataset.live = '';
+      app.earth._magnetopause(Dp, Bz);
+    } else if (st.userCond) {
+      st.userCond = false;
+      app.liveConditions();
+    }
+    if (newPhi || newSolar) {
+      app.probe.dirty = true;
+      legend();
+    }
+  }
+  /** Show exactly these display flags. */
+  function setCtx(flags) {
+    st.ctx = new Set(flags);
+    document.querySelectorAll('[data-ctx]').forEach((cb) => {
+      cb.checked = st.ctx.has(cb.dataset.ctx);
+    });
+    app.store.touch('ctx');
+  }
+  /** Choose the simulated event's reference event, flare class and site (it does not start it). */
+  function setEvent({ key, flare, west }) {
+    Object.assign(st.event, { key, flare, west });
+    $('event').value = key;
+    $('flare').value = flare;
+    $('west').value = west;
+    $('westv').textContent = (west >= 0 ? 'W' : 'E') + Math.abs(west);
+    app.probe.dirty = true;
+  }
   function legend() {
     const groups = new Map();
     for (const key of st.on) {
@@ -408,7 +469,18 @@ export function installControls(app) {
     hideTip();
     syncUI();
   };
-  const api = { buildUI, syncNav, syncBar, syncUI, applyPreset, legend, openGroup };
+  const api = {
+    buildUI,
+    syncNav,
+    syncBar,
+    syncUI,
+    applyPreset,
+    legend,
+    openGroup,
+    setConditions,
+    setCtx,
+    setEvent,
+  };
   Object.assign(app, api);
   /** Frame step 19: the legend's fluxes and event clock, every 30th frame. */
   function update({ tick }) {

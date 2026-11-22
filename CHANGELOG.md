@@ -8,6 +8,17 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- 3D explorer: short, readable links to a view (version 2: `?v=2&t=20031028T1110Z&r=600&l=storm`).
+  The address bar follows the view, so copying it shares what is on screen; going somewhere new,
+  following an orbit, going live or setting the time adds a history step that Back returns from,
+  and on touch screens Back also closes the dose panel and the sheets. A link without a time opens
+  live; a moment opens paused, or playing with a rate. Every older link keeps working and is
+  rewritten once in the new form, a pixel pin as a point in space. Format and rules:
+  `docs/architecture/state-and-links.md`; the wiki's quick start lists examples.
+- 3D explorer: a small public interface for a native shell and tools, `window.radiationSpace`
+  (`navigate`, `shareUrl`, `snapshot`, `ready`, version and revision); debug handles stay behind
+  `?debug=1`. Share links are always on the public site (`SITE_URL`), whatever origin the page
+  runs on.
 - 3D explorer: it opens on every steady population (the Everything preset, now one band each and
   no synthetic storm; the old heavy set is "All bands"). A first visit starts on the Sun and flies
   in to Earth's belts, which light up on arrival.
@@ -63,6 +74,9 @@ Notable changes to radiation.space. The format follows
 
 ### Changed
 
+- 3D explorer: a version 2 link that names a view opens on it without the opening flight, and the
+  welcome and hint appear as on the bare address; only `shot=1` turns all three off. Links
+  without a version keep the old rule, where any parameter made a scripted view.
 - 3D explorer source: the first stage of splitting `main.js` into modules (state store and
   address decoding, boot, clock, live conditions, controls, scale line, panels, sheets), each a
   move with no change in behavior, checked against before-and-after screenshots and state
