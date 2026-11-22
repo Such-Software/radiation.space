@@ -2,7 +2,7 @@
   "name": "radiation.space",
   "version": "0.1.0",
   "private": true,
-  "description": "Source-traceable estimates of the space radiation environment, from the heliosphere down to low Earth orbit: a browser model, a 3D explorer, a spectrum explorer and a reference wiki.",
+  "description": "Source-traceable estimates of the space radiation environment, from interstellar space to low Earth orbit: a browser model, a 3D explorer, a spectrum explorer and a reference wiki.",
   "license": "MIT",
   "type": "module",
   "engines": {

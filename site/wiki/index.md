@@ -1,7 +1,7 @@
 ---
 title: radiation.space
 nav: Overview
-summary: Estimates of particle and photon fluxes, shielded spectra and dose from the heliosphere to low Earth orbit.
+summary: Estimates of particle and photon fluxes, shielded spectra and dose from interstellar space to low Earth orbit.
 status: draft
 updated: 2026-11-16
 ---

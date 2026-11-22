@@ -361,7 +361,9 @@ function locate(key, ms) {
         .join(' · ');
       return (
         `<div class="pl-h"><span class="dot" style="background:${p.color}"></span><b>${esc(p.name)}</b>` +
-        `<button class="btn sm" data-act="cruise" data-tip="Watch it move: the clock runs at one day per second">Cruise</button></div>` +
+        (st.playing && st.rate >= 86400
+          ? `<button class="btn sm" data-act="now" data-tip="Stop cruising and return to the present, live">Back to now</button></div>`
+          : `<button class="btn sm" data-act="cruise" data-tip="Watch it move: the clock runs at one day per second">Cruise</button></div>`) +
         `<table>` +
         `<tr><th>From the Sun</th><td><b>${r.toFixed(3)}</b> AU</td></tr>` +
         `<tr><th>From Earth</th><td><b>${dE.toFixed(3)}</b> AU</td></tr>` +
@@ -570,6 +572,16 @@ const dirFrom = (az, el) =>
     Math.cos(el * D2R) * Math.sin(az * D2R),
     Math.sin(el * D2R),
   );
+/**
+ * A probe is seen from its sunlit side, a little off the Sun line and above the ecliptic, so the
+ * dish (which faces Earth, close to the Sun's direction this far out) shows its lit face.
+ */
+function probeViewDir(pos) {
+  const s = new THREE.Vector3(-pos[0], -pos[1], -pos[2]).normalize(),
+    up = new THREE.Vector3(0, 0, 1),
+    side = new THREE.Vector3().crossVectors(s, up).normalize();
+  return s.multiplyScalar(0.72).addScaledVector(side, 0.6).addScaledVector(up, 0.35).normalize();
+}
 function flyTo(key, { dist, az, el, instant = false } = {}) {
   if (st.follow) {
     st.follow = null;
@@ -580,7 +592,12 @@ function flyTo(key, { dist, az, el, instant = false } = {}) {
   st.focus = key;
   controls.enablePan = key === 'free';
   const d1 = dist || defaultDist(key);
-  const dir1 = az !== undefined ? dirFrom(az, el ?? 20) : camera.position.clone().normalize();
+  const dir1 =
+    az !== undefined
+      ? dirFrom(az, el ?? 20)
+      : isProbe(key) && probePos(key, st.ms)
+        ? probeViewDir(probePos(key, st.ms))
+        : camera.position.clone().normalize();
   if (instant) {
     const o = bodyPos(key);
     origin[0] = o[0];
@@ -631,19 +648,72 @@ function project(rel) {
     ok: tmpV.z < 1 && Math.abs(tmpV.x) < 1.1 && Math.abs(tmpV.y) < 1.1,
   };
 }
-function placeLabel(key, text, rel) {
+// Screen areas the interface covers. A scene label that would land under one is hidden rather
+// than left poking out at a panel's edge. Rects are re-read a few times a second, not per label.
+const HUD_IDS = [
+  'nav',
+  'bar',
+  'wx',
+  'wxpop',
+  'scale',
+  'legend',
+  'left',
+  'probe',
+  'dstrip',
+  'evctl',
+  'mtabs',
+  'card',
+  'hint',
+  'probemenu',
+  'datepop',
+];
+let hudRects = [],
+  hudAt = -1e9;
+function hudCovers(x, y, w, h) {
+  const now = performance.now();
+  if (now - hudAt > 250) {
+    hudAt = now;
+    hudRects = [];
+    for (const id of HUD_IDS) {
+      const e = $(id);
+      if (!e) continue;
+      const r = e.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      const cs = getComputedStyle(e);
+      if (cs.visibility === 'hidden' || +cs.opacity < 0.05) continue;
+      hudRects.push(r);
+    }
+  }
+  const pad = 4;
+  return hudRects.some(
+    (r) => x < r.right + pad && x + w > r.left - pad && y < r.bottom + pad && y + h > r.top - pad,
+  );
+}
+const labelRects = [];
+const labelHits = (x, y, w) => labelRects.some((r) => Math.abs(r.y - y) < 15 && x < r.x + r.w && r.x < x + w);
+function placeLabel(key, text, rel, dx = 8) {
   const el = label(key, text),
     p = project(rel),
-    vis = st.ctx.has('labels') && p.ok;
+    x = p.x + dx,
+    y = p.y - 9;
+  const w = el._w || 7.5 * text.length + 8;
+  let vis = st.ctx.has('labels') && p.ok;
+  // The first label placed in a frame keeps its spot; a later one that would overlap it is hidden.
+  if (vis && (hudCovers(x, y, w, 18) || labelHits(x, y, w))) vis = false;
+  if (vis) labelRects.push({ x, y, w });
   el.style.display = vis ? 'block' : 'none';
   el.classList.toggle('focus', key === st.focus);
-  if (vis) el.style.transform = `translate(${p.x + 8}px, ${p.y - 9}px)`;
+  if (vis) {
+    el.style.transform = `translate(${x}px, ${y}px)`;
+    if (!el._w) el._w = el.offsetWidth;
+  }
 }
 
 // ------------------------------------------------------------------ probe
 const probe = new Probe($('probe'), () => st);
 probe.locate = locate;
 probe.onAct = (act) => {
+  if (act === 'now') goLive();
   if (act === 'cruise') {
     st.playing = true;
     setRate(86400);
@@ -1159,6 +1229,12 @@ function tourStep(i) {
     endTour();
     return;
   }
+  // A step that shows a part of the interface is skipped when that part is absent (no live data).
+  const need = TOUR[i].requires && $(TOUR[i].requires);
+  if (TOUR[i].requires && (!need || !need.getClientRects().length)) {
+    tourStep(i + (tour && tour.i > i ? -1 : 1));
+    return;
+  }
   tour = { i };
   const s = TOUR[i];
   document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse'));
@@ -1173,7 +1249,8 @@ function tourStep(i) {
     if (s.event) {
       if (!st.event.on) startEvent();
     } else stopEvent();
-    if (s.rate) setRate(s.rate);
+    if (s.live) goLive();
+    else if (s.rate) setRate(s.rate);
     probe.setShield(s.shield || 0);
     if (s.focus === 'earth') probe.setOrbit('c_400_51.6');
     flyTo(s.focus, { dist: s.dist, az: s.az, el: s.el });
@@ -1663,7 +1740,11 @@ let last = performance.now(),
   lastOrbitRebuild = st.ms,
   tick = 0;
 const smooth = (k) => k * k * (3 - 2 * k);
+let lastScale = '';
+/** 24440 -> "24,000"; 130 -> "130": magnifications are rounded to two significant figures. */
+const fmtMag = (m) => (m < 100 ? Math.round(m) : +m.toPrecision(2)).toLocaleString('en-US');
 function frame(now) {
+  labelRects.length = 0;
   const dt = Math.max(0, Math.min((now - last) / 1000, 0.1));
   last = now;
   tick++;
@@ -1851,9 +1932,19 @@ function frame(now) {
       continue;
     }
     const rel = [q[0] - origin[0], q[1] - origin[1], q[2] - origin[2]];
-    placeLabel(o.p.key, o.p.name, rel);
+    placeLabel(o.p.key, o.p.name, rel, st.focus === o.p.key ? 26 : 8); // clear of the drawn craft
     labelEls[o.p.key].classList.add('probe');
     addPick(o.p.key, o.p.name, rel, 0);
+  }
+  // Crossing labels after every probe's name, so a name never loses its place to a crossing.
+  for (const o of Object.values(probeObjs)) {
+    if (!probePos(o.p.key, st.ms) || !st.ctx.has('probes')) {
+      o.cross.forEach((_, k) => {
+        const el = labelEls[`${o.p.key}-x${k}`];
+        if (el) el.style.display = 'none';
+      });
+      continue;
+    }
     o.cross.forEach((c, k) => {
       const key = `${o.p.key}-x${k}`,
         txt = `${c.kind === 'heliopause' ? 'Heliopause' : 'Termination shock'} ${c.date.slice(0, 4)} · ${c.r_AU} AU`;
@@ -1896,8 +1987,16 @@ function frame(now) {
     if (show) for (const q of pts) if (q.ok && (!bp || q.x > bp.x)) bp = q;
     if (bp) {
       const w = 12 + 7 * (o.name.length + 4);
-      if (placed.some((r) => Math.abs(r.y - bp.y) < 16 && bp.x < r.x + r.w && r.x < bp.x + w)) bp = null;
-      else placed.push({ x: bp.x, y: bp.y, w });
+      if (
+        placed.some((r) => Math.abs(r.y - bp.y) < 16 && bp.x < r.x + r.w && r.x < bp.x + w) ||
+        hudCovers(bp.x + 6, bp.y - 9, w, 18) ||
+        labelHits(bp.x + 6, bp.y - 9, w)
+      )
+        bp = null;
+      else {
+        placed.push({ x: bp.x, y: bp.y, w });
+        labelRects.push({ x: bp.x + 6, y: bp.y - 9, w });
+      }
     }
     el.style.display = bp ? 'block' : 'none';
     el.classList.toggle('hov', o.key === (ringHover || chipHover));
@@ -1976,18 +2075,19 @@ function frame(now) {
   // HUD
   if (tick % 6 === 1) {
     $('clock').textContent = fmtDate(st.ms);
+    // Distance first; the magnification note is secondary and phones drop it.
     const sc = [];
-    if (sE > 1.01) sc.push('Earth system ×' + Math.round(sE));
-    if (sSun > 1.01) sc.push('Sun ×' + Math.round(sSun));
-    $('scale').textContent =
-      (sc.length ? sc.join(' · ') + ' (magnified to stay visible) · ' : 'true scale · ') +
-      distTxt(camDist) +
-      ' from ' +
-      (st.follow
-        ? 'the spacecraft · following ' + ORBIT_BY_KEY[st.follow].name + ' (Esc to stop)'
-        : st.focus === 'free'
-          ? 'the view center · free view: right-drag or Shift-drag moves'
-          : (NAV.find((n) => n.key === st.focus) || PROBE_BY_KEY[st.focus]).name);
+    if (sE > 1.01) sc.push('Earth ×' + fmtMag(sE));
+    if (sSun > 1.01) sc.push('Sun ×' + fmtMag(sSun));
+    const from = st.follow
+      ? `the spacecraft · following ${ORBIT_BY_KEY[st.follow].name} (Esc stops)`
+      : st.focus === 'free'
+        ? 'the view center · right-drag or Shift-drag moves'
+        : (NAV.find((n) => n.key === st.focus) || PROBE_BY_KEY[st.focus] || { name: 'Earth' }).name;
+    const scaleHtml =
+      `${esc(distTxt(camDist))} from ${esc(from)}` +
+      `<span class="scx"> · ${sc.length ? esc(sc.join(', ')) + ', enlarged to stay visible' : 'true scale'}</span>`;
+    if (scaleHtml !== lastScale) $('scale').innerHTML = lastScale = scaleHtml;
     if (st.event.on) {
       $('evtxt').textContent = 'Event T+' + hms(tau);
     }
@@ -2277,11 +2377,21 @@ buildUI();
 const focus0 = st.focus; // the preset flies to its own focus; an address that names one wins
 applyPreset(params.get('preset') || 'Overview', false);
 st.focus = focus0;
-if (params.get('focus') || params.get('dist') || params.get('az')) {
+// ?focus= names a body, a probe, or an orbit (by key or name: iss, geo, molniya); anything else is Earth.
+const focusOrbit = (() => {
+  const q = (params.get('focus') || '').toLowerCase().replace(/[\s_-]/g, '');
+  return ORBIT_DEFS.find(
+    (o) => o.key.toLowerCase() === q || o.name.toLowerCase().replace(/[\s_-]/g, '') === q,
+  );
+})();
+if (focusOrbit || !(st.focus === 'earth' || st.focus === 'sun' || bodies[st.focus] || isProbe(st.focus)))
+  st.focus = 'earth';
+if (focusOrbit) follow(focusOrbit.key, { instant: true });
+else if (params.get('focus') || params.get('dist') || params.get('az')) {
   const d = params.get('dist') ? +params.get('dist') : undefined;
   flyTo(st.focus, {
     dist: d,
-    az: params.get('az') ? +params.get('az') : 215,
+    az: params.get('az') ? +params.get('az') : isProbe(st.focus) ? undefined : 215,
     el: params.get('el') ? +params.get('el') : 22,
     instant: true,
   });

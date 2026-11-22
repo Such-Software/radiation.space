@@ -44,9 +44,10 @@ function sourceRevision() {
 const site = {
   name: 'radiation.space',
   title: 'radiation.space',
-  tagline: 'The space radiation environment, from the heliosphere down to low Earth orbit',
+  tagline: 'The space radiation environment, from interstellar space to low Earth orbit',
   description:
-    'Explore the particles and photons of space, from the heliosphere down to low Earth orbit: sourced models, ' +
+    'Explore the particles and photons of space, from interstellar space to low Earth orbit, on a live clock with ' +
+    'NOAA space weather: sourced models, ' +
     'spectra, shielding and dose at any point, with every number traced to a paper, a standard or a dataset.',
   version: pkg.version,
   revision: sourceRevision(),

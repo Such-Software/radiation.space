@@ -86,6 +86,9 @@ export function analyticsTag(analytics) {
   );
 }
 
+/** The canonical public address, for the few tags that must be absolute (link-preview images). */
+export const SITE_URL = 'https://radiation.space';
+
 /**
  * Head elements shared by every hosted page. `root` is the relative path from the page to the
  * site root ('' or '../').
@@ -98,7 +101,15 @@ export function sharedHead(root, { title, description }, analytics = null) {
     `<meta property="og:title" content="${title}">`,
     `<meta property="og:description" content="${description}">`,
     '<meta property="og:type" content="website">',
+    '<meta property="og:site_name" content="radiation.space">',
+    // Link previews need an absolute image URL; the card is rendered by tools/render-cards.mjs.
+    `<meta property="og:image" content="${SITE_URL}/og.jpg">`,
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
+    '<meta property="og:image:alt" content="The radiation.space 3D explorer: Earth inside its radiation belts">',
+    '<meta name="twitter:card" content="summary_large_image">',
     `<link rel="icon" href="${root}favicon.svg" type="image/svg+xml">`,
+    `<link rel="apple-touch-icon" href="${root}apple-touch-icon.png">`,
     `<link rel="manifest" href="${root}manifest.webmanifest">`,
     analyticsTag(analytics),
   ]

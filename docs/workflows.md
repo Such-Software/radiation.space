@@ -29,6 +29,10 @@ make site && make serve
 
 The site is at `http://127.0.0.1:8080/`. To build somewhere other than `dist/`, set `SITE_OUT`.
 
+The link-preview card (`site/static/og.jpg`) and the PNG app icons are rendered from the running
+explorer by `tools/render-cards.mjs`. Rerun it after a visual change worth showing in link
+previews; it needs playwright-core and a Chromium, named in its header.
+
 ## Change a model
 
 The Python engine is the reference, so a change starts there.

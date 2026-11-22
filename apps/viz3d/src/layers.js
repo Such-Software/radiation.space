@@ -289,8 +289,8 @@ export const PRESETS = {
 // Guided tour: each step sets layers, context, camera, speed and (optionally) an event.
 export const TOUR = [
   {
-    title: 'Space radiation, from the Sun to low Earth orbit',
-    text: 'Particle and photon populations from the heliosphere to low Earth orbit. Drag to orbit, scroll to zoom, click a planet to fly to it. The tour takes about two minutes; use → or Next.',
+    title: 'Space radiation, from interstellar space to low Earth orbit',
+    text: 'Particle and photon populations from beyond the heliopause to low Earth orbit, on a live clock. Drag to orbit, scroll to zoom, click a planet to fly to it. The tour takes about two minutes; use → or Next.',
     focus: 'sun',
     dist: 3.4,
     az: 235,
@@ -320,6 +320,18 @@ export const TOUR = [
     rate: 86400,
     layers: { gcr_p: [1], gcr_hz: [1] },
     ctx: ['spiral', 'orbits', 'labels', 'stars'],
+  },
+  {
+    title: 'Voyager 1, a light-day out',
+    text: 'Voyager 1 crossed the heliopause on August 25, 2012, at 121.6 AU, and is now more than a light-day from Earth. Out there the cosmic rays are the interstellar spectrum, no longer held back by the solar wind. Labels on its track mark where it crossed the termination shock in 2004 and the heliopause in 2012; the right panel gives the free-space flux where it is now.',
+    focus: 'voyager1',
+    dist: 400,
+    az: 160,
+    el: 30,
+    rate: 86400,
+    highlight: 'probe',
+    layers: { gcr_p: [1] },
+    ctx: ['probes', 'labels', 'stars'],
   },
   {
     title: 'Electrons from Jupiter',
@@ -379,6 +391,20 @@ export const TOUR = [
     highlight: 'probe',
     layers: { tp: [1], te: [1], sep: [1] },
     ctx: ['field', 'mp', 'sats', 'labels', 'stars'],
+  },
+  {
+    title: 'Space weather now',
+    text: "The strip under the clock is today's space weather from NOAA, fetched by this site every five minutes: flare X-rays, solar protons, the Kp index and the solar wind at L1. Click it for the details and NOAA's three-day forecast. The explorer opens on the present; Live returns to it from any date.",
+    focus: 'earth',
+    dist: 30 * RE,
+    az: 215,
+    el: 22,
+    rate: 1,
+    live: true,
+    requires: 'wx',
+    highlight: 'wx',
+    layers: { tp: [1], te: [1] },
+    ctx: ['field', 'sats', 'labels', 'stars'],
   },
   {
     title: 'Your turn',

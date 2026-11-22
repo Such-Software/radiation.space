@@ -8,6 +8,12 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- Link previews: a 1200 x 630 card (`og.jpg`) of the explorer with the title, and PNG icons for
+  iOS home screens and the web manifest, all rendered by `tools/render-cards.mjs`.
+- 3D explorer tour: two stops, "Voyager 1, a light-day out" (the outer heliosphere from 400 AU,
+  with Voyager 1's measured crossings) and "Space weather now" (the live strip; skipped when no
+  live data is served).
+- 3D explorer: `?focus=` also takes an orbit (`iss`, `geo`, `molniya`, ...) and follows it.
 - 3D explorer: deep-space probes. Voyager 1 and 2, New Horizons and Pioneer 10 and 11 fly on their
   JPL Horizons trajectories (`data/spacecraft.json`, launch to 2050, Hermite-interpolated, within
   100 km of Horizons at the flybys). In focus a probe shows its distance from the Sun and Earth, the
@@ -48,6 +54,14 @@ Notable changes to radiation.space. The format follows
 
 ### Changed
 
+- 3D explorer on phones: every body and the probe menu fit in the top bar, which no longer
+  scrolls them out of sight; the scale line fits the screen.
+- Scene labels hide when they would land under a panel or on top of another label, instead of
+  poking out at panel edges; probe names win over crossing labels.
+- The scale line leads with the distance and names the magnification second, in short form.
+- A probe opens seen from its sunlit side, so the dish shows its lit face; its label clears the
+  drawn craft. While cruising, the button reads "Back to now".
+- Site copy states the current scope: interstellar space to low Earth orbit, on a live clock.
 - Beyond the heliopause the model flag says the cosmic rays are the unmodulated interstellar
   spectrum and there are no ACRs, instead of calling ACRs unmodeled. The cosmic-ray cloud's radial
   table reaches 316 AU.
@@ -72,6 +86,8 @@ Notable changes to radiation.space. The format follows
 
 ### Fixed
 
+- `?focus=` with a name that is not a body or probe (for example `iss`) threw and left the view
+  blank; an unknown name now opens on Earth.
 - 3D explorer: camera flights between opposite directions passed through the focused body.
   Flights now turn along a great circle. Panning is off, since it moved the view center off the
   focused body; two-finger gestures zoom. The view no longer flips over the poles.

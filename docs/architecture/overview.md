@@ -88,10 +88,12 @@ known work.
 | `wiki/*.html`         | `site/wiki/*.md`, rendered by `tools/lib/wiki.mjs`                |
 | `download/*.html`     | each explorer as one self-contained file                          |
 | `assets/`             | scripts and styles with a content hash in the name, and the fonts |
+| root files            | `site/static/`: icons, manifest, `robots.txt`, link-preview card  |
 
 Design choices, each with its reason:
 
 - **Relative links only.** The same folder works on a host, from disk, and inside an app shell.
+  The one exception is the link-preview image, which previews require as an absolute URL.
 - **No resource from another origin.** Fonts and libraries are bundled. Every hosted page
   declares a content security policy that allows this origin only, and
   `tools/site-check.mjs` scans the output for violations and for dead local links.

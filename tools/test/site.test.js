@@ -99,3 +99,16 @@ test('the deployment can pass the configuration in SITE_ANALYTICS, which wins ov
     /SITE_ANALYTICS: website_id/,
   );
 });
+
+test('link previews name an absolute card image on the public site, and the files exist', () => {
+  const head = sharedHead('../', page, null);
+  const img = head.match(/property="og:image" content="([^"]+)"/);
+  assert.ok(img, 'og:image is present');
+  assert.match(img[1], /^https:\/\//, 'previews require an absolute image URL');
+  assert.match(head, /name="twitter:card" content="summary_large_image"/);
+  const touch = head.match(/rel="apple-touch-icon" href="\.\.\/([^"]+)"/);
+  assert.ok(touch, 'the touch icon is linked relative to the page');
+  const statics = new URL('../../site/static/', import.meta.url);
+  for (const f of [path.basename(new URL(img[1]).pathname), touch[1]])
+    assert.ok(fs.existsSync(new URL(f, statics)), `site/static/${f} exists`);
+});

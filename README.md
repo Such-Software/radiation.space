@@ -1,6 +1,6 @@
 # radiation.space
 
-Estimates of the space radiation environment from the heliosphere to low Earth orbit: particle
+Estimates of the space radiation environment from interstellar space to low Earth orbit: particle
 and photon spectra, spectra behind a spacecraft wall, and absorbed dose and dose equivalent in
 water and silicon.
 
