@@ -59,4 +59,13 @@
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   /* touch: minimum target size on coarse pointers */
   --touch-min: 44px;
+  /* charts (apps/shared/chart): literal values, so they do not depend on either app's names.
+     Contrast figures are on the card surface #0e1015. */
+  --chart-ink: #f0efec; /* readout values, legend text; 16.5:1 */
+  --chart-tick: #b9b7b0; /* tick labels and axis titles; 9.5:1 */
+  --chart-grid: #2a2d34; /* decade grid and axes (graphic, not text) */
+  --chart-cross: #b9b7b0; /* crosshair */
+  --chart-band: rgba(79, 143, 224, 0.16); /* bin band and zoom box: --acc at 16 % */
+  --chart-bg: #0e1015; /* exported images only; the live chart is transparent */
+  --chart-font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }

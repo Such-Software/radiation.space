@@ -6,7 +6,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fmt, sup } from '../format.js';
+import { fmt, sup, decade, supUnits, asciiUnits, hhmm, ymd, utc } from '../format.js';
 
 test('fmt prints three significant figures, exponents without a plus', () => {
   const cases = [
@@ -33,5 +33,26 @@ test('sup writes integer exponents in superscripts', () => {
   assert.equal(sup(0), '⁰');
   assert.equal(sup(5), '⁵');
   assert.equal(sup(-12), '⁻¹²');
-  assert.equal('10' + sup(-3), '10⁻³');
+  assert.equal(decade(-3), '10⁻³');
+  assert.equal(decade(12), '10¹²');
+});
+
+test('units move between plain and superscript exponents', () => {
+  assert.equal(supUnits('cm-2 s-1 sr-1'), 'cm⁻² s⁻¹ sr⁻¹');
+  assert.equal(supUnits('cm^-2 s^-1 MeV^-1'), 'cm⁻² s⁻¹ MeV⁻¹');
+  assert.equal(supUnits('W m-2'), 'W m⁻²');
+  assert.equal(supUnits('(MeV/n)^-1'), '(MeV/n)⁻¹');
+  assert.equal(supUnits('MeV/n'), 'MeV/n');
+  assert.equal(supUnits('nT'), 'nT');
+  assert.equal(asciiUnits('cm⁻² s⁻¹ MeV⁻¹'), 'cm^-2 s^-1 MeV^-1');
+  assert.equal(asciiUnits('cm⁻² (MeV/n)⁻¹'), 'cm^-2 (MeV/n)^-1');
+  for (const u of ['cm-2 s-1 sr-1', 'W m-2', 'cm-2 MeV-1'])
+    assert.equal(asciiUnits(supUnits(u)), u.replace(/(-\d)/g, '^$1'));
+});
+
+test('UTC times', () => {
+  const t = Date.parse('2026-11-22T04:05:59Z');
+  assert.equal(hhmm(t), '04:05');
+  assert.equal(ymd(t), '2026-11-22');
+  assert.equal(utc(t), '2026-11-22 04:05 UTC');
 });
