@@ -91,8 +91,8 @@ void main(){
   float tw = 0.5 + 0.5 * sin(uTime * 4.0 + hash11(float(gl_VertexID) * 1.37) * 40.0);
   // Contrast rather than brightness: a particle rises or dips on its own phase, so a dense
   // population sparkles instead of saturating.
-  gl_PointSize = uSize * uPix * uSizeK * (1.0 + uGlow * 0.55 * tw);
-  vA = a * uOpacity * (1.0 + uGlow * (1.5 * tw - 0.25)); vC = mix(uColor, vec3(1.0), 0.3 * uGlow * tw * tw);
+  gl_PointSize = uSize * uPix * uSizeK * (1.0 + uGlow * 0.3 * tw);
+  vA = a * uOpacity * (1.0 + uGlow * (1.1 * tw - 0.3)); vC = mix(uColor, vec3(1.0), 0.2 * uGlow * tw * tw);
   if (vA <= 0.002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
     fragmentShader: FRAG,

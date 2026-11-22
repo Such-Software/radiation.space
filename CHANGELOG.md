@@ -101,6 +101,10 @@ Notable changes to radiation.space. The format follows
 
 ### Fixed
 
+- 3D explorer: an idle highlight could freeze the view (the population was drawn inside the
+  lookup and could match none). The arrival flash after the opening flight is gone, emphasis is
+  gentler, highlights dim the rest only slightly and pick populations with a visible shape, and
+  particle size follows the canvas so a 4K screen at scale 1 looks like any other.
 - Both engines drew a 1 keV solar-wind peak beyond the termination shock, where there is no
   supersonic solar wind. It now ends at the model's 90 AU shock, flagged; the 3D view takes its
   boundary distances from the model instead of its own copies.

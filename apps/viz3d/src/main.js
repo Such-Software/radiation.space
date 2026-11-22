@@ -527,9 +527,11 @@ function mergeSpec(a, b) {
 // The tour, the population cards and the idle highlights use it.
 let emph = null; // { ids: Set of row ids, t0, until, dim }
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function emphasize(ids, { ms = 0, dim = 0.14 } = {}) {
+/** strength scales the featured glow (1 = the tour); dim is what the others keep. */
+function emphasize(ids, { ms = 0, dim = 0.14, strength = 1 } = {}) {
   const now = performance.now();
-  emph = ids && ids.length ? { ids: new Set(ids), t0: now, until: ms ? now + ms : Infinity, dim } : null;
+  emph =
+    ids && ids.length ? { ids: new Set(ids), t0: now, until: ms ? now + ms : Infinity, dim, strength } : null;
 }
 function rebuild(filter) {
   // rebuild layers whose content depends on phi / AP8 epoch
@@ -1247,7 +1249,7 @@ function spotlight(row, { auto = false } = {}) {
       applyView(row.view);
     };
   if (auto) applyView(row.view);
-  if (rowOn(row)) emphasize([row.id], { ms: 7000 });
+  if (rowOn(row)) emphasize([row.id], { ms: 7000, strength: 0.6 });
   seen.add(row.id);
   remember.set('seen', JSON.stringify([...seen]));
 }
@@ -1269,7 +1271,7 @@ function tourStep(i) {
   if (!s.keep) {
     // Every population stays as the backdrop; the step's own stand out.
     setLayers(mergeSpec(EVERYTHING, s.layers || {}));
-    emphasize(Object.keys(s.layers || {}));
+    emphasize(Object.keys(s.layers || {}), { strength: 0.75 });
     if (s.ctx) {
       st.ctx = new Set(s.ctx);
       document.querySelectorAll('[data-ctx]').forEach((cb) => {
@@ -1752,7 +1754,7 @@ let legendOpen = false,
 $('legend').addEventListener('pointerover', (e) => {
   const li = e.target.closest('.li');
   if (!li || tour) return;
-  emphasize([li.dataset.row], { dim: 0.2 });
+  emphasize([li.dataset.row], { dim: 0.25, strength: 0.6 });
   hoverEmph = true;
 });
 $('legend').addEventListener('pointerleave', () => {
@@ -1864,7 +1866,7 @@ function draw() {
     const u = L.obj.material.uniforms;
     if (!u.uSizeK) continue;
     saved.push([u, u.uOpacity.value, u.uSizeK.value]);
-    u.uOpacity.value *= GLOW_TUNE.k * (1 + 0.5 * (L.glow || 0));
+    u.uOpacity.value *= GLOW_TUNE.k * (1 + 0.2 * (L.glow || 0));
     u.uSizeK.value *= 0.5;
   }
   const mask = camera.layers.mask;
@@ -1928,17 +1930,20 @@ function idleHighlight(now, camDist, sE) {
   if (card.classList.contains('open') || now < nextHighlight || now - lastInput < 9000) return;
   nextHighlight = now + 22000 + Math.random() * 14000;
   const nearEarth = st.focus === 'earth' && camDist < 80 * R_E_AU * sE;
+  // Only populations with a shape of their own: helium and heavy ions look like the proton cloud.
   const ids = [...new Set([...st.on].map((k) => k.split('|')[0]))].filter((id) => {
     const r = ROWS.find((q) => q.id === id);
+    if (id === 'gcr_he' || id === 'gcr_hz' || id === 'gcre') return false;
     if (r.section === 'Earth') return nearEarth;
     if (r.section === 'Solar event') return st.event.on;
-    return !(nearEarth && (id === 'sw' || id === 'jov')) && id !== (hlRow && hlRow.id);
+    return !nearEarth; // near Earth the heliosphere populations are a thin haze
   });
   if (!ids.length) return;
-  const row = ROWS.find((r) => r.id === ids[Math.floor(Math.random() * ids.length)]);
+  const pick = ids[Math.floor(Math.random() * ids.length)];
+  const row = ROWS.find((r) => r.id === pick);
   const b = Math.min(...[...st.on].filter((k) => k.startsWith(row.id + '|')).map((k) => +k.split('|')[1]));
   hlRow = row;
-  emphasize([row.id], { ms: 6500, dim: 0.3 });
+  emphasize([row.id], { ms: 6500, dim: 0.7, strength: 0.5 });
   const first = row.info.split(/(?<=\.)\s/)[0];
   capEl.innerHTML =
     `<span class="sw" style="background:${row.color}"></span><b>${esc(row.name)}</b>` +
@@ -1961,10 +1966,7 @@ function startIntro(welcomeAfter) {
       az: 215,
       el: 22,
       dur: 8,
-      onDone: () => {
-        emphasize(['tp', 'te'], { ms: 4200, dim: 0.55 }); // arrival: the belts light up
-        endIntro(false);
-      },
+      onDone: () => endIntro(false),
     });
   }, 2200);
 }
@@ -2133,15 +2135,21 @@ function frame(now) {
   idleHighlight(now, camDist, sE);
   const eAge = emph ? (now - emph.t0) / 1000 : 0,
     eOut = emph && emph.until < Infinity ? Math.min(1, (emph.until - now) / 900) : 1;
+  // Particles are sized in pixels; on a large canvas they grow with it (about as the square root
+  // of its height against a 900 px reference), so a 4K screen at scale 1 is not a sprinkle of dust.
+  const pixK =
+    Math.min(window.devicePixelRatio || 1, 2) *
+    Math.min(1.8, Math.max(0.85, Math.sqrt(canvas.clientHeight / 900)));
   for (const L of Object.values(layers)) {
     const u = L.obj.material.uniforms;
+    u.uPix.value = pixK;
     u.uOrigin.value.set(origin[0], origin[1], origin[2]);
     u.uFlow.value = st.flow;
     u.uTau.value = tau;
     u.uHole.value.set(eP[0], eP[1], eP[2], holeR);
     // emphasis: a burst on arrival that settles to a steady glow; the others dim
     const feat = emph && emph.ids.has(L.row.id);
-    const gT = feat ? (0.6 + 0.4 * Math.exp(-eAge / 1.1)) * eOut : 0,
+    const gT = feat ? (0.6 + 0.4 * Math.exp(-eAge / 1.1)) * eOut * emph.strength : 0,
       dT = emph && !feat ? 1 - (1 - emph.dim) * eOut : 1;
     L.glow = (L.glow || 0) + (gT - (L.glow || 0)) * Math.min(1, dt * 6);
     L.dimK = (L.dimK ?? 1) + (dT - (L.dimK ?? 1)) * Math.min(1, dt * 3);
