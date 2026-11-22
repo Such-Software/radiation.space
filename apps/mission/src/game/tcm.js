@@ -41,6 +41,7 @@ export function createTcmRenderer(C) {
     const dpr = box.dpr;
     const { sim } = s;
     const L = layout(box);
+    const ui = Math.max(1, Math.min(2.2, box.w / 1700));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = C.bg;
     ctx.fillRect(0, 0, box.w, box.h);
@@ -80,7 +81,7 @@ export function createTcmRenderer(C) {
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = C.accInk;
-    ctx.font = `500 13px ${C.sans}`;
+    ctx.font = `500 ${13 * ui}px ${C.sans}`;
     ctx.textAlign = 'center';
     const lx = Math.max(56, Math.min(box.w - 56, sx + Math.cos(-burn) * (reach + 16)));
     ctx.fillText('Burn attitude', lx, sy + Math.sin(-burn) * (reach + 16) - 4);
@@ -149,18 +150,18 @@ export function createTcmRenderer(C) {
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.fillStyle = C.ink2;
-    ctx.font = `12px ${C.sans}`;
+    ctx.font = `${12 * ui}px ${C.sans}`;
     ctx.textAlign = 'center';
     ctx.fillText('Predicted arrival at Mars', px, py - r - 22);
 
     // fuel and the burn window
     const c = setting('tcm');
-    const fw = Math.min(220, box.w * 0.5),
+    const fw = Math.min(220 * ui, box.w * 0.5),
       fx = L.portrait ? box.w / 2 - fw / 2 : 24,
       fy = L.portrait ? 132 : box.h - 46;
     ctx.fillStyle = C.muted;
     ctx.textAlign = 'left';
-    ctx.font = `12px ${C.sans}`;
+    ctx.font = `${12 * ui}px ${C.sans}`;
     ctx.fillText('Fuel', fx, fy - 8);
     ctx.fillStyle = '#1a1e26';
     ctx.fillRect(fx, fy, fw, 8);

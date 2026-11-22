@@ -24,6 +24,7 @@ export function createAeroRenderer(C) {
     const dpr = box.dpr;
     const a = s.sim;
     const L = layout(box);
+    const u = Math.max(1, Math.min(2.2, box.w / 1700));
     const yOf = (h) => L.mid - h * L.k;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = C.bg;
@@ -96,7 +97,7 @@ export function createAeroRenderer(C) {
     ctx.arc(cx, cy, curve(-a.w), -Math.PI / 2 + 0.9, -Math.PI / 2 - 0.9, true);
     ctx.closePath();
     ctx.fill();
-    ctx.font = `12px ${C.sans}`;
+    ctx.font = `${12 * u}px ${C.sans}`;
     ctx.textAlign = 'right';
     ctx.fillStyle = C.muted;
     const lx = box.w - 16;
@@ -138,13 +139,13 @@ export function createAeroRenderer(C) {
     }
 
     // bars
-    const bw = Math.min(260, box.w * 0.38),
+    const bw = Math.min(260 * u, box.w * 0.38),
       bx = L.portrait ? (box.w - bw) / 2 : 24,
       by = L.portrait ? 150 : 96;
     const bar = (yy, label, f, col) => {
       ctx.fillStyle = C.muted;
       ctx.textAlign = 'left';
-      ctx.font = `12px ${C.sans}`;
+      ctx.font = `${12 * u}px ${C.sans}`;
       ctx.fillText(label, bx, yy - 6);
       ctx.fillStyle = '#1a1e26';
       ctx.fillRect(bx, yy, bw, 8);

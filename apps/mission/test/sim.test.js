@@ -95,7 +95,7 @@ test('plans: a cycle-23 window, Launch now in the open 2026 window, Daily', () =
   assert.equal(n.seed, '20261122'); // launch today, on the window's sample nearest today
   assert.equal(n.phiFixed, DATA.phi.mv.at(-1));
   assert.ok(n.storms.every((s) => s.kind === 'drawn'));
-  assert.ok(n.storms.length <= 5);
+  assert.ok(n.storms.length <= 4);
   // the same day draws the same storms
   const n2 = planMission({ mode: 'n', tr: 'eco', wall: 10, now: now + 3600000 });
   assert.deepEqual(

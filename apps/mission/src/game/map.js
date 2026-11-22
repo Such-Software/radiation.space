@@ -52,6 +52,7 @@ export function createMap(C) {
   function draw(ctx, box, s) {
     const { plan } = s;
     const c = prepare(plan);
+    const u = Math.max(1, Math.min(2.2, box.w / 420));
     const dpr = box.dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, box.w, box.h);
@@ -152,7 +153,7 @@ export function createMap(C) {
       ctx.fill();
       if (label && s.big) {
         ctx.fillStyle = C.ink2;
-        ctx.font = `12px ${C.sans}`;
+        ctx.font = `${12 * u}px ${C.sans}`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillText(label, X + rad + 5, Y);
@@ -174,11 +175,11 @@ export function createMap(C) {
     ctx.fill();
     if (s.big) {
       ctx.fillStyle = C.accInk;
-      ctx.font = `12px ${C.sans}`;
+      ctx.font = `${12 * u}px ${C.sans}`;
       ctx.textAlign = 'left';
       ctx.fillText('Your ship', X + 10, Y - 10);
       ctx.fillStyle = C.muted;
-      ctx.font = `11px ${C.sans}`;
+      ctx.font = `${11 * u}px ${C.sans}`;
       ctx.textAlign = 'center';
       ctx.fillText(
         storms.length

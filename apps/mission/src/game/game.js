@@ -225,7 +225,7 @@ export function play(plan, o) {
       if (firstStorm) {
         firstStorm = false;
         hud.coach(
-          'Storm alert. The crew heads for the shelter. Grab water panels from the rack and push them against the brightest walls: the thinnest sectors let in the most.',
+          'Storm alert. Grab water panels from the rack and press them against the shelter’s brightest walls: the thinnest let in the most.',
           9000,
         );
       } else if (st.full && firstFull) {

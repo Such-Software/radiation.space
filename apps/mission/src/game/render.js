@@ -373,7 +373,7 @@ export function createCabinRenderer(C) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const fs = Math.max(11, Math.min(13, 12 * v.s * 1.6));
+    const fs = Math.max(11, Math.min(26, 9.5 * v.s));
     ctx.font = `500 ${fs}px ${C.mono}`;
     for (let k = 0; k < 8; k++) {
       const a = sectorAngle(k);

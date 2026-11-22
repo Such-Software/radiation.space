@@ -102,9 +102,9 @@ export const SETTINGS = {
       'Steering lift up and down is how a lifting entry is flown; the corridor, heating bar and timing are simplified and carry no units.',
   },
   launchNow: {
-    value: { maxStorms: 5, minGapDays: 12 },
+    value: { maxStorms: 4, minGapDays: 12 },
     label: 'Storms on a future cruise',
-    shown: 'drawn from the cycle-23 Top 30, at most five',
+    shown: 'drawn from the cycle-23 Top 30, at most four',
     reason:
       "The future's storms are unknown. They are drawn by the launch date at the storm rate of the cycle-23 window whose solar modulation is nearest today's.",
   },
