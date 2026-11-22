@@ -42,7 +42,7 @@ test('depths: the set the settings produce, none past the shielding table with t
   for (const w of SETTINGS.walls) assert.ok(J.depths.gcm2.includes(w), `wall ${w} missing`);
 });
 
-test('phi: the monthly series as the source files give it', () => {
+test('phi: the monthly series as data/phi_monthly.json gives it', () => {
   const s = phiSeries();
   assert.equal(J.phi.first, s.first);
   assert.equal(J.phi.last, s.last);

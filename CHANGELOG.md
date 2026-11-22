@@ -168,10 +168,9 @@ Notable changes to radiation.space. The format follows
   from a built site on the visual check's fake clock and frozen live data, and serves the site
   itself.
 - Data for the Mars game: the 30 largest proton events of solar cycle 23 as one table of storms
-  (Top 30 list and NOAA's event list, with each decision noted), NOAA's proton events of 1996 to
-  2008, and the monthly modulation potential from 2017 to December 2025 (Oulu updated series,
-  `tools/fetch-oulu-phi.mjs`). New references: NOAA's proton event list and the NCEI GOES flare
-  reports.
+  (Top 30 list and NOAA's event list, with each decision noted) and NOAA's proton events of 1996
+  to 2008; the monthly modulation potential is the model's own table (`data/phi_monthly.json`).
+  New reference: NOAA's proton event list.
 - `data/mission.json` (`tools/build-mission-data.mjs`): what the Mars game needs from the model,
   computed once so that the game carries no model. Crew dose rates from cosmic rays by solar
   modulation, distance and wall; each storm's spectrum (the model's library event, or a stand-in

@@ -29,11 +29,12 @@ make site && make serve
 
 The site is at `http://127.0.0.1:8080/`. To build somewhere other than `dist/`, set `SITE_OUT`.
 
-The link-preview cards (`site/static/og.jpg`, `og-mission.jpg`), the PNG app icons and the two install screenshots
-are rendered from a built site by `tools/render-cards.mjs`, with the visual check's fake clock and
-frozen live data (below), so the same code gives the same pictures. Rerun it after a visual
-change worth showing in link previews or the install dialog; `--only og,icons,screens,mission`
-picks what to redraw (`mission` is the Fly to Mars card, `og-mission.jpg`). It needs playwright-core and a Chromium, named in its header.
+The link-preview cards (`site/static/og.jpg`, `og-mission.jpg`), the PNG app icons and the two
+install screenshots are rendered from a built site by `tools/render-cards.mjs`, with the visual
+check's fake clock and frozen live data (below), so the same code gives the same pictures. Rerun
+it after a visual change worth showing in link previews or the install dialog;
+`--only og,icons,screens,mission` picks what to redraw (`mission` is the Fly to Mars card). It
+needs playwright-core and a Chromium, named in its header.
 
 ## Check the look of a change
 
@@ -161,9 +162,11 @@ date on the [Oulu φ page](https://cosmicrays.oulu.fi/phi/phi.html) changes.
 3. `node tools/data-manifest.mjs --write`, and update the last month and the retrieval date in the
    manifest descriptions, in the `gcr` row of `data/provenance.json` and in
    `site/wiki/reading-the-numbers.md` and `site/wiki/galactic-cosmic-rays.md`.
-4. `make fixture`, `make engine-check` and `make check`. The parity fixture carries a dated case,
+4. `node tools/build-mission-data.mjs` (the Mars game bundles the table; see below), then
+   `node tools/data-manifest.mjs --write` again.
+5. `make fixture`, `make engine-check` and `make check`. The parity fixture carries a dated case,
    so a revised month shows up there.
-5. Add a line to `CHANGELOG.md` and commit.
+6. Add a line to `CHANGELOG.md` and commit.
 
 Verification: `data/phi_monthly.json` ends at the newest month of the downloaded file, and the
 checks pass.
@@ -171,12 +174,12 @@ checks pass.
 ## Rebuild the Mars game data
 
 `data/mission.json` is computed from the browser model, the shielding table, the planet
-elements and four source files in `engine/spacerad/data/`. Rebuild it after any change to those,
-and when a newer monthly phi is published (the Oulu file changes a few times a year).
+elements, the monthly phi table (`data/phi_monthly.json`) and two source files in
+`engine/spacerad/data/`. Rebuild it after any change to those, which includes every refresh of
+the phi table (above).
 
 ```
-node tools/fetch-oulu-phi.mjs                   # only to refresh phi: download, check, write
-node tools/build-mission-data.mjs               # about 10 s
+node tools/build-mission-data.mjs               # a few seconds
 node tools/data-manifest.mjs --write
 npm test
 ```

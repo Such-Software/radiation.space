@@ -793,7 +793,7 @@
         {
           "used_for": "Monthly solar modulation potential for each cruise and for Launch now",
           "refs": ["usoskin_2017"],
-          "detail": "Table 2 to December 2016; the Oulu updated series from January 2017 (engine/spacerad/data/phi_oulu_monthly.csv)",
+          "detail": "Table 2 to December 2016; the Oulu updated series from January 2017; read from the model's own monthly table, data/phi_monthly.json",
           "basis": "primary reconstruction"
         },
         {

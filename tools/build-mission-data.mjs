@@ -9,8 +9,7 @@
  * (apps/mission/test/data.test.js), which recomputes a sample with the functions exported here.
  *
  * Inputs:
- *   engine/spacerad/data/phi_usoskin2017_monthly.csv   monthly phi to 2016 (Usoskin et al. 2017)
- *   engine/spacerad/data/phi_oulu_monthly.csv          monthly phi from 2017 (Oulu updated series)
+ *   data/phi_monthly.json                              monthly phi (Usoskin et al. 2017, as updated)
  *   engine/spacerad/data/sep_storms_cycle23.csv        the storms (Top 30 list and NOAA's list)
  *   engine/spacerad/data/swpc_sep_events_1996_2008.csv NOAA's proton events, for minor alerts
  *   model/ and data/shield_data.json                   the model and its shielding responses
@@ -37,7 +36,7 @@ import * as SR from '../model/index.js';
 import * as targets from '../model/src/targets.js';
 import SHIELD from '../data/shield_data.json' with { type: 'json' };
 import { rigidity } from '../model/src/kinematics.js';
-import { readMonthlyCsv } from './fetch-oulu-phi.mjs';
+import PHI_MONTHLY from '../data/phi_monthly.json' with { type: 'json' };
 import { repoRoot } from './lib/files.mjs';
 import {
   searchWindow,
@@ -131,26 +130,21 @@ export const sig = (x, n = 4) => (x === 0 || !Number.isFinite(x) ? x : Number(x.
 
 // ------------------------------------------------------------------ phi
 
-/** Monthly phi from 1995 to the last published month: { first, last, mv[] }. */
-export function phiSeries() {
-  const t2 = readMonthlyCsv(fs.readFileSync(path.join(DATA, 'phi_usoskin2017_monthly.csv'), 'utf8'));
-  const ou = readMonthlyCsv(fs.readFileSync(path.join(DATA, 'phi_oulu_monthly.csv'), 'utf8'));
-  for (const [k, v] of ou)
-    if (t2.has(k) && Math.abs(t2.get(k) - v) > 10)
-      console.warn(`build-mission-data: ${k}: Table 2 ${t2.get(k)} MV, Oulu ${v} MV`);
-  const all = new Map([...t2, ...ou]);
-  const keys = [...all.keys()].filter((k) => k >= '1995-01').sort();
-  const mv = [];
-  for (let k = keys[0]; k <= keys.at(-1); k = nextMonth(k)) {
-    if (!all.has(k)) throw new Error(`phi: no value for ${k}`);
-    mv.push(all.get(k));
-  }
-  return { first: keys[0], last: keys.at(-1), mv };
+/**
+ * Monthly phi from 1995 to the last published month: { first, last, mv[] }. From the model's own
+ * monthly table, data/phi_monthly.json (Usoskin et al. 2017, Table 2 to 2016, then the Oulu
+ * updated series; engine/scripts/build_phi_monthly.py writes it and refuses a gap).
+ */
+export function phiSeries(table = PHI_MONTHLY) {
+  const FROM = '1995-01';
+  const skip = monthIndex(FROM) - monthIndex(table.first);
+  if (skip < 0) throw new Error(`phi: data/phi_monthly.json starts after ${FROM}`);
+  const mv = table.mv.slice(skip);
+  if (mv.length !== monthIndex(table.last) - monthIndex(FROM) + 1 || mv.some((v) => !Number.isFinite(v)))
+    throw new Error('phi: data/phi_monthly.json has a gap');
+  return { first: FROM, last: table.last, mv };
 }
-const nextMonth = (k) => {
-  const [y, m] = k.split('-').map(Number);
-  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
-};
+const monthIndex = (k) => Number(k.slice(0, 4)) * 12 + Number(k.slice(5, 7)) - 1;
 /** Mean monthly phi over [fromMs, toMs], each month weighted by its days inside. */
 export function phiMean(series, fromMs, toMs) {
   let sum = 0,
