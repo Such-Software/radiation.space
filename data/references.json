@@ -793,6 +793,21 @@
     "accessed": "2026-11-15",
     "note": "Article number L01706 is as given in the bibliography this project started from; Crossref gives no page for this DOI."
   },
+  "kress_2010": {
+    "kind": "paper",
+    "label": "Kress et al. (2010)",
+    "authors": "B. T. Kress, C. J. Mertens, M. Wiltberger",
+    "title": "Solar energetic particle cutoff variations during the 29-31 October 2003 geomagnetic storm",
+    "year": 2010,
+    "venue": "Space Weather, 8(5)",
+    "doi": "10.1029/2009SW000488",
+    "url": "https://doi.org/10.1029/2009SW000488",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "Crossref",
+    "accessed": "2026-11-22",
+    "note": "Cited for the qualitative point that cutoffs in a severe storm fall below what a quiet-time field with a linear Kp shift gives; no number is taken from it."
+  },
   "lario_2006": {
     "kind": "paper",
     "label": "Lario et al. (2006)",

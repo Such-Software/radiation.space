@@ -92,6 +92,15 @@ Notable changes to radiation.space. The format follows
   distribution, the shielding the website uses for the ISS. The model's absorbed dose is 1.3 to
   1.8 times the measurement there; the measured dose equivalent (absorbed dose times the measured
   quality factor 3.3) is 1.0 to 1.5 times the model's.
+- Measured model inputs (`apps/shared/inputs/`, not yet wired to a page): `inputsAt` turns
+  recorded GOES protons, Kp and the φ table into the model's inputs at a moment. A proton event is
+  on by NOAA's definition; each GOES channel above 5 MeV, less its median over the day before the
+  event, enters as a point or an upper limit, and the Band function is fitted to them and accepted
+  within the registry's 0.7 to 1.4, else the points are used as a table, flagged. Kp is the
+  3-hour index, or for the interval in progress the median of SWPC's 1-minute estimate over the
+  last hour, flagged. Every rule and choice is in one module, every flag's words in another.
+  Tested on NOAA NCEI GOES data of October 1989, October 2003 and September 2017
+  (`tools/build-goes-fixtures.mjs`). Docs: `docs/architecture/live-inputs.md`.
 
 ### Changed
 

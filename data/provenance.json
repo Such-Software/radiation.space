@@ -215,6 +215,12 @@
           "basis": "primary (abstract)"
         },
         {
+          "used_for": "Live inputs: a flag that the SEP dose on low and geostationary orbits is likely low while Kp is 7 or more, because storm-time cutoffs fall below the linear Kp shift",
+          "refs": ["kress_2010"],
+          "detail": "Cutoffs during the 29 to 31 October 2003 storm; qualitative, no number taken",
+          "basis": "primary"
+        },
+        {
           "used_for": "No shielding above L = 5",
           "refs": ["ecss_e_st_10_04c"],
           "detail": "§9.2.4 (Stassinopoulos & King) and Annex I.4",
