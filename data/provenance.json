@@ -786,7 +786,7 @@
         },
         {
           "used_for": "Flares of four injections that NOAA lists inside a longer event",
-          "refs": ["noaa_goes_xrs_reports"],
+          "refs": ["ngdc_goes_xrs_flares"],
           "detail": "29 Oct and 2 Nov 2003, 17 and 20 Jan 2005",
           "basis": "event list"
         },

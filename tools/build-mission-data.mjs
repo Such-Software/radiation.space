@@ -335,15 +335,15 @@ export const STORM_SRC = {
 };
 const LOC_SRC = {
   noaa: '[ref:swpc_sep_list]',
-  xrs: '[ref:noaa_goes_xrs_reports]',
+  xrs: '[ref:ngdc_goes_xrs_flares]',
   top30: '[ref:caltech_sampex_top30_sep]',
 };
 function stormSrc(r, spec) {
   const own = {
-    onset: r.timing === 'flare' || r.timing === 'estimated' ? '[ref:noaa_goes_xrs_reports]' : STORM_SRC.onset,
+    onset: r.timing === 'flare' || r.timing === 'estimated' ? '[ref:ngdc_goes_xrs_flares]' : STORM_SRC.onset,
     max: r.timing === 'estimated' ? 'setting:median_rise' : STORM_SRC.max,
     peak_pfu: r.peak_src === 'top30' ? '[ref:caltech_sampex_top30_sep]' : STORM_SRC.peak_pfu,
-    flare: r.flare_src === 'xrs' ? '[ref:noaa_goes_xrs_reports]' : STORM_SRC.flare,
+    flare: r.flare_src === 'xrs' ? '[ref:ngdc_goes_xrs_flares]' : STORM_SRC.flare,
     lat: LOC_SRC[r.loc_src],
     lon: LOC_SRC[r.loc_src],
     spectrum: spec.key ? '[ref:hu_semones_2022]' : STORM_SRC.spectrum,

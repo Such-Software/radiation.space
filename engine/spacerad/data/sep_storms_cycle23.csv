@@ -9,7 +9,7 @@
 #     page image.
 #   - NOAA SWPC, Solar Proton Events Affecting the Earth Environment (reference swpc_sep_list),
 #     rows in swpc_sep_events_1996_2008.csv: onset, time of maximum, 5-minute peak, flare.
-#   - NOAA NCEI, GOES XRS flare reports (reference noaa_goes_xrs_reports), for the four injections
+#   - NOAA NCEI, GOES XRS flare reports (reference ngdc_goes_xrs_flares), for the four injections
 #     NOAA's SEP list gives no flare for (ranks 8, 9, 10, 14).
 #
 # Columns:

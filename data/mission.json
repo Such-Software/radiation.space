@@ -959,12 +959,12 @@
       "covers": ["top30:9"],
       "note": "Inside NOAA event 2003-10-28, which lists no separate event; flare from the NCEI XRS report (GLE 66). Onset taken at the flare maximum; time of maximum not listed (estimated by the generator); peak is the Top 30 hourly value, which equals NOAA's 5-minute peak of the 2 Nov event",
       "src": {
-        "onset": "[ref:noaa_goes_xrs_reports]",
+        "onset": "[ref:ngdc_goes_xrs_flares]",
         "max": "setting:median_rise",
         "peak_pfu": "[ref:caltech_sampex_top30_sep]",
-        "flare": "[ref:noaa_goes_xrs_reports]",
-        "lat": "[ref:noaa_goes_xrs_reports]",
-        "lon": "[ref:noaa_goes_xrs_reports]"
+        "flare": "[ref:ngdc_goes_xrs_flares]",
+        "lat": "[ref:ngdc_goes_xrs_flares]",
+        "lon": "[ref:ngdc_goes_xrs_flares]"
       }
     },
     {
@@ -1003,9 +1003,9 @@
       "covers": ["top30:14", "noaa:2003-11-02T11:05Z"],
       "note": "The Top 30 prints the start as 1.2.03, but NOAA lists no event in January 2003; its class (X8) and longitude (W56) match the X8.3 flare of 2 Nov 2003 at S14 W56 in the NCEI XRS report, so the row is read as 11.2.03. NOAA's event began at 11:05, before that flare. Top 30 hourly peak 353 pfu, NOAA 5-minute 1570",
       "src": {
-        "flare": "[ref:noaa_goes_xrs_reports]",
-        "lat": "[ref:noaa_goes_xrs_reports]",
-        "lon": "[ref:noaa_goes_xrs_reports]"
+        "flare": "[ref:ngdc_goes_xrs_flares]",
+        "lat": "[ref:ngdc_goes_xrs_flares]",
+        "lon": "[ref:ngdc_goes_xrs_flares]"
       }
     },
     {
@@ -1118,9 +1118,9 @@
       "covers": ["top30:8", "noaa:2005-01-16T02:10Z"],
       "note": "Inside NOAA event 2005-01-16: onset and peak of the second injection from the NOAA footnote (began 17 Jan 12:40, 5040 pfu at 17:50); flare from the NCEI XRS report",
       "src": {
-        "flare": "[ref:noaa_goes_xrs_reports]",
-        "lat": "[ref:noaa_goes_xrs_reports]",
-        "lon": "[ref:noaa_goes_xrs_reports]"
+        "flare": "[ref:ngdc_goes_xrs_flares]",
+        "lat": "[ref:ngdc_goes_xrs_flares]",
+        "lon": "[ref:ngdc_goes_xrs_flares]"
       }
     },
     {
@@ -1158,10 +1158,10 @@
       "covers": ["top30:10"],
       "note": "Library spectrum sep2005_jan20 (GLE 69). Inside NOAA event 2005-01-16: the flux was about 19 pfu when this injection began; onset taken at the flare maximum (NCEI XRS), peak 1860 pfu at 08:10 from the NOAA footnote",
       "src": {
-        "onset": "[ref:noaa_goes_xrs_reports]",
-        "flare": "[ref:noaa_goes_xrs_reports]",
-        "lat": "[ref:noaa_goes_xrs_reports]",
-        "lon": "[ref:noaa_goes_xrs_reports]",
+        "onset": "[ref:ngdc_goes_xrs_flares]",
+        "flare": "[ref:ngdc_goes_xrs_flares]",
+        "lat": "[ref:ngdc_goes_xrs_flares]",
+        "lon": "[ref:ngdc_goes_xrs_flares]",
         "spectrum": "[ref:hu_semones_2022]"
       }
     },

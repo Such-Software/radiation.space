@@ -1030,7 +1030,7 @@
     "label": "NOAA NCEI, GOES X-ray flare reports",
     "title": "GOES XRS solar flare reports, 1975 to 2017 (goes-xrs-report_<year>.txt)",
     "url": "https://www.ngdc.noaa.gov/stp/space-weather/solar-data/solar-features/solar-flares/x-rays/goes/xrs/",
-    "note": "One line per flare: start, maximum and end times, position, optical importance, X-ray class with an implied decimal (X172 is X17.2) and NOAA region. Classes are those NOAA reported at the time. Read for 1989, 2000, 2001, 2003, 2005 and 2006."
+    "note": "One line per flare: start, maximum and end times, position, optical importance, X-ray class with an implied decimal (X172 is X17.2) and NOAA region. Classes are those NOAA reported at the time. Read for 1989, 2000, 2001, 2003, 2005 and 2006. The Mars game takes the flare of four proton injections that the NOAA proton event list gives none for from them: 29 Oct and 2 Nov 2003, 17 and 20 Jan 2005."
   },
   "ngdc_halpha_flares": {
     "kind": "data",
@@ -1059,19 +1059,6 @@
     "verified_via": "Crossref",
     "accessed": "2026-11-15",
     "note": "The bibliography this project started from cited this as \"Potgieter, M.S. & Nndanganeni, R.R. (2018)\" without a title; the publisher lists Nndanganeni first."
-  },
-  "noaa_goes_xrs_reports": {
-    "kind": "data",
-    "label": "NOAA NCEI, GOES XRS solar flare reports",
-    "title": "GOES X-ray Sensor (XRS) solar flare event reports (yearly files goes-xrs-report_YYYY.txt)",
-    "publisher": "NOAA National Centers for Environmental Information",
-    "url": "https://www.ngdc.noaa.gov/stp/space-weather/solar-data/solar-features/solar-flares/x-rays/goes/xrs/",
-    "license": "public-domain",
-    "strength": "gov_data",
-    "verify": true,
-    "verified_via": "publisher page",
-    "accessed": "2026-11-22",
-    "note": "Start, end and maximum times, X-ray class and position of each flare. Used for four proton injections that the NOAA proton event list gives no flare for: 29 Oct and 2 Nov 2003, 17 and 20 Jan 2005."
   },
   "noaa_swpc": {
     "kind": "web",

@@ -118,10 +118,10 @@
     },
     "engine/spacerad/data/sep_storms_cycle23.csv": {
       "description": "The storms of the Mars game: one row per storm for the 30 largest solar proton events of cycle 23, with fluences above 10 and 30 MeV, proton onset, maximum and peak, the associated flare, the model library spectrum where one stands for the storm, and the list rows each storm covers.",
-      "source": "Transcribed from the Caltech SAMPEX Top 30 list (reference caltech_sampex_top30_sep) and the NOAA list of solar proton events (reference swpc_sep_list), with four flares from the NCEI GOES XRS reports (reference noaa_goes_xrs_reports); decisions in each row note.",
+      "source": "Transcribed from the Caltech SAMPEX Top 30 list (reference caltech_sampex_top30_sep) and the NOAA list of solar proton events (reference swpc_sep_list), with four flares from the NCEI GOES XRS reports (reference ngdc_goes_xrs_flares); decisions in each row note.",
       "tools": "none",
-      "sha256": "71d7bb92134115d4554789e310eddd2e32c4fba3b5b58e9bb43122551d0c3655",
-      "bytes": 10294
+      "sha256": "00438d5032e25c0cce32df95ef92453081d5f4616134ae906bd9e3164e718b3d",
+      "bytes": 10293
     },
     "engine/spacerad/data/swpc_sep_events_1996_2008.csv": {
       "description": "Every solar proton event of 1996 to 2008 that reached 10 pfu above 10 MeV: onset, maximum, peak, associated flare and CME. The Mars game sounds the ones not in the storm table as minor alerts.",
@@ -135,8 +135,8 @@
       "generator": "tools/build-mission-data.mjs",
       "inputs": "data/phi_monthly.json, engine/spacerad/data/sep_storms_cycle23.csv, engine/spacerad/data/swpc_sep_events_1996_2008.csv, model/, data/shield_data.json, tools/lib/lambert.mjs",
       "tools": "Node.js (the browser model)",
-      "sha256": "bfe4c3e2493c8e5ee9bf09fd2252e1bdbcf24262f0bbd319b2ccf57db2911a9f",
-      "bytes": 110714
+      "sha256": "18d0946261ae270839662d84a54433dba580ec85a1fe1084e61d1dca6c13669d",
+      "bytes": 110700
     }
   }
 }

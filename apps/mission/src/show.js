@@ -17,6 +17,7 @@ export const REFS = {
   nasa_std_3001: 'NASA-STD-3001 Vol. 1 Rev. C (2023)',
   caltech_sampex_top30_sep: 'Top 30 SEP events of cycle 23 (Caltech SAMPEX)',
   swpc_sep_list: 'NOAA SWPC solar proton event list',
+  ngdc_goes_xrs_flares: 'NOAA NCEI GOES X-ray flare reports',
   swpc_scales: 'NOAA space weather scales',
   swpc_data: 'NOAA SWPC real-time data',
   usoskin_2017: 'Usoskin et al. (2017)',
