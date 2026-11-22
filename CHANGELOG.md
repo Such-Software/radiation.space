@@ -159,7 +159,9 @@ Notable changes to radiation.space. The format follows
 - `make visual`: a visual regression check (`tools/visual/`). It builds the site at a base
   revision and from the working tree, renders fourteen views of both apps from each on a fake
   clock with frozen live data, and compares pixels, interface text and state, with a side-by-side
-  report. Local only; `make check` gains its node tests and no browser.
+  report. Local only; `make check` gains its node tests and no browser. The 3D views are v2
+  links, each the canonical link of its view (`npm test` decodes and re-encodes them), and the
+  state is the explorer's state hook.
 - Installing the site: the web manifest gains a 192 px icon, a separate maskable icon drawn inside
   the safe circle (the 512 px icon was marked "any maskable", which crops its edges), two install
   screenshots (phone and desktop), an id and categories. `tools/render-cards.mjs` renders them

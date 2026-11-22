@@ -29,7 +29,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { repoRoot } from './lib/files.mjs';
 import { launch, openView, serveSite } from './visual/browser.mjs';
-import { resolveView, FIXTURE_NOW } from './visual/views.mjs';
+import { resolveView, VIEWS } from './visual/views.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const arg = (name, def) => {
@@ -46,7 +46,6 @@ if (!fs.existsSync(path.join(site, 'index.html'))) {
 }
 fs.mkdirSync(out, { recursive: true });
 
-const RE_AU = 6371 / 1.495978707e8;
 const written = [];
 const { browser } = await launch({ tool: 'render-cards' });
 const server = await serveSite(site);
@@ -84,24 +83,10 @@ const font = (w) =>
 
 // 1. The card: Earth's belts and field from slightly above, then a dark wash on the left and the title.
 if (only.has('og')) {
+  // The visual check's belts view: the same address, camera and clock.
+  const belts = VIEWS.find((v) => v.name === 'belts');
   const scene = await shoot(
-    {
-      name: 'og',
-      path: '',
-      query: {
-        focus: 'earth',
-        dist: String(11 * RE_AU),
-        az: '205',
-        el: '18',
-        preset: 'Radiation belts',
-        t: FIXTURE_NOW,
-        pause: '1',
-        nohl: '1',
-        shot: '1',
-      },
-      viewport: { width: 1200, height: 630 },
-      hideUi: true,
-    },
+    { ...belts, name: 'og', viewport: { width: 1200, height: 630 }, hideUi: true },
     null,
   );
   const card = await (
@@ -166,7 +151,7 @@ if (only.has('icons')) {
 
 // 3. Install screenshots: the live first screen, with the frozen live strip, at device scale 2.
 if (only.has('screens')) {
-  const live = { nohl: '1', shot: '1' };
+  const live = { v: '2', nohl: '1', shot: '1' };
   await shoot(
     { name: 'screen-phone', path: '', query: live, viewport: { width: 390, height: 844 }, touch: true },
     'screen-phone.png',

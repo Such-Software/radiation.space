@@ -15,18 +15,27 @@
  *              sceneScale
  *   hud        selectors whose visible text is recorded in hud.txt (defaults by page below)
  *
- * Queries are legacy ones until the v2 codec lands (docs/architecture: state and links), then v2.
- * Every scene view passes nohl=1, so the idle highlights never fire. The live data are the frozen
- * directory tools/visual/fixtures/live, served at /live/, taken at FIXTURE_NOW.
+ * 3D view queries are v2 links (docs/architecture/state-and-links.md), written in the codec's own
+ * key order so each is the canonical link of its view; tools/test/visual.test.js decodes them.
+ * Every 3D view passes nohl=1 (no idle highlights) and shot=1 (no opening flight, welcome or
+ * hint), the screen a legacy link with any parameter gave. Each was taken from the address the
+ * explorer rewrote the legacy view's link to, and boots to the same state snapshot. The live data
+ * are the frozen directory tools/visual/fixtures/live, served at /live/, taken at FIXTURE_NOW.
  */
+
+import { writeTime } from '../../apps/viz3d/src/state/codec.js';
 
 /** When the frozen live data were fetched; every feed in the fixture is current at this time. */
 export const FIXTURE_NOW = '2026-11-22T18:30:00Z';
 
-const RE_AU = 6371 / 1.495978707e8;
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
-const PAUSED = { t: FIXTURE_NOW, pause: '1', nohl: '1' };
+/** The codec version, first in every 3D view's query. */
+const V2 = { v: '2' };
+/** A moment opens paused (a v2 `t` without `r`). */
+const PAUSED = { t: writeTime(Date.parse(FIXTURE_NOW)) };
+/** Presentation and developer keys, last, as the address bar keeps them. */
+const SHOT = { nohl: '1', shot: '1' };
 
 /** Text recorded per page when a view names no `hud` list. Hidden elements are skipped. */
 export const DEFAULT_HUD = {
@@ -51,35 +60,28 @@ export const VIEWS = [
   {
     name: 'belts',
     path: '',
-    query: {
-      focus: 'earth',
-      dist: String(11 * RE_AU),
-      az: '205',
-      el: '18',
-      preset: 'Radiation belts',
-      ...PAUSED,
-    },
+    query: { ...V2, ...PAUSED, c: '11re_205_18', l: 'belts', ...SHOT },
     viewport: { width: 1200, height: 630 },
     hideUi: true,
   },
   {
     name: 'everything-inner',
     path: '',
-    query: { preset: 'Everything', focus: 'sun', dist: '3.2', az: '215', el: '22', ...PAUSED },
+    query: { ...V2, ...PAUSED, f: 'sun', c: '3.2au_215_22', ...SHOT },
     viewport: DESKTOP,
     hideUi: true,
   },
   {
     name: 'heliosphere',
     path: '',
-    query: { focus: 'voyager1', ...PAUSED },
+    query: { ...V2, ...PAUSED, f: 'voyager1', ...SHOT },
     viewport: DESKTOP,
     hideUi: true,
   },
   {
     name: 'iss-follow',
     path: '',
-    query: { focus: 'iss', ...PAUSED },
+    query: { ...V2, ...PAUSED, f: 'iss', ...SHOT },
     viewport: DESKTOP,
     hideUi: true,
   },
@@ -87,14 +89,15 @@ export const VIEWS = [
     name: 'sep-event',
     path: '',
     query: {
-      preset: 'Solar storm',
-      event: 'sep2003_oct28',
-      tau: '3600',
-      focus: 'sun',
-      dist: '2.3',
-      az: '285',
-      el: '55',
+      ...V2,
       ...PAUSED,
+      r: '600',
+      p: '1',
+      f: 'sun',
+      c: '2.3au_285_55',
+      l: 'storm',
+      e: '2003oct28_X17_W60_3600',
+      ...SHOT,
     },
     viewport: DESKTOP,
     hideUi: true,
@@ -102,38 +105,38 @@ export const VIEWS = [
   {
     name: 'emphasis',
     path: '',
-    query: { spot: 'gcr_p', ...PAUSED },
+    query: { ...V2, ...PAUSED, s: 'gcrp', ...SHOT },
     viewport: DESKTOP,
   },
   {
     name: 'ui-desktop',
     path: '',
-    query: { nohl: '1' },
+    query: { ...V2, ...SHOT },
     viewport: DESKTOP,
   },
   {
     name: 'wx-popover',
     path: '',
-    query: { nohl: '1' },
+    query: { ...V2, ...SHOT },
     viewport: DESKTOP,
     actions: [{ click: '#wx' }],
   },
   {
     name: 'dose-panel',
     path: '',
-    query: { focus: 'iss', dose: '1', nohl: '1' },
+    query: { ...V2, f: 'iss', u: 'dose', ...SHOT },
     viewport: DESKTOP,
   },
   {
     name: 'tour-3',
     path: '',
-    query: { tour: '3', nohl: '1' },
+    query: { ...V2, tour: '4', ...SHOT },
     viewport: DESKTOP,
   },
   {
     name: 'phone',
     path: '',
-    query: { nohl: '1' },
+    query: { ...V2, ...SHOT },
     viewport: PHONE,
     touch: true,
     actions: [{ click: '#m-layers' }],
@@ -141,7 +144,7 @@ export const VIEWS = [
   {
     name: 'phone-dose',
     path: '',
-    query: { focus: 'iss', nohl: '1' },
+    query: { ...V2, f: 'iss', ...SHOT },
     viewport: PHONE,
     touch: true,
     actions: [{ click: '#m-dose' }],

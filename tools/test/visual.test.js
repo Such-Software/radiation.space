@@ -9,8 +9,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { compareRGBA, diffLines } from '../visual/diff.mjs';
 import { VIEWS, DEFAULT_HUD, FIXTURE_NOW, resolveView, viewHref } from '../visual/views.mjs';
-import { PRESETS, ROWS } from '../../apps/viz3d/src/layers.js';
-import * as SR from '../../model/index.js';
+import { decode, encode } from '../../apps/viz3d/src/state/url.js';
+import { V2_KEYS } from '../../apps/viz3d/src/state/codec.js';
+import { PRESENTATION_KEYS, DEV_KEYS } from '../../apps/viz3d/src/state/schema.js';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -111,25 +112,24 @@ test('every selector a view uses exists on its page', () => {
   }
 });
 
-test('3D view queries use parameters the page reads, with values it knows', () => {
-  // Every key the 3D view's source reads from its address (legacy queries, until the v2 codec).
-  const src = fs
-    .readdirSync(path.join(ROOT, 'apps/viz3d/src'), { recursive: true })
-    .filter((f) => f.endsWith('.js'))
-    .map((f) => read(path.join('apps/viz3d/src', f)))
-    .join('\n');
-  const known = new Set([...src.matchAll(/\b(?:get|has)\('([a-zA-Z]+)'\)/g)].map((m) => m[1]));
-  const rows = new Set(ROWS.map((r) => r.id));
+test('3D view queries are canonical v2 links the explorer decodes in full', () => {
+  const now = Date.parse(FIXTURE_NOW);
+  const allowed = new Set([...V2_KEYS, ...PRESENTATION_KEYS, ...DEV_KEYS]);
   for (const v of VIEWS.filter((v) => v.path === '')) {
     const q = new URLSearchParams(typeof v.query === 'string' ? v.query : v.query);
-    for (const [k, val] of q) {
-      assert.ok(known.has(k), `${v.name}: the page reads "${k}"`);
-      if (k === 'preset') assert.ok(val in PRESETS, `${v.name}: preset "${val}"`);
-      if (k === 'spot') assert.ok(rows.has(val), `${v.name}: population "${val}"`);
-      if (k === 'event') assert.ok(val in SR.EVENTS, `${v.name}: event "${val}"`);
-      if (k === 't') assert.ok(Number.isFinite(Date.parse(val)), `${v.name}: time "${val}"`);
-    }
-    if (v.hideUi) assert.equal(q.get('nohl'), '1', `${v.name}: scene views turn idle highlights off`);
+    for (const k of q.keys()) assert.ok(allowed.has(k), `${v.name}: "${k}" is a key the explorer reads`);
+    const link = decode(q, now);
+    assert.equal(link.version, 2, `${v.name}: a v2 link`);
+    assert.equal(link.shot, true, `${v.name}: shot=1, no opening flight, welcome or hint`);
+    assert.equal(q.get('nohl'), '1', `${v.name}: idle highlights off`);
+    // A value the codec could not read is dropped, so the link it writes back would differ. The
+    // live default writes no query; its view keeps v=2 so that it is decoded as a v2 link.
+    const own = new URLSearchParams([...q].filter(([k]) => V2_KEYS.includes(k))).toString();
+    assert.equal(
+      encode(link.share),
+      own === 'v=2' ? '' : own,
+      `${v.name}: every value is read, in canonical form`,
+    );
   }
 });
 
