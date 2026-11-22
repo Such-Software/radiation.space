@@ -1,6 +1,6 @@
 # Architecture overview
 
-> Status: stable · Updated 2026-11-15 · Applies to: the whole repository
+> Status: stable · Updated 2026-11-22 · Applies to: the whole repository
 
 How the pieces fit, and why they are shaped this way.
 
@@ -73,9 +73,23 @@ Both explorers are plain browser code bundled by esbuild.
   stable from 100 AU down to a few hundred kilometers.
 - `apps/explorer/` is one page of controls and Plotly charts.
 
-`apps/viz3d/src/main.js` still holds the scene, the camera, the interface and the frame loop in
-one module of about 1700 lines, divided by section banners. Splitting it along those banners is
-known work.
+`apps/viz3d/src/main.js` is being split into modules along its section banners, a block at a
+time and without changing behavior. It still holds the scene, the camera flights, labels,
+picking, the cards and tour, and the frame loop. Already apart:
+
+- `state/`: the state store (`store.js`) and the address, read once by `url.js` and
+  `legacy.js`; nothing else reads the query.
+- `boot.js`: what the address asks for at load (a preset, a focus, an event, the tour), or the
+  opening flight.
+- `time.js` (the simulated clock), `live/conditions.js` (going live, the measured magnetopause,
+  the space weather strip), `hud/` (the controls, the scale line, the probe and dose panels, the
+  small-screen sheets), `format.js` and the data part of `scene/probes3d.js`.
+
+Each extracted module is a factory installed where its block stood. Until the split is finished
+they share a transitional app context (`app.js`) through which a moved block calls code that has
+not moved yet; `frame()` hands a frame context to their `update(F)` steps in a fixed order.
+`testhook.js` gives regression tooling a state snapshot, without a query parameter, when the
+harness asks for one.
 
 ## The build
 
