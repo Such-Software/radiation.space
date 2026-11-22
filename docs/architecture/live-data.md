@@ -23,6 +23,9 @@ NOAA SWPC ──(every 5 min, server side)──▶ services/ingest ──▶ /o
                                                 │                  ├── archive/<feed>/YYYY/index.json
                                                 │                  ├── archive/<feed>/rollup/1h/YYYY/YYYY-MM.ndjson
                                                 │                  ├── archive/<feed>/rollup/1d/YYYY.ndjson
+                                                │                  ├── latest/derived.json     (dose now, once enabled)
+                                                │                  ├── derived/state.json
+                                                │                  ├── derived/YYYY/YYYY-MM-DD.ndjson
                                                 │                  └── status.json
                                                 └── stale feed or failing step ──▶ such-hq /api/notify (Telegram)
 browser ──(GET /live/latest/summary.json, once a minute while visible)──▶ same origin
@@ -32,8 +35,9 @@ The browser never contacts a third party, so the site's content security policy 
 `connect-src 'self'` and the site check's no-cross-origin rule is unchanged.
 
 A run of `services/ingest/run.mjs` does three things in order: fetch and record every feed, run
-the post steps (`post.mjs`: the archive index and rollups, then the storm episodes), and write
-the summary. The summary comes last so that everything it points at is already current.
+the post steps (`post.mjs`: the archive index and rollups, then the storm episodes, and the dose
+now once it is enabled), and write the summary. The summary comes last so that everything it
+points at is already current.
 
 ## Rules
 
@@ -287,6 +291,48 @@ maps every recorded 3-hour Kp to G and compares it with the G that SWPC publishe
 interval. The recorded overlap (2026-11-18 to 2026-11-22) holds a Kp 5 that SWPC called G1 and
 no 5- yet; the fixture is refreshed with the next 5- before any G derived from Kp is published.
 
+## Dose now
+
+`services/ingest/derive.mjs` is the harness for the dose the site's own model gives at a few places
+for the measured conditions, computed on the server so that a phone reads it from the summary. It
+is wired into `post.mjs` and **switched off** (`enabled: false`): the physics it runs, which
+measured value becomes which model input and what each place's dose is, belongs to the live-model
+work and has not landed (`loadPhysics()` returns null, and an enabled step without it fails with
+that reason). Even with the physics, no number is labeled "now" until φ comes from a dated
+source, the belt epoch from a cited rule, and a measured solar-particle spectrum enters the model
+or a flag says it does not.
+
+The physics plugs in as one object: `files` (whose content hash is the model revision `rev`),
+`inputsAt(snapshot, ctx)`, `keyOf(inputs)`, `doseNow(inputs, ctx)`, `compact(doc)`, `fields` and
+`row(doc)`; the comment at the top of `derive.mjs` defines each. The snapshot is this run's feed
+documents (fields, units, newest, validity, the recent window); `ctx.archive.rows(feed, from, to)`
+reads day files for what a window does not hold, such as the 24 hours before a proton event.
+
+- **One evaluation per change of inputs.** The memo key hashes `rev` and `keyOf(inputs)`, the
+  inputs that decide the numbers and flags. A run with an unchanged key takes the stored result,
+  re-stamps `t` and `valid_until`, refreshes the display-only inputs and skips the model. Kp
+  changes every three hours, so quiet runs are memo hits; an ISS-class place costs 0.1 to 0.5 s
+  when the model does run.
+- **`latest/derived.json`**: `v`, `generated`, `t` (the run's minute), `valid_until` (30 minutes
+  after the run, six missed runs, as for the fast feeds), `computed` (when the model last ran),
+  `model: { rev, revision }`, `inputs`, `places`, `flags`, and `history: { path, fields }`.
+- **`summary.json` `derived`**: `t`, `valid_until`, `rev`, `flags` and what the physics' `compact`
+  adds (per place, the numbers the card prints). It is read from `derived/state.json` and left
+  out once past `valid_until`, so a failing step keeps the last result only while it is valid.
+- **History**: `derived/YYYY/YYYY-MM-DD.ndjson`, rows of `[t, rev, ...row(doc)]`, appended when
+  the memo key changes and at least hourly, about 24 to 50 rows on a quiet day rather than 288.
+  A changed `rev` changes the key, so the first row under a new model is written at once.
+- **Checks.** Inputs, results and history rows must survive JSON unchanged (no NaN, Infinity or
+  undefined); places must be an object and flags a list of codes. A failure writes nothing.
+- **Revisions.** `rev` is `r-` and 12 hex digits of a sha256 over the physics' files by path and
+  content: a deploy that changes none of them keeps it. `revision`, for people, is the first line
+  of a `REVISION` file at the repository root, else the git commit (`+local` for a changed tree),
+  else `unknown`; `status.json` records it on every run. Today's deploy writes no `REVISION` file,
+  so the job asks git.
+- **Enabling** is the one `enabled: false` in `post.mjs`, after the physics lands and its tests
+  pass. A step switched off while failing has its alert resolved. To try the step by hand:
+  `node services/ingest/derive.mjs --out DIR` runs it once over `DIR/latest`.
+
 ## Operation
 
 - **Schedule.** A Fleet timer on the host that serves the site runs
@@ -299,7 +345,8 @@ no 5- yet; the fixture is refreshed with the next 5- before any G derived from K
 - **Alerts.** A feed past its stale limit raises a `warn` alert with key
   `radiation-space:live:<feed>` through such-hq, repeated hourly while it lasts, and resolved
   when the feed is fresh again. A failing post step does the same under
-  `radiation-space:live:<step>` (`index`, `storms`). such-hq delivers to Telegram.
+  `radiation-space:live:<step>` (`index`, `storms`, and `derive` once enabled). such-hq
+  delivers to Telegram.
 - **Upstream load.** Requests carry the previous ETag, so an unchanged file costs a 304; normal
   runs read 6-hour files. About 39 MB a day, compressed, of which the three feeds added in
   November 2026 take about 4 MB (the 6-hour differential proton file is 11 kB compressed, and
@@ -324,5 +371,6 @@ recorded scales and Kp (`fixtures/recorded/`), and never touch the network.
   measured state of the heliosphere.
 - A replay mode: the explorer reads the archive, through the index and the rollups, when its
   clock is in the recorded past.
-- Server-side derived values computed with the browser model, for example the dose on the ISS
-  orbit now, as one more post step.
+- The dose-now physics in `derive.mjs` (above), then the step switched on.
+- A `REVISION` file written by the deploy, so a result names the release that computed it without
+  asking git (a Fleet change, batched with the next one).

@@ -9,7 +9,10 @@
  *   archive/<feed>/YYYY/index.json          per day: rows, bytes, first and last time, coverage
  *   archive/<feed>/rollup/1h/YYYY/YYYY-MM.ndjson   hourly rollups (rollup.mjs)
  *   archive/<feed>/rollup/1d/YYYY.ndjson           daily rollups
- *   status.json               per feed and per post step: last attempt, last success, error
+ *   latest/derived.json       dose now, the model on the measured conditions (derive.mjs, once enabled)
+ *   derived/state.json        its memo; derived/YYYY/YYYY-MM-DD.ndjson its history
+ *   status.json               per feed and per post step: last attempt, last success, error; the
+ *                             revision of the code that ran
  *
  * Files the site serves are replaced by rename, so a reader sees the old file or the new one,
  * never part of either. The archive only grows: a row is appended once, when first seen, and an

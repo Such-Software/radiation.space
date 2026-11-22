@@ -11,7 +11,9 @@
  * --fixtures  read upstream files from DIR (named as the upstream file) instead of the network
  *
  * After the feeds, the post steps (post.mjs) update the archive index, the rollups and the storm
- * episodes; then the summary is written, with 24-hour sparklines (spark.mjs).
+ * episodes (and, once enabled, the dose now of derive.mjs); then the summary is written, with
+ * 24-hour sparklines (spark.mjs) and what the steps add to it. status.json records the revision of
+ * the code that ran (derive.mjs revision(): a REVISION file, else git).
  *
  * One feed or step failing never stops the others. The exit status is nonzero only when the live
  * directory itself cannot be written, the one failure no feed's staleness would reveal.
@@ -20,8 +22,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { FEEDS, pickWindow } from './feeds.mjs';
 import { writeAtomic, readJSON, mergeWindow, unarchived, appendArchive, nextMark } from './store.mjs';
-import { POST_STEPS, runPost, stepAlertAction } from './post.mjs';
+import { POST_STEPS, activeSteps, runPost, stepAlertAction } from './post.mjs';
 import { spark } from './spark.mjs';
+import { revision } from './derive.mjs';
 
 const UA = 'radiation.space live ingest (+https://radiation.space/)';
 const TIMEOUT_MS = 30e3;
@@ -176,10 +179,16 @@ export async function run({ out, notify: hub, only, fixtures, now = Date.now(), 
     });
   }
 
-  await runPost({ out, now, touched, docs }, status.steps, steps);
+  status.revision = revision();
+  const ctx = { out, now, touched, docs, revision: status.revision };
+  await runPost(ctx, status.steps, steps);
   for (const step of steps) {
     const st = status.steps[step.id];
-    await sendAlert(hub, st, hub ? stepAlertAction(st, now, REALERT_MS) : null, now, {
+    if (!st) continue;
+    // A step switched off while it was failing has its alert resolved, not left open.
+    const act =
+      step.enabled === false ? (st.alerting ? 'resolve' : null) : stepAlertAction(st, now, REALERT_MS);
+    await sendAlert(hub, st, hub ? act : null, now, {
       key: `radiation-space:live:${step.id}`,
       title: `radiation.space live step failing: ${step.title || step.id}`,
       body: `last error: ${st.error}`,
@@ -200,6 +209,14 @@ export async function run({ out, notify: hub, only, fixtures, now = Date.now(), 
       : { title: feed.title, source: feed.source, newest: null, valid_until: null };
   }
   summary.spark = spark(docs, now);
+  for (const step of activeSteps(steps)) {
+    if (!step.summary) continue;
+    try {
+      Object.assign(summary, step.summary(ctx));
+    } catch (e) {
+      console.error(`${step.id} summary: ${e.message}`);
+    }
+  }
   writeAtomic(path.join(out, 'latest', 'summary.json'), JSON.stringify(summary));
   status.updated = summary.generated;
   writeAtomic(statusFile, JSON.stringify(status, null, 1));
@@ -216,11 +233,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }).then(
     ({ status }) => {
       const bad = Object.entries(status.feeds).filter(([, s]) => s.error);
-      const badSteps = Object.entries(status.steps).filter(([, s]) => s.error);
+      const ran = activeSteps().map((s) => s.id);
+      const badSteps = Object.entries(status.steps).filter(([k, s]) => ran.includes(k) && s.error);
       console.log(
         `live: ${FEEDS.length - bad.length}/${FEEDS.length} feeds ok` +
           bad.map(([k, s]) => `; ${k}: ${s.error}`).join('') +
-          `, ${POST_STEPS.length - badSteps.length}/${POST_STEPS.length} steps ok` +
+          `, ${ran.length - badSteps.length}/${ran.length} steps ok` +
           badSteps.map(([k, s]) => `; ${k}: ${s.error}`).join(''),
       );
     },

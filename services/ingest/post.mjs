@@ -4,24 +4,45 @@
  * (radiation-space:live:<id>) while it keeps failing. A failing step never stops the feeds, the
  * other steps or the summary.
  *
- * ctx: { out, now, touched, docs, log }
- *   touched  { [feed]: { 'YYYY-MM-DD': rows appended } } by this run
- *   docs     the feed documents of this run, { [feed]: latest/<feed>.json content or null }
+ * ctx: { out, now, touched, docs, revision, log }
+ *   touched   { [feed]: { 'YYYY-MM-DD': rows appended } } by this run
+ *   docs      the feed documents of this run, { [feed]: latest/<feed>.json content or null }
+ *   revision  the deployed code's revision (derive.mjs revision())
  *
- * A later step that derives products from the feeds (the dose model) is one more entry here.
+ * A step with `enabled: false` is skipped: no status entry, no alert, no summary entry. A step's
+ * optional summary(ctx) returns members for summary.json, read after all steps ran, also when the
+ * step failed this run (its previous result may still be valid).
+ *
+ * The dose step stays disabled until the live-model physics exists (derive.mjs, loadPhysics), and
+ * then until a "now" number may ship (architecture 7.1: a dated phi, a cited belt epoch, and a
+ * measured SEP or a flag saying it is missing). Enabling it is this one line.
  */
 import { updateIndex } from './index.mjs';
 import { updateStorms } from './storms.mjs';
+import { updateDerived, derivedEntry } from './derive.mjs';
 
 export const POST_STEPS = [
   { id: 'index', title: 'archive index and rollups', run: (ctx) => updateIndex(ctx) },
   { id: 'storms', title: 'storm episodes', run: (ctx) => updateStorms(ctx) },
+  {
+    id: 'derive',
+    title: 'dose now',
+    enabled: false,
+    run: (ctx) => updateDerived(ctx),
+    summary: (ctx) => {
+      const derived = derivedEntry(ctx.out, ctx.now);
+      return derived ? { derived } : {};
+    },
+  },
 ];
+
+/** The steps that run. */
+export const activeSteps = (steps = POST_STEPS) => steps.filter((s) => s.enabled !== false);
 
 /** Run the steps; st is status.steps, updated in place. Returns { [id]: result | undefined }. */
 export async function runPost(ctx, st, steps = POST_STEPS) {
   const results = {};
-  for (const step of steps) {
+  for (const step of activeSteps(steps)) {
     const s = (st[step.id] ||= {});
     s.attempted = new Date(ctx.now).toISOString();
     const t0 = Date.now();
