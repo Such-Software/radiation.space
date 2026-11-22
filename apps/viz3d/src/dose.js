@@ -1,11 +1,20 @@
 // "Dose here": what a person and a silicon chip would absorb at the probe location, bare and inside a
 // spacecraft, split by particle type, and placed on log ladders next to familiar reference doses.
-// Physics: the probe's free-space spectra folded through the Geant4 spherical Al-shell responses
-// (SR.shield) and converted to dose with SR.dose (charged particles by stopping power in water with ICRP 60
-// Q(L); neutrons and photons by the Geant4 15 cm water-sphere response).
+// The physics (shell fold, depth interpolation, habitats, the four targets) lives in
+// model/src/targets.js; this module binds it to the shielding table and draws the panel.
 import * as SR from '../../../model/index.js';
 import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
 import { showTipAt, hideTip, esc, wikiLink } from './ui.js';
+
+const { BODY, HABITATS, mmAl: mm, wallText } = SR;
+export { wallText };
+
+/** Dose strip summary behind `wall`: {mGy, mSv} per day (model/src/targets.js orbitDose). */
+export const orbitDose = (raw, wall) => SR.orbitDose(raw, wall, SHIELD);
+/** The dose panel's four target rows behind `wall` (model/src/targets.js computeDoses). */
+export const computeDoses = (raw, wall) => SR.computeDoses(raw, wall, SHIELD);
+/** Per-species dose behind `wall` plus `extra` g/cm² (model/src/targets.js doseBehind). */
+export const doseBehind = (raw, wall, extra = 0) => SR.doseBehind(raw, wall, SHIELD, extra);
 
 // Particle categories, fixed order. Colors: the validated dark categorical palette (dataviz check:
 // adjacent CVD dE >= 9.4, normal-vision dE >= 19.3, all >= 3:1 on the panel surface).
@@ -18,34 +27,7 @@ export const CATS = [
   { k: 'g', name: 'Photons', color: '#9085e9' },
   { k: 'pm', name: 'Pions and muons', color: '#008300' },
 ];
-const catOf = (sp) =>
-  sp === 'H'
-    ? 'p'
-    : sp === 'He'
-      ? 'he'
-      : sp === 'e-' || sp === 'e+'
-        ? 'e'
-        : sp === 'n'
-          ? 'n'
-          : sp === 'gamma'
-            ? 'g'
-            : sp === 'pi' || sp === 'mu'
-              ? 'pm'
-              : 'hz';
-// Dose in silicon relative to water. Charged particles: ratio of mass collision stopping powers
-// (Bethe: 0.77 at 10 MeV to 0.83 at 1 GeV for protons; ~0.84 for MeV electrons). Photons: ratio of mass
-// energy-absorption coefficients near 1 MeV (~0.90). Neutrons: Si has no hydrogen, so its kerma is a few
-// per cent of tissue kerma below ~20 MeV; 0.05 is an order-of-magnitude factor.
-const SI = { p: 0.8, he: 0.8, hz: 0.8, pm: 0.8, e: 0.84, g: 0.9, n: 0.05 };
-
-const SUIT = 0.3,
-  BODY = 5; // g/cm2: EVA suit (thinnest Geant4 shell), blood-forming-organ depth
 export const WALLS = [1, 3, 10, 30, SR.ISS_INTERIOR.id];
-const mm = (t) => ((t / 2.699) * 10).toPrecision(2);
-const HABITATS = { [SR.ISS_INTERIOR.id]: SR.ISS_INTERIOR };
-const habitatSectors = {};
-/** Wall label: "10 g/cm² Al", or the habitat's name. */
-export const wallText = (wall) => (HABITATS[wall] ? HABITATS[wall].name : `${wall} g/cm² Al`);
 
 // Reference doses (effective dose, Sv) and chip ratings (rad(Si)), with sources
 const HUMAN_REF = [
@@ -140,105 +122,6 @@ const fmtBananas = (sv) => {
       ? `${Math.round(n).toLocaleString('en-US')} bananas`
       : `${n / 1e6 >= 1 ? (n / 1e6).toPrecision(2) + ' million' : Math.round(n / 1e3).toLocaleString('en-US') + ' thousand'} bananas`;
 };
-
-// ------------------------------------------------------------------ physics
-const shieldCache = new WeakMap();
-function doseAtGrid(raw, t) {
-  let c = shieldCache.get(raw);
-  if (!c) shieldCache.set(raw, (c = {}));
-  if (!c[t]) c[t] = SR.dose(SR.shield(raw, t, SHIELD), SHIELD, [], false);
-  return c[t];
-}
-// per-species {mGy_day, mSv_day} behind t g/cm2 Al, log-interpolated between the simulated shells
-function doseAt(raw, t) {
-  const g = SHIELD.thicknesses;
-  if (t <= g[0]) return doseAtGrid(raw, g[0]).by;
-  if (t >= g[g.length - 1]) return doseAtGrid(raw, g[g.length - 1]).by;
-  let i = 0;
-  while (g[i + 1] < t) i++;
-  const a = doseAtGrid(raw, g[i]).by,
-    b = doseAtGrid(raw, g[i + 1]).by,
-    f = Math.log(t / g[i]) / Math.log(g[i + 1] / g[i]),
-    out = {};
-  const lerp = (x, y) =>
-    x > 0 && y > 0 ? Math.exp(Math.log(x) + f * (Math.log(y) - Math.log(x))) : x + f * (y - x);
-  for (const sp of new Set([...Object.keys(a), ...Object.keys(b)])) {
-    const x = a[sp] || { mGy_day: 0, mSv_day: 0 },
-      y = b[sp] || { mGy_day: 0, mSv_day: 0 };
-    out[sp] = { mGy_day: lerp(x.mGy_day, y.mGy_day), mSv_day: lerp(x.mSv_day, y.mSv_day) };
-  }
-  return out;
-}
-/**
- * Orbit-strip summary behind `wall` g/cm2 Al: absorbed dose in water at the wall (what a dosimeter
- * mounted in the module reads), and dose equivalent to organs a further BODY g/cm2 deep.
- */
-export function orbitDose(raw, wall) {
-  const sum = (by, k) => Object.values(by).reduce((a, d) => a + d[k], 0);
-  return { mGy: sum(doseBehind(raw, wall), 'mGy_day'), mSv: sum(doseBehind(raw, wall, BODY), 'mSv_day') };
-}
-/**
- * Per-species dose behind a wall plus `extra` g/cm2: a single shell thickness, or a habitat's
- * shielding distribution folded sector by sector (model/src/habitat.js).
- */
-function doseBehind(raw, wall, extra = 0) {
-  const h = HABITATS[wall];
-  if (!h) return doseAt(raw, wall + extra);
-  const S = (habitatSectors[wall] ||= SR.sectors(h)),
-    out = {};
-  for (const { t, w } of S)
-    for (const [sp, d] of Object.entries(doseAt(raw, t + extra))) {
-      const o = (out[sp] ||= { mGy_day: 0, mSv_day: 0 });
-      o.mGy_day += w * d.mGy_day;
-      o.mSv_day += w * d.mSv_day;
-    }
-  return out;
-}
-export function computeDoses(raw, wall) {
-  const T = [
-    {
-      id: 'eva',
-      kind: 'human',
-      name: 'Astronaut on a spacewalk',
-      sub: `suit ${SUIT} g/cm², organs ${BODY} g/cm² deep`,
-      t: SUIT + BODY,
-    },
-    {
-      id: 'crew',
-      kind: 'human',
-      name: 'Astronaut inside',
-      sub: `${wallText(wall)} + ${BODY} g/cm² body`,
-      t: wall,
-      extra: BODY,
-    },
-    {
-      id: 'chip',
-      kind: 'chip',
-      name: 'Silicon chip, exposed',
-      sub: `${SUIT} g/cm² lid (${mm(SUIT)} mm Al)`,
-      t: SUIT,
-    },
-    {
-      id: 'chipin',
-      kind: 'chip',
-      name: 'Silicon chip inside',
-      sub: HABITATS[wall] ? wallText(wall) : `${wall} g/cm² Al (${mm(wall)} mm)`,
-      t: wall,
-    },
-  ];
-  for (const x of T) {
-    const by = doseBehind(raw, x.t, x.extra || 0),
-      cats = Object.fromEntries(CATS.map((c) => [c.k, 0]));
-    for (const [sp, d] of Object.entries(by)) {
-      const k = catOf(sp);
-      cats[k] += x.kind === 'human' ? d.mSv_day * 1e-3 : (d.mGy_day * SI[k]) / 10; // Sv/day, or rad(Si)/day (1 rad = 10 mGy)
-    }
-    x.cats = cats;
-    x.perDay = Object.values(cats).reduce((s, v) => s + v, 0);
-    x.capped = !HABITATS[x.t] && x.t + (x.extra || 0) > SHIELD.thicknesses[SHIELD.thicknesses.length - 1];
-  }
-  return T;
-}
 
 // ------------------------------------------------------------------ panel
 export class DosePanel {
@@ -373,7 +256,7 @@ export class DosePanel {
               [1e-3, 'm'],
               [1e-6, 'µ'],
             ])}(Si)</span>`;
-      return `<div class="drow"><div class="dn"><span class="dk ${x.kind}"></span><div><div>${x.name}</div><div class="m">${x.sub}${x.capped ? ' (capped at ${SHIELD.thicknesses[SHIELD.thicknesses.length - 1]})' : ''}</div></div></div>
+      return `<div class="drow"><div class="dn"><span class="dk ${x.kind}"></span><div><div>${x.name}</div><div class="m">${x.sub}${x.capped ? ` (computed at ${SR.maxShell(SHIELD)} g/cm², the thickest simulated wall)` : ''}</div></div></div>
         <div class="dbar">${segs || '<span class="m">none</span>'}</div><div class="dv"><b>${val}</b>${extra}</div></div>`;
     }).join('');
     const H = T.filter((x) => x.kind === 'human'),

@@ -17,12 +17,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { repoRoot } from './lib/files.mjs';
 import * as SR from '../model/index.js';
-import { computeDoses, orbitDose } from '../apps/viz3d/src/dose.js';
 
 const ROOT = repoRoot(import.meta.url);
 const OUT = path.join(ROOT, 'model/test/fixtures/targets_reference.json');
 const read = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
 const ORBITS = read('data/orbit_data.json');
+const SHIELD = read('data/shield_data.json');
 
 /** Walls in g/cm² Al: below, between, on and above the simulated shells, and the ISS interior. */
 export const WALLS = [0.3, 1, 2, 3, 5, 10, 20, 30, 45, 60, 80, 100, 120, SR.ISS_INTERIOR.id];
@@ -81,11 +81,11 @@ export function build() {
     const raw = s.raw(),
       walls = [];
     for (const wall of WALLS) {
-      const strip = orbitDose(raw, wall);
+      const strip = SR.orbitDose(raw, wall, SHIELD);
       walls.push({
         wall,
         strip: { mGy: strip.mGy, mSv: strip.mSv },
-        targets: computeDoses(raw, wall).map((x) => ({
+        targets: SR.computeDoses(raw, wall, SHIELD).map((x) => ({
           id: x.id,
           kind: x.kind,
           name: x.name,

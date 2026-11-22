@@ -122,6 +122,12 @@ Notable changes to radiation.space. The format follows
 - Engine: `Conditions(phi_MV=None)` takes φ from the monthly table for any date from February
   1951 to December 2025; it refused dates after 2016. Dates late in December 2016 now interpolate
   toward January 2017 instead of holding December.
+- Model: the dose to targets moved from the 3D explorer into the model, `model/src/targets.js`
+  (`doseAt`, `doseBehind`, `orbitDose`, `computeDoses`, the suit and body depths, the habitats),
+  so the explorer, the live job and later the Mars game compute the same numbers.
+  `apps/viz3d/src/dose.js` re-exports it bound to the shielding table. A record of the dose panel
+  and strip at 14 walls and four environments (`tools/build-targets-fixture.mjs`) was written
+  before the move and holds it: no number changed.
 
 ### Fixed
 
@@ -138,6 +144,9 @@ Notable changes to radiation.space. The format follows
   Flights now turn along a great circle. Panning is off, since it moved the view center off the
   focused body; two-finger gestures zoom. The view no longer flips over the poles.
 - 3D explorer: a tap on a touch screen now selects the orbit ring or planet under it.
+- 3D explorer dose panel: a row whose depth lies beyond the thickest simulated wall printed
+  "(capped at ${...})" literally. It now reads "(computed at 100 g/cm², the thickest simulated
+  wall)".
 
 ## [0.1.0] - 2026-11-15
 

@@ -16,6 +16,7 @@ owns it. A feature without an owner document is hidden; add the row when you add
 | Other populations                  | Jovian electrons, cosmic background, quiet Sun, plasma                    | wiki: Jovian electrons, Photons, Plasma                                   |
 | Shielding fold                     | Spectra behind 0.3 to 100 g/cm² of aluminum                               | wiki: Shielding                                                           |
 | Dose                               | Absorbed dose and dose equivalent, by species                             | wiki: Dose                                                                |
+| Dose to targets                    | A person and a chip behind any wall or habitat, at organ depth            | `model/src/targets.js`; wiki: Dose                                        |
 | Caveat flags                       | Notes that apply to the chosen scenario, returned with the result         | wiki: Units and conventions                                               |
 | Command-line tool                  | CSV of binned or differential spectra, and dose                           | [reference/cli.md](reference/cli.md)                                      |
 

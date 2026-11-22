@@ -1,6 +1,6 @@
 # Architecture overview
 
-> Status: stable · Updated 2026-11-15 · Applies to: the whole repository
+> Status: stable · Updated 2026-11-22 · Applies to: the whole repository
 
 How the pieces fit, and why they are shaped this way.
 
@@ -40,6 +40,13 @@ Two things keep them from drifting:
 - **Property tests.** `model/test/properties.test.js` asserts what must hold whatever the
   constants are: modulation lowers the flux, a thicker wall stops more of a storm, parts sum to
   totals.
+
+One layer of the browser model has no Python twin: `model/src/targets.js`, the dose to a person
+and a chip behind a wall or a habitat, which every surface that shows a dose calls. It
+interpolates doses between the simulated shells, where the engine interpolates the folded spectra;
+at the shells both are the same fold, which the parity tests hold. `model/test/targets.test.js`
+holds it to a record of its outputs at 14 walls, written by `tools/build-targets-fixture.mjs`
+before the code moved there from the 3D explorer.
 
 Constants are still typed in both languages. Moving them to one shared file is the next step
 toward a single owner.

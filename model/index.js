@@ -26,6 +26,21 @@ export { evaluate } from './src/evaluate.js';
 export { shield } from './src/shielding.js';
 export { dose } from './src/dose.js';
 export { ISS_INTERIOR, sectors } from './src/habitat.js';
+export {
+  SUIT,
+  BODY,
+  HABITATS,
+  CATEGORIES,
+  categoryOf,
+  SI_PER_WATER,
+  mmAl,
+  wallText,
+  maxShell,
+  doseAt,
+  doseBehind,
+  orbitDose,
+  computeDoses,
+} from './src/targets.js';
 
 // Working with a result
 export { total, integrate } from './src/numerics.js';
