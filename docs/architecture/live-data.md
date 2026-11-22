@@ -1,6 +1,6 @@
 # Live data
 
-> Status: draft · Updated 2026-11-18 · Applies to: services/ingest, apps/viz3d/src/live.js, tools/serve.mjs
+> Status: draft · Updated 2026-11-22 · Applies to: services/ingest, apps/viz3d/src/live.js, apps/shared/swpc-scales.js, tools/serve.mjs
 
 How measured conditions reach the site, and the rules that keep that path extensible. What the
 page shows and what the model takes from it is in the wiki page Live space weather.
@@ -17,14 +17,23 @@ replay, comparisons of the model with measurements and shared links that carry a
 NOAA SWPC ──(every 5 min, server side)──▶ services/ingest ──▶ /opt/radiation-space/live/
                                                 │                  ├── latest/<feed>.json
                                                 │                  ├── latest/summary.json
+                                                │                  ├── latest/storms.json
+                                                │                  ├── archive/index.json
                                                 │                  ├── archive/<feed>/YYYY/YYYY-MM-DD.ndjson
+                                                │                  ├── archive/<feed>/YYYY/index.json
+                                                │                  ├── archive/<feed>/rollup/1h/YYYY/YYYY-MM.ndjson
+                                                │                  ├── archive/<feed>/rollup/1d/YYYY.ndjson
                                                 │                  └── status.json
-                                                └── stale feed ──▶ such-hq /api/notify (Telegram)
+                                                └── stale feed or failing step ──▶ such-hq /api/notify (Telegram)
 browser ──(GET /live/latest/summary.json, once a minute while visible)──▶ same origin
 ```
 
 The browser never contacts a third party, so the site's content security policy stays
 `connect-src 'self'` and the site check's no-cross-origin rule is unchanged.
+
+A run of `services/ingest/run.mjs` does three things in order: fetch and record every feed, run
+the post steps (`post.mjs`: the archive index and rollups, then the storm episodes), and write
+the summary. The summary comes last so that everything it points at is already current.
 
 ## Rules
 
@@ -36,13 +45,204 @@ The browser never contacts a third party, so the site's content security policy 
 3. **The archive only grows.** A row is appended when first seen and never rewritten. Revisions
    upstream are not applied; the definitive record is NOAA's, not ours.
 4. **One failure stays one failure.** A feed that cannot be fetched or parsed keeps its last
-   document and its error in `status.json`; the others still publish. The job exits nonzero only
-   when it cannot write the live directory.
+   document and its error in `status.json`; the others still publish. A post step that fails
+   records its error under `status.json` `steps.<id>` and never stops the feeds, the other steps
+   or the summary. The job exits nonzero only when it cannot write the live directory.
 5. **Live data live outside releases.** The directory is not part of a site build, survives
-   release swaps and pruning, and is the part to back up.
+   release swaps and pruning, and is the part to back up. The indexes and rollups are
+   recomputed from the day files (`--rebuild`); so are the storm episodes, but their stored ids
+   are kept, so back up `latest/storms.json` and `archive/storms/` with the archive.
 6. **Adding a feed is a change to this repository only.** Write its entry in `feeds.mjs`, a
    fixture under `services/ingest/test/fixtures/`, its reference and its provenance row. No
    server configuration changes.
+7. **Readers keep complete lines only.** Day files are appended to, which is not atomic, so a
+   reader can meet a row still being written. Every reader, here and in the browser, keeps the
+   text up to the last newline and skips a line that does not parse. Every other file is replaced
+   by rename.
+
+## The summary
+
+`latest/summary.json` (version 1) holds each feed's present state and, in `spark`, the last
+24 hours of five conditions in 30-minute buckets, so the first paint of a page needs this one
+request (about 3 kB, 1 kB compressed):
+
+```json
+"spark": { "t0": "2026-11-21T19:00:00Z", "step_s": 1800, "n": 48,
+           "protons": [0.26, ...], "xrays": [3.47e-7, ...], "kp": [2.33, ...],
+           "speed": [412, ...], "bz": [-1.2, ...] }
+```
+
+Bucket k covers `t0 + k step_s`; the last holds the present and is still filling. Each keeps what
+matters for its quantity: the maximum of the ≥10 MeV proton flux (pfu) and of the 0.1 to 0.8 nm
+X-ray flux (W m⁻²), the Kp of the 3-hour interval holding the bucket (null until published), the
+mean solar wind speed (km/s) and the minimum Bz (nT, GSM; southward field drives storms). An
+empty bucket is null and is drawn as a gap. Values keep three significant digits: a sparkline is
+a shape, and the numbers printed come from the feed entries.
+
+## The archive index
+
+`services/ingest/index.mjs` tells a client what the archive holds before it asks for a day.
+
+`archive/index.json`, rewritten when anything changes:
+
+```json
+{
+  "v": 1,
+  "generated": "2026-11-22T15:40:03Z",
+  "feeds": {
+    "wind": {
+      "title": "Solar wind plasma at L1",
+      "fields": ["speed", "density", "temperature"],
+      "units": ["km s-1", "cm-3", "K"],
+      "cadence_s": 60,
+      "staleMin": 30,
+      "keepHours": 24,
+      "first": "2026-11-17",
+      "last": "2026-11-22",
+      "days": 6,
+      "years": [2026],
+      "rollups": ["1h", "1d"]
+    }
+  },
+  "rollup": {
+    "tiers": {
+      "1h": "archive/<feed>/rollup/1h/YYYY/YYYY-MM.ndjson",
+      "1d": "archive/<feed>/rollup/1d/YYYY.ndjson"
+    },
+    "row": ["t", "n", "min", "max", "mean", "last"],
+    "digits": 4
+  },
+  "storms": "latest/storms.json",
+  "catalog": "archive/catalog.json"
+}
+```
+
+A feed with backfilled days also carries `live_from` (the first day of our own record) and
+`provenance` (the path of its `provenance.json`). Coverage is per feed: protons, X-rays and Kp
+began on one day, solar wind and field on another, the scales on a third, so there is no single
+"record starts" date.
+
+`archive/<feed>/YYYY/index.json`, one per feed and year:
+
+```json
+{
+  "v": 1,
+  "feed": "wind",
+  "year": 2026,
+  "days": {
+    "2026-11-18": {
+      "n": 1440,
+      "bytes": 65731,
+      "first": "2026-11-18T00:00:00Z",
+      "last": "2026-11-18T23:59:00Z",
+      "cov": 1,
+      "src": "live",
+      "closed": true
+    }
+  }
+}
+```
+
+- `cov` is `n` over the rows a full day has at the feed's `cadence_s` (1 for alerts, which have no
+  cadence), so a chart can show outages honestly. An open day's `cov` grows through the day.
+- `src` is `live` for our record and `backfill` for a day inside a range that
+  `archive/<feed>/provenance.json` lists (`{ "ranges": [{ "from", "to", ... }] }`). A day is never
+  both.
+- `bad` appears when lines of the day did not parse.
+- **Upkeep.** Each run recounts the days it appended to, and checks every other day of the current
+  year by file size, recounting one that no longer matches (a restore, a manual edit). A removed
+  day file leaves the index and the rollups. A backfill tool calls
+  `node services/ingest/index.mjs --out DIR --feed F --from D --to D` after writing a range;
+  `--rebuild` rescans everything. A normal run costs a few milliseconds.
+
+## Rollups
+
+Day files suit replay up to about an hour per second and charts up to a few days. Longer spans
+and faster replay read two coarser tiers, kept for every feed but alerts:
+
+| Tier | File                                           | Size, measured on our record                                                                        |
+| ---- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| hour | `archive/<feed>/rollup/1h/YYYY/YYYY-MM.ndjson` | 50 to 70 kB a month for wind, field and X-rays; about 175 kB for protons (8 channels); 11 kB for Kp |
+| day  | `archive/<feed>/rollup/1d/YYYY.ndjson`         | 25 to 40 kB a year; about 90 kB for protons                                                         |
+
+A row is `[bucket start, n, min..., max..., mean..., last...]`, one value per field in each block
+in the feed's field order: `n` rows fell in the bucket; `min` and `max` are what a chart draws, so
+a spike inside an hour is never hidden; `mean` averages the values present; `last` is the newest
+value, what a replay clock reads. A field with no value in a bucket is null in every block. Values
+keep four significant digits; the day files keep every row as recorded. The rows of a day are
+recomputed whenever the index recounts it, so an open day's hourly and daily rows follow it and a
+closed day's stay as they are. Rollups are a convenience for drawing and replay, not a second
+record.
+
+## Storm episodes
+
+`latest/storms.json`, written each run by `services/ingest/storms.mjs`:
+
+```json
+{
+  "v": 1,
+  "generated": "2026-11-22T15:40:03Z",
+  "record_from": "2026-11-18",
+  "through": "2026-11-22T15:36:00Z",
+  "thresholds": { "S": 1, "G": 1, "R": 3 },
+  "units": { "S": "pfu", "R": "W m-2", "G": "Kp" },
+  "ongoing": [],
+  "archived": [],
+  "backfill": { "protons": null, "kp": null, "xrays": null },
+  "episodes": [
+    {
+      "id": "G-20261119T0112Z",
+      "scale": "G",
+      "start": "2026-11-19T01:12:00Z",
+      "end": "2026-11-19T03:04:00Z",
+      "end_by": "below",
+      "last": "2026-11-19T02:59:00Z",
+      "ongoing": false,
+      "level_now": 0,
+      "peak": { "level": 1, "t": "2026-11-19T00:00:00Z", "value": 5 },
+      "src": "live",
+      "derived": false
+    }
+  ]
+}
+```
+
+1. **SWPC's levels, not our thresholds.** Over our record, episodes key on the R, S and G levels
+   that SWPC itself publishes, recorded every five minutes by the `scales` feed
+   [ref:swpc_scales]. NOAA's thresholds and Kp conventions apply as NOAA applies them.
+2. **Which scales.** S and G from level 1, R from level 3. R1 and R2 (M1 and M5 flares) happen
+   several times a day near solar maximum; they stay in the X-ray chart, not in the storm list. A
+   page may filter further for display.
+3. **One scale, one run.** An episode is one scale's maximal run of samples at or above its
+   threshold, consecutive samples no further apart than the scales feed's `staleMin` (3 hours).
+   That gap rule tolerates missing data, not quiet time; it is a data-quality rule, not a
+   physical merge window. A sample with no level neither extends nor ends an episode. Scales are
+   never merged into one "storm" here; grouping is a display choice.
+4. **Ends.** `end` is the first sample below the threshold (`end_by: "below"`), or the last sample
+   at or above it when the record broke off for longer than the gap (`end_by: "gap"`). `last` is
+   the last sample at or above it. While an episode is open and its last sample is within the gap
+   of now, it is `ongoing`, `end` is null, `level_now` is its current level and its id is listed
+   in `ongoing`.
+5. **Peaks.** `peak.level` is the highest level in the episode. `peak.t` and `peak.value` are the
+   time and value of the highest measurement behind the scale inside it: ≥10 MeV protons (pfu)
+   for S, 0.1 to 0.8 nm X-rays (W m⁻²) for R, Kp for G, where every 3-hour interval overlapping
+   the episode counts and `t` is the interval's start. Null when nothing was recorded.
+6. **Ids are frozen.** An id is the scale and the start, `S-20261120T0310Z`. Runs only extend an
+   episode's end and peak. `node services/ingest/storms.mjs --out DIR --rebuild` recomputes from
+   the archive, prints any difference and keeps the stored closed episodes as they are.
+7. **Backfilled days.** Days marked `backfill` in the index have no SWPC scales record. Their
+   levels come from the measurements through `apps/shared/swpc-scales.js` [ref:swpc_scales]: S from
+   the ≥10 MeV flux (10 to 1e5 pfu), R from the 0.1 to 0.8 nm flux on the GOES-R scale (X1, X10,
+   X20 for R3 to R5), G from Kp read in thirds (G1 from 5-, 4.67; G4 includes 9-; G5 from 9).
+   Their episodes carry `src: "backfill"` and `derived: true`, and are recomputed only when the
+   backfilled days change (`backfill` holds their fingerprint).
+8. **Size.** About 300 bytes an episode. Past 200 kB, episodes that ended more than 400 days ago
+   move to `archive/storms/YYYY.json` by start year, listed in `archived`.
+
+Whether SWPC counts Kp 5- as G1 is tested, not assumed: `services/ingest/test/storms.test.js`
+maps every recorded 3-hour Kp to G and compares it with the G that SWPC published over the same
+interval. The recorded overlap (2026-11-18 to 2026-11-22) holds a Kp 5 that SWPC called G1 and
+no 5- yet; the fixture is refreshed with the next 5- before any G derived from Kp is published.
 
 ## Operation
 
@@ -51,12 +251,17 @@ The browser never contacts a third party, so the site's content security policy 
   from the deployed checkout every five minutes, as its own user with write access to the live
   directory only.
 - **Serving.** The site's static server maps `/live/` to the live directory, revalidated on every
-  request.
+  request. Clients parse `.ndjson` as text whatever its content type; `tools/serve.mjs` sends
+  `application/x-ndjson`.
 - **Alerts.** A feed past its stale limit raises a `warn` alert with key
   `radiation-space:live:<feed>` through such-hq, repeated hourly while it lasts, and resolved
-  when the feed is fresh again. such-hq delivers to Telegram.
+  when the feed is fresh again. A failing post step does the same under
+  `radiation-space:live:<step>` (`index`, `storms`). such-hq delivers to Telegram.
 - **Upstream load.** Requests carry the previous ETag, so an unchanged file costs a 304; normal
   runs read 6-hour files. About 35 MB a day, compressed.
+- **Repairs.** After restoring the archive from a backup:
+  `node services/ingest/index.mjs --out DIR --rebuild` and
+  `node services/ingest/storms.mjs --out DIR --rebuild`.
 
 ## Locally
 
@@ -65,13 +270,14 @@ node services/ingest/run.mjs --out ~/Build/radiation.space/live
 node tools/serve.mjs ~/Build/radiation.space/site --live ~/Build/radiation.space/live
 ```
 
-Tests run from recorded upstream files (`services/ingest/test/fixtures/`) and never touch the
-network.
+Tests run from recorded upstream files (`services/ingest/test/fixtures/`) and from our own
+recorded scales and Kp (`fixtures/recorded/`), and never touch the network.
 
 ## Next
 
 - Neutron-monitor count rates for the cosmic-ray modulation φ, so the model's present uses the
   measured state of the heliosphere.
-- A replay mode: the explorer reads the archive when its clock is in the recorded past.
+- A replay mode: the explorer reads the archive, through the index and the rollups, when its
+  clock is in the recorded past.
 - Server-side derived values computed with the browser model, for example the dose on the ISS
-  orbit now.
+  orbit now, as one more post step.

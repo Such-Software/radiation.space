@@ -8,6 +8,19 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- Live data: an archive index (`archive/index.json` and one index per feed and year: rows, bytes,
+  first and last time, coverage, live or backfill), hourly and daily rollups of every feed but
+  alerts (minimum, maximum, mean and last per field) for long charts and fast replay, and
+  `index.mjs --rebuild` to recompute them from the day files.
+- Live data: storm episodes in `latest/storms.json`, one per run of SWPC's own S (from S1), G
+  (from G1) or R (from R3) level, with start, end, peak level and the measurement behind it, and
+  which are ongoing. Backfilled days get levels from the measurements through the new
+  `apps/shared/swpc-scales.js`, the one copy of the NOAA scale thresholds.
+- Live data: `summary.json` carries 24-hour sparklines (`spark`: ≥10 MeV protons, X-rays, Kp, solar
+  wind speed and Bz in 30-minute buckets), so a first paint needs one request.
+- Live data: the steps after the feeds (`services/ingest/post.mjs`) run isolated, record their
+  errors in `status.json` and alert operators like a stale feed.
+
 - 3D explorer: it opens on every steady population (the Everything preset, now one band each and
   no synthetic storm; the old heavy set is "All bands"). A first visit starts on the Sun and flies
   in to Earth's belts, which light up on arrival.

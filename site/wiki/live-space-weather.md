@@ -3,7 +3,7 @@ title: Live space weather
 nav: Live space weather
 summary: The measured conditions the 3D explorer shows and uses when its clock is at the present, where they come from and how old they may be.
 status: draft
-updated: 2026-11-18
+updated: 2026-11-22
 ---
 
 ## What the explorer shows
@@ -45,6 +45,13 @@ every five minutes, checks and converts it to one documented format, and writes 
 The job also appends every new value to a dated archive, the record from which past conditions
 will be replayed. Upstream revisions of values already recorded are not applied. An offline copy
 of the explorer has no live data and shows no strip.
+
+The job keeps an index of what the archive holds, day by day and feed by feed, with hourly and
+daily summaries (minimum, maximum, mean and last value) for long charts and fast replay. It also
+lists the storms in our record. A storm is a run of NOAA's own published levels: a solar radiation
+storm from S1, a geomagnetic storm from G1 and a radio blackout from R3 (an X1 flare), each scale
+on its own. R1 and R2 blackouts (M1 and M5 flares) are frequent near solar maximum and are shown
+in the X-ray chart instead.
 
 These are real-time products, not the science-quality records that NOAA's National Centers for
 Environmental Information publish later. They contain occasional gaps and spikes that the
