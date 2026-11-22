@@ -98,6 +98,10 @@ Notable changes to radiation.space. The format follows
   field lines and the magnetopause start hidden, and fewer field lines are drawn when shown.
 - 3D explorer: planet orbits fade out near a body, where they crossed the view as straight lines.
 - 3D explorer: on small screens the welcome card is a title and two buttons.
+- References: NASA-STD-3001 Vol. 1 is cited at Revision C (approved 2023-09-15). The career limit,
+  under 600 mSv effective dose, is unchanged; the entry now also records the design reference
+  storm, the 30-day organ limits, the storm shelter guideline and the new cosmic-ray dose-rate
+  requirement.
 
 ### Fixed
 

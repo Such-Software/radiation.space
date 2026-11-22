@@ -655,7 +655,7 @@
         {
           "used_for": "NASA career limit 600 mSv effective dose",
           "refs": ["nasa_std_3001"],
-          "detail": "Vol. 1 Rev. B (2022)",
+          "detail": "Vol. 1 Rev. C (2023), clause 4.8.2 [V1 4030], unchanged from Rev. B",
           "basis": "standard"
         },
         {
