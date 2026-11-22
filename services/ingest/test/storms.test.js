@@ -12,13 +12,37 @@ import {
   settle,
   episodeId,
   measuredPeak,
+  measuredSamples,
   mergeFrozen,
+  peakPending,
   scaleSamples,
   THRESHOLD,
+  DERIVED,
+  SWPC_SCALES,
 } from '../storms.mjs';
-import { levelOf } from '../../../apps/shared/swpc-scales.js';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
+/**
+ * The scale thresholds come from the chart track's apps/shared/swpc-scales.js. Until it is in the
+ * tree, the tests that level measurements use this stand-in with its API: levelOf(scaleDef, value)
+ * over SCALES, level 0 for a missing value.
+ */
+const STANDIN = {
+  SCALES: Object.fromEntries(
+    Object.entries({
+      S: [10, 1e2, 1e3, 1e4, 1e5],
+      R: [1e-5, 5e-5, 1e-4, 1e-3, 2e-3],
+      G: [5, 6, 7, 8, 9],
+    }).map(([k, mins]) => [k, { scale: k, levels: mins.map((min, i) => ({ level: i + 1, min })) }]),
+  ),
+  levelOf(def, v) {
+    if (v == null || !Number.isFinite(v)) return 0;
+    let n = 0;
+    for (const l of def.levels) if (v >= l.min) n = l.level;
+    return n;
+  },
+};
+const SCALES = SWPC_SCALES || STANDIN;
 /**
  * Recorded by our ingest job from SWPC, 2026-11-18 to 2026-11-22: the scales feed (SWPC's own
  * current R, S and G every five minutes) and the planetary K index over the same days. It holds a
@@ -112,27 +136,34 @@ test('the peak value is the highest measurement inside the episode; Kp intervals
   assert.deepEqual(measuredPeak(g, kp, 1, 0), { level: 1, t: '2026-11-19T00:00:00Z', value: 5 });
 });
 
-test('Kp mapped to G agrees with the G that SWPC recorded over the same intervals', () => {
-  const scales = recorded('scales');
-  const kp = recorded('kp');
-  const first = Date.parse(scales[0][0]);
-  const last = Date.parse(scales[scales.length - 1][0]);
-  let compared = 0;
-  let stormy = 0;
-  for (const [t, v] of kp) {
-    const a = Date.parse(t);
-    const b = a + 3 * 3600e3;
-    if (a < first || b > last) continue;
-    const inside = scales.filter((r) => Date.parse(r[0]) >= a && Date.parse(r[0]) < b && r[3] != null);
-    if (inside.length < 30) continue;
-    const swpc = Math.max(...inside.map((r) => r[3]));
-    assert.equal(levelOf('G', v), swpc, `Kp ${v} at ${t}: SWPC recorded G${swpc}`);
-    compared++;
-    if (swpc > 0) stormy++;
-  }
-  assert.ok(compared >= 25, `compared ${compared} intervals`);
-  assert.ok(stormy >= 1);
-});
+test(
+  'Kp mapped to G agrees with the G that SWPC recorded over the same intervals',
+  {
+    skip: !SWPC_SCALES && 'apps/shared/swpc-scales.js (chart track) is not in the tree',
+  },
+  () => {
+    const { SCALES: S, levelOf } = SWPC_SCALES;
+    const scales = recorded('scales');
+    const kp = recorded('kp');
+    const first = Date.parse(scales[0][0]);
+    const last = Date.parse(scales[scales.length - 1][0]);
+    let compared = 0;
+    let stormy = 0;
+    for (const [t, v] of kp) {
+      const a = Date.parse(t);
+      const b = a + 3 * 3600e3;
+      if (a < first || b > last) continue;
+      const inside = scales.filter((r) => Date.parse(r[0]) >= a && Date.parse(r[0]) < b && r[3] != null);
+      if (inside.length < 30) continue;
+      const swpc = Math.max(...inside.map((r) => r[3]));
+      assert.equal(levelOf(S.G, v), swpc, `Kp ${v} at ${t}: SWPC recorded G${swpc}`);
+      compared++;
+      if (swpc > 0) stormy++;
+    }
+    assert.ok(compared >= 25, `compared ${compared} intervals`);
+    assert.ok(stormy >= 1);
+  },
+);
 
 /** A live directory holding the recorded scales and Kp, split into day files. */
 function recordedDir() {
@@ -242,7 +273,7 @@ test('backfilled days give derived episodes from the measurements', () => {
     JSON.stringify({ ranges: [{ from: '2003-10-28', to: '2003-10-28' }] }),
   );
   updateIndex({ out, now: Date.parse('2026-11-22T00:00:00Z') });
-  const { doc } = updateStorms({ out, now: Date.parse('2026-11-22T00:00:00Z') });
+  const { doc } = updateStorms({ out, now: Date.parse('2026-11-22T00:00:00Z'), scales: SCALES });
   assert.equal(doc.record_from, null);
   assert.equal(doc.episodes.length, 1);
   const e = doc.episodes[0];
@@ -253,9 +284,163 @@ test('backfilled days give derived episodes from the measurements', () => {
   assert.deepEqual(e.peak, { level: 4, t: '2003-10-28T12:15:00Z', value: 29500 });
   assert.deepEqual(doc.backfill.protons.slice(0, 1), [1]);
   // Unchanged backfill: the next run keeps the derived episodes without reading them again.
-  assert.deepEqual(updateStorms({ out, now: Date.parse('2026-11-22T00:05:00Z') }).doc.episodes, doc.episodes);
+  assert.deepEqual(
+    updateStorms({ out, now: Date.parse('2026-11-22T00:05:00Z'), scales: SCALES }).doc.episodes,
+    doc.episodes,
+  );
   fs.rmSync(out, { recursive: true });
 });
+
+test('a missing measurement neither ends nor extends a derived episode', () => {
+  const t0 = Date.parse('2003-10-28T12:00:00Z');
+  const rows = [5, 12, null, 40, NaN, 3].map((v, i) => [iso(t0 + i * 300e3), v]);
+  const samples = measuredSamples(rows, 'S', 1, SCALES);
+  assert.deepEqual(
+    samples.map((s) => s.level),
+    [0, 1, null, 1, null, 0],
+  );
+  const { closed } = track(null, samples, opts('S'));
+  assert.deepEqual(
+    closed.map((e) => [e.start, e.end, e.peak.value]),
+    [['2003-10-28T12:05:00Z', '2003-10-28T12:25:00Z', 40]],
+  );
+});
+
+test('without the scales module, backfilled days are skipped until it is there', () => {
+  const out = tmp();
+  const t0 = Date.parse('2003-10-28T12:00:00Z');
+  const p = (i, ge10) => [iso(t0 + i * 300e3), 100, 50, ge10, 10, 5, 5, 1, 0.1];
+  appendArchive(out, feed('protons'), [p(0, 5), p(1, 1500), p(2, 9)]);
+  fs.writeFileSync(
+    path.join(out, 'archive/protons/provenance.json'),
+    JSON.stringify({ ranges: [{ from: '2003-10-28', to: '2003-10-28' }] }),
+  );
+  const now = Date.parse('2026-11-22T00:00:00Z');
+  updateIndex({ out, now });
+  const without = updateStorms({ out, now, scales: null }).doc;
+  assert.equal(without.backfill, null);
+  assert.deepEqual(without.episodes, []);
+  const lands = updateStorms({ out, now: now + 300e3, scales: SCALES }).doc;
+  assert.deepEqual(
+    lands.episodes.map((e) => e.id),
+    ['S-20031028T1205Z'],
+  );
+  fs.rmSync(out, { recursive: true });
+});
+
+test('derived G is withheld until the recorded overlap shows how SWPC levels a Kp 5-', () => {
+  // The two readings of the NOAA table differ only at 5- (4.67): G1 or below it. Once the recorded
+  // Kp holds a 5- inside the SWPC overlap, the comparison test above settles it and G may join
+  // DERIVED; until then a backfilled G would publish an unchecked convention.
+  const has5minus = recorded('kp').some((r) => Math.abs(r[1] - 14 / 3) < 0.01);
+  assert.ok(has5minus || !DERIVED.includes('G'), 'derived G before a recorded 5- was compared');
+  assert.ok(DERIVED.includes('S') && DERIVED.includes('R'));
+  // Backfilled Kp gives G episodes only once G is derived.
+  const out = tmp();
+  appendArchive(out, feed('kp'), [
+    ['2003-10-29T06:00:00Z', 9],
+    ['2003-10-29T09:00:00Z', 8.67],
+  ]);
+  fs.writeFileSync(
+    path.join(out, 'archive/kp/provenance.json'),
+    JSON.stringify({ ranges: [{ from: '2003-10-29', to: '2003-10-29' }] }),
+  );
+  const now = Date.parse('2026-11-22T00:00:00Z');
+  updateIndex({ out, now });
+  const { doc } = updateStorms({ out, now, scales: SCALES });
+  assert.equal(doc.episodes.filter((e) => e.scale === 'G').length, DERIVED.includes('G') ? 1 : 0);
+  fs.rmSync(out, { recursive: true });
+});
+
+test('a Kp published after a G episode ends still sets its peak, as a rebuild does', () => {
+  // G1 from 01:00, G2 from 03:30 to 05:00 (SWPC's real-time G drops mid-interval). Kp for the
+  // 00:00 interval is 5, for the 03:00 interval 6.33, each published 10 minutes after its interval.
+  const t0 = Date.parse('2026-11-20T00:00:00Z');
+  const at = (h) => t0 + h * 3600e3;
+  const scaleRows = [];
+  for (let t = t0; t <= at(10); t += 300e3) {
+    const g = t < at(1) ? 0 : t < at(3.5) ? 1 : t < at(5) ? 2 : 0;
+    scaleRows.push([iso(t), 0, 0, g]);
+  }
+  const kpRows = [
+    [at(-3), 2],
+    [at(0), 5],
+    [at(3), 6.33],
+    [at(6), 3],
+  ].map(([t, v]) => ({ row: [iso(t), v], published: t + 3 * 3600e3 + 600e3 }));
+
+  const inc = tmp();
+  let i = 0;
+  const sent = new Set();
+  let doc;
+  for (let now = t0; now <= at(10); now += 300e3) {
+    const batch = [];
+    while (i < scaleRows.length && Date.parse(scaleRows[i][0]) <= now) batch.push(scaleRows[i++]);
+    appendArchive(inc, feed('scales'), batch);
+    const kp = kpRows.filter((k) => k.published <= now && !sent.has(k));
+    for (const k of kp) sent.add(k);
+    appendArchive(
+      inc,
+      feed('kp'),
+      kp.map((k) => k.row),
+    );
+    doc = updateStorms({ out: inc, now }).doc;
+    if (now === at(5)) {
+      // Closed before the 03:00 Kp exists: the peak so far is the 00:00 interval.
+      assert.deepEqual(doc.episodes[0].peak, { level: 2, t: '2026-11-20T00:00:00Z', value: 5 });
+      assert.equal(peakPending(doc.episodes[0], now), true);
+    }
+  }
+  const e = doc.episodes.find((x) => x.id === 'G-20261120T0100Z');
+  assert.equal(e.end, '2026-11-20T05:00:00Z');
+  assert.deepEqual(e.peak, { level: 2, t: '2026-11-20T03:00:00Z', value: 6.33 });
+
+  // One pass over the whole record agrees, and a rebuild of the incremental file finds nothing.
+  const whole = tmp();
+  appendArchive(whole, feed('scales'), scaleRows);
+  appendArchive(
+    whole,
+    feed('kp'),
+    kpRows.map((k) => k.row),
+  );
+  const once = updateStorms({ out: whole, now: at(10), rebuild: true }).doc;
+  assert.deepEqual(once.episodes, doc.episodes);
+  const { report } = updateStorms({ out: inc, now: at(10), rebuild: true });
+  assert.deepEqual(report, []);
+
+  // A stored peak that a rebuild would set differently is reported, and kept.
+  const stored = JSON.parse(fs.readFileSync(path.join(inc, 'latest', 'storms.json'), 'utf8'));
+  stored.episodes[0].peak = { level: 2, t: '2026-11-20T00:00:00Z', value: 5 };
+  fs.writeFileSync(path.join(inc, 'latest', 'storms.json'), JSON.stringify(stored));
+  const again = updateStorms({ out: inc, now: at(10), rebuild: true });
+  assert.ok(again.report.some((l) => l.startsWith('G-20261120T0100Z') && l.includes('6.33')));
+
+  // A G episode's peak is looked up while upstream keeps Kp; other scales' for a day.
+  const end = Date.parse(e.end);
+  assert.equal(peakPending(e, end + 6 * 86400e3), true);
+  assert.equal(peakPending(e, end + 7 * 86400e3), false);
+  assert.equal(peakPending({ ...e, scale: 'S' }, end + 86400e3 - 1), true);
+  assert.equal(peakPending({ ...e, scale: 'S' }, end + 86400e3), false);
+  assert.equal(peakPending({ ...e, derived: true }, end), false);
+  fs.rmSync(inc, { recursive: true });
+  fs.rmSync(whole, { recursive: true });
+});
+
+test(
+  'storms.mjs reads the shared scales module through its API',
+  {
+    skip: !SWPC_SCALES && 'apps/shared/swpc-scales.js (chart track) is not in the tree',
+  },
+  () => {
+    const { SCALES: S, levelOf } = SWPC_SCALES;
+    for (const k of ['S', 'R', 'G']) assert.ok(Array.isArray(S[k].levels), `${k} levels`);
+    assert.equal(levelOf(S.S, 10), 1);
+    assert.equal(levelOf(S.S, 29500), 4);
+    assert.equal(levelOf(S.R, 1e-4), 3);
+    assert.equal(levelOf(S.G, 9), 5);
+    assert.equal(levelOf(S.G, 8.67), 4, '9- is G4');
+  },
+);
 
 test('past 200 kB, episodes that ended over 400 days ago move to a yearly archive file', () => {
   const out = tmp();
