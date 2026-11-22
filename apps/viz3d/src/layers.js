@@ -215,6 +215,22 @@ export const ROWS = [
   },
 ];
 
+/**
+ * Every steady population at one representative band: the default view and the tour's backdrop.
+ * The solar-event populations need an event and are not in it.
+ */
+export const EVERYTHING = {
+  sw: [0],
+  gcr_p: [1],
+  gcr_he: [1],
+  gcr_hz: [1],
+  acr: [1],
+  jov: [1],
+  tp: [1],
+  te: [1],
+  alb: [0],
+};
+
 export const PRESETS = {
   Overview: {
     focus: 'earth',
@@ -265,6 +281,11 @@ export const PRESETS = {
   },
   Everything: {
     focus: 'earth',
+    layers: EVERYTHING,
+    tip: 'Every steady population at once, one band each: the default view',
+  },
+  'All bands': {
+    focus: 'earth',
     rate: 600,
     event: true,
     layers: {
@@ -282,7 +303,7 @@ export const PRESETS = {
       alb: [0],
       gcre: [0, 1, 2],
     },
-    tip: 'Every population and band at once (heavy)',
+    tip: 'Every population and band at once, with a solar storm (heavy)',
   },
 };
 

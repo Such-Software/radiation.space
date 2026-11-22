@@ -569,6 +569,34 @@ input[type='range'] {
 #legend {
   min-width: 340px;
 }
+#legend.compact {
+  min-width: 0;
+  max-width: 560px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+  padding: 4px 6px;
+}
+#legend.compact .bd,
+#legend.compact .q {
+  display: none;
+}
+#legend.compact .li {
+  padding: 2px 6px;
+}
+#legend .more {
+  background: none;
+  border: 0;
+  color: var(--acc-ink);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+#legend .more:hover {
+  text-decoration: underline;
+}
 #legend .li {
   display: flex;
   gap: 6px;
@@ -1555,6 +1583,7 @@ kbd {
     display: none;
   }
   #legend,
+  #legend.compact,
   #hint {
     display: none;
   }
@@ -2036,4 +2065,75 @@ kbd {
   color: var(--muted);
   font-size: 11.5px;
   margin-top: 4px;
+}
+
+/* idle highlight caption: one population steps forward with its name */
+#spotcap {
+  position: fixed;
+  left: calc(50% - 10px);
+  bottom: 104px;
+  transform: translate(-50%, 8px);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: min(640px, calc(100vw - 32px));
+  padding: 8px 14px;
+  background: rgba(10, 12, 16, 0.82);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--c, var(--acc));
+  border-radius: 12px;
+  color: var(--ink2);
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  transition:
+    opacity 0.6s,
+    transform 0.6s;
+  backdrop-filter: blur(6px);
+}
+#spotcap.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+#spotcap .sw {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  align-self: center;
+  box-shadow: 0 0 8px var(--c);
+}
+#spotcap b {
+  color: var(--ink);
+  white-space: nowrap;
+}
+#spotcap .band {
+  color: var(--muted);
+  white-space: nowrap;
+}
+#spotcap .txt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  #spotcap {
+    left: 50%;
+    bottom: calc(124px + env(safe-area-inset-bottom));
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  #spotcap .txt {
+    flex-basis: 100%;
+    white-space: normal;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #spotcap {
+    transition: none;
+  }
 }

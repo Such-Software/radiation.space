@@ -3,16 +3,25 @@ title: Using the explorers
 nav: Using the explorers
 summary: Controls of the 3D explorer and the spectrum explorer, and the self-contained offline copies.
 status: draft
-updated: 2026-11-18
+updated: 2026-11-22
 ---
 
 ## 3D explorer
 
 The [3D explorer](../) opens live, at the present in real time with measured
-[space weather](live-space-weather.md), and with an introductory card. The guided tour has nine stops, about two
-minutes in total: the heliosphere, the Parker spiral, galactic cosmic rays, Jovian electrons, the
-radiation belts, the South Atlantic Anomaly, albedo neutrons, cosmic-ray access and a solar
-particle event.
+[space weather](live-space-weather.md), showing every steady population at one band each. A first
+visit starts on the Sun and flies in to Earth's radiation belts; any click, scroll or key takes
+over. The guided tour has eleven stops, about two minutes in total: the heliosphere, the solar
+wind and Parker spiral, galactic cosmic rays, Voyager 1, Jovian electrons, the radiation belts,
+cosmic-ray access and albedo neutrons, a solar particle event, the probe and dose, and today's
+space weather. At each stop the other populations stay in view, dimmed, and the stop's own
+population steps forward.
+
+**Highlights and glow.** While nobody touches anything, one population in view now and then steps
+forward for a few seconds with its name; clicking the name opens its card. Hovering a name in the
+legend does the same on demand. A bloom makes dense particles glow; a device that cannot keep up
+turns it off by itself. Both are switches under Display, and reduced-motion settings stop the
+highlights and the opening flight.
 
 | Action              | Control                                                                               |
 | ------------------- | ------------------------------------------------------------------------------------- |
@@ -87,6 +96,8 @@ The 3D explorer reads its initial state from URL parameters.
 ?preset=Radiation%20belts&focus=earth&dist=0.0009&az=200&el=12&pause=1
 ?event=sep2003_oct28&tau=7200      an event, two hours after onset
 ?tour=4                            open the tour at its fifth stop
+?focus=iss   ?focus=voyager1       follow an orbit by name; open on a probe
+?glow=0   ?nohl=1                  start without glow; without highlights
 ?orbit=geo   ?follow=c_400_51.6    select a probe orbit; follow a spacecraft
 ?rate=3600   ?phi=550   ?t=2025-03-20
 ```

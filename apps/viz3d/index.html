@@ -166,6 +166,13 @@
             <label data-tip="Freeze the particle motion (the clock keeps running)"
               ><input type="checkbox" id="anim" checked /> Animate</label
             >
+            <label data-tip="A soft bloom around bright particles and the Sun. Turn it off on a slow device."
+              ><input type="checkbox" id="glow" checked /> Glow</label
+            >
+            <label
+              data-tip="Now and then, one population steps forward with its name; any click or key stops it"
+              ><input type="checkbox" id="highlights" checked /> Highlights</label
+            >
             <label
               data-tip="Enlarges the Sun, planets and Earth system to a minimum apparent size; the factor is shown below the navigation bar. True scale at close range."
               ><input type="checkbox" id="magnify" checked /> Magnify bodies</label
@@ -229,6 +236,7 @@
       Drag: orbit · scroll: zoom · double-click: approach · click a planet: fly to it · Esc: free view · click
       empty space: dose at that point · <kbd>?</kbd> help
     </div>
+    <div id="spotcap" aria-live="polite"></div>
     <div id="tip" role="tooltip"></div>
 
     <div id="help" role="dialog" aria-label="Help">

@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import {
   PLANETS,
   helio,
@@ -43,7 +46,7 @@ import {
 import { EarthSystem, zSphere } from './earth.js';
 import { createLive, fresh, ago } from './live.js';
 import { bodyIcon } from './icons.js';
-import { ROWS, PRESETS, TOUR } from './layers.js';
+import { ROWS, PRESETS, TOUR, EVERYTHING } from './layers.js';
 import { initTips, showTipAt, hideTip, remember, fmt, esc, wikiLink } from './ui.js';
 import { Probe } from './probe.js';
 import { DosePanel, orbitDose, wallText } from './dose.js';
@@ -95,6 +98,8 @@ const st = {
   ms: params.get('t') ? Date.parse(params.get('t')) : Date.now(),
   rate: +(params.get('rate') || (LIVE_DEFAULT ? 1 : 60)),
   live: LIVE_DEFAULT,
+  highlights: !params.get('nohl'),
+  glow: params.get('glow') !== '0',
   userCond: false,
   playing: params.get('pause') ? false : true,
   flow: 0,
@@ -144,6 +149,7 @@ void main(){
 }`,
 });
 const sun = new THREE.Mesh(new THREE.SphereGeometry(R_SUN_AU, 64, 32), sunMat);
+sun.layers.enable(1); // GLOW
 world.add(sun);
 const glowTex = (() => {
   const c = document.createElement('canvas');
@@ -466,6 +472,7 @@ function buildLayer(row, b) {
       obj = earth.cutoffLayer(band.R, { color, seed });
       break;
   }
+  obj.layers.enable(GLOW);
   layers[bandKey(row, b)] = {
     obj,
     row,
@@ -499,12 +506,30 @@ function clearLayers() {
     st.on.delete(key);
   }
 }
+/** Show exactly the layers in spec ({rowId: [bands]}): layers already on stay, without a rebuild. */
 function setLayers(spec) {
-  clearLayers();
-  for (const [id, bands] of Object.entries(spec)) {
-    const row = ROWS.find((r) => r.id === id);
-    for (const b of bands) setLayer(row, b, true);
-  }
+  const want = new Set();
+  for (const [id, bands] of Object.entries(spec)) for (const b of bands) want.add(`${id}|${b}`);
+  const rowOf = (key) => ROWS.find((r) => r.id === key.split('|')[0]);
+  for (const key of [...st.on]) if (!want.has(key)) setLayer(rowOf(key), +key.split('|')[1], false);
+  for (const key of want) if (!st.on.has(key)) setLayer(rowOf(key), +key.split('|')[1], true);
+}
+/** Union of two layer specs. */
+function mergeSpec(a, b) {
+  const out = {};
+  for (const [id, bands] of [...Object.entries(a), ...Object.entries(b)])
+    out[id] = [...new Set([...(out[id] || []), ...bands])].sort();
+  return out;
+}
+
+// ------------------------------------------------------------------ emphasis
+// A featured population swells and shimmers while the others dim, then everything eases back.
+// The tour, the population cards and the idle highlights use it.
+let emph = null; // { ids: Set of row ids, t0, until, dim }
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function emphasize(ids, { ms = 0, dim = 0.14 } = {}) {
+  const now = performance.now();
+  emph = ids && ids.length ? { ids: new Set(ids), t0: now, until: ms ? now + ms : Infinity, dim } : null;
 }
 function rebuild(filter) {
   // rebuild layers whose content depends on phi / AP8 epoch
@@ -582,7 +607,7 @@ function probeViewDir(pos) {
     side = new THREE.Vector3().crossVectors(s, up).normalize();
   return s.multiplyScalar(0.72).addScaledVector(side, 0.6).addScaledVector(up, 0.35).normalize();
 }
-function flyTo(key, { dist, az, el, instant = false } = {}) {
+function flyTo(key, { dist, az, el, instant = false, dur = 1.8, onDone = null } = {}) {
   if (st.follow) {
     st.follow = null;
     prevU = null;
@@ -613,6 +638,8 @@ function flyTo(key, { dist, az, el, instant = false } = {}) {
       d1,
       dir0: camera.position.clone().normalize(),
       dir1,
+      dur,
+      onDone,
     };
   if (key !== 'free') probe.setLocation(key);
   syncNav();
@@ -1220,6 +1247,7 @@ function spotlight(row, { auto = false } = {}) {
       applyView(row.view);
     };
   if (auto) applyView(row.view);
+  if (rowOn(row)) emphasize([row.id], { ms: 7000 });
   seen.add(row.id);
   remember.set('seen', JSON.stringify([...seen]));
 }
@@ -1239,7 +1267,9 @@ function tourStep(i) {
   const s = TOUR[i];
   document.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse'));
   if (!s.keep) {
-    setLayers(s.layers || {});
+    // Every population stays as the backdrop; the step's own stand out.
+    setLayers(mergeSpec(EVERYTHING, s.layers || {}));
+    emphasize(Object.keys(s.layers || {}));
     if (s.ctx) {
       st.ctx = new Set(s.ctx);
       document.querySelectorAll('[data-ctx]').forEach((cb) => {
@@ -1256,6 +1286,7 @@ function tourStep(i) {
     flyTo(s.focus, { dist: s.dist, az: s.az, el: s.el });
     st.playing = true;
   }
+  if (s.keep) emphasize(null);
   if (s.highlight) {
     const el = $(s.highlight);
     flash(el);
@@ -1275,6 +1306,7 @@ function tourStep(i) {
 }
 function endTour() {
   tour = null;
+  emphasize(null);
   closeCard();
   remember.set('welcomed', '1');
   TOUR.forEach((_, k) => k);
@@ -1537,6 +1569,13 @@ function buildUI() {
   $('anim').onchange = (e) => {
     st.animate = e.target.checked;
   };
+  $('glow').onchange = (e) => {
+    st.glow = e.target.checked;
+  };
+  $('highlights').onchange = (e) => {
+    st.highlights = e.target.checked;
+    if (!st.highlights) endHighlight();
+  };
   // event
   const ev = $('event');
   ev.innerHTML = Object.entries(SR.EVENTS)
@@ -1599,7 +1638,7 @@ function buildUI() {
     };
   });
   $('shot').onclick = () => {
-    renderer.render(scene, camera);
+    draw();
     const a = document.createElement('a');
     a.download = 'spacerad3d.png';
     a.href = canvas.toDataURL('image/png');
@@ -1696,12 +1735,36 @@ function legend() {
       `<div class="li" data-row="${row.id}" data-tip="<b>${esc(row.name)}</b><br>${esc(row.info.split('. ')[0])}.<br><span class='m'>Click to hide</span>"><span class="sw" style="background:${row.color}"></span><b>${row.short || row.name}</b><span class="bd">${items.map((i) => row.bands[i.b].label).join(', ')}</span><span class="q">${q}</span></div>`,
     );
   }
-  $('legend').innerHTML = out.length
-    ? out.join('') +
-      '<div class="note">Density ∝ log intensity. Numbers are omnidirectional band fluxes.</div>'
-    : '';
+  // Past four populations the legend folds to one line of names, so it does not cover the view.
+  const compact = out.length > 4 && !legendOpen;
+  $('legend').classList.toggle('compact', compact);
+  $('legend').innerHTML = !out.length
+    ? ''
+    : compact
+      ? out.join('') +
+        `<button class="more" data-tip="Show each population's band and flux">Fluxes ▾</button>`
+      : out.join('') +
+        `<div class="note">Density ∝ log intensity. Numbers are omnidirectional band fluxes.${out.length > 4 ? ' <button class="more">Fold ▴</button>' : ''}</div>`;
 }
+let legendOpen = false,
+  hoverEmph = false;
+// Hovering a legend entry makes its population step forward in the view.
+$('legend').addEventListener('pointerover', (e) => {
+  const li = e.target.closest('.li');
+  if (!li || tour) return;
+  emphasize([li.dataset.row], { dim: 0.2 });
+  hoverEmph = true;
+});
+$('legend').addEventListener('pointerleave', () => {
+  if (hoverEmph) emphasize(null);
+  hoverEmph = false;
+});
 $('legend').onclick = (e) => {
+  if (e.target.closest('.more')) {
+    legendOpen = !legendOpen;
+    legend();
+    return;
+  }
   const li = e.target.closest('.li');
   if (!li) return;
   const row = ROWS.find((r) => r.id === li.dataset.row);
@@ -1724,6 +1787,101 @@ const distTxt = (d) =>
       : (d * AU_KM).toExponential(2) + ' km';
 
 // ------------------------------------------------------------------ frame loop
+// Glow: the particle populations and the Sun (render layer GLOW) are drawn a second time into a
+// half-resolution target, blurred by a bloom pass, and added over the normal frame. The normal
+// frame is untouched, so planets, colors and depth look exactly as without it.
+const GLOW = 1;
+// Bloom strength, threshold and source opacity (URL gS, gT, gK override them for tuning). A small
+// screen packs the same particles into fewer pixels, so it gets a gentler glow.
+const SMALL = matchMedia('(max-width: 760px)').matches;
+const GLOW_TUNE = {
+  s: +(params.get('gS') || (SMALL ? 1.0 : 1.4)),
+  t: +(params.get('gT') || 0.05),
+  k: +(params.get('gK') || (SMALL ? 0.3 : 0.5)),
+};
+let composer = null,
+  bloom = null,
+  glowQuad = null;
+function makeComposer(w, h) {
+  // 8-bit, so dense additive particles clamp at white as they do on screen before the blur.
+  const rt = new THREE.WebGLRenderTarget(w / 2, h / 2);
+  composer = new EffectComposer(renderer, rt);
+  composer.renderToScreen = false;
+  composer.setPixelRatio(1);
+  composer.setSize(w / 2, h / 2);
+  const pass = new RenderPass(scene, camera);
+  pass.clearColor = new THREE.Color(0, 0, 0);
+  pass.clearAlpha = 1;
+  composer.addPass(pass);
+  bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), GLOW_TUNE.s, 0.5, GLOW_TUNE.t);
+  composer.addPass(bloom);
+  glowQuad = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.ShaderMaterial({
+      uniforms: { tGlow: { value: null }, uK: { value: 0.6 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader:
+        'uniform sampler2D tGlow; uniform float uK; varying vec2 vUv; void main(){ vec3 c = texture2D(tGlow, vUv).rgb; gl_FragColor = vec4(c * uK, 1.0); }',
+      blending: THREE.AdditiveBlending,
+      depthTest: false,
+      depthWrite: false,
+      transparent: true,
+    }),
+  );
+  glowQuad.frustumCulled = false;
+}
+const glowScene = new THREE.Scene(),
+  glowCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+// A device that cannot keep up with the glow loses it: frames are timed for a few seconds after
+// it first runs, and a slow average turns it off (the Display checkbox shows the state).
+let glowProbe = { n: 0, t: 0 };
+function draw() {
+  renderer.render(scene, camera);
+  if (!st.glow) return;
+  if (glowProbe) {
+    const now = performance.now();
+    if (glowProbe.last) {
+      glowProbe.t += now - glowProbe.last;
+      glowProbe.n++;
+    }
+    glowProbe.last = now;
+    if (glowProbe.n === 180) {
+      if (glowProbe.t / glowProbe.n > 30 && !document.hidden) {
+        st.glow = false;
+        $('glow').checked = false;
+      }
+      glowProbe = null;
+    }
+  }
+  if (!composer) {
+    makeComposer(canvas.clientWidth, canvas.clientHeight);
+    glowScene.add(glowQuad);
+  }
+  // The glow source is faint (a third of each population's opacity, points halved for the
+  // half-size target), except a population in emphasis, which glows at full strength.
+  const saved = [];
+  for (const L of Object.values(layers)) {
+    const u = L.obj.material.uniforms;
+    if (!u.uSizeK) continue;
+    saved.push([u, u.uOpacity.value, u.uSizeK.value]);
+    u.uOpacity.value *= GLOW_TUNE.k * (1 + 0.5 * (L.glow || 0));
+    u.uSizeK.value *= 0.5;
+  }
+  const mask = camera.layers.mask;
+  camera.layers.set(GLOW);
+  composer.render();
+  camera.layers.mask = mask;
+  for (const [u, o, k] of saved) {
+    u.uOpacity.value = o;
+    u.uSizeK.value = k;
+  }
+  // the blur alone (the pass's composite of its mips), not the particles it was made from
+  glowQuad.material.uniforms.tGlow.value = bloom.renderTargetsHorizontal[0].texture;
+  const ac = renderer.autoClear;
+  renderer.autoClear = false;
+  renderer.render(glowScene, glowCam);
+  renderer.autoClear = ac;
+}
 function resize() {
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
@@ -1734,12 +1892,92 @@ function resize() {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (composer) {
+      composer.setSize(w / 2, h / 2);
+      bloom.resolution.set(w / 2, h / 2);
+    }
   }
 }
 let last = performance.now(),
   lastOrbitRebuild = st.ms,
   tick = 0;
 const smooth = (k) => k * k * (3 - 2 * k);
+// ------------------------------------------------------------------ highlights and the opening
+// Now and then, while nobody is touching anything, one population in view steps forward with its
+// name. Any input stops it; the tour, an open card and reduced motion keep it off.
+let lastInput = performance.now(),
+  nextHighlight = performance.now() + 12000,
+  hlRow = null,
+  intro = null; // { welcome } while the opening flight runs
+const capEl = $('spotcap');
+function endHighlight() {
+  if (hlRow && emph && emph.ids.has(hlRow.id) && emph.ids.size === 1) emphasize(null);
+  hlRow = null;
+  capEl.classList.remove('on');
+}
+function noteInput() {
+  lastInput = performance.now();
+  if (hlRow) endHighlight();
+  if (intro) endIntro(true);
+}
+for (const ev of ['pointerdown', 'wheel', 'keydown', 'touchstart'])
+  addEventListener(ev, noteInput, { passive: true, capture: true });
+function idleHighlight(now, camDist, sE) {
+  if (hlRow && !emph) endHighlight();
+  if (!st.highlights || reducedMotion || tour || flight || intro || hlRow || document.hidden) return;
+  if (card.classList.contains('open') || now < nextHighlight || now - lastInput < 9000) return;
+  nextHighlight = now + 22000 + Math.random() * 14000;
+  const nearEarth = st.focus === 'earth' && camDist < 80 * R_E_AU * sE;
+  const ids = [...new Set([...st.on].map((k) => k.split('|')[0]))].filter((id) => {
+    const r = ROWS.find((q) => q.id === id);
+    if (r.section === 'Earth') return nearEarth;
+    if (r.section === 'Solar event') return st.event.on;
+    return !(nearEarth && (id === 'sw' || id === 'jov')) && id !== (hlRow && hlRow.id);
+  });
+  if (!ids.length) return;
+  const row = ROWS.find((r) => r.id === ids[Math.floor(Math.random() * ids.length)]);
+  const b = Math.min(...[...st.on].filter((k) => k.startsWith(row.id + '|')).map((k) => +k.split('|')[1]));
+  hlRow = row;
+  emphasize([row.id], { ms: 6500, dim: 0.3 });
+  const first = row.info.split(/(?<=\.)\s/)[0];
+  capEl.innerHTML =
+    `<span class="sw" style="background:${row.color}"></span><b>${esc(row.name)}</b>` +
+    `<span class="band">${esc(row.bands[b].label)}</span><span class="txt">${esc(first)}</span>`;
+  capEl.style.setProperty('--c', row.color);
+  capEl.classList.add('on');
+  capEl.onclick = () => spotlight(row);
+  setTimeout(() => {
+    if (hlRow === row) endHighlight();
+  }, 6200);
+}
+/** The opening: from above the inner solar system, down into Earth's radiation belts. */
+function startIntro(welcomeAfter) {
+  intro = { welcome: welcomeAfter };
+  flyTo('sun', { dist: 3.2, az: 238, el: 38, instant: true });
+  setTimeout(() => {
+    if (!intro) return;
+    flyTo('earth', {
+      dist: 30 * R_E_AU,
+      az: 215,
+      el: 22,
+      dur: 8,
+      onDone: () => {
+        emphasize(['tp', 'te'], { ms: 4200, dim: 0.55 }); // arrival: the belts light up
+        endIntro(false);
+      },
+    });
+  }, 2200);
+}
+function endIntro(interrupted) {
+  if (!intro) return;
+  const w = intro.welcome;
+  intro = null;
+  if (interrupted && flight) {
+    flight = null;
+    controls.enabled = true;
+  }
+  if (w) welcome();
+}
 let lastScale = '';
 /** 24440 -> "24,000"; 130 -> "130": magnifications are rounded to two significant figures. */
 const fmtMag = (m) => (m < 100 ? Math.round(m) : +m.toPrecision(2)).toLocaleString('en-US');
@@ -1773,15 +2011,23 @@ function frame(now) {
     tgt = [tgt[0] + satOff[0], tgt[1] + satOff[1], tgt[2] + satOff[2]];
   }
   if (flight) {
-    flight.t = Math.min(1, flight.t + dt / 1.8);
+    flight.t = Math.min(1, flight.t + dt / (flight.dur || 1.8));
     const k = smooth(flight.t);
-    for (let i = 0; i < 3; i++) origin[i] = flight.o0[i] + (tgt[i] - flight.o0[i]) * k;
+    // Zooming in, the target arrives early so it is in view while the camera closes in; zooming
+    // out, the camera pulls back first and then moves.
+    const ko =
+      flight.d1 < flight.d0
+        ? smooth(Math.min(1, flight.t / 0.6))
+        : smooth(Math.max(0, (flight.t - 0.4) / 0.6));
+    for (let i = 0; i < 3; i++) origin[i] = flight.o0[i] + (tgt[i] - flight.o0[i]) * ko;
     const d = Math.exp(Math.log(flight.d0) + (Math.log(flight.d1) - Math.log(flight.d0)) * k);
     camera.position.copy(slerpDir(flight.dir0, flight.dir1, k).multiplyScalar(d));
     controls.enabled = false;
     if (flight.t >= 1) {
+      const done = flight.onDone;
       flight = null;
       controls.enabled = true;
+      if (done) done();
     }
   } else {
     origin[0] = tgt[0];
@@ -1883,14 +2129,32 @@ function frame(now) {
   const tau = st.event.on ? (st.ms - st.event.t0) / 1000 : 0;
   const lonSrc = st.event.lonSrc || 0,
     src = new THREE.Vector3(Math.cos(lonSrc), Math.sin(lonSrc), 0);
+  if (emph && now >= emph.until) emph = null;
+  idleHighlight(now, camDist, sE);
+  const eAge = emph ? (now - emph.t0) / 1000 : 0,
+    eOut = emph && emph.until < Infinity ? Math.min(1, (emph.until - now) / 900) : 1;
   for (const L of Object.values(layers)) {
     const u = L.obj.material.uniforms;
     u.uOrigin.value.set(origin[0], origin[1], origin[2]);
     u.uFlow.value = st.flow;
     u.uTau.value = tau;
     u.uHole.value.set(eP[0], eP[1], eP[2], holeR);
+    // emphasis: a burst on arrival that settles to a steady glow; the others dim
+    const feat = emph && emph.ids.has(L.row.id);
+    const gT = feat ? (0.6 + 0.4 * Math.exp(-eAge / 1.1)) * eOut : 0,
+      dT = emph && !feat ? 1 - (1 - emph.dim) * eOut : 1;
+    L.glow = (L.glow || 0) + (gT - (L.glow || 0)) * Math.min(1, dt * 6);
+    L.dimK = (L.dimK ?? 1) + (dT - (L.dimK ?? 1)) * Math.min(1, dt * 3);
+    if (u.uGlow) {
+      u.uGlow.value = L.glow;
+      u.uSizeK.value = 0.75 + 0.25 * L.dimK;
+      u.uTime.value = reducedMotion ? 0 : now / 1000;
+    }
     u.uOpacity.value =
-      L.base * smooth(Math.min(1, (now - L.born) / 900)) * (L.row.section === 'Earth' ? earthFade : 1);
+      L.base *
+      smooth(Math.min(1, (now - L.born) / 900)) *
+      (L.row.section === 'Earth' ? earthFade : 1) *
+      L.dimK;
     if (u.uR) u.uR.value = 1.4 * camDist;
     if (u.uJup) u.uJup.value.set(...pos.jupiter);
     if (u.uOn) u.uOn.value = st.event.on ? 1 : 0;
@@ -2104,7 +2368,7 @@ function frame(now) {
     );
   probe.tick();
   controls.update();
-  renderer.render(scene, camera);
+  draw();
   requestAnimationFrame(frame);
 }
 
@@ -2375,7 +2639,7 @@ setInterval(() => {
 // ------------------------------------------------------------------ boot
 buildUI();
 const focus0 = st.focus; // the preset flies to its own focus; an address that names one wins
-applyPreset(params.get('preset') || 'Overview', false);
+applyPreset(params.get('preset') || 'Everything', false);
 st.focus = focus0;
 // ?focus= names a body, a probe, or an orbit (by key or name: iss, geo, molniya); anything else is Earth.
 const focusOrbit = (() => {
@@ -2395,7 +2659,10 @@ else if (params.get('focus') || params.get('dist') || params.get('az')) {
     el: params.get('el') ? +params.get('el') : 22,
     instant: true,
   });
-} else if (!params.get('preset')) flyTo(st.focus, { dist: 30 * R_E_AU, az: 215, el: 22, instant: true });
+} else if (!params.get('preset')) {
+  if (st.scripted || reducedMotion) flyTo(st.focus, { dist: 30 * R_E_AU, az: 215, el: 22, instant: true });
+  else startIntro(!remember.get('welcomed'));
+}
 if (params.get('event')) {
   st.event.key = params.get('event');
   startEvent();
@@ -2410,7 +2677,7 @@ if (params.get('pause')) {
 if (st.scripted && !params.get('hint')) $('hint').classList.add('gone');
 else hintTimer = setTimeout(dismissHint, 14000);
 if (params.get('tour')) tourStep(+params.get('tour'));
-else if (params.get('welcome') || (!st.scripted && !remember.get('welcomed'))) welcome();
+else if (params.get('welcome') || (!st.scripted && !remember.get('welcomed') && !intro)) welcome();
 if (params.get('follow')) follow(params.get('follow'), { instant: true });
 if (params.get('group'))
   params

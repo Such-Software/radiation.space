@@ -8,6 +8,15 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- 3D explorer: it opens on every steady population (the Everything preset, now one band each and
+  no synthetic storm; the old heavy set is "All bands"). A first visit starts on the Sun and flies
+  in to Earth's belts, which light up on arrival.
+- 3D explorer: emphasis. A featured population sparkles and glows while the others dim: each tour
+  stop keeps every population in view and features its own; a population card, a hover on a legend
+  name and the idle highlights (one population in view now and then, with its name) use it too.
+- 3D explorer: glow, a bloom over the particle populations and the Sun drawn as a separate
+  additive pass, so planets and colors are untouched; it switches itself off on a device that
+  cannot keep up. Glow and Highlights are switches under Display.
 - Link previews: a 1200 x 630 card (`og.jpg`) of the explorer with the title, and PNG icons for
   iOS home screens and the web manifest, all rendered by `tools/render-cards.mjs`.
 - 3D explorer tour: two stops, "Voyager 1, a light-day out" (the outer heliosphere from 400 AU,
@@ -54,6 +63,8 @@ Notable changes to radiation.space. The format follows
 
 ### Changed
 
+- 3D explorer: past four populations the legend folds to one line of names (Fluxes expands it).
+  Camera flights bring the target into view while zooming in, and pull back before moving out.
 - Spectrum explorer: dark, on the site palette, like the 3D view and the wiki (a light palette
   remains under `data-theme="light"`); its date starts on today; the heliocentric distance reaches
   200 AU, with Neptune and Voyager 1 presets.

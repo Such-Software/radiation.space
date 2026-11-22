@@ -14,6 +14,9 @@ uniform float uPix;
 uniform float uOpacity;
 uniform vec3 uColor;
 uniform vec4 uHole;       // heliocentric center (xyz) and radius (w) of Earth's magnetospheric cavity, AU
+uniform float uGlow;      // spotlight: 0 normal; up to 1 the population swells and shimmers
+uniform float uSizeK;     // point-size multiplier (spotlight, dimming)
+uniform float uTime;      // wall-clock seconds, for the shimmer
 varying float vA;
 varying vec3 vC;
 float hash11(float p){ p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
@@ -67,6 +70,9 @@ export function makePoints({
         uOpacity: { value: opacity },
         uColor: { value: new THREE.Color(color) },
         uHole: { value: new THREE.Vector4(0, 0, 0, 0) },
+        uGlow: { value: 0 },
+        uSizeK: { value: 1 },
+        uTime: { value: 0 },
       },
       uniforms,
     ),
@@ -81,8 +87,12 @@ void main(){
   vec4 mv = modelViewMatrix * vec4(p - uOrigin * uUseOrigin, 1.0);
   gl_Position = projectionMatrix * mv;
   #include <logdepthbuf_vertex>
-  gl_PointSize = uSize * uPix;
-  vA = a * uOpacity; vC = uColor;
+  // Spotlight shimmer: each particle twinkles on its own phase while the population is featured.
+  float tw = 0.5 + 0.5 * sin(uTime * 4.0 + hash11(float(gl_VertexID) * 1.37) * 40.0);
+  // Contrast rather than brightness: a particle rises or dips on its own phase, so a dense
+  // population sparkles instead of saturating.
+  gl_PointSize = uSize * uPix * uSizeK * (1.0 + uGlow * 0.55 * tw);
+  vA = a * uOpacity * (1.0 + uGlow * (1.5 * tw - 0.25)); vC = mix(uColor, vec3(1.0), 0.3 * uGlow * tw * tw);
   if (vA <= 0.002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
     fragmentShader: FRAG,
