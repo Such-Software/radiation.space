@@ -54,6 +54,8 @@ import * as SR from '../../../model/index.js';
 import { offerHook } from './testhook.js';
 import { hms, distTxt, fmtMag, fmtFlux, signed, hhmm } from './format.js';
 import { moonPos, probePos, locate } from './scene/probes3d.js';
+import { createStore } from './state/store.js';
+import { createApp } from './app.js';
 
 const $ = (id) => document.getElementById(id);
 const D2R = Math.PI / 180;
@@ -96,7 +98,7 @@ const params = new URLSearchParams(location.search);
 // The explorer opens on the present, in real time, with measured conditions: live. Setting a time,
 // changing the speed or pausing leaves live; the Live button returns to it.
 const LIVE_DEFAULT = !['t', 'rate', 'pause', 'event', 'tour'].some((k) => params.has(k));
-const st = {
+const store = createStore({
   ms: params.get('t') ? Date.parse(params.get('t')) : Date.now(),
   rate: +(params.get('rate') || (LIVE_DEFAULT ? 1 : 60)),
   live: LIVE_DEFAULT,
@@ -120,7 +122,11 @@ const st = {
   event: { key: 'sep2003_oct28', flare: 'X17', west: 60, neutrons: true, on: false, t0: 0 },
   on: new Set(),
   ctx: new Set((params.get('ctx') || 'spiral,orbits,sats,labels,stars,probes').split(',')),
-};
+});
+const st = store.state;
+// The context the extracted modules share (app.js): the store, the state, and the entry points
+// each module publishes.
+const app = createApp({ store });
 
 // ------------------------------------------------------------------ Sun, planets, orbits, stars
 const world = new THREE.Group();
@@ -1890,6 +1896,8 @@ function frame(now) {
   const dt = Math.max(0, Math.min((now - last) / 1000, 0.1));
   last = now;
   tick++;
+  // The frame context: what this frame computed, for the modules' update(F) steps (loop order: architecture 3.3).
+  const F = { now, dt, tick };
   if (st.live) st.ms = Date.now();
   else if (st.playing) st.ms += dt * st.rate * 1000;
   if (st.animate) st.flow += dt;
@@ -2217,6 +2225,26 @@ function frame(now) {
   for (const s of earth.sats) s.m.visible = !(station.shown && s.o.key === ISS_KEY);
   mk.classList.toggle('model', station.shown);
   mk.style.display = mkOn ? 'block' : 'none';
+  Object.assign(F, {
+    pos,
+    tgt,
+    satOff,
+    camDist,
+    camW,
+    dist,
+    sE,
+    sSun,
+    dispR,
+    eP,
+    holeR,
+    earthFade,
+    tau,
+    lonSrc,
+    pixK,
+    earthScr,
+    orbOn,
+    pickables,
+  });
   placePin();
   if (!pointer || (down && down.drag)) ringHover = null;
   if (pointer && !(down && down.drag) && !flight) {
