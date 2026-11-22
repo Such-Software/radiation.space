@@ -266,6 +266,12 @@ export class Cabin {
     const cfg = setting('tasks');
     for (const t of this.tasks) {
       const on = dist(t.station, this.me) < 46;
+      // a station has handholds: floating up to it, you catch it
+      if (on && !this.storm) {
+        const k = Math.exp(-5 * dt);
+        this.me.vx *= k;
+        this.me.vy *= k;
+      }
       t.progress = on ? t.progress + dt / cfg.holdSec : Math.max(0, t.progress - dt / cfg.holdSec / 2);
       if (t.progress >= 1) {
         t.done = true;
