@@ -3,10 +3,10 @@
  * Build data/mission.json, everything the Fly to Mars game needs from the model, computed once.
  *
  * The game carries no model and no shielding table: every dose it shows is looked up here. The
- * numbers are the radiation.space model's, through the same dose code path the 3D explorer's
- * dose strip uses (the wall, then 5 g/cm2 of body, dose equivalent), so the "one JS model" rule
- * holds through this generator and the drift test (apps/mission/test/data.test.js), which
- * recomputes a sample with the functions exported here.
+ * numbers are the radiation.space model's, through its dose to targets (model/src/targets.js, the
+ * path the 3D explorer's dose strip uses: the wall, then 5 g/cm2 of body, dose equivalent), so the
+ * "one JS model" rule holds through this generator and the drift test
+ * (apps/mission/test/data.test.js), which recomputes a sample with the functions exported here.
  *
  * Inputs:
  *   engine/spacerad/data/phi_usoskin2017_monthly.csv   monthly phi to 2016 (Usoskin et al. 2017)
@@ -28,18 +28,14 @@
  *
  *   node tools/build-mission-data.mjs            write data/mission.json (a few seconds)
  *   node tools/data-manifest.mjs --write         then record its hash
- *
- * INTEGRATOR NOTE (decision D2): dose physics has one home, model/src/targets.js, re-exported
- * from apps/viz3d/src/dose.js. That module was not on this branch when this generator was
- * written, so it imports orbitDose and computeDoses from apps/viz3d/src/dose.js; switch the
- * import below to model/src/targets.js once it lands (same functions, same numbers).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import * as SR from '../model/index.js';
-import { orbitDose, computeDoses } from '../apps/viz3d/src/dose.js';
+import * as targets from '../model/src/targets.js';
+import SHIELD from '../data/shield_data.json' with { type: 'json' };
 import { rigidity } from '../model/src/kinematics.js';
 import { readMonthlyCsv } from './fetch-oulu-phi.mjs';
 import { repoRoot } from './lib/files.mjs';
@@ -54,6 +50,10 @@ import {
 } from './lib/lambert.mjs';
 
 const ROOT = repoRoot(import.meta.url);
+/** The dose strip's numbers behind `wall` g/cm2 (model/src/targets.js), on the site's shielding table. */
+const orbitDose = (raw, wall) => targets.orbitDose(raw, wall, SHIELD);
+/** The dose panel's four target rows behind `wall` g/cm2 (model/src/targets.js). */
+const computeDoses = (raw, wall) => targets.computeDoses(raw, wall, SHIELD);
 const DATA = path.join(ROOT, 'engine/spacerad/data');
 export const OUT = path.join(ROOT, 'data/mission.json');
 const DAY_MS = 86400000;
