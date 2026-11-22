@@ -52,6 +52,7 @@ import { Probe } from './probe.js';
 import { DosePanel, orbitDose, wallText } from './dose.js';
 import { Station } from './station.js';
 import * as SR from '../../../model/index.js';
+import { offerHook } from './testhook.js';
 
 const $ = (id) => document.getElementById(id);
 const D2R = Math.PI / 180;
@@ -2715,3 +2716,10 @@ if (params.get('hover')) {
 requestAnimationFrame(frame);
 // Handles for scripted screenshots and debugging; present only when the address asks for them.
 if (params.get('debug')) window.radiationSpace = { state: st, flyTo, ringProjection: ringProj };
+// A state snapshot for regression tooling, offered only to a harness that asked for it (testhook.js).
+offerHook(st, () => ({
+  tour: tour && tour.i,
+  card: card.classList.contains('open') ? card.querySelector('.ct')?.textContent || '' : null,
+  intro: !!intro,
+  flight: !!flight,
+}));
