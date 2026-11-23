@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { ROWS } from '../layers.js';
 import { R_E_AU } from '../astro.js';
+import { TRACER_SCALE } from './tier.js';
 import {
   isotropicCloud,
   radialWeights,
@@ -40,9 +41,12 @@ export function installPopulations(app) {
       color = row.color;
     let obj = null,
       info = {};
+    // tracer counts by the device tier (scene/tier.js): the builders' own counts, or half of them
+    const k = TRACER_SCALE[app.tier] || 1;
+    const n = (count) => Math.round(count * k);
     switch (row.kind) {
       case 'iso': {
-        obj = isotropicCloud({ color, seed, size: 1.7 + 0.35 * b });
+        obj = isotropicCloud({ count: n(40000), color, seed, size: 1.7 + 0.35 * b });
         const fn = (r) => bandIntensity(row.Z, band.lo, band.hi, st.phi, r, row.src);
         const rw = radialWeights(fn);
         obj.material.uniforms.uW.value = rw.w;
@@ -51,36 +55,36 @@ export function installPopulations(app) {
         break;
       }
       case 'sw':
-        obj = solarWind({ color, seed });
+        obj = solarWind({ count: n(60000), color, seed });
         app.world.add(obj);
         info.note = 'n ∝ r⁻², 400 km/s';
         break;
       case 'jov':
-        obj = jovianElectrons({ color, seed, speed: 0.6 + 0.6 * b });
+        obj = jovianElectrons({ count: n(24000), color, seed, speed: 0.6 + 0.6 * b });
         info.flux1AU = 4 * Math.PI * bandIntensity(0, band.lo, band.hi, st.phi, 1.0, 'jov');
         app.world.add(obj);
         break;
       case 'sep':
-        obj = sepEvent({ color, seed, beta: band.beta });
+        obj = sepEvent({ count: n(26000), color, seed, beta: band.beta });
         app.world.add(obj);
         break;
       case 'flare':
-        obj = flarePhotons({ color, seed, duration: band.dur, size: 1.6 + 0.4 * b });
+        obj = flarePhotons({ count: n(20000), color, seed, duration: band.dur, size: 1.6 + 0.4 * b });
         app.world.add(obj);
         break;
       case 'sn':
-        obj = solarNeutrons({ color, seed });
+        obj = solarNeutrons({ count: n(20000), color, seed });
         app.world.add(obj);
         break;
       case 'trapped':
-        obj = app.earth.trappedLayer(row.sp, [band.lo, band.hi], st.solar, { color, seed });
+        obj = app.earth.trappedLayer(row.sp, [band.lo, band.hi], st.solar, { count: n(26000), color, seed });
         info.jmax = obj.userData.jmax;
         break;
       case 'albedo':
-        obj = app.earth.albedoLayer(st.phi, { color, seed });
+        obj = app.earth.albedoLayer(st.phi, { count: n(18000), color, seed });
         break;
       case 'cutoff':
-        obj = app.earth.cutoffLayer(band.R, { color, seed });
+        obj = app.earth.cutoffLayer(band.R, { count: n(26000), color, seed });
         break;
     }
     obj.layers.enable(GLOW);

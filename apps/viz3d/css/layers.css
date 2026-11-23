@@ -73,12 +73,9 @@
 #left .checks {
   margin-top: 8px;
 }
-#left #shot {
-  margin-top: 10px;
-}
 
 /* the Now card while Layers is open: its one-line pill, which gives the column back to it */
-@media (min-width: 761px) {
+@media (min-width: 761px) and (min-height: 501px) {
   body[data-left] .now:not(.open) .nc-sheet {
     display: none;
   }

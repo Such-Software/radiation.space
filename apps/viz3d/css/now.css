@@ -687,7 +687,7 @@ body.hide-panels #nowcard {
 /* ---------------------------------------------------------------- short desktop windows */
 /* Under 640 px of height the card would leave the panel below no room: it shows as a one-line
    pill, the same bar a phone shows, and opens into Details. */
-@media (min-width: 761px) and (max-height: 640px) {
+@media (min-width: 761px) and (min-height: 501px) and (max-height: 640px) {
   .now:not(.open) .nc-sheet {
     display: none;
   }
@@ -743,7 +743,7 @@ body.hide-panels #nowcard {
 }
 
 /* ---------------------------------------------------------------- phones: header and sheet */
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   #leftcol {
     display: contents;
   }

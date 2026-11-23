@@ -166,6 +166,33 @@ test('opening a panel pushes on touch screens, so Back closes it, and replaces e
   }
 });
 
+test('on a touch screen a panel closed from the page goes Back, so Back never reopens it', () => {
+  const { tab, app, hist } = setup('', { coarse: true });
+  tab.win.history.back = () => {
+    tab.log.push(['back']);
+    tab.back('');
+  };
+  hist.start();
+  const panel = (p) => {
+    app.panel = p;
+    app.store.touch('ui');
+    app.store.flush();
+    tab.advance(1000);
+  };
+  panel('places');
+  panel(null);
+  assert.deepEqual(tab.log, [['push', '?v=2&u=places'], ['back']]);
+  assert.equal(app.applied.length, 0, 'the view already is what the entry says');
+  // A panel whose entry changed since (the camera moved under it) closes with an entry of its own.
+  panel('dose');
+  tab.win.location.search = '?v=2&u=dose&c=20re_10_10';
+  panel(null);
+  assert.deepEqual(tab.log.slice(2), [
+    ['push', '?v=2&u=dose'],
+    ['push', ''],
+  ]);
+});
+
 test('nothing is written during the opening flight or for the boot’s own changes', () => {
   const { tab, app, hist, set } = setup();
   hist.start();
@@ -198,4 +225,20 @@ test('Back to an entry with only the tab’s developer parameters applies the li
   // A legacy view still reloads, to boot exactly as it always did.
   tab.back('?focus=mars&shot=1');
   assert.deepEqual(tab.log.at(-1), ['reload']);
+});
+
+test('a panel opened from the address the tab arrived with goes Back to it when closed', () => {
+  const { tab, app, hist } = setup('?v=2&shot=1', { coarse: true });
+  tab.win.history.back = () => {
+    tab.log.push(['back']);
+    tab.back('?v=2&shot=1');
+  };
+  hist.start();
+  for (const p of ['places', null]) {
+    app.panel = p;
+    app.store.touch('ui');
+    app.store.flush();
+    tab.advance(1000);
+  }
+  assert.deepEqual(tab.log, [['push', '?v=2&u=places&shot=1'], ['back']]);
 });

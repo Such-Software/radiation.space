@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shareUrl, share, SITE } from '../share.js';
+import { shareUrl, share, SITE, shareText } from '../share.js';
 
 test('share links are absolute addresses on the public site', () => {
   assert.equal(SITE, 'https://radiation.space'); // the build defines __SITE_URL__; tests use the default
@@ -76,4 +76,42 @@ test('files go to a share sheet that takes them, else the link goes alone', asyn
   const shellEnv = { RadiationSpaceShell: { share: async (p) => got.push(p) } };
   await share({ ...payload, files }, { env: shellEnv });
   assert.deepEqual(got, [payload]);
+});
+
+test('the share text has its time, measured values first, and says model', () => {
+  const ms = Date.UTC(2026, 10, 22, 18, 31, 40);
+  const view = "Earth's radiation belts in 3D";
+  const s1 = { title: 'S1 minor solar radiation storm', measured: '≥10 MeV protons 14 pfu' };
+  assert.equal(
+    shareText({ mode: 'live', ms, storm: s1, view }),
+    'Space weather at 18:31 UTC, 22 Nov 2026: S1 minor solar radiation storm, ≥10 MeV protons 14 pfu (NOAA).',
+  );
+  assert.equal(
+    shareText({ mode: 'live', ms, quiet: true, dose: '0.61', view }),
+    'Space weather at 18:31 UTC, 22 Nov 2026: quiet. ISS crew dose 0.61 mSv/day (model).',
+  );
+  assert.equal(
+    shareText({ mode: 'live', ms, quiet: true, view }),
+    'Space weather at 18:31 UTC, 22 Nov 2026: quiet.',
+  );
+  // late feeds: nothing is claimed about the present
+  assert.equal(shareText({ mode: 'live', ms, view }), "Earth's radiation belts in 3D, 22 Nov 2026.");
+  const past = Date.UTC(2026, 10, 20, 3, 10);
+  assert.equal(
+    shareText({ mode: 'recorded', ms: past, storm: { title: s1.title }, view }),
+    'Space weather on 20 Nov 2026, 03:10 UTC, as recorded: S1 minor solar radiation storm.',
+  );
+  assert.equal(
+    shareText({ mode: 'recorded', ms: past, view }),
+    'Space weather on 20 Nov 2026, 03:10 UTC, as recorded.',
+  );
+  assert.equal(
+    shareText({ mode: 'modeled', ms, event: '28 Oct 2003', view }),
+    'Space radiation, simulated: the 28 Oct 2003 solar proton event.',
+  );
+  const jov = "Jupiter's electrons along the Parker spiral, in 3D";
+  assert.equal(
+    shareText({ mode: 'modeled', ms: Date.UTC(2030, 0, 1), view: jov }),
+    `${jov}, modeled for 1 Jan 2030, 00:00 UTC.`,
+  );
 });

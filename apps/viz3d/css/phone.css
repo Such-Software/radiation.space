@@ -1,0 +1,406 @@
+/*
+ * Phones (live-ux 6): the Now header with Share, Places, the sheets' two heights, and a phone on
+ * its side. The phone layout is a narrow window or a short one (src/now/media.js); the sheets
+ * themselves are drawer.css's, the tab bar toolbar.css's, the Now sheet now.css's.
+ *
+ * Some rules here follow the stylesheets that come after this one (pop, timeline, toolbar) and
+ * are written under :root to outrank them.
+ */
+
+/* ---------------------------------------------------------------- the phone's own pieces */
+#places,
+.nc-share,
+#moremenu .mm-phone {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- Places */
+.pl-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 2px 0 16px;
+}
+.pl-b {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 66px;
+  min-width: 0;
+  padding: 0 2px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #12151b;
+  color: var(--ink2);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.pl-b:active {
+  background: #1a1f27;
+}
+.pl-b[aria-current='true'] {
+  background: #1f2838;
+  border-color: #8fb4ea;
+  color: var(--ink);
+}
+.pl-i {
+  display: grid;
+  place-items: center;
+  height: 28px;
+}
+.pl-i .bi {
+  display: block;
+  overflow: visible;
+  transform: scale(1.3);
+}
+.pl-n {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pl-sec {
+  margin: 0 0 16px;
+}
+.pl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pl-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch-min);
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.pl-row:active,
+.pl-row[aria-current='true'] {
+  background: #1c2129;
+}
+.pl-row:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pl-row .dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.pl-rn {
+  flex: none;
+  font-weight: 500;
+}
+.pl-rm {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pl-orbit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pl-orbit .pl-row {
+  flex: 1;
+}
+.pl-follow {
+  flex: none;
+  min-width: 82px;
+}
+.pl-follow[aria-pressed='true'] {
+  background: #263042;
+  border-color: #8fb4ea;
+}
+.pl-cls {
+  flex: none;
+  padding: 1px 5px;
+  border: 1px solid var(--c);
+  border-radius: 4px;
+  color: var(--c);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  opacity: 0.9;
+}
+.pl-note {
+  margin: -2px 0 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.pl-mars {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 2px;
+  padding: 12px 14px 12px 16px;
+  border: 1px solid rgba(226, 123, 88, 0.38);
+  border-radius: 12px;
+  background: linear-gradient(100deg, rgba(193, 68, 14, 0.22), rgba(193, 68, 14, 0.05));
+  color: var(--ink);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.pl-mars:active {
+  background: rgba(193, 68, 14, 0.3);
+}
+.pl-mars-i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+}
+.pl-mars-i .bi {
+  display: block;
+  overflow: visible;
+  transform: scale(2.3);
+}
+.pl-mars-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink2);
+}
+.pl-mars-t b {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pl-mars-go {
+  flex: none;
+  margin-left: auto;
+  color: #ffb38f;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- phones */
+@media (max-width: 760px), (max-height: 500px) {
+  /* the navigation bar and the probe menu are in Places */
+  #hud > #nav,
+  #hud > #probemenu {
+    display: none;
+  }
+  #places:not([hidden]) {
+    display: block;
+  }
+  /* the Places tab's planet is drawn in outline, like the other tabs */
+  #tabbar #tab-places svg circle {
+    fill: none;
+    stroke: currentColor;
+  }
+  #moremenu .mm-phone {
+    display: flex;
+  }
+
+  /* Share in the Now header, at its right, in place of the arrow (a tap anywhere else opens the
+     Now sheet) */
+  .now.can-share .nc-bar {
+    grid-template-columns: minmax(0, 1fr);
+    padding-right: 54px;
+  }
+  .now.can-share .nc-bar-go {
+    display: none;
+  }
+  .now.can-share .nc-share {
+    position: absolute;
+    top: 50%;
+    right: 7px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: var(--touch-min);
+    height: var(--touch-min);
+    margin-top: calc(var(--touch-min) / -2);
+    border: 0;
+    border-radius: 11px;
+    background: none;
+    color: var(--ink2);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nc-share svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .nc-share:active,
+  .nc-share[aria-expanded='true'] {
+    background: #1f2633;
+    color: var(--ink);
+  }
+  /* the Now sheet covers the header's lower edge; Share stays out of its way */
+  .now.sheet .nc-share {
+    visibility: hidden;
+  }
+
+  /* the sheets' head is their handle; full height reaches up to the Now header */
+  #left .dr-top,
+  #places .dr-top,
+  #drawer .dr-top {
+    touch-action: none;
+    cursor: grab;
+  }
+  #left[data-detent='full'],
+  #places[data-detent='full'],
+  #drawer[data-detent='full'] {
+    top: calc(env(safe-area-inset-top) + 78px);
+    max-height: none;
+  }
+  #left,
+  #places,
+  #drawer {
+    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .drawer.dragging {
+    transition: none;
+  }
+  #places .dr-top h2 {
+    line-height: 30px;
+  }
+}
+
+/* ---------------------------------------------------------------- a phone on its side */
+/* One line at the top (the Now header), one at the bottom (the clock, then the tabs), and every
+   sheet as a panel on the right, so the view keeps the middle of a short screen. */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root {
+    --tabs-w: 232px;
+    --row-b: calc(6px + env(safe-area-inset-bottom));
+    --side-top: calc(8px + env(safe-area-inset-top));
+    --side-bottom: calc(56px + env(safe-area-inset-bottom));
+  }
+  :root #tabbar {
+    left: auto;
+    right: calc(8px + env(safe-area-inset-right));
+    bottom: var(--row-b);
+    width: var(--tabs-w);
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--panel);
+  }
+  :root #tabbar button {
+    height: 38px;
+  }
+  /* icons only; the words stay for assistive technology */
+  :root #tabbar button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  :root #dock {
+    left: calc(8px + env(safe-area-inset-left));
+    right: calc(16px + var(--tabs-w) + env(safe-area-inset-right));
+    bottom: var(--row-b);
+  }
+  :root #timeline {
+    height: 44px;
+  }
+  :root #timeline button {
+    height: 36px;
+  }
+
+  /* the Now header in one line: Quiet · R0 S0 G0 · Kp 2-, then Share */
+  :root #nowcard {
+    right: auto;
+    max-width: calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  }
+  :root .now .nc-bar {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  :root .now.can-share .nc-bar {
+    padding-right: 50px;
+  }
+  :root .now .nc-bar-top {
+    display: none;
+  }
+  :root .nc-bar-head {
+    font-size: 15px;
+  }
+  :root .now.can-share .nc-share {
+    right: 3px;
+  }
+  /* the side panel leaves the header in view, Share with it */
+  :root .now.sheet .nc-share {
+    visibility: visible;
+  }
+
+  /* every sheet is a panel on the right, as tall as the screen allows */
+  :root #left,
+  :root #places,
+  :root #drawer,
+  :root #moremenu.as-sheet {
+    left: auto;
+    right: calc(8px + env(safe-area-inset-right));
+    top: var(--side-top);
+    bottom: var(--side-bottom);
+    width: min(360px, calc(100vw - 24px));
+    max-height: none;
+    border-radius: 14px;
+    animation-name: side-in;
+  }
+  :root .dr-top::before {
+    display: none;
+  }
+  :root .nc-sheet {
+    left: auto;
+    right: calc(8px + env(safe-area-inset-right));
+    top: var(--side-top);
+    bottom: var(--side-bottom);
+    width: min(360px, calc(100vw - 24px));
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    transform: translateX(110%);
+  }
+  :root .now.sheet .nc-sheet {
+    transform: none;
+  }
+  :root .nc-grab {
+    display: none;
+  }
+  /* a card leaves the panel's side free */
+  :root #card {
+    right: auto;
+    width: min(480px, calc(100vw - 400px));
+    min-width: min(340px, calc(100vw - 24px));
+  }
+}
+@keyframes side-in {
+  from {
+    opacity: 0.4;
+    transform: translateX(24px);
+  }
+}

@@ -66,5 +66,5 @@
     "sep1972_aug04": "1972aug04"
   },
   "flares": ["M1", "X1", "X5", "X10", "X17", "X28"],
-  "panels": ["now", "dose", "spectra", "layers", "time", "help"]
+  "panels": ["now", "dose", "spectra", "layers", "time", "help", "places"]
 }

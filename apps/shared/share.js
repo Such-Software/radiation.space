@@ -55,3 +55,48 @@ export async function share({ url, title, text, files }, { copy = false, env = g
   }
   throw new Error('share: this browser can neither share nor copy');
 }
+
+/** The title of every share of a 3D view. */
+export const SHARE_TITLE = 'radiation.space';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const pad = (n) => String(n).padStart(2, '0');
+/** 18:31 UTC */
+export const clockText = (ms) => {
+  const d = new Date(ms);
+  return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
+};
+/** 22 Nov 2026 */
+export const dayText = (ms) => {
+  const d = new Date(ms);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+};
+
+/**
+ * The words that go with a shared view (live-ux 9.3). Composed when the visitor shares and always
+ * with its time, so a forwarded message never claims a stale "now"; measured values first, and a
+ * model number only with the word "model". Pure.
+ *
+ * @param {object} s
+ * @param {'live'|'recorded'|'modeled'} s.mode  live: the present with NOAA's measurements;
+ *   recorded: a past moment this site has measurements for; modeled: anything else
+ * @param {number} s.ms  the moment: the time of sharing when live, the clock's otherwise
+ * @param {{ title: string, measured?: string }|null} [s.storm]  NOAA's highest scale, as the Now
+ *   card words it ('S1 minor solar radiation storm', '≥10 MeV protons 14 pfu'), or null
+ * @param {boolean} [s.quiet]  live and measured: no NOAA scale above 0 (false: the feeds are late)
+ * @param {string} [s.dose]  live and quiet: the ISS crew's model dose now in mSv/day, as printed
+ * @param {string} [s.event]  a running simulated event's date, '28 Oct 2003'
+ * @param {string} s.view  what the view shows, "Earth's radiation belts in 3D"
+ */
+export function shareText({ mode, ms, storm = null, quiet = false, dose = null, event = null, view }) {
+  if (event) return `Space radiation, simulated: the ${event} solar proton event.`;
+  if (mode === 'live') {
+    const at = `Space weather at ${clockText(ms)}, ${dayText(ms)}`;
+    if (storm) return `${at}: ${storm.title}${storm.measured ? `, ${storm.measured}` : ''} (NOAA).`;
+    if (quiet) return `${at}: quiet.${dose ? ` ISS crew dose ${dose} mSv/day (model).` : ''}`;
+    return `${view}, ${dayText(ms)}.`;
+  }
+  const when = `${dayText(ms)}, ${clockText(ms)}`;
+  if (mode === 'recorded') return `Space weather on ${when}, as recorded${storm ? `: ${storm.title}` : ''}.`;
+  return `${view}, modeled for ${when}.`;
+}

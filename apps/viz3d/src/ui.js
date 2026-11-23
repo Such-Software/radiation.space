@@ -89,6 +89,32 @@ export function hideTip() {
 }
 
 /**
+ * Tips on tap, for a screen that cannot hover (live-ux 12.8): in `container`, a tap on a part with
+ * a tip that is not a control of its own (a ladder's reference, a bar segment, a marker) shows the
+ * tip beside it; the next tap anywhere closes it.
+ */
+export function tapTips(container) {
+  if (!container || window.matchMedia('(hover: hover)').matches) return;
+  let open = null;
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (open && !open.contains(e.target)) {
+        open = null;
+        hideTip();
+      }
+    },
+    true,
+  );
+  container.addEventListener('click', (e) => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el || !container.contains(el) || el.closest('button, a, input, select, label')) return;
+    open = el;
+    placeAt(el.dataset.tip, el.getBoundingClientRect());
+  });
+}
+
+/**
  * A link to a wiki page, as HTML. The hosted page names the wiki's address in a meta element; the
  * one-file offline copy has no wiki beside it, so there the link is omitted.
  */

@@ -19,6 +19,7 @@ import { esc } from '../ui.js';
 import { eventFlare, drawnFlare, flareStatus, siteText, eventDate } from '../flares.js';
 import { openPop, closePop, isPopOpen, reflowPop } from './pop.js';
 import { rsApp } from './rsapp.js';
+import { PHONE } from './media.js';
 
 /** The feeds whose record makes a time Recorded (live-ux 7.1). */
 export const RECORD_FEEDS = Object.freeze(['protons', 'xrays', 'kp', 'wind', 'mag']);
@@ -68,7 +69,7 @@ const ICON = {
 export function installTimeline(app) {
   const { st, $ } = app;
   const rs = rsApp();
-  const phone = matchMedia('(max-width: 760px)');
+  const phone = matchMedia(PHONE);
   let index = null;
   let indexAsked = false;
   let mode = 'live';

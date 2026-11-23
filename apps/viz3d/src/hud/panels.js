@@ -15,6 +15,7 @@ import { fresh } from '../live.js';
 import { isValid } from '../now/derived.js';
 import { kpText } from '../../../shared/kp.js';
 import { rsApp } from '../now/rsapp.js';
+import { tapTips } from '../ui.js';
 import * as SR from '../../../../model/index.js';
 
 const ISS = 'c_400_51.6';
@@ -184,6 +185,8 @@ export function installPanels(app) {
   };
   setTab('dose');
   el.hidden = true;
+  // the dose ladders' references and bar segments explain themselves on a tap, without hover
+  tapTips($('dose'));
 
   // A new summary can bring a new measured Kp: recompute when it changed.
   let kpWas = null;

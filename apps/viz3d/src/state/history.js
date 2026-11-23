@@ -6,8 +6,8 @@
  * following an orbit, Go live, setting the time) pushes an entry, so Back returns to the view
  * before it; starting or ending the tour pushes too. Everything else (layers, display, conditions,
  * the clock's rate, the camera settling) replaces the current entry after a short pause, at most
- * once a second. Opening or closing a panel pushes on touch screens, so the Back gesture closes
- * it, and replaces elsewhere. The running clock never writes; its moment is written when it is
+ * once a second. Opening a panel pushes on touch screens, so the Back gesture closes it, and
+ * closing it from the page goes Back to the entry before it; elsewhere panels replace. The running clock never writes; its moment is written when it is
  * paused, set, or shared.
  *
  * Back and forward decode the entry's address and apply it as a visitor's clicks would (boot.js
@@ -49,15 +49,20 @@ export function createHistoryPolicy(env) {
     lastReplace = env.now();
   }
   return {
-    /** A navigational change: a new entry, unless one was pushed a moment ago. */
+    /**
+     * A navigational change: a new entry, unless one was pushed a moment ago. Says what it did:
+     * 'push', 'replace' (merged into the last push) or null (the address already said it).
+     */
     push() {
       cancel();
       const q = env.query();
-      if (q === env.current()) return;
+      if (q === env.current()) return null;
       const t = env.now();
-      if (t - lastPush < PUSH_MERGE_MS) env.replace(q);
+      const merge = t - lastPush < PUSH_MERGE_MS;
+      if (merge) env.replace(q);
       else env.push(q);
       lastPush = t;
+      return merge ? 'replace' : 'push';
     },
     /** Any other change: replace after `wait` ms of quiet, and not sooner than the throttle allows. */
     replace(wait = SETTLE_MS) {
@@ -91,7 +96,12 @@ export function installHistory(app, win = window) {
   let started = false,
     applying = false,
     enabled = true,
-    wasTour = false;
+    wasTour = false,
+    // The entry a panel's opening pushed on a touch screen, and the address before it: closing the
+    // panel from the page (its ×, its tab, a swipe) goes Back to that address instead of adding a
+    // third entry, so the history keeps one step per panel and Back never reopens it.
+    panelEntry = null,
+    expectPop = false;
   const current = () => win.location.search.replace(/^\?/, '');
   const query = () => addressQuery(app.shareState(), new URLSearchParams(win.location.search));
   const href = (q) => win.location.pathname + (q ? '?' + q : '') + win.location.hash;
@@ -125,9 +135,32 @@ export function installHistory(app, win = window) {
       policy.push();
     } else if (inTour) policy.replace(0);
     else if (meta.nav) policy.push();
-    else if (keys.has('ui')) coarse() ? policy.push() : policy.replace(0);
+    else if (keys.has('ui')) coarse() ? panelChange() : policy.replace(0);
     else policy.replace(keys.has('cam') && keys.size === 1 ? CAMERA_SETTLE_MS : SETTLE_MS);
   });
+
+  /**
+   * An address in the form the address bar writes, so a v2 link the tab opened with (`v=2&shot=1`)
+   * compares equal to the view it shows (`shot=1`).
+   */
+  const canon = (q) => {
+    const p = new URLSearchParams(q);
+    return versionOf(p) === 2 ? addressQuery(decode(p, Date.now()).share, p) : q;
+  };
+  /** A panel opened or closed on a touch screen: an entry for it, or Back out of the one it had. */
+  function panelChange() {
+    const before = current();
+    const q = query();
+    const back = panelEntry && before === panelEntry.q && q === canon(panelEntry.base);
+    if (back && win.history.back) {
+      panelEntry = null;
+      policy.cancel();
+      expectPop = true;
+      win.history.back();
+      return;
+    }
+    if (policy.push() === 'push') panelEntry = { base: before, q: current() };
+  }
 
   // The open panel is the DOM's (the help's open class, the drawers on the body: data-left,
   // data-right), so it is observed rather than set.
@@ -136,7 +169,7 @@ export function installHistory(app, win = window) {
   });
   const help = win.document.getElementById('help');
   if (help) ui.observe(help, { attributes: true, attributeFilter: ['class'] });
-  ui.observe(win.document.body, { attributes: true, attributeFilter: ['data-left', 'data-right'] });
+  ui.observe(win.document.body, { attributes: true, attributeFilter: ['data-left', 'data-right', 'class'] });
 
   /** Apply the view an address names, as clicks would, without writing history. */
   function apply(search) {
@@ -163,6 +196,12 @@ export function installHistory(app, win = window) {
 
   win.addEventListener('popstate', () => {
     policy.cancel();
+    panelEntry = null;
+    // Back from a panel the page closed: the view is already what the entry says.
+    if (expectPop) {
+      expectPop = false;
+      return;
+    }
     apply(win.location.search);
   });
   // Write a pending change before the tab goes away, so a reload restores it.

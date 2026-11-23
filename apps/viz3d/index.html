@@ -180,10 +180,11 @@
       <div class="pop" id="evpop" role="dialog" aria-label="Simulated solar event" hidden></div>
       <div class="pop pop-wide" id="timepanel" role="dialog" hidden></div>
       <div class="pop" id="legpop" role="dialog" aria-label="Legend" hidden></div>
+      <div class="pop" id="sharepop" role="dialog" aria-labelledby="sp-title" hidden></div>
       <div class="pop" id="moremenu" role="menu" aria-label="More" hidden>
         <button type="button" role="menuitem" data-act="tour">Take the tour<kbd>T</kbd></button>
         <!--online-->
-        <a role="menuitem" href="{{root}}mission/">Get them to Mars <span class="mm-sub">the game</span></a>
+        <a role="menuitem" href="{{root}}mission/">Fly to Mars <span class="mm-sub">the game</span></a>
         <a role="menuitem" href="{{root}}explorer/"
           >Spectrum explorer<span class="mm-go" aria-hidden="true">↗</span></a
         >
@@ -195,6 +196,7 @@
         >
         <!--/online-->
         <button type="button" role="menuitem" data-act="help">Keyboard and mouse<kbd>?</kbd></button>
+        <button type="button" role="menuitem" class="mm-phone" data-act="shareOptions">Share options</button>
         <p class="mm-foot">
           radiation.space {{version}} <span class="rev">({{revision}})</span>. Estimates for learning and
           early trade studies, good to a factor of a few. Not for mission design or medical decisions. By
@@ -215,6 +217,13 @@
             ><span class="nc-bar-chips" id="now-bar-chips"></span
             ><span class="nc-bar-kp" id="now-bar-kp"></span></span
           ><span class="nc-bar-go" aria-hidden="true">›</span>
+        </button>
+        <button type="button" class="nc-share" id="now-share" aria-label="Share" hidden>
+          <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
+            <path d="M9 2.5v9" />
+            <path d="M5.8 5.6 9 2.5l3.2 3.1" />
+            <path d="M4.5 8.5v7h9v-7" />
+          </svg>
         </button>
         <div class="nc-sheet" id="now-sheet">
           <div class="nc-grab" id="now-grab" aria-hidden="true"><span></span></div>
@@ -408,10 +417,27 @@
               ><input type="checkbox" id="magnify" checked /> Magnify bodies</label
             >
           </div>
-          <button class="btn sm" id="shot" data-tip="Save the current view as PNG">Save image</button>
         </details>
       </div>
     </div>
+
+    <!-- phones: where the navigation bar goes (src/now/places.js) -->
+    <section class="panel drawer" id="places" aria-labelledby="places-title" hidden>
+      <div class="dr-top">
+        <h2 id="places-title">Places</h2>
+        <button type="button" class="x" id="places-x" aria-label="Close Places">×</button>
+      </div>
+      <div id="pl-body"></div>
+      <!--online-->
+      <a class="pl-mars" href="{{root}}mission/">
+        <span class="pl-mars-i" aria-hidden="true"></span>
+        <span class="pl-mars-t"
+          ><b>Fly to Mars</b><span>The game: get a crew there with as little dose as you can</span></span
+        >
+        <span class="pl-mars-go">Play the trip <span aria-hidden="true">›</span></span>
+      </a>
+      <!--/online-->
+    </section>
 
     <!-- the right side: the numbers about a place (src/hud/panels.js) -->
     <aside class="panel drawer" id="drawer" aria-labelledby="dr-name" hidden>
@@ -446,6 +472,13 @@
         </svg>
         <span>Layers</span>
       </button>
+      <button type="button" id="tab-places" data-tab="places" aria-pressed="false" aria-controls="places">
+        <svg viewBox="0 0 18 18" width="20" height="20" aria-hidden="true">
+          <circle cx="9" cy="9" r="3.3" />
+          <ellipse cx="9" cy="9" rx="7.6" ry="2.9" transform="rotate(-24 9 9)" />
+        </svg>
+        <span>Places</span>
+      </button>
       <button type="button" id="tab-dose" data-tab="dose" aria-pressed="false" aria-controls="drawer">
         <svg viewBox="0 0 18 18" width="20" height="20" aria-hidden="true">
           <path d="M2.5 15.5h13" />
@@ -455,6 +488,7 @@
       </button>
       <button
         type="button"
+        id="tab-more"
         data-tab="more"
         aria-pressed="false"
         aria-haspopup="menu"
@@ -470,10 +504,6 @@
     </nav>
 
     <div class="panel" id="card" role="dialog" aria-live="polite"></div>
-    <div id="hint">
-      Drag: orbit · scroll: zoom · double-click: approach · click a planet: fly to it · Esc: free view · click
-      empty space: dose at that point · <kbd>?</kbd> help
-    </div>
     <div id="spotcap" aria-live="polite"></div>
     <div id="tip" role="tooltip"></div>
 

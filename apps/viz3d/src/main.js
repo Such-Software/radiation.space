@@ -14,6 +14,8 @@ import { installControls } from './hud/controls.js';
 import { installScale } from './hud/scale.js';
 import { installPanels } from './hud/panels.js';
 import { installSheets } from './hud/sheets.js';
+import { installPlaces } from './now/places.js';
+import { installShare } from './now/share.js';
 import { decode, encode, toShareState } from './state/url.js';
 import { installHistory } from './state/history.js';
 import { runBoot, applyShare } from './boot.js';
@@ -35,7 +37,9 @@ import { installCards } from './story/cards.js';
 import { installTour } from './story/tour.js';
 import { installHighlights } from './story/highlights.js';
 import { installIntro } from './story/intro.js';
+import { installCoach } from './story/coach.js';
 import { createLoop } from './loop.js';
+import { deviceTier } from './scene/tier.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -48,6 +52,9 @@ const st = store.state;
 // The context the modules share (app.js): the store, the state, and the entry points each module
 // publishes.
 const app = createApp({ store });
+// A slow touch device draws half the tracers and starts without the glow (scene/tier.js).
+app.tier = deviceTier();
+if (app.tier === 'low') st.glow = false;
 expose(app, {
   link: () => link,
   canvas: () => canvas,
@@ -74,6 +81,7 @@ installTimePanel(app);
 const loop = createLoop(app);
 installHighlights(app);
 installIntro(app);
+installCoach(app);
 const scale = installScale(app);
 installKeys(app);
 
@@ -84,6 +92,7 @@ if (link.dev.debug)
 
 // ------------------------------------------------------------------ small screens, live conditions, model inputs
 installSheets(app);
+installPlaces(app);
 installLive(app);
 installAdjust(app);
 // The Now card (the page's first script) draws its Details charts with the chart component, which
@@ -91,12 +100,18 @@ installAdjust(app);
 rsApp().provide('createChart', createChart);
 
 // ------------------------------------------------------------------ boot
-/** The panel a link reopens: the shortcuts, the Dose and spectra drawer on its tab, or Layers. */
+/**
+ * The panel a link reopens: the shortcuts, the Dose and spectra drawer on its tab, the Now card's
+ * Details (the Now sheet on a phone), Places or Layers.
+ */
 function openPanel() {
+  const body = document.body;
   if ($('help').classList.contains('open')) return 'help';
-  const right = document.body.dataset.right;
+  const right = body.dataset.right;
   if (right === 'dose' || right === 'spectra') return right;
-  return document.body.dataset.left ? 'layers' : null;
+  if (body.classList.contains('now-open') || body.classList.contains('now-sheet')) return 'now';
+  if (body.dataset.left === 'places') return 'places';
+  return body.dataset.left ? 'layers' : null;
 }
 /** The share state of the view now (state/url.js): the state, the settled camera, the panel, the tour and card. */
 const shareState = () =>
@@ -107,6 +122,7 @@ const shareState = () =>
     spot: app.spotId,
   });
 Object.assign(app, { shareState, applyShare: (share, opts) => applyShare(app, share, opts) });
+installShare(app);
 // The address bar follows the view from here on (state/history.js); a legacy address is rewritten
 // once as the v2 link of what it opened, after its boot actions settle.
 const hist = installHistory(app);
@@ -151,4 +167,5 @@ offerHook(st, () => ({
   card: app.card.classList.contains('open') ? app.card.querySelector('.ct')?.textContent || '' : null,
   intro: !!app.intro,
   flight: !!app.flight,
+  tier: app.tier,
 }));

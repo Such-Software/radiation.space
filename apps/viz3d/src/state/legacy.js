@@ -2,8 +2,10 @@
  * Legacy addresses: the unversioned query parameters the 3D explorer has always read
  * (site/wiki/quick-start.md, "Scripted views"). Every read is the one main.js made, moved here
  * unchanged, so a legacy link opens exactly as it did. Codec v2 (architecture 4.3) decodes beside
- * it; legacy links stay accepted.
+ * it; legacy links stay accepted. The one change: without `ctx` the display flags are today's
+ * defaults (schema.js DEFAULT_CTX, the magnetopause on since live-ux T15), as on the bare address.
  */
+import { DEFAULT_CTX } from './schema.js';
 
 /** A link that has none of these opens live (architecture 4.3 keeps this rule for codec v2). */
 export const LIVE_BREAKERS = ['t', 'rate', 'pause', 'event', 'tour'];
@@ -67,7 +69,7 @@ export function decodeLegacy(params, now = Date.now()) {
     animate: true,
     event: { key: 'sep2003_oct28', flare: 'X17', west: 60, neutrons: true, on: false, t0: 0 },
     on: new Set(),
-    ctx: new Set((params.get('ctx') || 'spiral,orbits,sats,labels,stars,probes').split(',')),
+    ctx: new Set(params.get('ctx') ? params.get('ctx').split(',') : DEFAULT_CTX),
   };
   const pick = (keys) => Object.fromEntries(keys.map((k) => [k, params.get(k)]));
   return { version: 1, state, boot: pick(BOOT_KEYS), dev: pick(DEV_KEYS) };

@@ -321,17 +321,40 @@ export const PRESETS = {
   },
 };
 
-// Guided tour: each step sets layers, context, camera, speed and (optionally) an event.
+// Guided tour: it starts with the present; each later stop sets layers, display, camera, speed and
+// (optionally) an event.
 /**
  * The simulated event of the tour's storm stops, whatever was chosen before: their text names the
  * X17 flare at W60 with the spectrum of 28 October 2003.
  */
 const TOUR_EVENT = { key: 'sep2003_oct28', flare: 'X17', west: 60 };
 
+/**
+ * Each stop: title, text (HTML), the view (focus, dist, az, el, rate, layers, ctx, event, live,
+ * shield), `highlight` (an element id, or a list: the first on screen pulses, so a desktop's
+ * toolbar button and a phone's tab can share a stop), `then` (a second highlight a moment later),
+ * `drawer` (the Dose and spectra tab a desktop opens beside the card), `requires` (an element the
+ * stop needs, else it is skipped) and `keep` (the view stays as it is).
+ */
 export const TOUR = [
   {
+    title: 'Space weather now',
+    text: "The tour starts with the present. The card at the top is today's space weather from NOAA, fetched by this site every five minutes: the storm scales, solar protons, flare X-rays, the Kp index and the solar wind at L1, each with its last 24 hours, and the model's dose for the ISS crew and for deep space. Open it for the details, the charts and NOAA's three-day forecast. The timeline at the bottom is the clock: Live is the present, and its date opens any other time and the simulated solar storms. The tour takes about two minutes; use → or Next.",
+    focus: 'earth',
+    dist: 30 * RE,
+    az: 215,
+    el: 22,
+    rate: 1,
+    live: true,
+    requires: 'nowcard',
+    highlight: 'nowcard',
+    then: 'timeline',
+    layers: { tp: [1], te: [1] },
+    ctx: ['field', 'mp', 'sats', 'labels', 'stars'],
+  },
+  {
     title: 'Space radiation, from interstellar space to low Earth orbit',
-    text: 'Particle and photon populations from beyond the heliopause to low Earth orbit, on a live clock. Drag to orbit, scroll to zoom, click a planet to fly to it. The tour takes about two minutes; use → or Next.',
+    text: 'Particle and photon populations from beyond the heliopause to low Earth orbit, on a live clock, a day per second here. Drag to look around, scroll or pinch to zoom, and click or tap a planet to fly to it.',
     focus: 'sun',
     dist: 3.4,
     az: 235,
@@ -370,7 +393,8 @@ export const TOUR = [
     az: 160,
     el: 30,
     rate: 86400,
-    highlight: 'drawer',
+    drawer: 'spectra',
+    highlight: ['drawer', 'tab-dose'],
     layers: { gcr_p: [1] },
     ctx: ['probes', 'labels', 'stars'],
   },
@@ -387,7 +411,7 @@ export const TOUR = [
   },
   {
     title: "Earth's radiation belts",
-    text: 'Trapped protons (green, inner belt) and electrons (pink, two belts separated by a slot) bounce between hemispheres and drift azimuthally, protons westward and electrons eastward. Rings mark spacecraft orbits: hover for details, click to set the probe orbit, double-click to follow.',
+    text: 'Trapped protons (green, inner belt) and electrons (pink, two belts separated by a slot) bounce between hemispheres and drift around Earth, protons westward and electrons eastward. The outline facing the Sun is the magnetopause, which the measured solar wind pushes in and lets out. Rings mark spacecraft orbits: point at one for its name, click or tap it to put Dose and spectra on it, double-click to follow.',
     focus: 'earth',
     dist: 26 * RE,
     az: 205,
@@ -420,8 +444,8 @@ export const TOUR = [
     ctx: ['spiral', 'orbits', 'labels', 'stars'],
   },
   {
-    title: 'Spectra and dose: the probe',
-    text: 'Dose and spectra shows the spectra at the focused body, here an ISS orbit during the event. Selecting a wall thickness folds the spectra through Geant4 aluminum-shell responses and gives the internal dose. Tabs select the species; the Dose tab puts a person and a chip on log ladders of familiar doses.',
+    title: 'Dose and spectra',
+    text: 'Dose and spectra (the Dose tab on a phone) gives the numbers about a place, here the ISS orbit during the event. Its Dose tab puts a person and a silicon chip, bare and behind a wall, on log ladders of familiar doses; a wall thickness folds the spectra through Geant4 aluminum-shell responses. Its Spectra tab shows the fluxes by species. Click or tap empty space to ask the same anywhere.',
     focus: 'earth',
     dist: 30 * RE,
     az: 205,
@@ -429,28 +453,15 @@ export const TOUR = [
     rate: 600,
     event: TOUR_EVENT,
     shield: 10,
-    highlight: 'drawer',
+    drawer: 'dose',
+    highlight: ['drawer', 'tab-dose'],
     layers: { tp: [1], te: [1], sep: [1] },
     ctx: ['field', 'mp', 'sats', 'labels', 'stars'],
   },
   {
-    title: 'Space weather now',
-    text: "The card at the top left is today's space weather from NOAA, fetched by this site every five minutes: the storm scales, solar protons, flare X-rays, the Kp index and the solar wind at L1, each with its last 24 hours, and the model's dose for the ISS crew and for deep space. Click it for the details, the charts and NOAA's three-day forecast. The explorer opens on the present; Live returns to it from any date.",
-    focus: 'earth',
-    dist: 30 * RE,
-    az: 215,
-    el: 22,
-    rate: 1,
-    live: true,
-    requires: 'nowcard',
-    highlight: 'nowcard',
-    layers: { tp: [1], te: [1] },
-    ctx: ['field', 'sats', 'labels', 'stars'],
-  },
-  {
     title: 'Your turn',
-    text: 'Layers, at the top right, picks a view or toggles each population; each has an introductory card on first use. Tooltips explain each control; planets and satellites are selectable; ? lists the shortcuts.',
+    text: 'Layers picks a view or switches each population, and each population has a short card the first time you show it. The planets in the view and the bar of bodies at the top (Places on a phone) fly you anywhere; the date on the timeline goes to any other time; Share sends this view, live or as it is now. Every control explains itself on hover, and ? lists the shortcuts.',
     keep: true,
-    highlight: 'tb-layers',
+    highlight: ['tb-layers', 'tab-layers'],
   },
 ];

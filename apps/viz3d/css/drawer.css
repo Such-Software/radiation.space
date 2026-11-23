@@ -3,7 +3,8 @@
  * (css/layers.css), Dose and spectra on the right under the toolbar (css/dose.css). This file is
  * what they share: the surface, the head line with its close button, the section titles, and the
  * places they take on each size of screen. At most one drawer per side; on a phone each is a
- * bottom sheet above the tab bar, one at a time.
+ * bottom sheet above the tab bar, one at a time (css/phone.css: its full height, Places, a phone
+ * on its side).
  */
 .drawer {
   --dr-pad: 14px;
@@ -83,7 +84,7 @@
 }
 
 /* ---------------------------------------------------------------- desktop */
-@media (min-width: 761px) {
+@media (min-width: 761px) and (min-height: 501px) {
   .drawer.open-anim {
     animation: dr-in 0.18s ease-out;
   }
@@ -128,7 +129,7 @@
   }
 }
 /* Between 761 and 1250 px the drawers lie over the view rather than reserving their width. */
-@media (min-width: 761px) and (max-width: 1250px) {
+@media (min-width: 761px) and (max-width: 1250px) and (min-height: 501px) {
   body[data-right] {
     --rw: 10px;
     --dock-r: 10px;
@@ -139,8 +140,9 @@
 }
 
 /* ---------------------------------------------------------------- phones: sheets */
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   #left,
+  #places,
   #drawer {
     position: fixed;
     left: calc(8px + env(safe-area-inset-left));
@@ -148,7 +150,7 @@
     top: auto;
     bottom: calc(var(--dock-top, 126px) + 8px);
     width: auto;
-    max-height: min(58dvh, calc(100dvh - 230px));
+    max-height: min(50dvh, calc(100dvh - 230px));
     z-index: 9;
     border-radius: 16px;
     box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.55);
@@ -185,6 +187,7 @@
   #drawer,
   #leftcol > #left,
   #left,
+  #places,
   .drawer {
     animation: none;
   }

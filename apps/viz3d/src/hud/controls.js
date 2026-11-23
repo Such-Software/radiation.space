@@ -152,6 +152,7 @@ export function installControls(app) {
     $('anim').onchange = (e) => {
       st.animate = e.target.checked;
     };
+    $('glow').checked = st.glow;
     $('glow').onchange = (e) => {
       st.glow = e.target.checked;
     };
@@ -167,13 +168,6 @@ export function installControls(app) {
         app.store.touch('ctx');
       };
     });
-    $('shot').onclick = () => {
-      app.draw();
-      const a = document.createElement('a');
-      a.download = 'spacerad3d.png';
-      a.href = app.canvas.toDataURL('image/png');
-      a.click();
-    };
     // the shortcuts (opened from More and with ?) and the tour, for the first script's More menu
     Object.assign(rsApp().actions, {
       help: () => $('help').classList.add('open'),

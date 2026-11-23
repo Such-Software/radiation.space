@@ -214,6 +214,7 @@ test('place, camera, orbit, conditions, event, pin, panel and card', () => {
   assert.deepEqual(dec('v=2&d=field.~stars').share.ctx, [
     'field',
     'labels',
+    'mp',
     'orbits',
     'probes',
     'sats',

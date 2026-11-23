@@ -1,9 +1,9 @@
 /**
  * The toolbar at the top right (live-ux 5.1): Layers, Dose and spectra, Share and More. It is in
  * the page's first script, so it is there with the Now card before the 3D scene has loaded; the
- * buttons call named actions on RS_APP that the scene registers (layers, dose) and the share
- * task will (share), and their pressed state follows the panels the scene reports ('panels').
- * Until an action exists its button does nothing; Share stays hidden until there is a share.
+ * buttons call named actions on RS_APP that the scene registers (layers, dose, share), and their
+ * pressed state follows the panels the scene reports ('panels'). Until an action exists its button
+ * does nothing; Share (here and in a phone's Now header) stays hidden until the scene provides it.
  */
 import { mountMore } from './more.js';
 
@@ -22,6 +22,12 @@ export function mountToolbar(rs) {
     $('tb-layers').setAttribute('aria-pressed', String(!!left));
     $('tb-dose').setAttribute('aria-pressed', String(!!right));
   });
-  rs.when('share', () => ($('tb-share').hidden = false));
+  // Share: the toolbar's on a desktop, the Now header's on a phone, once the scene has it
+  $('now-share')?.addEventListener('click', () => rs.actions.share?.($('now-share')));
+  rs.when('share', () => {
+    $('tb-share').hidden = false;
+    $('now-share').hidden = false;
+    $('nowcard').classList.add('can-share');
+  });
   return { more };
 }

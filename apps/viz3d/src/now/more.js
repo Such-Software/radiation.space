@@ -6,13 +6,14 @@
  * carry the site's root); the tour and the shortcuts are actions the scene registers.
  */
 import { openPop, closePop, isPopOpen } from './pop.js';
+import { PHONE } from './media.js';
 
 const $ = (id) => document.getElementById(id);
 
 /** Mount the More menu; rs.actions.more(anchor) toggles it. */
 export function mountMore(rs) {
   const menu = $('moremenu');
-  const phone = matchMedia('(max-width: 760px)');
+  const phone = matchMedia(PHONE);
   function toggle(anchor) {
     if (isPopOpen(menu)) {
       closePop();

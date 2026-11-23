@@ -25,6 +25,7 @@ import { gLevel } from '../../../shared/swpc-scales.js';
 import { drawSpark } from '../../../shared/chart/spark.js';
 import { levelColor, COMPONENTS } from '../../../shared/palette.js';
 import { mountDetails } from './details.js';
+import { PHONE } from './media.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
@@ -42,7 +43,7 @@ const SPARK_H = 22;
 /** A wider gap than two buckets is drawn as a gap. */
 const GAP_MS = 2 * 1800e3 + 1;
 
-const phoneQuery = matchMedia('(max-width: 760px)');
+const phoneQuery = matchMedia(PHONE);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** Mount the card on the page and keep it current. */
@@ -323,6 +324,10 @@ export function mountNow(rs) {
   Object.assign(rs.actions, {
     now: () => setOpen(!isOpen(), { focus: true }),
     closeNow: close,
+    /** Open or close Details (a phone's Now sheet), as a link asks (u=now). */
+    setNow: (on) => {
+      if (!!on !== isOpen()) setOpen(!!on);
+    },
   });
 
   // ---------------------------------------------------------------- data

@@ -29,7 +29,7 @@ import {
 } from './registry.js';
 
 /** The display flags on by default. */
-export const DEFAULT_CTX = Object.freeze(['spiral', 'orbits', 'sats', 'labels', 'stars', 'probes']);
+export const DEFAULT_CTX = Object.freeze(['spiral', 'orbits', 'mp', 'sats', 'labels', 'stars', 'probes']);
 export const DEFAULT_ORBIT = 'c_400_51.6';
 export const DEFAULT_PHI = 600;
 export const DEFAULT_SOLAR = 'min';

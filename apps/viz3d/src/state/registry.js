@@ -102,11 +102,13 @@ export const EVENT_SLUGS = freeze({
 export const FLARES = freeze(['M1', 'X1', 'X5', 'X10', 'X17', 'X28']);
 
 /**
- * Panels a link can open (`u`). The names are the live-ux track's: `dose` and `help` open today's
- * dose panel and shortcuts; `layers` and `spectra` the small-screen sheets; `now` and `time` are
- * reserved for the Now card and the time panel and are accepted and ignored until they exist.
+ * Panels a link can open (`u`). The names are the live-ux track's: `now` the Now card's Details
+ * (the Now sheet on a phone), `dose` and `spectra` the Dose and spectra drawer on its tab,
+ * `layers` the Layers drawer, `places` the phone's Places sheet (a desktop has the navigation bar
+ * and ignores it), `help` the shortcuts; `time` is reserved for the time panel and is accepted and
+ * ignored until it is restored.
  */
-export const PANELS = freeze(['now', 'dose', 'spectra', 'layers', 'time', 'help']);
+export const PANELS = freeze(['now', 'dose', 'spectra', 'layers', 'time', 'help', 'places']);
 
 /** Reverse lookup: slug to key, for a table above. */
 export function bySlug(table) {

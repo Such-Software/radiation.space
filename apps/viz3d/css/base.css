@@ -414,7 +414,7 @@ input[type='range'] {
   --lw: 360px;
   --rw: 380px;
 }
-@media (min-width: 761px) {
+@media (min-width: 761px) and (min-height: 501px) {
   #hud {
     position: fixed;
     top: 10px;
@@ -437,7 +437,7 @@ input[type='range'] {
     justify-content: center;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   #hud {
     display: contents;
   }
@@ -447,7 +447,7 @@ input[type='range'] {
   color: var(--ink);
 }
 
-/* cards: tour, spotlight, welcome */
+/* cards: tour, spotlight */
 #card {
   position: fixed;
   left: calc(50% - 10px);
@@ -546,21 +546,6 @@ input[type='range'] {
   }
 }
 
-#hint {
-  position: fixed;
-  left: calc(50% - 10px);
-  bottom: calc(var(--dock-top, 60px) + 10px);
-  transform: translateX(-50%);
-  background: rgba(10, 12, 16, 0.8);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 5px 14px;
-  color: var(--ink2);
-  font-size: 12px;
-  pointer-events: none;
-  transition: opacity 0.8s;
-  white-space: nowrap;
-}
 .olbl .cls {
   font-size: 10px;
   letter-spacing: 0.06em;
@@ -569,9 +554,6 @@ input[type='range'] {
   border-radius: 4px;
   padding: 0 4px;
   margin-left: 5px;
-}
-#hint.gone {
-  opacity: 0;
 }
 #tip {
   position: fixed;
@@ -713,7 +695,7 @@ kbd {
     animation: none;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   #nav {
     left: 8px;
     right: 8px;
@@ -736,13 +718,6 @@ kbd {
   }
   #nav .sep {
     margin: 0 1px;
-  }
-  #hint {
-    display: none;
-  }
-  /* the welcome is a short title and two buttons; the tour has the words */
-  #card.welcome p {
-    display: none;
   }
   #card {
     left: 8px;
@@ -851,6 +826,15 @@ kbd {
   font-size: 10.5px;
   cursor: default;
 }
+/* the magnetopause's nose: its standoff, and "live" while the measured wind sets it */
+.lbl.mpl {
+  color: #9dbbe2;
+  font-size: 10.5px;
+  cursor: default;
+}
+.lbl.mpl:hover {
+  background: none;
+}
 .plive .pl-h {
   display: flex;
   align-items: center;
@@ -934,7 +918,7 @@ kbd {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   #spotcap {
     left: 50%;
     bottom: calc(var(--dock-top, 126px) + 8px);

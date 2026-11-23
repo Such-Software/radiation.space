@@ -385,7 +385,7 @@ body.hide-panels #dock {
 }
 
 /* ---------------------------------------------------------------- phones */
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
   #dock {
     left: calc(8px + env(safe-area-inset-left));
     right: calc(8px + env(safe-area-inset-right));
