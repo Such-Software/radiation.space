@@ -350,8 +350,9 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 - Measured inputs (`apps/shared/inputs/`): every input carries `value`, `measured` and `basis`,
   with a new `protons` input (the ≥10 MeV reading that decides whether an event is on), the
   wind's speed as its value, units on φ and the SEP's basis in words.
-- `archive/index.json` points at dose now (`derived`: its result, history path, columns and days)
-  instead of `archive/catalog.json`, which nothing wrote; the storm list stays `latest/storms.json`.
+- `archive/index.json` points at dose now (`derived`: its result, history path, columns and days),
+  and its `catalog` at the storm library's list, `archive/events.json`, instead of
+  `archive/catalog.json`, which nothing wrote; the storm list stays `latest/storms.json`.
 - The storm list's backfilled-day levels import `apps/shared/swpc-scales.js` directly; the
   comments and tests that waited for it are gone.
 - 3D explorer: the tour starts with the present: its first stop is today's space weather, the Now
@@ -513,7 +514,9 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 - 3D explorer: without the server's dose, Details listed "Kp 2 assumed" while the Dose and spectra
   drawer used the measured Kp; it now lists the Kp the drawer uses, measured or assumed.
 - 3D explorer: the summary is fetched once per change, by the page's one poll; the replay client
-  no longer fetches it again. The storm library's catalog is asked for once a session.
+  no longer fetches it again. The storm library's list (`archive/events.json`, the index's
+  `catalog`) is asked for at most once in ten minutes, and not at all where the index names none
+  (the client asked for `archive/catalog.json`, which nothing wrote).
 - 3D explorer: off live, a time before every feed's record no longer names one start date for the
   whole record; times ahead of the clock are Modeled from the first second, not after 5 minutes.
   Any date is typed as 24-hour UTC (2003-10-29 06:00) instead of the browser's local 12-hour

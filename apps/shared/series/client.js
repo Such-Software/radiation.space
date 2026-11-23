@@ -838,12 +838,16 @@ export function createSeries({
     return doc;
   }
 
-  /** archive/catalog.json, the curated storms of the historical library; null while there is none. */
+  /**
+   * The curated storms of the historical library (archive/events.json, which the index names as
+   * `catalog`); null while the index names none, which costs no request. Read again after ten
+   * minutes, as an import moves a storm from pending to complete.
+   */
   async function catalog() {
     await ready;
     if (catalogMemo && now() - catalogMemo.at < MISSING_MS) return catalogMemo.doc;
-    const path = (index && index.catalog) || 'archive/catalog.json';
-    const doc = await getJSON(path).catch(() => null);
+    const path = index && index.catalog;
+    const doc = path ? await getJSON(path).catch(() => null) : null;
     catalogMemo = { doc, at: now() };
     return doc;
   }

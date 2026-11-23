@@ -281,7 +281,9 @@ Feeds without rollups always read day files. `createSeries({ base: 'live/' })` r
 - `prefetch(t, rate)`: per feed, the file of the rate's tier at t, the one before it near its
   start and the next one in the clock's direction: at most three files a feed at any rate.
 - `coverage(feed)`, `loadCoverage(feed)` (outage days, live and backfilled ranges, coverage per
-  day), `provenanceAt(feed, t)`, `storms()`, `catalog()` and `subscribe(fn)`.
+  day), `provenanceAt(feed, t)`, `storms()`, `catalog()` and `subscribe(fn)`. `catalog()` reads
+  the file the index names as `catalog` (`archive/events.json`), at most once in ten minutes, and
+  asks for nothing when the index names none.
 - `refresh()`: reads `summary.json` again. The client does this itself once a minute while the
   page is visible (`poll`, default 60 000 ms); a caller that passes `poll: 0` calls it. A page that
   polls the summary already passes that poll as `live` (`{ subscribe, onStatus }`, the 3D view's

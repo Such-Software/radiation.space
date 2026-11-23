@@ -352,12 +352,36 @@ test('coverage lists the outage and the backfilled range once the year indexes a
   assert.equal(series.coverage('nope'), null);
 });
 
-test('storms come from latest/storms.json; the catalog is null until the library writes one', async () => {
-  const { series } = open();
+test('storms come from latest/storms.json; the catalog is the file the index names, read once in ten minutes', async () => {
+  const { series, fetch } = open();
   const s = await series.storms();
   assert.equal(s.v, 1);
   assert.ok(Array.isArray(s.episodes));
-  assert.equal(await series.catalog(), null);
+  assert.equal(series.index.catalog, 'archive/events.json');
+  const c = await series.catalog();
+  assert.equal(c.v, 1);
+  assert.ok(c.storms.some((x) => x.id === '2003-10'));
+  await series.catalog();
+  assert.equal(
+    fetch.count((u) => u.endsWith('archive/events.json')),
+    1,
+  );
+  assert.equal(
+    fetch.count((u) => u.endsWith('catalog.json')),
+    0,
+  );
+  // an index that names no catalog costs no request
+  const bare = createSeries({
+    fetch: async (u) => {
+      const res = await folderFetch(dir)(u);
+      if (!u.endsWith('archive/index.json')) return res;
+      const { catalog: _none, ...doc } = JSON.parse(await res.text());
+      return { ok: true, status: 200, text: async () => JSON.stringify(doc) };
+    },
+    now,
+    persistent: false,
+  });
+  assert.equal(await bare.catalog(), null);
 });
 
 test('storms are fetched again after a minute, or sooner when a new summary arrives', async () => {
