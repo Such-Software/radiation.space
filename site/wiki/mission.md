@@ -188,9 +188,11 @@ arrive along the magnetic field and fill the space around the ship.
 ## Checked against Curiosity
 
 On its way to Mars in 2011 and 2012, the silicon detector of Curiosity's Radiation Assessment
-Detector measured 33.2 mrad(Si)/day [@zeitlin_2013]. The model gives about 31 behind 10 g/cm² at
-that cruise's mean φ, silicon at the wall, like for like. The crew numbers of the game are lower
-than RAD's measured 1.84 mSv/day because they are dose equivalent to organs behind 5 g/cm² of body
+Detector measured 33.2 mrad(Si)/day [@zeitlin_2013]. The model gives 30.9 behind 10 g/cm² along
+the game's track at that cruise's mean φ (580 MV, 1.28 AU), silicon at the wall, like for like.
+The crew numbers of the game are lower than RAD's measured 1.84 mSv/day for two reasons: they are
+dose equivalent to organs behind 5 g/cm² of body, about a fifth less than at the wall, and the
+model at the wall is itself low there, measured over model about 1.3
 ([Dose](dose.md#comparison-with-measurements)).
 
 ## Not modeled

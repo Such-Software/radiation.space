@@ -555,7 +555,7 @@ the physics (`physics.mjs`) assembles the parts that have their own owners:
   `sepMode: 'rate'`; `orbitDose` of `model/src/targets.js`: absorbed dose in water at the wall,
   dose equivalent 5 g/cm² deeper.
 - **Ranges**: the `dose_now` entry of `data/models.json`, factors around the model value from the
-  comparisons with measurements (1 to 3 for dose equivalent, 0.5 to 1.2 for absorbed dose).
+  comparisons with measurements (0.7 to 2 for dose equivalent, 0.5 to 1.2 for absorbed dose).
 
 | Place  | Label                                     | Scenario                                                           | Summary |
 | ------ | ----------------------------------------- | ------------------------------------------------------------------ | ------- |
@@ -569,21 +569,22 @@ not at Earth's distance from the Sun, because the GOES spectrum is the spectrum 
 model's radial scaling of solar particles would otherwise rescale it by up to 5 % in January.
 
 Per place: `mGy_day` and `mSv_day` for the steady environment (everything but the event), their
-`range`, `bias: "low"`, its `flags`, and `sep`, null outside an event. During one, `sep` is
+`range`, `bias` (null: the comparisons point both ways), its `flags`, and `sep`, null outside an event. During one, `sep` is
 `{ uGy_h, uSv_h, range, spectra, event_mGy, event_mSv, since, counted_from }`: the rate now, its
 range (the same factors around the lowest and highest of the spectra the measurement allows: the
 fit, the points joined, and a ≥500 MeV upper limit taken as a point), and the dose since the
 event's start. The SEP part is the dose of the whole result less the steady part, so the two add
 up to what the 3D view's dose panel computes for the same scenario. `iss` also carries
-`measured`, the DOSIS measurement inside Columbus in 2012 to show beside the model.
+`measured`, the DOSIS absorbed dose (2012) and DOSTEL dose equivalent (May 2016) inside Columbus,
+at the wall, to show beside the model.
 
 **For whoever shows them.** Values are published to three significant figures and ranges to two;
 a page rounds the values to two (live-model.md 4.3). Absorbed dose is taken at the wall and dose
 equivalent 5 g/cm² deeper (`model/src/targets.js`), so during an event, when the soft protons
 stop in those 5 g/cm², `uGy_h` can exceed `uSv_h` (deep space at 06:15 on 29 October 2003: about twice
 as many µGy/h as µSv/h). A page that shows both side by side says where each is taken, or readers
-will infer a quality factor below 1. The likely range comes from DOSIS on the ISS and MSL/RAD in
-cruise; `geo` gets the same factors, though its dose is mostly AE8 outer-belt electrons that
+will infer a quality factor below 1. The likely range comes from DOSIS and DOSTEL on the ISS and
+MSL/RAD in cruise, each compared where the detector sat, at the wall, and applied to the organ value; `geo` gets the same factors, though its dose is mostly AE8 outer-belt electrons that
 neither comparison covers (`electrons_static` says the electrons are a static map).
 
 **The dose since the event began** is carried from run to run in `derived/state.json`: each run
@@ -611,16 +612,17 @@ estimated for the missing part.
 
   ```json
   "derived": { "t": "...", "valid_until": "...", "rev": "r-3f9c1a2b7e01",
-               "iss": [0.391, 0.541, null, null], "deep": [0.254, 0.794, null, null],
+               "iss": [0.391, 0.541, null, null, [0.37, 1.1]], "deep": [0.254, 0.794, null, null, [0.55, 1.6]],
                "inputs": { "phi": [908, "monthly", "2025-12"],
                            "kp": [2.67, "swpc_3h", "2026-11-18T15:00:00Z"],
                            "sep": null, "solar": "min" },
                "flags": ["phi_held", "acr_uncertain", "trapped_static", "electrons_static"] }
   ```
 
-  A place is `[mGy_day, mSv_day, sep_uSv_h, sep_event_mSv]`. During an event `inputs.sep` is
-  `{ since, band | table, tail }`, enough for the page's live scenario to use exactly the server's
-  spectrum. The entry is read from `derived/state.json` and left out once past `valid_until`, so
+  A place is `[mGy_day, mSv_day, sep_uSv_h, sep_event_mSv, mSv_range]`, the last the likely range
+  `[lo, hi]` of the steady dose equivalent, which the Now card prints in place of the single value. During an event `inputs.sep` is
+  `{ since, counted_from, band | table, tail }`, enough for the page's live scenario to use exactly
+  the server's spectrum and for the card to say from when the event dose is counted. The entry is read from `derived/state.json` and left out once past `valid_until`, so
   a failing step keeps the last result only while it is valid.
 
 - **History**: `derived/YYYY/YYYY-MM-DD.ndjson`, rows of `[t, rev, ...]` with the columns

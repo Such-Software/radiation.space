@@ -156,7 +156,22 @@
     "verify": true,
     "verified_via": "Crossref",
     "accessed": "2026-11-15",
-    "note": "33 authors. Cited by the validation results, not by the bibliography this project started from; the dose range and mean quality factor quoted there were not rechecked against the paper."
+    "note": "33 authors. Its abstract gives the absorbed dose in Columbus (195 to 270 µGy/day in 2010, 260 to 360 in 2012, over 11 locations); it gives no dose equivalent for those locations and no mean quality factor of 3.3, which this site once attributed to it (that value is hofstatter_2012's, from one location in 2009). Checked against the abstract, 2026-11-22."
+  },
+  "berger_2017": {
+    "kind": "paper",
+    "label": "Berger et al. (2017)",
+    "authors": "Thomas Berger, Sönke Burmeister, Daniel Matthiä, Bartos Przybyla, Günther Reitz, Pawel Bilski, et al.",
+    "title": "DOSIS & DOSIS 3D: radiation measurements with the DOSTEL instruments onboard the Columbus Laboratory of the ISS in the years 2009–2016",
+    "year": 2017,
+    "venue": "Journal of Space Weather and Space Climate, 7, A8",
+    "doi": "10.1051/swsc/2017005",
+    "url": "https://doi.org/10.1051/swsc/2017005",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "Crossref",
+    "accessed": "2026-11-22",
+    "note": "Abstract (via OpenAlex): \"The absorbed doses measured at the end of May 2016 reached up to 286 μGy/day with dose equivalent values of 647 μSv/day.\" The ratio, about 2.3, is our arithmetic, not a value the paper states."
   },
   "bieber_2005": {
     "kind": "paper",
@@ -610,6 +625,19 @@
     "verify": true,
     "verified_via": "Crossref",
     "accessed": "2026-11-15"
+  },
+  "hofstatter_2012": {
+    "kind": "paper",
+    "label": "Hofstätter et al. (2012)",
+    "authors": "Christina Hofstätter, Michael Hajek, Thomas Berger, Christine Hill, Günther Reitz",
+    "title": "Radiation dose mapping in the European Columbus laboratory of the International Space Station",
+    "year": 2012,
+    "venue": "Poster P10.07, 13th International Congress of the International Radiation Protection Association (IRPA 13), Glasgow",
+    "url": "https://www.irpa.net/members/P10.07.pdf",
+    "strength": "primary",
+    "verify": false,
+    "accessed": "2026-11-22",
+    "note": "A conference poster, not peer reviewed. Quality factors (all LET), TLD convolved with track detectors in one detector box (Box X): 3.3 ± 0.1 in DOSIS-1 (2009) and 3.1 ± 0.1 in DOSIS-2 (2009–10). The congress and venue were read from the IRPA site's path, not from the poster."
   },
   "hu_semones_2022": {
     "kind": "paper",

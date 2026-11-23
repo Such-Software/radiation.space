@@ -487,9 +487,17 @@ def jovian_table():
 
 
 # DOSIS passive dosimeters in Columbus (Berger et al. 2016): (epoch, altitude km, absorbed dose
-# range over the 11 locations in uGy/day), and the measured mean quality factor of DOSIS-1.
+# range over the 11 locations in uGy/day). The paper gives absorbed dose only, no dose equivalent.
 DOSIS = ((2010.5, 350.0, (195, 270)), (2012.5, 400.0, (260, 360)))
-DOSIS_Q = 3.3
+# The DOSTEL telescopes in Columbus at the end of May 2016 (Berger et al. 2017, abstract): absorbed
+# dose up to 286 uGy/day (in silicon) with dose equivalent 647 uSv/day, the one measured dose
+# equivalent compared here. (epoch, altitude km, uGy/day, uSv/day); the altitude, about 400 km, is
+# our assumption for the ISS in May 2016.
+DOSTEL_2016 = (2016.41, 400.0, 286.0, 647.0)
+# Mean quality factor of the passive dosimeters at one location (Box X), TLD with track detectors:
+# 3.3 +- 0.1 in DOSIS-1 (2009) and 3.1 +- 0.1 in DOSIS-2 (2009-10) (Hofstaetter et al. 2012). Context
+# for the model's lower <Q>; no number below is computed from it.
+PASSIVE_Q = (3.1, 3.3)
 
 
 def shielding_tables():
@@ -509,7 +517,9 @@ def shielding_tables():
         ds = shielding.dose(s_, 'Si')
         lines.append('| %g | %.3f | %.3f | %.2f | %.2f |' % (t, ds['mGy_day'], dw['mGy_day'], dw['mSv_day'], dw['Q']))
     lines.append('\nCharged particles: point dose (fluence x stopping power). Neutrons and photons: mean dose in a 15 cm '
-                 'water sphere from Geant4 coefficients. Both are included in the water columns.')
+                 'water sphere from Geant4 coefficients. Both are included in the water columns. Measured over model '
+                 'is taken at 10 g/cm^2, standing for where RAD sat; the website\'s deep-space place publishes dose '
+                 'equivalent 5 g/cm^2 deeper than its 10 g/cm^2 wall, at the organs, where no detector sits.')
 
     lines.append('\n## ISS Columbus (DOSIS passive dosimeters, Berger et al. 2016, SWSC 6, A39) vs model behind '
                  '20-30 g/cm^2 Al\n')
@@ -524,32 +534,44 @@ def shielding_tables():
         lines.append('| %g (phi %.0f) | %g km | %g-%g | %.0f / %.0f | %.0f / %.0f | %.2f / %.2f |' % (
             yr, ph, alt, meas[0], meas[1], v[0]['mGy_day'] * 1e3, v[1]['mGy_day'] * 1e3, v[0]['mSv_day'] * 1e3,
             v[1]['mSv_day'] * 1e3, v[0]['Q'], v[1]['Q']))
-        interior.append((yr, ph, alt, meas, habitat.habitat_dose(r_, habitat.ISS_INTERIOR)))
-    lines.append('\nDOSIS-1 measured <Q> = 3.3 +- 0.1 (TLD + track detectors). The model <Q> is lower, because the '
-                 'point-dose method leaves out target fragments made inside the body by protons. Trapped protons are '
-                 'anisotropic in LEO; the fold treats them as isotropic.')
+        interior.append((yr, ph, alt, meas, habitat.habitat_dose(r_, habitat.ISS_INTERIOR),
+                         habitat.habitat_dose(r_, habitat.ISS_INTERIOR, extra=5)))
+    lines.append('\nThe passive dosimeters at one location (Box X) measured <Q> = %.1f to %.1f (TLD with track detectors, '
+                 'DOSIS-1 and DOSIS-2, 2009-10; Hofstaetter et al. 2012); the DOSTEL telescopes in May 2016 give 647 uSv '
+                 'over 286 uGy, about 2.3 (Berger et al. 2017). The model <Q> is lower than the passive value, because '
+                 'the point-dose method leaves out target fragments made inside the body by protons. Trapped protons '
+                 'are anisotropic in LEO; the fold treats them as isotropic.' % PASSIVE_Q)
 
-    lines.append('\n## ISS Columbus (DOSIS) vs model inside the ISS interior distribution\n')
+    lines.append('\n## ISS Columbus (DOSIS, DOSTEL) vs model inside the ISS interior distribution\n')
     lines.append('The same orbits, folded sector by sector through the as-built shielding distribution of a point '
-                 'inside the station (median 55 g/cm^2, 10 %% and 90 %% points at 10 and 100 g/cm^2, Koontz et al. '
+                 'inside the station (median 55 g/cm^2, 10 % and 90 % points at 10 and 100 g/cm^2, Koontz et al. '
                  '2005; ends at 3 and 200 g/cm^2 assumed), as the website does for the ISS (spacerad.habitat, '
-                 'model/src/targets.js). Measured dose equivalent is the measured absorbed dose times the measured '
-                 '<Q> of %.1f.\n' % DOSIS_Q)
+                 'model/src/targets.js). Measured over model is taken where the dosimeters sit, at the wall '
+                 '(no body depth). The website publishes absorbed dose at the wall and dose equivalent 5 g/cm^2 '
+                 'deeper, at the organs; that column is the model only, since no dosimeter sits there.\n')
     lines.append('| epoch | measured absorbed (uGy/day) | model absorbed (uGy/day) | measured / model '
-                 '| measured dose equiv. (uSv/day) | model dose equiv. (uSv/day) | measured / model | model <Q> |'
-                 '\n|---|---|---|---|---|---|---|---|')
-    for yr, ph, alt, (m0, m1), d in interior:
-        D, H = d['mGy_day'] * 1e3, d['mSv_day'] * 1e3
-        lines.append('| %g (phi %.0f, %g km) | %g-%g | %.0f | %.2f-%.2f | %.0f-%.0f | %.0f | %.2f-%.2f | %.2f |' % (
-            yr, ph, alt, m0, m1, D, m0 / D, m1 / D, m0 * DOSIS_Q, m1 * DOSIS_Q, H, m0 * DOSIS_Q / H, m1 * DOSIS_Q / H,
-            d['Q']))
-    lo = min(m[0] / d['mGy_day'] / 1e3 for _, _, _, m, d in interior)
-    hi = max(m[1] / d['mGy_day'] / 1e3 for _, _, _, m, d in interior)
-    lo_h = min(m[0] * DOSIS_Q / d['mSv_day'] / 1e3 for _, _, _, m, d in interior)
-    hi_h = max(m[1] * DOSIS_Q / d['mSv_day'] / 1e3 for _, _, _, m, d in interior)
-    lines.append('\nOver both epochs, measured over model: absorbed dose %.2f to %.2f, dose equivalent %.2f to %.2f. '
-                 'The spread of the measurement is the spread over the 11 locations in Columbus, which sit at '
-                 'different depths; the interior distribution is one typical point.' % (lo, hi, lo_h, hi_h))
+                 '| model <Q> | model dose equiv., organs (uSv/day) |\n|---|---|---|---|---|---|')
+    for yr, ph, alt, (m0, m1), d, body in interior:
+        D = d['mGy_day'] * 1e3
+        lines.append('| %g (phi %.0f, %g km) | %g-%g | %.0f | %.2f-%.2f | %.2f | %.0f |' % (
+            yr, ph, alt, m0, m1, D, m0 / D, m1 / D, d['Q'], body['mSv_day'] * 1e3))
+    lo = min(m[0] / d['mGy_day'] / 1e3 for _, _, _, m, d, _ in interior)
+    hi = max(m[1] / d['mGy_day'] / 1e3 for _, _, _, m, d, _ in interior)
+    yr, alt, m_gy, m_sv = DOSTEL_2016
+    ph = gcr.phi_for_date(yr)
+    r_, _ = orbit_average(Orbit.circular(alt, 51.6),
+                          Conditions(date=datetime(2016, 5, 28, tzinfo=timezone.utc), phi_MV=ph, kp=2))
+    d = habitat.habitat_dose(r_, habitat.ISS_INTERIOR)
+    body = habitat.habitat_dose(r_, habitat.ISS_INTERIOR, extra=5)
+    H = d['mSv_day'] * 1e3
+    lines.append('\n| epoch | measured dose equiv. (uSv/day) | model dose equiv., wall (uSv/day) | measured / model '
+                 '| model <Q> | model dose equiv., organs (uSv/day) |\n|---|---|---|---|---|---|')
+    lines.append('| %g (phi %.0f, about %g km), DOSTEL | %g | %.0f | %.2f | %.2f | %.0f |' % (
+        yr, ph, alt, m_sv, H, m_sv / H, d['Q'], body['mSv_day'] * 1e3))
+    lines.append('\nMeasured over model: absorbed dose %.2f to %.2f over both DOSIS epochs, dose equivalent %.2f '
+                 '(DOSTEL, May 2016). The spread of the absorbed dose is the spread over the 11 locations in '
+                 'Columbus, which sit at different depths; the interior distribution is one typical point. The '
+                 'DOSTEL value is the highest of the end of May 2016 ("up to").' % (lo, hi, m_sv / H))
     try:
         from spacerad.dose import dose_depth
         lines.append('\n## Proton dose in Si behind Al, Aug 1972 SEP event fluence (Gy): Geant4 fold vs straight-ahead '

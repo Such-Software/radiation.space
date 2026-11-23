@@ -12,7 +12,7 @@ import { Probe } from '../probe.js';
 import { DosePanel, MEASURED } from '../dose.js';
 import { createEngine } from '../../../shared/engine/client.js';
 import { locate } from '../scene/probes3d.js';
-import { isValid, kpForProbe, KP_DEFAULT } from '../now/derived.js';
+import { isValid, kpForProbe, phiForProbe, KP_DEFAULT } from '../now/derived.js';
 import { rsApp } from '../now/rsapp.js';
 import { tapTips } from '../ui.js';
 import * as SR from '../../../../model/index.js';
@@ -60,6 +60,16 @@ export function installPanels(app) {
   probe.isVisible = () => isOpen() && tab === 'spectra';
   dose.isVisible = () => isOpen() && tab === 'dose';
   probe.kp = () => kpForProbe({ live: st.live, summary: rs.live && rs.live.summary, now: Date.now() });
+  // Live, the drawer computes the present the Now card's dose does: the server's φ unless the
+  // visitor or the link set one (now/derived.js phiForProbe).
+  probe.phi = () =>
+    phiForProbe({
+      live: st.live,
+      summary: rs.live && rs.live.summary,
+      now: Date.now(),
+      phi: st.phi,
+      origin: (rs.last('inputs') || { origin: {} }).origin.phi,
+    });
   // the check against measurement is the ISS orbit's absorbed dose inside the station
   probe.stripWall = (p) => (p.loc === 'earth' && MEASURED[p.orbit] ? SR.ISS_INTERIOR.id : null);
   probe.onPlace = ({ eyebrow, name, detail }) => {
@@ -103,7 +113,7 @@ export function installPanels(app) {
       wall,
       live: st.live,
       event: st.event.on,
-      phi: { value: st.phi, origin: inputs.origin.phi },
+      phi: { value: probe.phi().value, origin: inputs.origin.phi },
       solar: { value: st.solar, origin: inputs.origin.solar },
       server: d && d.inputs,
     });

@@ -83,11 +83,13 @@ test('the job runs offline on the recorded fixtures as they are named, and publi
     assert.ok(p.mGy_day > 0 && p.mSv_day > 0, id);
     assert.ok(p.range.mGy[0] <= p.mGy_day && p.mGy_day <= p.range.mGy[1], `${id} mGy range`);
     assert.ok(p.range.mSv[0] <= p.mSv_day && p.mSv_day <= p.range.mSv[1], `${id} mSv range`);
-    assert.equal(p.bias, 'low');
+    // The comparisons point both ways (data/models.json dose_now): no bias is claimed.
+    assert.equal(p.bias, null);
     assert.equal(p.sep, null);
     for (const f of p.flags) assert.ok(FLAGS[f], `${id}: flag ${f} has words`);
   }
-  assert.ok(doc.places.iss.measured.mSv_day[0] > doc.places.iss.mSv_day, 'measured above the model');
+  // The measurements beside the ISS value, each with its own source.
+  assert.deepEqual(doc.places.iss.measured.refs, ['berger_2016', 'berger_2017']);
   for (const f of doc.flags) assert.ok(FLAGS[f], `flag ${f} has words`);
   assert.ok(doc.flags.includes('acr_uncertain'), 'phi 908 MV is above the ACR flag');
   assert.equal(doc.expect.dose_now, MODELS.models.find((m) => m.id === 'dose_now').expect);
@@ -96,7 +98,13 @@ test('the job runs offline on the recorded fixtures as they are named, and publi
   // The summary carries the card's places and the inputs the browser's live scenario needs.
   const d = summary.derived;
   assert.deepEqual(Object.keys(d), ['t', 'valid_until', 'rev', 'iss', 'deep', 'inputs', 'flags']);
-  assert.deepEqual(d.iss, [doc.places.iss.mGy_day, doc.places.iss.mSv_day, null, null]);
+  assert.deepEqual(d.iss, [
+    doc.places.iss.mGy_day,
+    doc.places.iss.mSv_day,
+    null,
+    null,
+    doc.places.iss.range.mSv,
+  ]);
   assert.deepEqual(d.inputs, {
     phi: [908, 'monthly', '2025-12'],
     kp: [2.67, 'swpc_3h', '2026-11-18T15:00:00Z'],
@@ -307,8 +315,11 @@ test('the dose since the event began: trapezoids over the runs, a gap left out a
     doc.places.deep.mSv_day,
     doc.places.deep.sep.uSv_h,
     doc.places.deep.sep.event_mSv,
+    doc.places.deep.range.mSv,
   ]);
-  assert.deepEqual(Object.keys(d.inputs.sep), ['since', 'band', 'tail']);
+  // From when the card says the event dose is counted.
+  assert.equal(d.inputs.sep.counted_from, doc.places.deep.sep.counted_from);
+  assert.deepEqual(Object.keys(d.inputs.sep), ['since', 'counted_from', 'band', 'tail']);
   assert.deepEqual(d.inputs.sep.band, doc.inputs.sep.band);
   fs.rmSync(out, { recursive: true });
 });
@@ -465,5 +476,5 @@ test('flags, the ACR threshold and the revision files hold to their owners', () 
   for (const f of files) assert.ok(fs.existsSync(path.join(ROOT, f)), f);
   assert.match(revOf(files), /^r-[0-9a-f]{12}$/);
   const entry = MODELS.models.find((m) => m.id === 'dose_now');
-  assert.deepEqual(entry.range, { mSv: [1, 3], mGy: [0.5, 1.2] });
+  assert.deepEqual(entry.range, { mSv: [0.7, 2], mGy: [0.5, 1.2] });
 });

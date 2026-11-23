@@ -183,7 +183,7 @@ phi = 577 MV (Usoskin, Dec 2011 - Jul 2012), r = 1.2 AU. RAD (Zeitlin et al. 201
 | 60 | 0.384 | 0.584 | 1.18 | 2.01 |
 | 100 | 0.398 | 0.642 | 1.76 | 2.75 |
 
-Charged particles: point dose (fluence x stopping power). Neutrons and photons: mean dose in a 15 cm water sphere from Geant4 coefficients. Both are included in the water columns.
+Charged particles: point dose (fluence x stopping power). Neutrons and photons: mean dose in a 15 cm water sphere from Geant4 coefficients. Both are included in the water columns. Measured over model is taken at 10 g/cm^2, standing for where RAD sat; the website's deep-space place publishes dose equivalent 5 g/cm^2 deeper than its 10 g/cm^2 wall, at the organs, where no detector sits.
 
 ## ISS Columbus (DOSIS passive dosimeters, Berger et al. 2016, SWSC 6, A39) vs model behind 20-30 g/cm^2 Al
 
@@ -192,18 +192,22 @@ Charged particles: point dose (fluence x stopping power). Neutrons and photons: 
 | 2010.5 (phi 474) | 350 km | 195-270 | 294 / 246 | 553 / 461 | 1.88 / 1.87 |
 | 2012.5 (phi 626) | 400 km | 260-360 | 438 / 322 | 747 / 543 | 1.70 / 1.69 |
 
-DOSIS-1 measured <Q> = 3.3 +- 0.1 (TLD + track detectors). The model <Q> is lower, because the point-dose method leaves out target fragments made inside the body by protons. Trapped protons are anisotropic in LEO; the fold treats them as isotropic.
+The passive dosimeters at one location (Box X) measured <Q> = 3.1 to 3.3 (TLD with track detectors, DOSIS-1 and DOSIS-2, 2009-10; Hofstaetter et al. 2012); the DOSTEL telescopes in May 2016 give 647 uSv over 286 uGy, about 2.3 (Berger et al. 2017). The model <Q> is lower than the passive value, because the point-dose method leaves out target fragments made inside the body by protons. Trapped protons are anisotropic in LEO; the fold treats them as isotropic.
 
-## ISS Columbus (DOSIS) vs model inside the ISS interior distribution
+## ISS Columbus (DOSIS, DOSTEL) vs model inside the ISS interior distribution
 
-The same orbits, folded sector by sector through the as-built shielding distribution of a point inside the station (median 55 g/cm^2, 10 % and 90 % points at 10 and 100 g/cm^2, Koontz et al. 2005; ends at 3 and 200 g/cm^2 assumed), as the website does for the ISS (spacerad.habitat, model/src/targets.js). Measured dose equivalent is the measured absorbed dose times the measured <Q> of 3.3.
+The same orbits, folded sector by sector through the as-built shielding distribution of a point inside the station (median 55 g/cm^2, 10 % and 90 % points at 10 and 100 g/cm^2, Koontz et al. 2005; ends at 3 and 200 g/cm^2 assumed), as the website does for the ISS (spacerad.habitat, model/src/targets.js). Measured over model is taken where the dosimeters sit, at the wall (no body depth). The website publishes absorbed dose at the wall and dose equivalent 5 g/cm^2 deeper, at the organs; that column is the model only, since no dosimeter sits there.
 
-| epoch | measured absorbed (uGy/day) | model absorbed (uGy/day) | measured / model | measured dose equiv. (uSv/day) | model dose equiv. (uSv/day) | measured / model | model <Q> |
-|---|---|---|---|---|---|---|---|
-| 2010.5 (phi 474, 350 km) | 195-270 | 341 | 0.57-0.79 | 644-891 | 650 | 0.99-1.37 | 1.90 |
-| 2012.5 (phi 626, 400 km) | 260-360 | 460 | 0.57-0.78 | 858-1188 | 793 | 1.08-1.50 | 1.73 |
+| epoch | measured absorbed (uGy/day) | model absorbed (uGy/day) | measured / model | model <Q> | model dose equiv., organs (uSv/day) |
+|---|---|---|---|---|---|
+| 2010.5 (phi 474, 350 km) | 195-270 | 341 | 0.57-0.79 | 1.90 | 579 |
+| 2012.5 (phi 626, 400 km) | 260-360 | 460 | 0.57-0.78 | 1.73 | 656 |
 
-Over both epochs, measured over model: absorbed dose 0.57 to 0.79, dose equivalent 0.99 to 1.50. The spread of the measurement is the spread over the 11 locations in Columbus, which sit at different depths; the interior distribution is one typical point.
+| epoch | measured dose equiv. (uSv/day) | model dose equiv., wall (uSv/day) | measured / model | model <Q> | model dose equiv., organs (uSv/day) |
+|---|---|---|---|---|---|
+| 2016.41 (phi 524, about 400 km), DOSTEL | 647 | 821 | 0.79 | 1.75 | 684 |
+
+Measured over model: absorbed dose 0.57 to 0.79 over both DOSIS epochs, dose equivalent 0.79 (DOSTEL, May 2016). The spread of the absorbed dose is the spread over the 11 locations in Columbus, which sit at different depths; the interior distribution is one typical point. The DOSTEL value is the highest of the end of May 2016 ("up to").
 
 ## Proton dose in Si behind Al, Aug 1972 SEP event fluence (Gy): Geant4 fold vs straight-ahead CSDA vs SHIELDOSE-2
 

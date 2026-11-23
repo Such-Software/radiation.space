@@ -113,23 +113,29 @@ The first two travel in the summary the page reads first; geostationary orbit is
 result only.
 
 Each place has two parts. The **steady environment**, everything but a solar particle event, is
-given per day: absorbed dose in water (mGy/day) and dose equivalent to organs (mSv/day); it
-changes over days, as φ and Kp do. **During a solar particle event** its protons are given apart:
+given per day: absorbed dose in water at the wall, where a dosimeter would sit (mGy/day), and
+dose equivalent to organs 5 g/cm² deeper (mSv/day); it changes over days, as φ and Kp do. The two
+are taken at different depths, so dividing one by the other does not give a quality factor. **During a solar particle event** its protons are given apart:
 the present rate per hour (µSv/h and µGy/h), from the spectrum measured now, and the dose since
 the event began, added up run by run. A rate is never multiplied out to a day, because an event's
 intensity changes by orders of magnitude within hours.
 
 For the inputs of late November 2026 (φ 908 MV, Kp 2, no event) the model gives the ISS crew
 0.39 mGy/day and 0.54 mSv/day, deep space 0.25 mGy/day and 0.79 mSv/day, and geostationary orbit
-1.2 mGy/day and 1.4 mSv/day. Dosimeters inside the station's Columbus module measured 0.26 to
-0.36 mGy/day in 2012, about 0.86 to 1.2 mSv/day once multiplied by their measured mean quality
-factor of 3.3 [@berger_2016].
+1.2 mGy/day and 1.4 mSv/day. Inside the station's Columbus module, at the wall, passive
+dosimeters measured 0.26 to 0.36 mGy/day in 2012 [@berger_2016], and the DOSTEL telescopes up to
+0.647 mSv/day dose equivalent at the end of May 2016 [@berger_2017].
 
-**How far to trust it.** Every comparison with a measurement puts the model's dose equivalent
-low, so each number comes with a likely range: 1 to 3 times the model value for dose equivalent
-and 0.5 to 1.2 times for absorbed dose, rounded outward. The ranges come from the comparisons in
-the [validation results](validation.md): the DOSIS dosimeters through the station's shielding
-distribution [@berger_2016] and the MSL/RAD instrument in cruise to Mars [@zeitlin_2013]. No
+**How far to trust it.** Each number comes with a likely range: 0.7 to 2 times the model value
+for dose equivalent and 0.5 to 1.2 times for absorbed dose, rounded outward. The ranges come
+from the comparisons in the [validation results](validation.md), each made where the detector
+sat: the DOSIS and DOSTEL measurements through the station's shielding distribution
+[@berger_2016] [@berger_2017] and the MSL/RAD instrument in cruise to Mars [@zeitlin_2013]. For
+dose equivalent they point both ways (measured over model 0.79 on the ISS, about 1.3 in cruise),
+and passive dosimeters measured a mean quality factor of 3.1 to 3.3 at one Columbus location
+[@hofstatter_2012] against the model's 1.7 to 1.9, so the range is wide on both sides and no
+direction is claimed. The same factors are applied to the organ value 5 g/cm² deeper, on the
+model's own account of what that tissue stops. No
 measurement checks the solar-particle dose from a live spectrum; its range is wider, spanning
 the spectra the measured points allow (the fit, the points joined, and an upper limit above
 500 MeV taken as a point) before the same factors.
@@ -141,7 +147,7 @@ the spectra the measured points allow (the fit, the points joined, and an upper 
   approximation of the flux from all directions.
 - The fit describes protons. Heavier ions keep the mean abundances of gradual events
   [@reames_2014], which underestimate iron in impulsive, iron-rich events.
-- In severe geomagnetic storms (Kp 7 and above) the measured cutoffs fall further than the
+- In strong geomagnetic storms (G3, Kp 7- and above) the measured cutoffs fall further than the
   model's linear Kp shift [@kress_2010], so the solar-particle dose in low and geostationary orbit
   is likely low. The result says so when it happens.
 - φ is a monthly value that may be months old. Near solar maximum it changes by tens of MV from

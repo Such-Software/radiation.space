@@ -16,20 +16,22 @@ export const RULES = Object.freeze({
    */
   sepEvent: Object.freeze({ channel: 'ge10', pfu: 10, points: 3 }),
   /**
-   * A Band fit is accepted when every fitted channel lies within 0.7 to 1.4 of its observation,
-   * the agreement the model registry states for the reference Band fits against GOES
-   * (data/models.json, `sep`) [ref:tylka_dietrich_2009] [ref:hu_semones_2022].
+   * NOAA G3 (strong) and above [ref:swpc_scales]: Kp 7- or more, 20/3, where apps/shared/swpc-scales.js
+   * starts G3 (the scale's levels start on the minus third). In such storms measured cutoffs fall
+   * further than the model's linear Kp shift [ref:kress_2010].
    */
-  sepAccept: Object.freeze([0.7, 1.4]),
-  /**
-   * NOAA G3 (strong) and above: Kp 7 or more [ref:swpc_scales]. In such storms measured cutoffs
-   * fall further than the model's linear Kp shift [ref:kress_2010].
-   */
-  stormKp: 7,
+  stormKp: 20 / 3,
 });
 
 /** Our own choices, each with its reason. */
 export const CONVENTIONS = Object.freeze({
+  /**
+   * A Band fit is accepted when every fitted channel lies within 0.7 to 1.4 of its observation.
+   * Our choice: the agreement data/models.json (`sep`) states for the reference Band fits of the
+   * presets against GOES, which this site measured itself (site/wiki/validation.md); neither
+   * paper behind those fits [ref:tylka_dietrich_2009] [ref:hu_semones_2022] states this band.
+   */
+  sepAccept: Object.freeze([0.7, 1.4]),
   /**
    * Hours before the event start over which each channel's quiet level is taken (its median):
    * galactic cosmic rays and instrument background, which the model already carries separately.

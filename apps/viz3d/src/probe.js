@@ -191,6 +191,9 @@ export class Probe {
     this.busy = false;
     /** Kp for the cutoffs and where it came from: { value, measured, basis } (hud/panels.js). */
     this.kp = () => ({ value: 2, measured: false, basis: 'default' });
+    /** φ for the spectra and dose and where it came from: { value, basis } (hud/panels.js). */
+    this.phi = () => ({ value: this.get().phi, basis: 'the scene' });
+    this.inputsKey = '';
     body.innerHTML = `
       <div id="p-trk-slot"></div>
       <div class="ps-h"><span class="ps-t" id="p-what">Spectra</span><span class="ps-m" id="p-kp"></span></div>
@@ -375,6 +378,15 @@ export class Probe {
       }
     }
     if (Math.abs(st.ms - this.lastMs) > 86400e3 && now - this.lastCalc > 1500) this.dirty = true;
+    // The server's φ and Kp arrive with the summary, after the first computation: recompute then.
+    if (now - (this.lastInputs || 0) > 1000) {
+      this.lastInputs = now;
+      const key = `${this.phi().value}|${this.kp().value}`;
+      if (key !== this.inputsKey) {
+        if (this.inputsKey) this.dirty = true;
+        this.inputsKey = key;
+      }
+    }
     // one evaluation at a time: a newer request waits for the one in flight (architecture 5.3)
     if (!this.dirty || this.busy || now - this.lastCalc < 250) return;
     this.dirty = false;
@@ -386,7 +398,8 @@ export class Probe {
   /** The scenario of the place now, and the label of the place, or null when there is no place yet. */
   scenario(st) {
     const kp = this.kp();
-    const cond = { phi: st.phi, solar: st.solar, kp: kp.value, event: st.event, ms: st.ms };
+    const phi = this.phi();
+    const cond = { phi: phi.value, solar: st.solar, kp: kp.value, event: st.event, ms: st.ms };
     let place, label;
     if (this.loc === 'earth') {
       place = { kind: 'orbit', key: this.orbit };
@@ -418,12 +431,12 @@ export class Probe {
       place = { kind: 'ip', r_AU: Math.hypot(...p), hlon: lonDeg(p) };
       label = `free space at ${info.name}, r = ${place.r_AU.toFixed(2)} AU`;
     }
-    return { sc: probeScenario(cond, place, ORBITS), label, kp };
+    return { sc: probeScenario(cond, place, ORBITS), label, kp, phi };
   }
 
   async compute(st) {
     const gen = this.gen;
-    const { sc, label, kp } = this.scenario(st);
+    const { sc, label, kp, phi } = this.scenario(st);
     const ev = st.event;
     const inside = this.loc === 'earth' || (this.loc === 'pin' && this.pin.kind === 'near');
     const stripWall = this.stripWall ? this.stripWall(this) : null;
@@ -460,10 +473,12 @@ export class Probe {
     this.el.querySelector('#p-what').textContent = this.shield
       ? `Inside ${this.shield} g/cm² Al${evOn ? ' · event peak' : ''}`
       : `${this.loc === 'earth' ? 'Orbit-averaged spectra' : 'Spectra'}${evOn ? ' · event peak' : ''}`;
-    this.el.querySelector('#p-kp').textContent = inside
-      ? `Kp ${kpText(kp.value)}${kp.measured ? ', measured' : ', assumed'}`
-      : '';
-    this.el.querySelector('#p-kp').title = inside ? `Kp sets the cosmic-ray cutoff: ${kp.basis}` : '';
+    this.el.querySelector('#p-kp').textContent =
+      `φ ${phi.value} MV` +
+      (inside ? ` · Kp ${kpText(kp.value)}${kp.measured ? ', measured' : ', assumed'}` : '');
+    this.el.querySelector('#p-kp').title =
+      `φ, the solar modulation of cosmic rays: ${phi.basis}` +
+      (inside ? `. Kp sets the cosmic-ray cutoff: ${kp.basis}` : '');
     const I = (sp, a, b) => this.integ(sp, a, b);
     const tiles = [
       [

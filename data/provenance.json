@@ -617,9 +617,21 @@
           "basis": "primary measurement"
         },
         {
-          "used_for": "Validation: absorbed dose in the Columbus module of the ISS, 195 to 360 µGy/day across 11 locations, and a mean quality factor of 3.3 ± 0.1",
+          "used_for": "Validation: absorbed dose in the Columbus module of the ISS, 195 to 360 µGy/day across 11 locations",
           "refs": ["berger_2016"],
           "detail": "DOSIS passive dosimeters",
+          "basis": "primary measurement"
+        },
+        {
+          "used_for": "Validation: dose equivalent in the Columbus module of the ISS, up to 647 µSv/day at the end of May 2016",
+          "refs": ["berger_2017"],
+          "detail": "DOSTEL silicon telescopes",
+          "basis": "primary measurement"
+        },
+        {
+          "used_for": "Context: mean quality factor 3.3 ± 0.1 (2009) and 3.1 ± 0.1 (2009-10) at one location in Columbus; no number is computed from it",
+          "refs": ["hofstatter_2012"],
+          "detail": "Passive dosimeters, TLD with track detectors, a conference poster",
           "basis": "primary measurement"
         }
       ]

@@ -17,7 +17,7 @@ const read = (rel) => JSON.parse(fs.readFileSync(new URL(rel, import.meta.url), 
 const goes = (k) => read(`./fixtures/goes-${k}.json`);
 const PARITY = read('../../../model/test/fixtures/python_reference.json');
 const T = (s) => Date.parse(s);
-const [LO, HI] = RULES.sepAccept;
+const [LO, HI] = CONVENTIONS.sepAccept;
 
 function acceptedFit(r, what) {
   assert.ok(r && r.band, `${what}: expected an accepted Band fit, got ${JSON.stringify(r)}`);

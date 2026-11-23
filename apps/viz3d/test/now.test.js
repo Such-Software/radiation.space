@@ -232,6 +232,23 @@ test('during a storm: the rates where the model has the event, else the line tha
     stormText(d.storm),
     'Storm protons now: deep space 40 µSv/h, 1.2 mSv so far; ISS crew 0.3 µSv/h, 0.004 mSv so far.',
   );
+  // The dose is counted from the first run that saw the event, with its day; a late start says so.
+  const sep = {
+    since: '2026-11-22T14:05:00Z',
+    counted_from: '2026-11-23T20:00:00Z',
+    band: [1, 2, 3, 4],
+    tail: null,
+  };
+  const late = doseNow({
+    summary: { ...withSep, derived: { ...withSep.derived, inputs: { ...COMPACT.inputs, sep } } },
+    full: null,
+    now: NOW,
+    sLevel: 1,
+  });
+  assert.match(
+    stormText(late.storm),
+    /deep space 40 µSv\/h, 1\.2 mSv since 20:00 UTC 23 Nov \(the event began 14:05 UTC 22 Nov\)/,
+  );
 });
 
 test('RS_APP: actions, events with their last value, and values provided later', () => {

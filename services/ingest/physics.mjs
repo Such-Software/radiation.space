@@ -62,16 +62,16 @@ export const PLACES = Object.freeze([
     wall: ISS_INTERIOR.id,
     flags: ['trapped_static'],
     /**
-     * Measured inside the Columbus module in 2012 at 400 km (DOSIS, 11 passive dosimeters):
-     * absorbed dose 260 to 360 µGy/day, times the measured mean quality factor 3.3 for dose
-     * equivalent [ref:berger_2016]; engine/validation/VALIDATION_RESULTS.md compares them with
-     * this place's shielding distribution.
+     * Measured inside the Columbus module: absorbed dose 260 to 360 µGy/day in 2012 at 400 km (DOSIS,
+     * 11 passive dosimeters) [ref:berger_2016], and dose equivalent up to 647 µSv/day at the end of
+     * May 2016 (the DOSTEL telescopes) [ref:berger_2017]. Both where the dosimeters sit, at the wall;
+     * engine/validation/VALIDATION_RESULTS.md compares them with this place's shielding distribution.
      */
     measured: {
       mGy_day: [0.26, 0.36],
-      mSv_day: [0.86, 1.2],
-      what: 'Measured inside the Columbus module in 2012 (DOSIS, 11 dosimeters; dose equivalent is the absorbed dose times the measured mean quality factor 3.3)',
-      refs: ['berger_2016'],
+      mSv_day: [0.647, 0.647],
+      what: 'Measured inside the Columbus module, at the wall where the dosimeters sit: absorbed dose 0.26 to 0.36 mGy/day in 2012 (DOSIS, 11 passive dosimeters); dose equivalent up to 0.647 mSv/day at the end of May 2016 (DOSTEL)',
+      refs: ['berger_2016', 'berger_2017'],
     },
   },
   {
@@ -451,18 +451,32 @@ export function createPhysics({ root = ROOT, tables } = {}) {
     compact(doc) {
       const per = (p) =>
         p
-          ? [p.mGy_day, p.mSv_day, p.sep ? p.sep.uSv_h : null, p.sep ? (p.sep.event_mSv ?? null) : null]
+          ? [
+              p.mGy_day,
+              p.mSv_day,
+              p.sep ? p.sep.uSv_h : null,
+              p.sep ? (p.sep.event_mSv ?? null) : null,
+              // The likely range of the steady dose equivalent, so the card can print it.
+              p.range ? p.range.mSv : null,
+            ]
           : null;
       const i = doc.inputs,
         s = i.sep;
       const out = {};
       for (const p of PLACES) if (p.card) out[p.id] = per(doc.places[p.id]);
+      // Where the event dose was counted from (the first run that saw it), for the card's words.
+      const counted = Object.values(doc.places).find((p) => p && p.sep && p.sep.counted_from);
       out.inputs = {
         phi: [i.phi.value, i.phi.src, i.phi.month],
         kp: [i.kp.value, i.kp.src, i.kp.t],
         sep:
           s && s.spectrum
-            ? { since: s.since, ...(s.band ? { band: s.band } : { table: s.table }), tail: s.tail }
+            ? {
+                since: s.since,
+                ...(counted ? { counted_from: counted.sep.counted_from } : {}),
+                ...(s.band ? { band: s.band } : { table: s.table }),
+                tail: s.tail,
+              }
             : null,
         solar: i.solar.value,
       };

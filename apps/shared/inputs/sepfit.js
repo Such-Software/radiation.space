@@ -246,7 +246,7 @@ function levenbergMarquardt(x0, data) {
  *   in cm^-2 s^-1: points, or upper limits when `point` is false
  * @returns {{band: number[], cost: number, ratios: number[], accepted: boolean, worst: number}}
  *   `ratios`: model over observation per channel, in order; `worst`: the ratio furthest from 1
- *   among the points; `accepted` by RULES.sepAccept (points within it, limits not above its top)
+ *   among the points; `accepted` by CONVENTIONS.sepAccept (points within it, limits not above its top)
  */
 export function fitBand(chans) {
   const data = chans.map((c) => ({ R: RofE(c.E), lnJ: Math.log(c.J), point: c.point }));
@@ -263,7 +263,7 @@ export function fitBand(chans) {
     }
   const p = band(best.x);
   const ratios = chans.map((c) => bandInt(RofE(c.E), p) / c.J);
-  const [lo, hi] = RULES.sepAccept;
+  const [lo, hi] = CONVENTIONS.sepAccept;
   let worst = 1;
   chans.forEach((c, i) => {
     if (c.point && Math.abs(Math.log(ratios[i])) > Math.abs(Math.log(worst))) worst = ratios[i];

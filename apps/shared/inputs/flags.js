@@ -61,7 +61,7 @@ export const FLAGS = Object.freeze({
   },
   storm_cutoffs: {
     about: 'kp',
-    text: "Severe geomagnetic storm (Kp 7 or more): measured cutoffs fall further than the model's linear Kp shift, so solar particle dose on low and geostationary orbits is likely low.",
+    text: "Strong geomagnetic storm (G3, Kp 7- or more): measured cutoffs fall further than the model's linear Kp shift, so solar particle dose on low and geostationary orbits is likely low.",
     refs: ['swpc_scales', 'kress_2010'],
   },
   phi_held: {

@@ -10,6 +10,7 @@ import { phiAt } from '../inputs/phi.js';
 import { inputsAt, scenarioInputs } from '../inputs/inputs.js';
 import { CONVENTIONS, RULES } from '../inputs/conventions.js';
 import { FLAGS, flagText } from '../inputs/flags.js';
+import { G } from '../swpc-scales.js';
 import { FEEDS } from '../../../services/ingest/feeds.mjs';
 import { DOSE_FLAGS } from '../../../services/ingest/physics.mjs';
 import * as SR from '../../../model/index.js';
@@ -156,6 +157,8 @@ test('every flag the inputs can raise has one text, and its sources resolve', ()
   }
   assert.match(flagText('kp_default'), new RegExp(`Kp ${CONVENTIONS.kpDefault} assumed`));
   assert.match(flagText('protons_missing'), new RegExp(`${CONVENTIONS.protonsMaxAgeMin} minutes`));
-  assert.match(flagText('storm_cutoffs'), new RegExp(`Kp ${RULES.stormKp} or more`));
+  assert.match(flagText('storm_cutoffs'), /G3, Kp 7- or more/);
+  // The flag starts where the card's G scale starts G3.
+  assert.equal(RULES.stormKp, G.levels[2].min);
   assert.throws(() => flagText('no_such_flag'));
 });

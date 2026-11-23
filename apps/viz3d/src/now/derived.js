@@ -6,7 +6,7 @@
  * Two shapes arrive. The summary's compact entry is enough for the card's first paint:
  *
  *   summary.derived = { t, valid_until, rev,
- *     iss: [mGy_day, mSv_day, sep_uSv_h, sep_event_mSv], deep: [...],
+ *     iss: [mGy_day, mSv_day, sep_uSv_h, sep_event_mSv, mSv_range], deep: [...],
  *     inputs: { phi: [value, src, month], kp: [value, src, t], sep: null | { since, ... }, solar },
  *     flags: [code, ...] }
  *
@@ -51,7 +51,8 @@ const PHI_SRC = {
 };
 const KP_SRC = {
   swpc_3h: 'SWPC preliminary Kp',
-  swpc_est: "SWPC's running estimate for the interval in progress",
+  swpc_1m_estimate: "SWPC's running estimate for the interval in progress",
+  gfz_definitive: 'GFZ Potsdam definitive Kp',
   default: 'assumed, no recent measurement',
 };
 
@@ -84,14 +85,44 @@ export function kpForProbe({ live, summary, now }) {
   return none('no current measurement');
 }
 
-/** A place from the compact array [mGy_day, mSv_day, sep_uSv_h, sep_event_mSv]. */
+/**
+ * φ for the Dose and spectra drawer: the one the visitor or the link set, else, while the clock is
+ * live and the server's dose is valid, the server's (the Now card's dose input), so the drawer and
+ * the card compute the same present; else the scene's own. `origin` is who set the scene's φ
+ * (live/adjust.js). { value, basis, server }. Pure.
+ */
+export function phiForProbe({ live, summary, now, phi, origin }) {
+  if (origin === 'you' || origin === 'link')
+    return { value: phi, basis: `set by ${origin === 'you' ? 'you' : 'the link'}`, server: false };
+  const d = live && summary && summary.derived;
+  const p = d && isValid(d, now) && d.inputs && d.inputs.phi;
+  if (p && Number.isFinite(p[0])) {
+    const month = monthText(p[2]);
+    return {
+      value: Math.round(p[0]),
+      basis: `${p[1] === 'monthly' ? 'published monthly value' : 'published'}${month ? `, ${month}` : ''}, as the Now card's dose`,
+      server: true,
+    };
+  }
+  return {
+    value: phi,
+    basis: live ? 'assumed, no current server value' : 'assumed, the clock is not live',
+    server: false,
+  };
+}
+
+/**
+ * A place from the compact array [mGy_day, mSv_day, sep_uSv_h, sep_event_mSv, mSv_range]; an
+ * entry written before the range was added has four.
+ */
 function fromCompact(a) {
   if (!Array.isArray(a)) return null;
-  const [mGy, mSv, uSv, ev] = a;
+  const [mGy, mSv, uSv, ev, r] = a;
+  const okRange = Array.isArray(r) && r.length === 2 && r.every(Number.isFinite) && r[1] > 0;
   return {
     mGy_day: Number.isFinite(mGy) ? mGy : null,
     mSv_day: Number.isFinite(mSv) ? mSv : null,
-    range: null,
+    range: okRange ? { mSv: r } : null,
     sep: Number.isFinite(uSv) || Number.isFinite(ev) ? { uSv_h: uSv ?? null, event_mSv: ev ?? null } : null,
     flags: [],
   };
@@ -144,7 +175,14 @@ export function inputRows({ full, compact, wind, sLevel = 0 }) {
       label: 'Kp',
       value: kpText(v),
       state: measured ? 'measured' : 'assumed',
-      basis: (KP_SRC[src] || src || '') + (measured && t ? `, interval from ${utc(t)}` : ''),
+      // The time of a 3-hour value is its interval's start; of the running estimate, its newest minute.
+      basis:
+        (KP_SRC[src] || src || '') +
+        (measured && t
+          ? src === 'swpc_1m_estimate'
+            ? `, as of ${utc(t)}`
+            : `, interval from ${utc(t)}`
+          : ''),
     });
   }
   // phi
@@ -296,8 +334,12 @@ export function doseNow({ summary, full, now, sLevel = 0 }) {
   // The full document is used only when it is the same run as the summary entry (or newer).
   const useFull = fullOk && (!compactOk || Date.parse(full.t) >= Date.parse(compact.t));
   const src = useFull ? full : compact;
+  // The compact entry keeps the event's times once, under inputs.sep; the full one per place.
+  const cs = !useFull && compact.inputs && compact.inputs.sep;
   const places = PLACES.map((p) => {
     const v = useFull ? fromFull(full.places && full.places[p.id]) : fromCompact(compact[p.id]);
+    if (v && v.sep && cs)
+      Object.assign(v.sep, { since: cs.since || null, counted_from: cs.counted_from || null });
     return v && v.mSv_day != null ? { ...p, ...v } : null;
   }).filter(Boolean);
   if (!places.length) return { ok: false, reason: 'absent', places: [], flags: [], storm: null };
@@ -323,6 +365,23 @@ export function doseNow({ summary, full, now, sLevel = 0 }) {
   };
 }
 
+/** "14:05 UTC 22 Nov": a time with its day, since an event can run for days. */
+const utcDay = (iso) => {
+  const d = new Date(iso);
+  return Number.isFinite(d.getTime()) ? `${utc(iso)} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}` : '';
+};
+/**
+ * From when an event dose is counted: the first run that saw the event (counted_from), which is
+ * where the sum starts; the event's start too when counting began more than 25 minutes after it
+ * (the sep_event_partial rule of services/ingest/physics.mjs). The same words in either path.
+ */
+export function countedText(s) {
+  const from = s.counted_from || s.since;
+  if (!from) return ' so far';
+  const late = s.since && s.counted_from && Date.parse(s.counted_from) - Date.parse(s.since) > 25 * 60e3;
+  return late ? ` since ${utcDay(from)} (the event began ${utcDay(s.since)})` : ` since ${utcDay(from)}`;
+}
+
 /** The storm sentence of the dose line (µSv/h is allowed here only, D6), or null. */
 export function stormText(storm) {
   if (!storm) return null;
@@ -333,15 +392,13 @@ export function stormText(storm) {
     .map((p) => {
       const s = p.sep;
       const rate = Number.isFinite(s.uSv_h) ? `${dose2(s.uSv_h)} µSv/h` : '';
-      const ev = Number.isFinite(s.event_mSv)
-        ? `${dose2(s.event_mSv)} mSv${s.since ? ` since ${utc(s.since)}` : ' so far'}`
-        : '';
+      const ev = Number.isFinite(s.event_mSv) ? `${dose2(s.event_mSv)} mSv${countedText(s)}` : '';
       return `${p.inline} ${[rate, ev].filter(Boolean).join(', ')}`;
     });
   return `Storm protons now: ${parts.join('; ')}.`;
 }
 
-/** "likely 0.61 to 1.8 mSv/day, the model likely low" for a place with a range, else ''. */
+/** "likely 0.37 to 1.1 mSv/day" for a place with a range (", the model likely low" with a bias), else ''. */
 export function rangeText(p) {
   const r = p.range && p.range.mSv;
   if (!Array.isArray(r) || !(r[1] > 0)) return '';

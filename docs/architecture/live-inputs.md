@@ -47,9 +47,10 @@ point or limit and fit, its basis, and `spectrum`, the object `evaluate()` takes
 `conventions.js` holds every number the inputs use, in two frozen objects:
 
 - `RULES`, taken from a source: NOAA's proton event definition (three consecutive 5-minute points
-  at or above 10 pfu above 10 MeV, ending at the last such point), the registry's 0.7 to 1.4 for
-  accepting a Band fit, and Kp 7 (NOAA G3) for the storm cutoff flag.
-- `CONVENTIONS`, our own choices, each with its reason in a comment: the background (median of
+  at or above 10 pfu above 10 MeV, ending at the last such point) and Kp 7- (NOAA G3, where the
+  site's G scale starts it) for the storm cutoff flag.
+- `CONVENTIONS`, our own choices, each with its reason in a comment: the 0.7 to 1.4 for accepting
+  a Band fit (the agreement the registry states for the presets against GOES), the background (median of
   the day before the event start), the point-or-limit rule (I − B ≥ B), the fitted channels (≥5 to
   ≥500 MeV, not ≥1 MeV), the fit's bounds and starting grid, the gap and staleness limits (the
   feeds' own `staleMin`), the Kp estimate's median window, the default Kp, the assumed belt

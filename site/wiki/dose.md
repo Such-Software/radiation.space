@@ -54,10 +54,13 @@ integrated over the selected duration, and placed on a logarithmic scale of refe
 
 ## Comparison with measurements
 
-- Behind 10 g/cm² at 1 AU the model gives 29.6 mrad(Si)/day; the silicon detector of the
-  Radiation Assessment Detector measured 33.2 mrad(Si)/day in cruise to Mars [@zeitlin_2013].
-- The corresponding crew value, 1.1 mSv/day, lies below the measured 1.84 mSv/day because it
-  includes 5 g/cm² of body tissue.
+- Behind 10 g/cm² at that cruise's mean φ (577 MV) and 1.2 AU the model gives 30.4 mrad(Si)/day
+  ([validation](validation.md)); the silicon detector of the Radiation Assessment Detector
+  measured 33.2 mrad(Si)/day in cruise to Mars [@zeitlin_2013].
+- The corresponding crew value, 1.1 mSv/day, lies below the measured 1.84 mSv/day for two
+  reasons: it includes 5 g/cm² of body tissue, which takes about a fifth off the model's
+  1.44 mSv/day at the wall for that cruise ([validation](validation.md)), and the model at the
+  detector's depth is itself low, measured over model about 1.3.
 - On the Space Station orbit (400 km, 51.6°), absorbed dose in water behind the ISS interior
   distribution ([shielding](shielding.md#habitats)) is 0.43 mGy/day with the AP-8 solar-minimum
   belts and 0.32 mGy/day with the solar-maximum belts. Passive dosimeters at 11 locations in the
@@ -68,14 +71,16 @@ integrated over the selected duration, and placed on a logarithmic scale of refe
   0.50 or 0.40 mGy/day at solar minimum.
 - At the epochs of the DOSIS measurements (mid-2010 at 350 km and mid-2012 at 400 km, φ from the
   monthly table), the Python engine gives 0.34 and 0.46 mGy/day inside the same distribution, so
-  the model's absorbed dose is 1.3 to 1.8 times the measured range. Dose equivalent goes the other
-  way: the measured absorbed dose times the measured mean quality factor of 3.3 [@berger_2016] is
-  1.0 to 1.5 times the model's, because the model's quality factor is low (below). The rows are in
+  the model's absorbed dose is 1.3 to 1.8 times the measured range. For dose equivalent, the
+  DOSTEL telescopes in Columbus measured up to 0.647 mSv/day at the end of May 2016
+  [@berger_2017], 0.79 times the model's 0.82 mSv/day at the wall. The rows are in
   [validation](validation.md).
-- The model mean quality factor on the Station is below the measured value [@berger_2016], since a
-  point dose omits target fragments produced inside the body.
+- The model mean quality factor on the Station, 1.7 to 1.9, is below the 3.1 to 3.3 the passive
+  dosimeters measured at one location in 2009 and 2010 [@hofstatter_2012], since a point dose
+  omits target fragments produced inside the body; DOSTEL's 2016 values give about 2.3.
 
-Expected accuracy of the dose estimates is a factor of 2 to 3 ([validation](validation.md)).
+Expected accuracy of the dose estimates is a factor of 2 to 3 ([validation](validation.md)); the
+live dose gives its likely range from the comparisons above ([live space weather](live-space-weather.md#dose-now)).
 
 ## Radial dependence of quiet-time dose
 
