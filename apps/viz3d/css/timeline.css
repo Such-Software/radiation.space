@@ -94,6 +94,12 @@ body.hide-panels #dock {
   box-shadow: none;
   opacity: 0.75;
 }
+/* live, but a headline feed is past its valid_until: amber and still */
+[data-mode='live'][data-late] .tl-mode i {
+  background: var(--warn);
+  box-shadow: none;
+  animation: none;
+}
 [data-mode='recorded'] .tl-mode i {
   background: linear-gradient(90deg, var(--warn) 50%, transparent 50%);
   box-shadow: inset 0 0 0 1.5px var(--warn);

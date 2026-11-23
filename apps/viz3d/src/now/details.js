@@ -12,7 +12,7 @@
  * through the series client and draw with the chart component; the 3D scene provides both when
  * it has loaded (RS_APP 'series' and 'createChart'), and until then their boxes wait empty.
  */
-import { freshEntry, headline, utcTime, pfu, signed, whenText } from './model.js';
+import { freshEntry, headline, utcTime, pfu, signed, whenText, archiveSources } from './model.js';
 import { doseNow, dose2, inputRows, pageInputRows, rangeText, kpForProbe } from './derived.js';
 import { S, R, G, refLines, classLabels, gLevel } from '../../../shared/swpc-scales.js';
 import { kpText } from '../../../shared/kp.js';
@@ -64,8 +64,8 @@ export function mountDetails(rs, state) {
   /** What Details describes: the present, or the clock's time off live. */
   function view() {
     const c = state.cond;
-    if (c && c.mode !== 'live') return { s: c.summary, now: c.t, off: c.mode };
-    return { s: state.summary, now: Date.now(), off: '' };
+    if (c && c.mode !== 'live') return { s: c.summary, now: c.t, off: c.mode, c };
+    return { s: state.summary, now: Date.now(), off: '', c: null };
   }
 
   /** Fetch the full dose product once per summary. */
@@ -104,7 +104,7 @@ export function mountDetails(rs, state) {
   }
 
   function render() {
-    const { s, now, off } = view();
+    const { s, now, off, c } = view();
     $('nd-meas-h').textContent = off ? `Measured, 24 h to ${whenText(now)}` : 'Measured, last 24 h';
     $('nd-model').textContent = off ? 'What the model uses at this time' : 'What the model uses now';
     if (!s) {
@@ -118,11 +118,15 @@ export function mountDetails(rs, state) {
     }
     const hl = headline(s, now);
     renderScales(s, now, hl, off);
-    renderMeasured(s, now, off);
+    renderMeasured(s, now, off, c);
     renderModel(s, now, hl, off);
-    renderMessages(s);
+    renderMessages(s, c);
+    // A replay of an imported storm names the archives it came from; SWPC's own feeds only where
+    // this site recorded them.
+    const archives = off && c ? archiveSources(c.backfilled) : '';
+    const own = off && c && Object.keys(c.backfilled || {}).length < 5;
     $('nd-src').innerHTML = off
-      ? `Data: NOAA SWPC, as this site recorded it (every 5 min). pfu: protons cm⁻² s⁻¹ sr⁻¹. ${wiki('live-space-weather', 'How this works ›')}`
+      ? `Data: ${archives ? `${esc(archives)}, imported into this site's record${own ? '; NOAA SWPC, as this site recorded it, for the rest' : ''}` : 'NOAA SWPC, as this site recorded it (every 5 min)'}. pfu: protons cm⁻² s⁻¹ sr⁻¹. ${wiki('live-space-weather', 'How this works ›')}`
       : `Data: NOAA SWPC, fetched by this site every 5 min; last update ${esc(utcTime(s.generated))}. ` +
         `pfu: protons cm⁻² s⁻¹ sr⁻¹. ${wiki('live-space-weather', 'How this works ›')}`;
   }
@@ -155,7 +159,7 @@ export function mountDetails(rs, state) {
       : '';
   }
 
-  function renderMeasured(s, now, off) {
+  function renderMeasured(s, now, off, c) {
     const p = freshEntry(s, 'protons', now);
     const x = freshEntry(s, 'xrays', now);
     const kp = freshEntry(s, 'kp', now);
@@ -217,7 +221,9 @@ export function mountDetails(rs, state) {
         m ? utcTime(m.t) : late('mag'),
         box('mag'),
       ) +
-      `<p class="nd-note">Measured at L1, about 1.5 million km sunward. This wind reaches Earth some 40 to 80 min later.</p>`;
+      (c && c.backfilled && (c.backfilled.wind || c.backfilled.mag)
+        ? `<p class="nd-note">NASA OMNI: measured at L1 and already time-shifted to the bow-shock nose, so these values are the wind arriving at Earth.</p>`
+        : `<p class="nd-note">Measured at L1, about 1.5 million km sunward. This wind reaches Earth some 40 to 80 min later.</p>`);
     const el = $('nd-measured');
     // keep the chart elements: only rebuild when the markup changes
     const keep = Object.fromEntries(
@@ -390,12 +396,12 @@ export function mountDetails(rs, state) {
           const label = p.label || p.long;
           const range = rangeText(p);
           return (
-            `<p><b>${esc(label)}</b>: ${dose2(p.mSv_day)} mSv/day to the organs` +
-            `${p.mGy_day != null ? `, ${dose2(p.mGy_day)} mGy/day absorbed` : ''}${range ? `; ${esc(range)}` : ''}.</p>`
+            `<p><b>${esc(label)}</b>: ${dose2(p.mSv_day)} mSv/day to the organs, 5 g/cm² inside the body` +
+            `${p.mGy_day != null ? `; ${dose2(p.mGy_day)} mGy/day absorbed at the wall, where a dosimeter sits` : ''}${range ? `; ${esc(range)}` : ''}.</p>`
           );
         })
         .join('');
-      html += `<p class="nd-acc">Model, accurate to a factor of 2 to 3; computed at ${esc(utcTime(d.t))}. ${wiki('dose', 'Method ›')}</p>`;
+      html += `<p class="nd-acc">Model; the likely ranges come from its comparisons with dosimeters on the ISS (DOSIS, DOSTEL) and in cruise to Mars (MSL/RAD). Computed at ${esc(utcTime(d.t))}. ${wiki('dose', 'Method ›')}</p>`;
       if (d.flags.length)
         html += `<ul class="nd-flags">${d.flags.map((f) => `<li>${esc(f.text)}</li>`).join('')}</ul>`;
     } else if (off) {
@@ -406,7 +412,7 @@ export function mountDetails(rs, state) {
     $('nd-dose').innerHTML = html;
   }
 
-  function renderMessages(s) {
+  function renderMessages(s, c) {
     const al = s.feeds.alerts && Array.isArray(s.feeds.alerts.recent) ? s.feeds.alerts.recent : [];
     $('nd-msgs').innerHTML = al.length
       ? `<ul>${al
@@ -415,7 +421,9 @@ export function mountDetails(rs, state) {
               `<li><span class="t">${esc(String(a.t).slice(5, 16).replace('T', ' '))}</span> ${esc(a.headline || a.code || '')}</li>`,
           )
           .join('')}</ul>`
-      : '<p class="nd-none">None</p>';
+      : c && c.archival
+        ? '<p class="nd-none">None in the imported record: SWPC\'s messages were not imported for this storm.</p>'
+        : '<p class="nd-none">None</p>';
   }
 
   return {

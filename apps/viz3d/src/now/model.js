@@ -391,3 +391,25 @@ export function offRows(cond) {
 
 /** The replay note (live-ux 7.4 rule 3): while S >= 1 at a recorded time. */
 export const REPLAY_NOTE = 'Measured values. The 3D view does not draw measured solar protons.';
+
+/** Who published each feed the historical library imports (services/ingest/library/). */
+const ARCHIVE_OF = {
+  protons: 'NOAA NCEI (GOES)',
+  xrays: 'NOAA NCEI (GOES)',
+  kp: 'GFZ Potsdam (Kp)',
+  wind: 'NASA OMNI (solar wind)',
+  mag: 'NASA OMNI (solar wind)',
+};
+/**
+ * The archives the feeds at a recorded time came from, for a source line: "NOAA NCEI (GOES),
+ * GFZ Potsdam (Kp)", or '' when none was imported. `backfilled` is conditionsAt's. Pure.
+ */
+export function archiveSources(backfilled) {
+  return [
+    ...new Set(
+      Object.keys(backfilled || {})
+        .map((id) => ARCHIVE_OF[id])
+        .filter(Boolean),
+    ),
+  ].join(', ');
+}

@@ -42,12 +42,22 @@ export function reasonAt(summary, feed, t, first) {
  * loading }. `st` is the app state (live, userCond), `series` the series client, `now` the wall
  * clock. Live: the newest summary. Off live: series.summaryAt(t), each RECORD_FEEDS feed with its
  * reason when it has no value, and the mode Recorded when at least one has. A time in the future
- * is Modeled, from the first millisecond past the wall clock. `archival` is true when the feeds with values come from the historical library.
+ * is Modeled, from the first millisecond past the wall clock. `archival` is true when the feeds with
+ * values come from the historical library, and `backfilled` names those feeds ({ wind: true, ... }).
  * Pure, given the series' memory.
  */
 export function conditionsAt({ st, series, now }, t) {
   if (st.live) return { mode: 'live', t, summary: series ? series.summary : null, reasons: {}, first: {} };
-  const out = { mode: 'modeled', t, summary: null, reasons: {}, first: {}, archival: false, loading: false };
+  const out = {
+    mode: 'modeled',
+    t,
+    summary: null,
+    reasons: {},
+    first: {},
+    archival: false,
+    backfilled: {},
+    loading: false,
+  };
   if (!series || t > now) return out;
   const s = series.summaryAt(t);
   if (!s) return out;
@@ -64,7 +74,10 @@ export function conditionsAt({ st, series, now }, t) {
     any = true;
     const cov = series.coverage(id);
     const day = isoDay(t);
-    if (cov && cov.src && cov.src.backfill.some(([a, z]) => day >= a && day <= z)) backfill++;
+    if (cov && cov.src && cov.src.backfill.some(([a, z]) => day >= a && day <= z)) {
+      backfill++;
+      out.backfilled[id] = true;
+    }
   }
   out.summary = s;
   out.mode = any ? 'recorded' : 'modeled';
@@ -145,6 +158,7 @@ export function installLive(app) {
   let cond = conditionsAt({ st, series, now: Date.now() }, st.ms);
   let sent = '';
   let sparkKey = '';
+  let pendingKey = ''; // the half hour a timer is already set for
   let sparkTimer = 0;
   let pending = null;
   let coverageAsked = false;
@@ -227,7 +241,7 @@ export function installLive(app) {
     const key =
       cond.mode === 'live'
         ? 'live'
-        : `${cond.mode}|${Math.floor(cond.t / 60e3)}|${cond.loading}|${s ? RECORD_FEEDS.map((f) => s.feeds[f]?.newest).join() : ''}`;
+        : `${cond.mode}|${Math.floor(cond.t / 60e3)}|${cond.loading}|${cond.archival}|${s ? RECORD_FEEDS.map((f) => s.feeds[f]?.newest).join() : ''}`;
     if (key !== sent) {
       sent = key;
       rs.emit('conditions', { ...cond, spark: cond.mode === 'recorded' ? spark.doc : null });
@@ -240,11 +254,20 @@ export function installLive(app) {
   function scheduleSpark() {
     if (cond.mode !== 'recorded') return;
     const key = String(Math.floor(cond.t / 1800e3));
-    if (key === sparkKey) return;
+    // refresh() runs every 250 ms off live, as often as the timer's delay: a timer already set for
+    // this half hour must be left to fire, or it is cleared and set again for ever.
+    if (key === sparkKey || key === pendingKey) return;
+    // A jump (not the next half hour of a running clock) drops the old window's sparklines.
+    if (sparkKey && Math.abs(+key - +sparkKey) > 1 && spark.doc) {
+      spark.doc = null;
+      sent = '';
+    }
+    pendingKey = key;
     clearTimeout(sparkTimer);
     sparkTimer = setTimeout(async () => {
       const t = cond.t;
       const doc = await sparkAt(series, t).catch(() => null);
+      pendingKey = '';
       if (cond.mode !== 'recorded' || Math.floor(cond.t / 1800e3) !== Math.floor(t / 1800e3)) return;
       sparkKey = key;
       spark.doc = doc;

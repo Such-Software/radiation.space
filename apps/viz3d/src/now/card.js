@@ -22,6 +22,7 @@ import {
   whenText,
   offRows,
   REPLAY_NOTE,
+  archiveSources,
 } from './model.js';
 import { doseNow, dose2, stormText } from './derived.js';
 import { gLevel } from '../../../shared/swpc-scales.js';
@@ -78,6 +79,7 @@ export function mountNow(rs) {
       card.dataset.state = 'offline-copy';
       $('now-head').textContent = 'Offline copy';
       $('now-line').textContent = 'Live data are not part of this offline copy.';
+      rs.emit('late', 'offline copy');
       $('now-bar-head').textContent = 'Offline copy';
       $('now-bar-age').textContent = '';
       $('now-age').textContent = '';
@@ -87,6 +89,7 @@ export function mountNow(rs) {
       const failed = state.status === 'offline' || state.status === 'absent';
       card.dataset.state = failed ? 'unavailable' : 'loading';
       if (failed) {
+        rs.emit('late', 'the live feed did not answer');
         $('now-head').textContent = 'No live data';
         $('now-line').textContent = 'The live feed did not answer. Trying again every minute.';
         $('now-bar-head').textContent = 'No live data';
@@ -94,7 +97,14 @@ export function mountNow(rs) {
       return;
     }
     card.dataset.state = 'live';
-    const hl = paint(s, now, rows(s, now), s.spark, ageLine(s, now, { offline: state.status === 'offline' }));
+    const list = rows(s, now);
+    // The timeline's Live chip says when the present is not current (now/timeline.js).
+    const late = list.filter((r) => r.stale);
+    rs.emit(
+      'late',
+      late.length ? late.map((r) => `${r.label} ${r.missing ? 'no data' : r.age}`).join(', ') : '',
+    );
+    const hl = paint(s, now, list, s.spark, ageLine(s, now, { offline: state.status === 'offline' }));
     renderDose(hl);
     announce(hl.levels);
     if (state.open || state.sheet) details.render();
@@ -138,7 +148,9 @@ export function mountNow(rs) {
     $('now-bar-title').textContent = '◐ Recorded';
     const hl = paint(c.summary, c.t, offRows(c), c.spark, { text: '◐ Recorded', tone: 'recorded' });
     $('now-bar-age').textContent = whenText(c.t, { year: false });
-    $('now-src').textContent = c.archival ? 'NOAA archival data' : 'Recorded by this site · NOAA SWPC';
+    $('now-src').textContent = c.archival
+      ? `Archival · ${archiveSources(c.backfilled).replace(/ \([^)]*\)/g, '')}`
+      : 'Recorded by this site · NOAA SWPC';
     const note = hl.levels.S > 0;
     $('now-replay').hidden = !note;
     if (note) $('now-replay').textContent = REPLAY_NOTE;
@@ -181,7 +193,8 @@ export function mountNow(rs) {
               `<b class="sc l${c.level == null ? 'x' : c.level}"${c.level > 0 ? ` style="--lv:${levelColor(c.level)}"` : ''}>${c.k}${c.level == null ? '?' : c.level}</b>`,
           )
           .join('');
-    $('now-bar-kp').textContent = !bar && kpRow && !kpRow.missing ? `Kp ${kpRow.value}` : '';
+    // Kp only while it is current: a day-old Kp in the one-line header reads as now.
+    $('now-bar-kp').textContent = !bar && kpRow && !kpRow.missing && !kpRow.stale ? `Kp ${kpRow.value}` : '';
 
     renderRows(rs5, spark);
     return hl;
@@ -283,12 +296,18 @@ export function mountNow(rs) {
       return;
     }
     const storm = stormText(d.storm);
+    // The likely range, not the model's single value, which Details keeps: one number from a model
+    // good to these factors would read as a measurement.
     body.innerHTML =
       d.places
-        .map(
-          (p) =>
-            `<div class="nc-drow"><span>${esc(p.name)}</span><span class="nc-dv"><b>${dose2(p.mSv_day)}</b> mSv/day</span></div>`,
-        )
+        .map((p) => {
+          const r = p.range && p.range.mSv;
+          const v = r
+            ? `<span class="nc-dl">likely</span> <b>${dose2(r[0])}–${dose2(r[1])}</b>`
+            : `<b>${dose2(p.mSv_day)}</b>`;
+          const tip = `Model ${dose2(p.mSv_day)} mSv/day${r ? `, likely ${dose2(r[0])} to ${dose2(r[1])}` : ''}`;
+          return `<div class="nc-drow" title="${esc(tip)}"><span>${esc(p.name)}</span><span class="nc-dv">${v} mSv/day</span></div>`;
+        })
         .join('') + (storm ? `<p class="nc-storm">${esc(storm)}</p>` : '');
   }
 

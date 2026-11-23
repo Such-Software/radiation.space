@@ -44,6 +44,10 @@ export function modeOf({ live, ms }, index, now) {
 
 /** The words of each mode. */
 export const MODE_TEXT = Object.freeze({ live: 'Live', recorded: 'Recorded', modeled: 'Modeled' });
+/** The Live chip while the present is not current: a headline feed past its valid_until. */
+export const LATE_TEXT = 'Live · data late';
+/** The chip in the one-file offline copy, which has no live data at all. */
+export const OFFLINE_TEXT = 'Present';
 
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -224,18 +228,33 @@ export function installTimeline(app) {
     const c = !st.live && app.conditions?.();
     const m = c && !c.loading ? c.mode : modeOf(st, index, Date.now());
     const paused = st.live && !st.playing;
+    // The present without current data (rs 'late', from the Now card): which feeds and how old.
+    const late = m === 'live' ? rs.last('late') || '' : '';
     const tl = $('timeline');
-    if (m !== mode || tl.dataset.mode !== m || tl.dataset.paused !== String(paused)) {
+    if (
+      m !== mode ||
+      tl.dataset.mode !== m ||
+      tl.dataset.paused !== String(paused) ||
+      (tl.dataset.late || '') !== late
+    ) {
       mode = m;
       tl.dataset.mode = m;
       tl.dataset.paused = String(paused);
-      $('tl-mode').innerHTML = `<i aria-hidden="true"></i>${MODE_TEXT[m]}`;
+      if (late) tl.dataset.late = late;
+      else delete tl.dataset.late;
+      const offline = late === 'offline copy';
+      $('tl-mode').innerHTML =
+        `<i aria-hidden="true"></i>${late ? (offline ? OFFLINE_TEXT : LATE_TEXT) : MODE_TEXT[m]}`;
       $('tl-go').hidden = m === 'live';
       $('tl-mode').dataset.tip =
         m === 'live'
-          ? paused
-            ? 'Live, paused. The view stays live for 10 minutes; play returns to the present.'
-            : 'Live: the present, in real time, with NOAA space weather every 5 minutes'
+          ? offline
+            ? 'The present: this offline copy has no live data, so the 3D view shows the model alone'
+            : late
+              ? `Live, but the data are late: ${late}. The 3D view shows the present; the Now card says what is current.`
+              : paused
+                ? 'Live, paused. The view stays live for 10 minutes; play returns to the present.'
+                : 'Live: the present, in real time, with NOAA space weather every 5 minutes'
           : m === 'recorded'
             ? 'Recorded: this site has measurements for this time'
             : 'Modeled: no measurements for this time, before our record or in the future';
@@ -275,6 +294,7 @@ export function installTimeline(app) {
 
   // The conditions at the clock's time (live/conditions.js) carry the mode per feed.
   rs.on('conditions', () => syncMode());
+  rs.on('late', () => syncMode());
   // A new summary or a fresh index can change what the clock time has on record.
   rs.live?.subscribe?.(() => {
     if (!st.live && indexAsked)
