@@ -731,10 +731,34 @@
           "basis": "real-time measurement"
         },
         {
-          "used_for": "Estimated planetary Kp, 1-minute: recorded for the 3-hour interval not yet published; not shown or used by the model yet",
+          "used_for": "Estimated planetary Kp, 1-minute: for dose now, the Kp of the 3-hour interval not yet published (median of the last hour, in thirds); not shown yet",
           "refs": ["swpc_data"],
           "detail": "SWPC's running estimate in thirds, noisy; the 3-hour Kp stays the published value. Upstream keeps about 6 hours",
           "basis": "real-time estimate"
+        },
+        {
+          "used_for": "Dose now: the cutoffs of the ISS and geostationary orbits move with the newest planetary Kp (apps/shared/inputs/kp.js)",
+          "refs": ["swpc_data", "matzka_2021", "shea_smart_2015"],
+          "detail": "SWPC's 3-hour Kp is preliminary; GFZ Potsdam publishes the definitive index later. With neither a 3-hour value nor an estimate for 7 hours, Kp 2 is assumed and flagged",
+          "basis": "real-time measurement"
+        },
+        {
+          "used_for": "Dose now: the cosmic-ray modulation φ (apps/shared/inputs/phi.js)",
+          "refs": ["usoskin_2017"],
+          "detail": "The newest published monthly value (data/phi_monthly.json), with its month and age; not a live measurement",
+          "basis": "published dataset"
+        },
+        {
+          "used_for": "Dose now: the spectrum of a solar particle event in progress, fitted to the GOES integral channels ≥5 to ≥500 MeV (apps/shared/inputs/sepfit.js)",
+          "refs": ["swpc_data", "swpc_sep_list"],
+          "detail": "On while NOAA's proton event definition holds; each channel less its median over the day before the event; protons only, heavy ions at gradual-event abundances",
+          "basis": "real-time measurement, fitted"
+        },
+        {
+          "used_for": "Dose now: likely ranges around the model values (data/models.json, dose_now)",
+          "refs": ["berger_2016", "zeitlin_2013"],
+          "detail": "Measured over model on the ISS (DOSIS, through the station's shielding distribution) and in cruise to Mars (MSL/RAD): engine/validation/VALIDATION_RESULTS.md",
+          "basis": "validation"
         }
       ]
     },

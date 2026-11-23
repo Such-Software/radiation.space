@@ -160,9 +160,21 @@ a shape, and the numbers printed come from the feed entries.
     "digits": 4
   },
   "storms": "latest/storms.json",
-  "catalog": "archive/catalog.json"
+  "derived": {
+    "latest": "latest/derived.json",
+    "history": "derived/YYYY/YYYY-MM-DD.ndjson",
+    "fields": ["t", "rev", "phi", "phi_src", "kp", "...", "flags"],
+    "first": "2026-11-23",
+    "last": "2026-11-23",
+    "days": 1
+  }
 }
 ```
+
+`derived` points at [dose now](#dose-now): its present result, and the history's path, columns
+(as `latest/derived.json` declares them) and the days it holds. The index step runs before the
+dose step, so a history day begun by a run is listed from the next one. The storm list is
+`latest/storms.json`; there is no separate catalog file.
 
 A feed with backfilled days also carries `live_from` (the first day of our own record) and
 `provenance` (the path of its `provenance.json`). Coverage is per feed: protons, X-rays and Kp
@@ -285,10 +297,10 @@ record.
    the archive, prints any difference (end, peak level, peak time or value) and keeps the stored
    closed episodes as they are.
 7. **Backfilled days.** Days marked `backfill` in the index have no SWPC scales record. Their S
-   and R levels come from the measurements through `apps/shared/swpc-scales.js`, the thresholds the pages use
-   [ref:swpc_scales]: S from the ≥10 MeV flux (10 to 1e5 pfu), R from the 0.1 to 0.8 nm flux on
-   the GOES-R scale (X1, X10, X20 for R3 to R5). A missing measurement is missing data, not
-   level 0. Their episodes carry `src: "backfill"` and `derived: true`, and are recomputed only
+   and R levels come from the measurements through `apps/shared/swpc-scales.js`, the thresholds
+   the pages use [ref:swpc_scales]: S from the ≥10 MeV flux (10 to 1e5 pfu), R from the 0.1 to
+   0.8 nm flux on the GOES-R scale (X1, X10, X20 for R3 to R5). A missing measurement is missing
+   data, not level 0. Their episodes carry `src: "backfill"` and `derived: true`, and are recomputed only
    when the backfilled days change (`backfill` holds their fingerprint, per measurement feed).
 8. **Size.** About 300 bytes an episode. Past 200 kB, episodes that ended more than 400 days ago
    move to `archive/storms/YYYY.json` by start year, listed in `archived`.
@@ -306,46 +318,90 @@ When the fixture is refreshed with a 5- and the comparison passes, G joins `DERI
 
 ## Dose now
 
-`services/ingest/derive.mjs` is the harness for the dose the site's own model gives at a few places
-for the measured conditions, computed on the server so that a phone reads it from the summary. It
-is wired into `post.mjs` and **switched off** (`enabled: false`): the physics it runs, which
-measured value becomes which model input and what each place's dose is, belongs to the live-model
-work. Its parts are in the tree (`inputsAt` in `apps/shared/inputs/`, the dose to targets in
-`model/src/targets.js`); the adapter that assembles the places from them has not landed
-(`loadPhysics()` returns null, and an enabled step without it fails with that reason). Even with the physics, no number is labeled "now" until φ comes from a dated
-source, the belt epoch from a cited rule, and a measured solar-particle spectrum enters the model
-or a flag says it does not.
+`services/ingest/derive.mjs` runs the site's own model for the measured conditions at a few
+places, every run, as the last post step, so that a phone reads the dose for the present from the
+summary. The harness (`derive.mjs`) decides when to evaluate, what to remember and what to write;
+the physics (`physics.mjs`) assembles the parts that have their own owners:
 
-The physics plugs in as one object: `files` (whose content hash is the model revision `rev`),
-`inputsAt(snapshot, ctx)`, `keyOf(inputs)`, `doseNow(inputs, ctx)`, `compact(doc)`, `fields` and
-`row(doc)`; the comment at the top of `derive.mjs` defines each. The snapshot is this run's feed
-documents (fields, units, newest, validity, the recent window); `ctx.archive.rows(feed, from, to)`
-reads day files for what a window does not hold, such as the 24 hours before a proton event.
+- **Inputs**: `inputsAt` of `apps/shared/inputs/` (see [live-inputs.md](live-inputs.md)): φ from
+  the newest published month with its age, Kp from SWPC's 3-hour value or the median of its
+  1-minute estimate, the spectrum of a solar particle event in progress fitted to GOES, the belt
+  epoch assumed. For an event, the physics reads the archive back past the window until the
+  event's start and the day before it are covered (at most `sepLookbackDays`, 14).
+- **Spectra and dose**: `evaluate()` of `model/`, the browser model, with a measured spectrum in
+  `sepMode: 'rate'`; `orbitDose` of `model/src/targets.js`: absorbed dose in water at the wall,
+  dose equivalent 5 g/cm² deeper.
+- **Ranges**: the `dose_now` entry of `data/models.json`, factors around the model value from the
+  comparisons with measurements (1 to 3 for dose equivalent, 0.5 to 1.2 for absorbed dose).
 
-- **One evaluation per change of inputs.** The memo key hashes `rev` and `keyOf(inputs)`, the
-  inputs that decide the numbers and flags. A run with an unchanged key takes the stored result,
-  re-stamps `t` and `valid_until`, refreshes the display-only inputs and skips the model. Kp
-  changes every three hours, so quiet runs are memo hits; an ISS-class place costs 0.1 to 0.5 s
-  when the model does run.
+| Place  | Label                                     | Scenario                                                           | Summary |
+| ------ | ----------------------------------------- | ------------------------------------------------------------------ | ------- |
+| `iss`  | ISS crew, inside the station              | orbit `c_400_51.6`, the `ISS_INTERIOR` shielding distribution      | yes     |
+| `deep` | Deep space near Earth, behind 10 g/cm² Al | interplanetary at 1 AU, Earth's longitude for the Jovian electrons | yes     |
+| `geo`  | Geostationary orbit, behind 10 g/cm² Al   | orbit `geo`                                                        | no      |
+
+Model options are the 3D view's probe's (open above L = 5, ACR, the trapped-proton correction,
+OGO-6 albedo neutrons, Jovian electrons); the date is noon of the run's UTC day. `deep` is at 1 AU,
+not at Earth's distance from the Sun, because the GOES spectrum is the spectrum at Earth and the
+model's radial scaling of solar particles would otherwise rescale it by up to 5 % in January.
+
+Per place: `mGy_day` and `mSv_day` for the steady environment (everything but the event), their
+`range`, `bias: "low"`, its `flags`, and `sep`, null outside an event. During one, `sep` is
+`{ uGy_h, uSv_h, range, spectra, event_mGy, event_mSv, since, counted_from }`: the rate now, its
+range (the same factors around the lowest and highest of the spectra the measurement allows: the
+fit, the points joined, and a ≥500 MeV upper limit taken as a point), and the dose since the
+event's start. The SEP part is the dose of the whole result less the steady part, so the two add
+up to what the 3D view's dose panel computes for the same scenario. `iss` also carries
+`measured`, the DOSIS measurement inside Columbus in 2012 to show beside the model.
+
+**The dose since the event began** is carried from run to run in `derived/state.json`: each run
+adds the trapezoid between its rate and the previous run's. A gap of more than 15 minutes
+(`eventGapMaxMin`) is not integrated and raises `sep_event_gap`; a first run more than 25 minutes
+after NOAA's start (three points, then a run up to 15 minutes late) raises `sep_event_partial`.
+Nothing is estimated for the missing part.
+
+- **One evaluation per change of inputs.** The memo key hashes `rev` and `keyOf(inputs)`: the
+  UTC day, φ, Kp, the belt epoch, the SEP spectrum and channels, and the flags. A run with an
+  unchanged key takes the stored result, re-stamps `t` and `valid_until`, refreshes the inputs
+  shown beside it (φ's age, the wind, the proton reading) and skips the model. Quiet runs are
+  memo hits; a miss costs about 0.1 s for all three places, about 0.3 s during an event.
 - **`latest/derived.json`**: `v`, `generated`, `t` (the run's minute), `valid_until` (30 minutes
   after the run, six missed runs, as for the fast feeds), `computed` (when the model last ran),
-  `model: { rev, revision }`, `inputs`, `places`, `flags`, and `history: { path, fields }`.
-- **`summary.json` `derived`**: `t`, `valid_until`, `rev`, `flags` and what the physics' `compact`
-  adds (per place, the numbers the card prints). It is read from `derived/state.json` and left
-  out once past `valid_until`, so a failing step keeps the last result only while it is valid.
-- **History**: `derived/YYYY/YYYY-MM-DD.ndjson`, rows of `[t, rev, ...row(doc)]`, appended when
-  the memo key changes and at least hourly, about 24 to 50 rows on a quiet day rather than 288.
-  A changed `rev` changes the key, so the first row under a new model is written at once.
+  `model: { rev, revision }`, `inputs` (every input with `value`, `measured` and `basis`, the
+  flags, and the rules and conventions in use), `places`, `flags` (every code that applies, with
+  its words in `apps/shared/inputs/flags.js`), `history: { path, fields }`, `expect` (the
+  registry's words on accuracy) and `refs`.
+- **`summary.json` `derived`**: what the Now card paints first, about 0.4 kB:
+
+  ```json
+  "derived": { "t": "...", "valid_until": "...", "rev": "r-3f9c1a2b7e01",
+               "iss": [0.391, 0.541, null, null], "deep": [0.254, 0.794, null, null],
+               "inputs": { "phi": [908, "monthly", "2025-12"],
+                           "kp": [2.67, "swpc_3h", "2026-11-18T15:00:00Z"],
+                           "sep": null, "solar": "min" },
+               "flags": ["phi_held", "acr_uncertain", "trapped_static", "electrons_static"] }
+  ```
+
+  A place is `[mGy_day, mSv_day, sep_uSv_h, sep_event_mSv]`. During an event `inputs.sep` is
+  `{ since, band | table, tail }`, enough for the page's live scenario to use exactly the server's
+  spectrum. The entry is read from `derived/state.json` and left out once past `valid_until`, so
+  a failing step keeps the last result only while it is valid.
+
+- **History**: `derived/YYYY/YYYY-MM-DD.ndjson`, rows of `[t, rev, ...]` with the columns
+  `derived.json` declares: φ and its source, Kp and its source, whether an event is on, the Band
+  parameters and the ≥500 MeV tail, then per place `mGy`, `mSv`, `sep_uSv_h` and `event_mSv`,
+  then the flags. A row is appended when the memo key changes and at least hourly, about 24 to 50
+  rows on a quiet day rather than 288. A changed `rev` changes the key, so the first row under a
+  new model is written at once.
 - **Checks.** Inputs, results and history rows must survive JSON unchanged (no NaN, Infinity or
   undefined); places must be an object and flags a list of codes. A failure writes nothing.
 - **Revisions.** `rev` is `r-` and 12 hex digits of a sha256 over the physics' files by path and
-  content: a deploy that changes none of them keeps it. `revision`, for people, is the first line
-  of a `REVISION` file at the repository root, else the git commit (`+local` for a changed tree),
-  else `unknown`; `status.json` records it on every run. Today's deploy writes no `REVISION` file,
-  so the job asks git.
-- **Enabling** is the one `enabled: false` in `post.mjs`, after the physics lands and its tests
-  pass. A step switched off while failing has its alert resolved. To try the step by hand:
-  `node services/ingest/derive.mjs --out DIR` runs it once over `DIR/latest`.
+  content (`model/src/`, `apps/shared/inputs/`, `physics.mjs`, the orbit, shielding and φ tables
+  and `data/models.json`): a deploy that changes none of them keeps it. `revision`, for people, is
+  the first line of a `REVISION` file at the repository root, else the git commit (`+local` for a
+  changed tree), else `unknown`; `status.json` records it on every run. Today's deploy writes no
+  `REVISION` file, so the job asks git.
+- **By hand**: `node services/ingest/derive.mjs --out DIR` runs the step once over `DIR/latest`.
 
 ## Operation
 
@@ -359,7 +415,7 @@ reads day files for what a window does not hold, such as the 24 hours before a p
 - **Alerts.** A feed past its stale limit raises a `warn` alert with key
   `radiation-space:live:<feed>` through such-hq, repeated hourly while it lasts, and resolved
   when the feed is fresh again. A failing post step does the same under
-  `radiation-space:live:<step>` (`index`, `storms`, and `derive` once enabled). such-hq
+  `radiation-space:live:<step>` (`index`, `storms`, `derive`). such-hq
   delivers to Telegram.
 - **Upstream load.** Requests carry the previous ETag, so an unchanged file costs a 304; normal
   runs read 6-hour files. About 39 MB a day, compressed, of which the three feeds added in
@@ -376,8 +432,12 @@ node services/ingest/run.mjs --out ~/Build/radiation.space/live
 node tools/serve.mjs ~/Build/radiation.space/site --live ~/Build/radiation.space/live
 ```
 
-Tests run from recorded upstream files (`services/ingest/test/fixtures/`) and from our own
-recorded scales and Kp (`fixtures/recorded/`), and never touch the network.
+Tests run from recorded upstream files (`services/ingest/test/fixtures/`, named by feed id) and
+from our own recorded scales and Kp (`fixtures/recorded/`), and never touch the network. The whole
+job runs offline on the same files: `node services/ingest/run.mjs --out DIR --fixtures
+services/ingest/test/fixtures`. `--fixtures` reads each upstream file by its upstream name, else
+by its feed's id, so a directory of real upstream downloads works too. The recorded files end on
+2026-11-18, so a run today marks every feed stale, as it should.
 
 ## Next
 
@@ -385,6 +445,8 @@ recorded scales and Kp (`fixtures/recorded/`), and never touch the network.
   measured state of the heliosphere.
 - A replay mode: the explorer reads the archive, through the index and the rollups, when its
   clock is in the recorded past.
-- The dose-now physics in `derive.mjs` (above), then the step switched on.
+- Dose now in the browser: the Now card's line, the live scenario from `summary.derived.inputs`,
+  and replay from the derived history.
+- The derived history rebuilt over the archive and the library when `rev` changes.
 - A `REVISION` file written by the deploy, so a result names the release that computed it without
   asking git (a Fleet change, batched with the next one).

@@ -880,6 +880,21 @@
     "verified_via": "Crossref",
     "accessed": "2026-11-15"
   },
+  "matzka_2021": {
+    "kind": "paper",
+    "label": "Matzka et al. (2021)",
+    "authors": "J. Matzka, C. Stolle, Y. Yamazaki, O. Bronkalla, A. Morschhauser",
+    "title": "The Geomagnetic Kp Index and Derived Indices of Geomagnetic Activity",
+    "year": 2021,
+    "venue": "Space Weather, 19(5), e2020SW002641",
+    "doi": "10.1029/2020SW002641",
+    "url": "https://doi.org/10.1029/2020SW002641",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "Crossref",
+    "accessed": "2026-11-22",
+    "note": "Cited for GFZ Potsdam publishing the definitive Kp, against which SWPC's real-time Kp is preliminary; no number is taken from it."
+  },
   "mazur_2000": {
     "kind": "paper",
     "label": "Mazur et al. (2000)",

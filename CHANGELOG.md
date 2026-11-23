@@ -8,6 +8,19 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- Dose now: every five minutes the live job runs the site's model for the measured inputs (φ from
+  the newest published month, Kp from SWPC, the spectrum of a solar particle event in progress
+  fitted to GOES, the belt epoch assumed) at three places: the ISS crew inside the station, deep
+  space near Earth and geostationary orbit, both behind 10 g/cm² of aluminum. Each place has its
+  steady dose per day, a likely range from the comparisons with DOSIS and MSL/RAD (dose
+  equivalent 1 to 3 times the model value, absorbed dose 0.5 to 1.2 times) and its flags in
+  words; during an event, the rate now in µSv/h and the dose since the event began. Published in
+  `/live/latest/derived.json`, compactly in the summary, with an hourly history under
+  `/live/derived/`. The registry gains entries for the three live inputs and for dose now, shown
+  on the wiki's Live space weather page.
+- `services/ingest/run.mjs --fixtures services/ingest/test/fixtures` runs the whole job offline on
+  the recorded upstream files: a fixture is read by its upstream name, else by its feed's id.
+
 - A purpose-built chart in `apps/shared/chart/` to replace Plotly: log, linear and UTC time axes,
   series grouped by unit (event fluence gets its own legend group, readout group, right-hand axis
   title and CSV unit), reference lines from the NOAA scales, step and bar marks, gaps at outages,
@@ -197,6 +210,13 @@ Notable changes to radiation.space. The format follows
 
 ### Changed
 
+- Measured inputs (`apps/shared/inputs/`): every input carries `value`, `measured` and `basis`,
+  with a new `protons` input (the ≥10 MeV reading that decides whether an event is on), the
+  wind's speed as its value, units on φ and the SEP's basis in words.
+- `archive/index.json` points at dose now (`derived`: its result, history path, columns and days)
+  instead of `archive/catalog.json`, which nothing wrote; the storm list stays `latest/storms.json`.
+- The storm list's backfilled-day levels import `apps/shared/swpc-scales.js` directly; the
+  comments and tests that waited for it are gone.
 - Fly to Mars shares through the site's shared helpers (`apps/shared/share.js`, `save.js`): result
   links are always on the public site, also from the one-file copy or a native shell, and the card
   is saved as the chart's exports are (the share sheet on phones). `share()` takes files for that.
