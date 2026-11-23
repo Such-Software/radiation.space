@@ -102,8 +102,13 @@ export function createEngine({
     }, 0);
   }
 
-  /** Stop the worker for good; calls it had not answered go to the inline engine. */
+  /**
+   * Stop the worker for good; calls it had not answered go to the inline engine. While the inline
+   * engine loads, the mode is 'falling' and new calls wait in `pending` with the others.
+   */
   async function fallBack(reason) {
+    const starting = mode === 'starting';
+    if (!starting) mode = 'falling';
     if (worker) {
       try {
         worker.terminate();
@@ -112,9 +117,10 @@ export function createEngine({
       }
       worker = null;
     }
-    if (mode !== 'starting') log?.warn?.(`radiation.space engine: ${reason}; running on the page`);
+    if (!starting) log?.warn?.(`radiation.space engine: ${reason}; running on the page`);
     try {
       if (!inline) inline = (await loadInline({ url, text })).handle;
+      if (mode === 'failed') return; // closed while the page engine loaded
       mode = 'inline';
     } catch (e) {
       mode = 'failed';
@@ -211,7 +217,8 @@ export function createEngine({
               pending.delete(id);
               reject(e);
             }
-          } else if (mode === 'inline') runInline(p);
+          } else if (mode === 'falling') pending.set(nextId++, p);
+          else if (mode === 'inline') runInline(p);
           else reject(new Error('engine unavailable'));
         }),
     );

@@ -184,6 +184,29 @@ test('a worker that dies mid-call: terminated, and its calls in flight answered 
   f.closeAll();
 });
 
+test('calls made while the page engine loads after a crash wait for it, none reject', async () => {
+  const f = fakeWorkers({ respond: () => 'from worker', delayMs: 200 });
+  let release;
+  const loaded = new Promise((ok) => (release = ok));
+  const engine = createEngine({
+    url: 'e.js',
+    Worker: f.Worker,
+    log: quiet,
+    loadInline: async () => (await loaded, { handle: () => 'from page' }),
+  });
+  await engine.ready;
+  const before = engine.call('a', {}, { chan: null });
+  f.made[0].fail();
+  // the worker is gone and the page engine not there yet
+  const during = engine.call('b', {}, { chan: null });
+  await tick(10);
+  assert.equal(engine.mode, 'falling');
+  release();
+  assert.deepEqual(await Promise.all([before, during]), ['from page', 'from page']);
+  assert.equal(engine.mode, 'inline');
+  f.closeAll();
+});
+
 test('nothing to run: every call rejects, nothing hangs', async () => {
   const engine = createEngine({
     url: null,
