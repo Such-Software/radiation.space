@@ -30,7 +30,13 @@ const DEBRIEF_SEC = 4.5;
 /** A scene's opening card: how long it stays, and how soon a key or a touch may close it. */
 const INTRO_SEC = 3.6;
 const INTRO_MIN_SEC = 1.1;
-const coarse = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+/** The last pointer pressed anywhere on the page was a finger (the Launch button counts). */
+let touchSeen = false;
+window.addEventListener('pointerdown', (e) => (touchSeen = e.pointerType === 'touch'), {
+  capture: true,
+  passive: true,
+});
+const coarse = () => touchSeen || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 /** How to steer up and down, for the controls this device has. */
 const HOW_UP_DOWN = () =>
   coarse()
