@@ -14,7 +14,7 @@
 
 import { layout, drawBase, drawOverlay, hitTest, resolveAxes, dashFor, DEFAULT_THEME } from './render.js';
 import { describe, dataTable } from './describe.js';
-import { unitGroups, nearestIndex, valid } from './series.js';
+import { unitGroups, nearestIndex, valid, floorOf } from './series.js';
 import { zoomDomain, scaleDomain, toUnit } from './scale.js';
 import { toPNG, toCSV, exportName, unitInLabel } from './export.js';
 import { plain } from './ticks.js';
@@ -287,8 +287,7 @@ export function createChart(container, options = {}) {
         if (!state.hover) pinned = false;
       }
       need.over = true;
-      reset.hidden = !state.view;
-      // the chip sits in the plot's top-right corner, clear of the axis labels
+      // the chip (shown by showReadout) sits in the plot's top-right corner, clear of the axis labels
       reset.style.top = `${L.plot.y + 6}px`;
       reset.style.right = `${size.w - (L.plot.x + L.plot.w) + 6}px`;
       updateSummary();
@@ -371,6 +370,8 @@ export function createChart(container, options = {}) {
       cell.textContent = inLegend ? (v ? format(v.y) : '') : '';
     }
     head.hidden = !(hit && pinned && (inLegend || lastPointer !== 'mouse'));
+    // one Reset at a time: the pinned readout's header has its own
+    reset.hidden = !state.view || !head.hidden;
     if (!head.hidden && hit) {
       head.querySelector('.rsc-lx').textContent = xText(hit.x);
       head.querySelector('[data-z="out"]').hidden = !state.view;
@@ -523,8 +524,9 @@ export function createChart(container, options = {}) {
         const t = xType();
         const x = zoomDomain(L.sx, d.x0, d.x1, minSpan(t, L.axesInfo.x.domain));
         const flat = Math.abs(d.y1 - d.y0) < 12;
-        const y = flat ? null : zoomDomain(L.sy, d.y0, d.y1, minSpan(L.sy.type, L.axesInfo.y.domain));
-        setView(y ? { x, y } : { x });
+        const zy = (s) => zoomDomain(s, d.y0, d.y1, minSpan(s.type, s.domain));
+        // a box over both axes zooms each by the same pixels
+        setView(flat ? { x } : L.sy2 ? { x, y: zy(L.sy), y2: zy(L.sy2) } : { x, y: zy(L.sy) });
       } else schedule('over');
       return;
     }
@@ -610,7 +612,7 @@ export function createChart(container, options = {}) {
     const s = refSeries();
     const k = e.key;
     const t = xType();
-    const o = { xType: t, yType: L.sy.type, floor: spec.floor ?? null };
+    const o = { xType: t, yType: L.sy.type, floor: s ? floorOf(spec, s) : null };
     const dom = L.axesInfo.x.domain;
     const inView = (i) =>
       s.x[i] >= Math.min(...dom) && s.x[i] <= Math.max(...dom) && valid(s.x[i], s.y[i], o);
@@ -672,7 +674,7 @@ export function createChart(container, options = {}) {
       if (!g.primary && g.label && many) {
         const h = doc.createElement('div');
         h.className = 'rsc-lgh';
-        h.textContent = g.label.charAt(0).toUpperCase() + g.label.slice(1);
+        h.textContent = g.label.charAt(0).toUpperCase() + g.label.slice(1) + ', right axis';
         wrap.append(h);
       }
       const items = doc.createElement('div');

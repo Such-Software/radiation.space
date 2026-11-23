@@ -112,6 +112,57 @@ test('fluence mode: the right-hand unit title and labels only while a fluence se
   assert.ok(!hidden.r.strokes.some((s) => s.strokeStyle === colorOf('sep')));
 });
 
+test('fluence mode: each unit group on its own scale, the rates never fitted to the fluence', () => {
+  // no app domains: both axes fitted, the right one whole decades above the left while the event
+  // above its group's floor fits in the left axis' span
+  const fmax = Math.max(...spec.series.find((s) => s.id === 'sep').y);
+  const fluence = { ...spec.units.fluence, floor: fmax * 1e-6 };
+  const fitted = { ...spec, y: { type: 'log' }, units: { ...spec.units, fluence } };
+  const ax = resolveAxes(fitted, {});
+  const rates = fitted.series.filter((s) => s.unit === 'rate');
+  const rmax = Math.max(...rates.flatMap((s) => Array.from(s.y)));
+  assert.ok(ax.y.domain[1] < rmax * 10, 'the left axis is the rates');
+  assert.equal(ax.y2.key, 'fluence');
+  assert.equal(ax.y2.label, 'event fluence (cm⁻² MeV⁻¹)');
+  const k = Math.log10(ax.y2.domain[1] / ax.y.domain[1]);
+  assert.ok(Math.abs(k - Math.round(k)) < 1e-9 && k >= 1, 'moved by whole decades');
+  assert.ok(ax.y2.domain[1] >= fmax, 'and holds the event');
+  // each series on its own scale: SEP's top point at the right axis' pixel, GCR's on the left's
+  const { L, r } = draw(fitted);
+  const sep = spec.series.find((s) => s.id === 'sep');
+  const top = sep.y.indexOf(fmax);
+  const stroke = r.strokes.find((s) => s.strokeStyle === colorOf('sep'));
+  const want = L.sy2.fwd(fmax);
+  assert.ok(
+    stroke.path.some(([, , y]) => Math.abs(y - want) < 0.01),
+    `SEP peak at ${want}`,
+  );
+  assert.ok(Math.abs(L.sy.fwd(fmax) - want) > 20, 'not where the left scale would put it');
+  assert.ok(sep.x[top] > 0);
+  // the right labels sit on the shared grid: every right tick at a left grid line
+  for (const t of L.yt2.ticks.filter((t) => t.label))
+    assert.ok(
+      L.yt.grid.some((g) => Math.abs(g.p - t.p) < 0.5),
+      `right label ${t.label} on a grid line`,
+    );
+  // an app domain for the second group wins, as the app's y domain does for the first
+  const given = { ...fitted, units: { ...fitted.units, fluence: { ...fluence, domain: [1, 1e3] } } };
+  assert.deepEqual(resolveAxes(given, {}).y2.domain, [1, 1e3]);
+  // a box zoom keeps a range per axis
+  const zoomed = resolveAxes(fitted, { view: { x: [1, 10], y: [1, 10], y2: [1e5, 1e7] } });
+  assert.deepEqual(
+    [zoomed.y.domain, zoomed.y2.domain],
+    [
+      [1, 10],
+      [1e5, 1e7],
+    ],
+  );
+  // an event wider than the left span gets its own padded fit; hidden, it has no axis
+  const wide = resolveAxes({ ...fitted, units: spec.units }, {}).y2.domain;
+  assert.ok(Math.abs(Math.log10(wide[1] / fmax) - 0.15) < 1e-9);
+  assert.equal(resolveAxes(fitted, { hidden: new Set(['sep']) }).y2, undefined);
+});
+
 test('tick labels in the tick color, at least the 2:1 decade grid of the explorer', () => {
   const { r } = draw(spec);
   const decades = r.texts.filter((t) => /^10[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+$/.test(t.text));

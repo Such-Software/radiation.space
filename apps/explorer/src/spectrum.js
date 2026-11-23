@@ -115,9 +115,12 @@ const totalSeries = (x, y) => ({
 });
 
 /**
- * The chart spec of one species: a series per component that rises above the floor in the drawn
- * range, the Total when there is more than one, and the app's view (x padded 0.2 decade around the
- * drawn data, y from 1e-12 of the largest value to half a decade above it), as the Plotly chart had.
+ * The chart spec of one species: a series per component that rises above its floor in the drawn
+ * range, the Total when there is more than one, and the app's view: x padded 0.2 decade around the
+ * drawn data; y from 1e-12 of the largest rate to half a decade above it, as the Plotly chart had.
+ * In fluence mode the event lines have their own range on the right axis: the same 12.5 decades
+ * moved by whole decades to hold the largest fluence, so the grid lines serve both axes and a
+ * fluence never sets the range of the rates.
  * Series start at the lowest drawn energy, so the readout and the data table never show a Total
  * that includes a component the chart leaves out (the Sun's light below 1 keV).
  * `edges` gives the bin bands that the bin table highlights.
@@ -130,24 +133,33 @@ export function chartSpec(res, sp, { fluence = false, edges = [] } = {}) {
   const E = cut(res.E);
   const d = res.data[sp] || {};
   const tot = cut(totalOf(res, sp, fluence));
-  let ymax = Math.max(0, ...tot);
-  for (const c in d) if (isEvent(c, fluence)) ymax = Math.max(ymax, ...cut(d[c]));
-  const floor = ymax * 1e-12;
+  const rmax = Math.max(0, ...tot);
+  let fmax = 0;
+  for (const c in d) if (isEvent(c, fluence)) fmax = Math.max(fmax, ...cut(d[c]));
+  // the left axis is the rates' (the event's alone when there is no rate at all)
+  const top = rmax > 0 ? rmax : fmax;
+  const yDom = top > 0 ? [top * 1e-12, top * 10 ** 0.5] : null;
+  const floor = yDom ? yDom[0] : 0;
+  const fDom = rmax > 0 && fmax > 0 ? yDom.map((v) => v * 10 ** Math.ceil(Math.log10(fmax / rmax))) : null;
+  const floorFor = (c) => (fDom && isEvent(c, fluence) ? fDom[0] : floor);
   const series = [];
   let xmin = Infinity;
   let xmax = 0;
   for (const c of Object.keys(COMP)) {
     if (!d[c]) continue;
     const y = cut(d[c]);
-    if (!(Math.max(...y) > floor)) continue;
+    const f = floorFor(c);
+    if (!(Math.max(...y) > f)) continue;
     for (let i = 0; i < E.length; i++)
-      if (y[i] > floor) {
+      if (y[i] > f) {
         xmin = Math.min(xmin, E[i]);
         xmax = Math.max(xmax, E[i]);
       }
     series.push(componentSeries(c, E, y, fluence));
   }
   if (series.length > 1) series.push(totalSeries(E, tot));
+  const u = units(sp);
+  if (fDom) u.fluence = { ...u.fluence, domain: fDom, floor: fDom[0] };
   const pad = 10 ** 0.2;
   return {
     x: {
@@ -155,8 +167,8 @@ export function chartSpec(res, sp, { fluence = false, edges = [] } = {}) {
       csvName: 'E',
       domain: series.length ? [xmin / pad, xmax * pad] : [1e-3, 1e5],
     },
-    y: ymax > 0 ? { domain: [floor, ymax * 10 ** 0.5] } : {},
-    units: units(sp),
+    y: yDom ? { domain: yDom } : {},
+    units: u,
     series,
     floor,
     bands: edges.slice(0, -1).map((x0, k) => ({ id: `b${k}`, x0, x1: edges[k + 1] })),

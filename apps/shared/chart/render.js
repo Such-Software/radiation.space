@@ -8,7 +8,7 @@
 
 import { makeScale, padDomain, toUnit } from './scale.js';
 import { ticksFor } from './ticks.js';
-import { segments, decimate, nearestIndex, xExtent, yExtent, unitGroups, valid } from './series.js';
+import { segments, decimate, nearestIndex, xExtent, yExtent, unitGroups, valid, floorOf } from './series.js';
 import { valueAt } from './describe.js';
 
 /** The chart tokens of site/styles/tokens.css, for contexts with no stylesheet (tests, workers). */
@@ -54,29 +54,59 @@ function defaultDomain(type) {
 /**
  * The axes as drawn: types, app labels and domains with zoom applied. x: the zoom, else the app's
  * domain, else the data. y: the zoom, else (zoomed in x only) the data in view, else the app's
- * domain, else the data, padded.
+ * domain, else the data, padded. A second unit group with a visible series gets its own scale, y2
+ * (the right axis), resolved the same way from view.y2 and its group's domain; fitted on a log
+ * axis, it is the left domain moved by whole decades when that holds the data, so one grid serves
+ * both axes.
  */
 export function resolveAxes(spec, state = {}) {
   const xType = spec.x?.type ?? 'linear';
   const yType = spec.y?.type ?? 'linear';
-  const o = { xType, yType, floor: spec.floor ?? null, hidden: state.hidden };
+  const o = { xType, yType, floor: (s) => floorOf(spec, s), hidden: state.hidden };
   const vis = visibleSeries(spec, state);
   const all = spec.series ?? [];
+  const g2 = unitGroups(spec).find((g) => !g.primary) ?? null;
+  const in2 = (s) => !!g2 && (s.unit ?? null) === g2.key;
+  const vis2 = vis.filter(in2);
   const xDom = state.view?.x ?? spec.x?.domain ?? xExtent(vis.length ? vis : all, o) ?? defaultDomain(xType);
+  const pad = yType === 'log' ? 0.15 : 0.06;
+  const extent = (list, range) => {
+    const e = yExtent(list, { ...o, xRange: range });
+    return e && yType === 'linear' && list.some((s) => s.mark === 'bars') ? [Math.min(0, e[0]), e[1]] : e;
+  };
   const fit = (range) => {
-    let e = yExtent(vis, { ...o, xRange: range });
-    if (!e) return null;
-    if (yType === 'linear' && vis.some((s) => s.mark === 'bars')) e = [Math.min(0, e[0]), e[1]];
-    return padDomain(yType, e, yType === 'log' ? 0.15 : 0.06);
+    const e = extent(
+      vis.filter((s) => !in2(s)),
+      range,
+    );
+    return e && padDomain(yType, e, pad);
   };
   let yDom = state.view?.y ?? null;
   if (!yDom && state.view?.x) yDom = fit(state.view.x);
   if (!yDom) yDom = spec.y?.domain ?? fit(null) ?? defaultDomain(yType);
-  return {
+  const out = {
     x: { type: xType, label: spec.x?.label ?? null, domain: [...xDom] },
     y: { type: yType, label: spec.y?.label ?? null, domain: [...yDom] },
   };
+  if (!vis2.length) return out;
+  const fit2 = (range) => {
+    const e = extent(vis2, range);
+    if (!e) return null;
+    if (yType === 'log') {
+      const k = Math.ceil(Math.log10(e[1]) + pad - Math.log10(yDom[1]));
+      if (yDom[0] * 10 ** k <= e[0]) return [yDom[0] * 10 ** k, yDom[1] * 10 ** k];
+    }
+    return padDomain(yType, e, pad);
+  };
+  let y2 = state.view?.y2 ?? null;
+  if (!y2 && state.view?.x) y2 = fit2(state.view.x);
+  if (!y2) y2 = g2.domain ?? fit2(null) ?? yDom;
+  out.y2 = { type: yType, label: g2.label, key: g2.key, domain: [...y2] };
+  return out;
 }
+
+/** The y scale of a series: the right axis' for the second unit group, else the left. */
+const syOf = (L, s) => (L.sy2 && (s.unit ?? null) === L.axesInfo.y2.key ? L.sy2 : L.sy);
 
 const font = (theme, px, weight = 400) => `${weight} ${px}px ${theme.font}`;
 
@@ -93,7 +123,7 @@ export function layout(
   if (!axes) return bareLayout(spec, state, { width, height, pad });
   const ax = resolveAxes(spec, state);
   const groups = unitGroups(spec, state?.hidden);
-  const second = groups.find((g) => !g.primary && g.label) ?? null;
+  const second = ax.y2 ?? null;
   // the left title names the primary unit group unless the app gave one
   if (!ax.y.label) ax.y.label = unitGroups(spec)[0]?.label ?? null;
   ctx.font = font(theme, TICK_PX);
@@ -106,7 +136,13 @@ export function layout(
   const yt = ticksFor(sy0, { measure, orient: 'y', lineHeight: LINE_H });
   const yw = Math.max(0, ...yt.ticks.filter((t) => t.label).map((t) => measure(t.label)));
   const left = Math.ceil(yw + 8 + (ax.y.label ? TITLE_PX + 8 : 0) + 2);
-  let right = second ? Math.ceil(yw + 8 + TITLE_PX + 8 + 2) : 14;
+  let right = 14;
+  if (second) {
+    const sy2 = makeScale(ax.y.type, second.domain, [top + plotH, top]);
+    const yt2 = ticksFor(sy2, { measure, orient: 'y', lineHeight: LINE_H });
+    const w2 = Math.max(0, ...yt2.ticks.filter((t) => t.label).map((t) => measure(t.label)));
+    right = Math.ceil(w2 + 8 + (second.label ? TITLE_PX + 8 : 0) + 2);
+  }
   const side = sideLabels(spec, state, sy0);
   if (side.length) {
     ctx.font = font(theme, NOTE_PX, 500);
@@ -134,16 +170,20 @@ export function bareLayout(spec, state, { width, height, pad = 2 }) {
   const plot = { x: pad, y: pad, w: Math.max(1, width - 2 * pad), h: Math.max(1, height - 2 * pad) };
   const sx = makeScale(ax.x.type, ax.x.domain, [plot.x, plot.x + plot.w]);
   const sy = makeScale(ax.y.type, ax.y.domain, [plot.y + plot.h, plot.y]);
-  return { width, height, axes: false, groups: null, second: null, axesInfo: ax, plot, sx, sy };
+  const sy2 = ax.y2 ? makeScale(ax.y.type, ax.y2.domain, [plot.y + plot.h, plot.y]) : null;
+  return { width, height, axes: false, groups: null, second: null, axesInfo: ax, plot, sx, sy, sy2 };
 }
 
 function finish(ax, plot, extra) {
   const sx = makeScale(ax.x.type, ax.x.domain, [plot.x, plot.x + plot.w]);
   const sy = makeScale(ax.y.type, ax.y.domain, [plot.y + plot.h, plot.y]);
-  const L = { ...extra, axesInfo: ax, plot, sx, sy };
+  const sy2 = ax.y2 ? makeScale(ax.y.type, ax.y2.domain, [plot.y + plot.h, plot.y]) : null;
+  const L = { ...extra, axesInfo: ax, plot, sx, sy, sy2 };
   if (extra.axes) {
+    const yTicks = (s) => ticksFor(s, { measure: extra.measure, orient: 'y', lineHeight: LINE_H });
     L.xt = ticksFor(sx, { measure: extra.measure, orient: 'x', lineHeight: LINE_H });
-    L.yt = ticksFor(sy, { measure: extra.measure, orient: 'y', lineHeight: LINE_H });
+    L.yt = yTicks(sy);
+    L.yt2 = sy2 ? yTicks(sy2) : null;
   }
   delete L.measure;
   return L;
@@ -151,8 +191,8 @@ function finish(ax, plot, extra) {
 
 /** True when any series has at least one drawable point. */
 export function hasData(spec) {
-  const o = { xType: spec.x?.type, yType: spec.y?.type, floor: spec.floor ?? null };
   return (spec.series ?? []).some((s) => {
+    const o = { xType: spec.x?.type, yType: spec.y?.type, floor: floorOf(spec, s) };
     const n = Math.min(s.x?.length ?? 0, s.y?.length ?? 0);
     for (let i = 0; i < n; i++) if (valid(s.x[i], s.y[i], o)) return true;
     return false;
@@ -166,9 +206,8 @@ const clipPlot = (ctx, p) => {
   ctx.clip();
 };
 
-/** Pixel x of a data x; pixel y of a data y. */
+/** Pixel x of a data x. */
 const px = (L, v) => L.sx.fwd(v);
-const py = (L, v) => L.sy.fwd(v);
 
 function drawGrid(ctx, L, theme) {
   const { plot } = L;
@@ -199,6 +238,7 @@ function drawGrid(ctx, L, theme) {
   ctx.moveTo(plot.x + 0.5, plot.y);
   ctx.lineTo(plot.x + 0.5, plot.y + plot.h + 0.5);
   ctx.lineTo(plot.x + plot.w, plot.y + plot.h + 0.5);
+  if (L.sy2) ctx.lineTo(plot.x + plot.w - 0.5, plot.y);
   ctx.stroke();
 }
 
@@ -221,12 +261,20 @@ function drawAxisText(ctx, L, spec, state, theme) {
   }
   // y labels, left and (with a second unit group) right
   ctx.textBaseline = 'middle';
-  const yLabels = L.yt.ticks.filter((t) => t.label && t.p >= plot.y - 0.5 && t.p <= plot.y + plot.h + 0.5);
+  const inY = (t) => t.label && t.p >= plot.y - 0.5 && t.p <= plot.y + plot.h + 0.5;
   ctx.textAlign = 'right';
-  for (const t of yLabels) ctx.fillText(t.label, plot.x - 7, t.p);
-  if (L.second) {
+  for (const t of L.yt.ticks.filter(inY)) ctx.fillText(t.label, plot.x - 7, t.p);
+  if (L.yt2) {
+    // the right axis has its own scale: a short tick marks each label (off the grid when zoomed)
     ctx.textAlign = 'left';
-    for (const t of yLabels) ctx.fillText(t.label, plot.x + plot.w + 7, t.p);
+    for (const t of L.yt2.ticks.filter(inY)) {
+      const y = Math.round(t.p) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(plot.x + plot.w, y);
+      ctx.lineTo(plot.x + plot.w + 4, y);
+      ctx.stroke();
+      ctx.fillText(t.label, plot.x + plot.w + 7, t.p);
+    }
   } else if (L.side) {
     ctx.font = font(theme, NOTE_PX, 500);
     ctx.textAlign = 'left';
@@ -254,7 +302,7 @@ function drawAxisText(ctx, L, spec, state, theme) {
     ctx.fillText(ax.y.label, 0, 0, plot.h);
     ctx.restore();
   }
-  if (L.second) {
+  if (L.second?.label) {
     ctx.save();
     ctx.translate(L.width - 2, plot.y + plot.h / 2);
     ctx.rotate(Math.PI / 2);
@@ -268,9 +316,10 @@ function runPixels(L, s, i0, i1) {
   const n = i1 - i0 + 1;
   const xs = new Float64Array(n);
   const ys = new Float64Array(n);
+  const sy = syOf(L, s);
   for (let k = 0; k < n; k++) {
     xs[k] = px(L, s.x[i0 + k]);
-    ys[k] = py(L, s.y[i0 + k]);
+    ys[k] = sy.fwd(s.y[i0 + k]);
   }
   if (n > 2 * L.plot.w) {
     const d = decimate(xs, ys);
@@ -320,7 +369,7 @@ function visibleRange(L, s) {
 /** One series: line, step or bars; faded after `fadeAfter`. */
 export function drawSeries(ctx, L, spec, s, theme, { alpha = 1 } = {}) {
   const mark = s.mark ?? 'line';
-  const o = { xType: L.sx.type, yType: L.sy.type, floor: spec.floor ?? null, gapMs: spec.gapMs ?? null };
+  const o = { xType: L.sx.type, yType: L.sy.type, floor: floorOf(spec, s), gapMs: spec.gapMs ?? null };
   const [a, b] = visibleRange(L, s);
   if (b < a) return;
   const width = s.width ?? 2;
@@ -357,8 +406,9 @@ export function drawSeries(ctx, L, spec, s, theme, { alpha = 1 } = {}) {
 }
 
 function drawBars(ctx, L, spec, s, a, b, alpha) {
-  const o = { xType: L.sx.type, yType: L.sy.type, floor: spec.floor ?? null };
-  const base = L.sy.type === 'log' ? L.plot.y + L.plot.h : Math.min(L.plot.y + L.plot.h, py(L, 0));
+  const o = { xType: L.sx.type, yType: L.sy.type, floor: floorOf(spec, s) };
+  const sy = syOf(L, s);
+  const base = sy.type === 'log' ? L.plot.y + L.plot.h : Math.min(L.plot.y + L.plot.h, sy.fwd(0));
   // a bar covers its interval: to the next point, or s.barWidth (in x units) for the last one
   const typical = s.barWidth ?? (b > a ? (s.x[b] - s.x[a]) / (b - a) : 1);
   for (let i = a; i <= b; i++) {
@@ -367,7 +417,7 @@ function drawBars(ctx, L, spec, s, a, b, alpha) {
     const next = i + 1 < s.x.length ? Math.min(s.x[i + 1] - s.x[i], typical * 1.5) : typical;
     const x1 = px(L, s.x[i] + (s.barWidth ?? next));
     const w = Math.max(1, x1 - x0 - 2);
-    const y = py(L, s.y[i]);
+    const y = sy.fwd(s.y[i]);
     ctx.globalAlpha = s.fadeAfter != null && s.x[i] > s.fadeAfter ? alpha * 0.35 : alpha;
     ctx.fillStyle = s.colorFor ? s.colorFor(s.y[i]) : (s.color ?? DEFAULT_THEME.ink);
     // a zero is a 1 px stub on the baseline, so a quiet interval reads as data, not as missing
@@ -381,15 +431,16 @@ function drawBars(ctx, L, spec, s, a, b, alpha) {
 /** Horizontal reference lines (scale thresholds), each hidden with the series it belongs to. */
 export function drawRefLines(ctx, L, spec, state, theme, { labels = true } = {}) {
   const { plot } = L;
-  const [lo, hi] = [Math.min(...L.sy.domain), Math.max(...L.sy.domain)];
   ctx.font = font(theme, NOTE_PX, 500);
   ctx.textAlign = 'right';
   const taken = [];
   for (const r of spec.refLines ?? []) {
     if (r.series && state?.hidden?.has(r.series)) continue;
-    if (r.series && !(spec.series ?? []).some((s) => s.id === r.series)) continue;
-    if (!(r.y >= lo && r.y <= hi)) continue;
-    const y = Math.round(py(L, r.y)) + 0.5;
+    const owner = r.series ? (spec.series ?? []).find((s) => s.id === r.series) : null;
+    if (r.series && !owner) continue;
+    const sy = owner ? syOf(L, owner) : L.sy;
+    if (!(r.y >= Math.min(...sy.domain) && r.y <= Math.max(...sy.domain))) continue;
+    const y = Math.round(sy.fwd(r.y)) + 0.5;
     if (r.line !== false) {
       ctx.strokeStyle = r.color ?? theme.tick;
       ctx.globalAlpha = L.axes ? 0.55 : 0.35;
@@ -575,7 +626,7 @@ export function drawOverlay(ctx, L, spec, state = {}, theme = DEFAULT_THEME) {
     for (const v of h.values) {
       if (v.y == null || !v.at) continue;
       const vx = px(L, v.at);
-      const vy = py(L, v.y);
+      const vy = syOf(L, v).fwd(v.y);
       if (!Number.isFinite(vy)) continue;
       ctx.beginPath();
       ctx.arc(vx, vy, 3.5, 0, 2 * Math.PI);
@@ -599,13 +650,18 @@ export function hitTest(L, spec, state, pxX) {
   const { plot } = L;
   if (pxX < plot.x - 1 || pxX > plot.x + plot.w + 1) return null;
   const vis = visibleSeries(spec, state);
-  const o = { xType: L.sx.type, yType: L.sy.type, floor: spec.floor ?? null, gapMs: spec.gapMs ?? null };
+  const o = (s) => ({
+    xType: L.sx.type,
+    yType: L.sy.type,
+    floor: floorOf(spec, s),
+    gapMs: spec.gapMs ?? null,
+  });
   const xv = L.sx.inv(pxX);
   let best = null;
   for (const s of vis) {
     if (!s.x?.length) continue;
     const i = nearestIndex(s.x, xv, L.sx.type);
-    if (!valid(s.x[i], s.y[i], o)) continue;
+    if (!valid(s.x[i], s.y[i], o(s))) continue;
     const d = Math.abs(px(L, s.x[i]) - pxX);
     if (!best || d < best.d) best = { d, s, i };
   }
@@ -620,7 +676,7 @@ function snapAny(L, spec, vis, xv, o) {
   for (const s of vis) {
     const n = Math.min(s.x?.length ?? 0, s.y?.length ?? 0);
     for (let i = 0; i < n; i++) {
-      if (!valid(s.x[i], s.y[i], o)) continue;
+      if (!valid(s.x[i], s.y[i], o(s))) continue;
       const d = Math.abs(toUnit(L.sx.type, s.x[i]) - toUnit(L.sx.type, xv));
       if (!best || d < best.d) best = { d, s, i };
     }
@@ -630,7 +686,10 @@ function snapAny(L, spec, vis, xv, o) {
   return { x: X, i: best.i, id: best.s.id, values: valuesAt(L, spec, vis, X, o) };
 }
 
-/** Every visible series' value at x: its own point when it has one there, else interpolated. */
+/**
+ * Every visible series' value at x: its own point when it has one there, else interpolated. `o(s)`
+ * gives a series' validity options (its floor).
+ */
 export function valuesAt(L, spec, vis, X, o) {
   return vis.map((s) => {
     let y = null;
@@ -638,9 +697,9 @@ export function valuesAt(L, spec, vis, X, o) {
     if (s.x?.length) {
       const j = nearestIndex(s.x, X, L.sx.type);
       if (Math.abs(px(L, s.x[j]) - px(L, X)) < 0.5) {
-        if (valid(s.x[j], s.y[j], o)) [y, at] = [s.y[j], s.x[j]];
+        if (valid(s.x[j], s.y[j], o(s))) [y, at] = [s.y[j], s.x[j]];
       } else {
-        y = valueAt(s, X, o);
+        y = valueAt(s, X, o(s));
         at = y == null ? null : X;
       }
     }

@@ -11,11 +11,11 @@ use it.
 ## Why its own
 
 - Size. Plotly is 4.56 MB of the spectrum explorer's 5.71 MB script. The whole chart is about
-  41 kB minified (16 kB gzip), and the sparkline entry that the live Now card needs is 9.8 kB
-  minified (4.2 kB gzip), small enough for a first script.
+  42 kB minified (17 kB gzip), and the sparkline entry that the live Now card needs is 11 kB
+  minified (4.6 kB gzip), small enough for a first script.
 - Units. In the explorer's "event fluence" mode the SEP and solar-neutron lines are in a different
   unit from every other line. The chart groups series by unit in the legend, the readout, a
-  right-hand axis title and the CSV, instead of a suffix on a legend name.
+  right-hand axis with its own range and the CSV, instead of a suffix on a legend name.
 - Phones. A chart in a scrolling column must not trap vertical scroll or pinch. The touch plan
   below keeps both with the page.
 - One look. Colors come from one palette and the chart tokens, on screen and in exported images.
@@ -97,17 +97,32 @@ The chart computes no physics and reads no app state: Total and the bin table al
 series, whatever is hidden. The CSV holds every series over its full range; hiding and zoom are
 views.
 
+**Unit groups and the right axis.** Series are grouped by `unit`; the primary group is the
+Total's (else the first series'). A second group, while one of its series is visible, gets its
+own y scale on the right: its own tick labels and title, and its own range, so a fluence of 10⁹
+never sets the range of rates of 10⁻⁶ (the explorer once fitted both to one axis and cut the GCR
+and the Total off the bottom). A `units` entry may carry `domain` (the app's range for that
+axis, as `y.domain` is for the left) and `floor` (where that group's lines break, in place of
+`floor`). Without a domain the right axis is fitted to its data, and on log axes it is the left
+range moved by whole decades when that holds the data, so the right labels sit on the left grid
+lines and one grid serves both. A box zoom zooms both axes by the same pixels (`view.y` and
+`view.y2`); a flat box zoom fits each to its own data. The readout and the overlay dots read each
+series on its own scale. A chart has at most two unit groups.
+
 ## Interaction
 
 - Mouse: hover reads every visible series at the nearest data point; drag a box to zoom, a nearly
   flat drag zooms x and fits y; double-click or the "Reset zoom" chip resets. A legend click
   toggles a series at once; a second click on it within 300 ms isolates it (and shows all again
-  when it was isolated). Hovering a legend item dims the others.
+  when it was isolated). Hovering a legend item dims the others. With a mouse the legend is not
+  the readout, so its items flow at their own width on one line each, and a second unit group
+  follows on the same line behind a rule, headed with its unit and "right axis".
 - Touch: the plot box sets `touch-action: pan-y pinch-zoom`, so a vertical swipe scrolls the page
   and a pinch zooms the page. A tap pins the readout, a horizontal drag scrubs it, and the legend
-  becomes the readout, with the energy or time, "Zoom in", "Zoom out", "Reset" and a close button
-  above it. There is no zoom gesture on touch, and panning is dropped as a gesture everywhere:
-  zoom out, read elsewhere, zoom in.
+  becomes the readout, a grid of fixed columns, with the energy or time, "Zoom in", "Zoom out",
+  "Reset" and a close button above it. While that header shows, the "Reset zoom" chip on the plot
+  hides, so there is one Reset at a time. There is no zoom gesture on touch, and panning is
+  dropped as a gesture everywhere: zoom out, read elsewhere, zoom in.
 - Keyboard: the plot is focusable. ← → move along the data, Shift moves a decade (an hour on a
   time axis), Home and End go to the ends, + and - zoom around the crosshair, 0 resets, Escape
   clears. A polite live region reads the values while the plot has focus, at most every 400 ms.
@@ -140,10 +155,10 @@ box), capped at a device pixel ratio of 2. The plot box has a fixed CSS height,
 The build (`tools/build-site.mjs`) prints two budgets with every run and warns above them; it
 does not fail on them.
 
-| What                                                      | Measured 2026-11-22          | Warns above |
-| --------------------------------------------------------- | ---------------------------- | ----------- |
-| The chart's share of an app script (`apps/shared/chart/`) | 41 kB minified (16 kB gzip)  | 45 kB       |
-| The sparkline entry `chart/spark.js`, bundled on its own  | 9.8 kB minified, 4.2 kB gzip | 5 kB gzip   |
+| What                                                      | Measured 2026-11-22         | Warns above |
+| --------------------------------------------------------- | --------------------------- | ----------- |
+| The chart's share of an app script (`apps/shared/chart/`) | 42 kB minified (17 kB gzip) | 45 kB       |
+| The sparkline entry `chart/spark.js`, bundled on its own  | 11 kB minified, 4.6 kB gzip | 5 kB gzip   |
 
 The chart came out above the design's estimate of 20 to 28 kB; the budget holds it near its size
 when the spectrum explorer adopted it, and trimming it is open work. The sparkline budget is in

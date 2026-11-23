@@ -123,10 +123,20 @@ test('the figure: background, title, caption, both unit titles, grouped legend, 
   assert.ok(t.includes(spec.caption));
   assert.ok(t.includes('omni flux (cm⁻² s⁻¹ MeV⁻¹)'), 'left unit title');
   assert.ok(t.includes('event fluence (cm⁻² MeV⁻¹)'), 'right unit title');
-  assert.ok(t.includes('Event fluence (cm⁻² MeV⁻¹)'), 'legend group heading for the fluence series');
+  assert.ok(
+    t.includes('Event fluence (cm⁻² MeV⁻¹), right axis'),
+    'legend group heading for the fluence series',
+  );
   assert.ok(t.includes(footer));
   // legend: rate group first, Total last in it, then the heading, then SEP
-  const order = ['GCR', 'Trapped (AP8/AE8)', 'Secondary', 'Total', 'Event fluence (cm⁻² MeV⁻¹)', 'SEP'];
+  const order = [
+    'GCR',
+    'Trapped (AP8/AE8)',
+    'Secondary',
+    'Total',
+    'Event fluence (cm⁻² MeV⁻¹), right axis',
+    'SEP',
+  ];
   const at = order.map((x) => t.lastIndexOf(x));
   for (let i = 1; i < at.length; i++) assert.ok(at[i] > at[i - 1], `${order[i]} after ${order[i - 1]}`);
   assert.ok(fig.height > 440 + 100);

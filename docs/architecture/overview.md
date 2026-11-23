@@ -135,7 +135,7 @@ unit (event fluence has its own legend group and axis title), leaves vertical sc
 the page on touch (a tap reads values, buttons zoom), and exports a titled PNG and a CSV with a
 unit per column. The build prints its size with every run and warns above the budgets: 45 kB
 minified for the chart in an app script (41 kB today), and 5 kB gzip for the sparkline entry that
-the live Now card will use (4.2 kB). [Charts](charts.md) has the API and the touch plan.
+the live Now card will use (4.6 kB gzip). [Charts](charts.md) has the API and the touch plan.
 
 The 3D explorer is a set of modules, each owning one part of the page; `main.js` only installs
 them in order and boots:

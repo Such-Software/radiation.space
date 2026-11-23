@@ -3,7 +3,7 @@
 // sentence (spec.summary) from numbers it already computes; nothing here reads the picture. Pure.
 
 import { fmt, utc } from '../format.js';
-import { unitGroups, lowerBound, valid, xExtent } from './series.js';
+import { unitGroups, lowerBound, valid, xExtent, floorOf } from './series.js';
 import { plain } from './ticks.js';
 
 const SCALE_WORD = { log: 'log scale', linear: 'linear scale', time: 'UTC' };
@@ -18,8 +18,9 @@ const list = (items) =>
   items.length <= 2 ? items.join(' and ') : items.slice(0, -1).join(', ') + ' and ' + items.at(-1);
 
 /**
- * The structural sentence. `axes` is { x: { type, label, domain }, y: { type, label, domain } }
- * as drawn (zoom applied), `hidden` a Set of hidden series ids.
+ * The structural sentence. `axes` is { x: { type, label, domain }, y: { type, label, domain },
+ * y2? } as drawn (zoom applied; y2 the right axis of a second unit group), `hidden` a Set of
+ * hidden series ids.
  */
 export function describe(spec, { axes, hidden = new Set() } = {}) {
   const parts = [];
@@ -31,7 +32,12 @@ export function describe(spec, { axes, hidden = new Set() } = {}) {
     return `${name} from ${at(a.type, a.domain[0])} to ${at(a.type, a.domain[1])}${a.type === 'time' ? '' : ', ' + SCALE_WORD[a.type]}`;
   };
   const yName = spec.y?.label || groups[0]?.label || 'value';
-  const axesText = [ax(axes?.x, axes?.x?.type === 'time' ? 'Time' : 'x'), ax(axes?.y, yName)].filter(Boolean);
+  const right = axes?.y2 ? ax(axes.y2, 'value') : null;
+  const axesText = [
+    ax(axes?.x, axes?.x?.type === 'time' ? 'Time' : 'x'),
+    ax(axes?.y, yName),
+    right && `on the right axis, ${right}`,
+  ].filter(Boolean);
   if (axesText.length) parts.push(capital(axesText.join('; ')) + '.');
   const shown = (s) => !hidden.has(s.id);
   const anyData = (spec.series ?? []).some((s) => s.x?.length);
@@ -114,12 +120,12 @@ export function dataTable(spec, { xType = 'linear', yType = 'linear' } = {}) {
     { id: 'x', label: spec.x?.label ?? (xType === 'time' ? 'Time (UTC)' : 'x'), unit: '' },
     ...series.map((s) => ({ id: s.id, label: s.label ?? s.id, unit: unitOf(s) })),
   ];
-  const ext = xExtent(series, { xType, yType, floor: spec.floor });
+  const ext = xExtent(series, { xType, yType, floor: (s) => floorOf(spec, s) });
   if (!ext) return { head, rows: [] };
   const tol = xType === 'time' ? (spec.gapMs ?? 30 * 60e3) : null;
   const rows = samplePoints(xType, ext).map((xv) => [
     xType === 'time' ? utc(xv) : plain(xv),
-    ...series.map((s) => fmt(valueAt(s, xv, { xType, yType, floor: spec.floor, gapMs: tol }) ?? NaN)),
+    ...series.map((s) => fmt(valueAt(s, xv, { xType, yType, floor: floorOf(spec, s), gapMs: tol }) ?? NaN)),
   ]);
   return { head, rows };
 }
