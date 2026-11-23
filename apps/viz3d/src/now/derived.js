@@ -16,8 +16,8 @@
  * the same words; where neither is valid the card says "Dose model unavailable" and Details lists
  * the inputs the page's own model uses, each marked assumed.
  */
-import { FLAGS } from '../../../shared/inputs/flags.js';
 import { kpText } from '../../../shared/kp.js';
+import { MO } from './model.js';
 
 /** The places on the card, in order, with their short names. */
 export const PLACES = [
@@ -35,11 +35,10 @@ export function dose2(x) {
 }
 
 const utc = (iso) => (iso ? `${String(iso).slice(11, 16)} UTC` : '');
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "2025-12" as "Dec 2025". */
 const monthText = (ym) => {
   const m = /^(\d{4})-(\d{2})/.exec(ym || '');
-  return m ? `${MONTHS[+m[2] - 1]} ${m[1]}` : '';
+  return m ? `${MO[+m[2] - 1]} ${m[1]}` : '';
 };
 
 /** Basis words for an input source code, when only the compact entry is at hand. */
@@ -143,7 +142,16 @@ function fromFull(p) {
 }
 
 /** Text of a flag code, or null for a code this page has no words for (shown nowhere). */
-export const flagWords = (code) => (FLAGS[code] ? FLAGS[code].text : null);
+export const flagWords = (code) => (FLAG_TEXT[code] ? FLAG_TEXT[code].text : null);
+let FLAG_TEXT = {};
+/**
+ * Give this module the flags' words (apps/shared/inputs/flags.js). The 3D scene provides them
+ * (RS_APP 'flags'), so the 3.7 kB of words stay out of the page's first script; until then a flag
+ * has no words and Details lists none.
+ */
+export function useFlagWords(flags) {
+  FLAG_TEXT = flags || {};
+}
 
 /**
  * The input rows of "What the model uses now", from the full document's inputs when present
@@ -344,7 +352,7 @@ export function doseNow({ summary, full, now, sLevel = 0 }) {
   }).filter(Boolean);
   if (!places.length) return { ok: false, reason: 'absent', places: [], flags: [], storm: null };
   const codes = [...new Set([...(src.flags || []), ...places.flatMap((p) => p.flags || [])])];
-  const flags = codes.map((code) => ({ code, text: flagWords(code) })).filter((f) => f.text);
+  const flags = codes.map((code) => ({ code, text: flagWords(code) }));
   // The storm part: rates now where the model has the event, else the line that it does not.
   const withSep = places.filter(
     (p) => p.sep && (Number.isFinite(p.sep.uSv_h) || Number.isFinite(p.sep.event_mSv)),
@@ -368,7 +376,7 @@ export function doseNow({ summary, full, now, sLevel = 0 }) {
 /** "14:05 UTC 22 Nov": a time with its day, since an event can run for days. */
 const utcDay = (iso) => {
   const d = new Date(iso);
-  return Number.isFinite(d.getTime()) ? `${utc(iso)} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}` : '';
+  return Number.isFinite(d.getTime()) ? `${utc(iso)} ${d.getUTCDate()} ${MO[d.getUTCMonth()]}` : '';
 };
 /**
  * From when an event dose is counted: the first run that saw the event (counted_from), which is

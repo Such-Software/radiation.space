@@ -149,7 +149,7 @@ export function mountNow(rs) {
     const hl = paint(c.summary, c.t, offRows(c), c.spark, { text: '◐ Recorded', tone: 'recorded' });
     $('now-bar-age').textContent = whenText(c.t, { year: false });
     $('now-src').textContent = c.archival
-      ? `Archival · ${archiveSources(c.backfilled).replace(/ \([^)]*\)/g, '')}`
+      ? `Archival · ${archiveSources(c.backfilled)}`
       : 'Recorded by this site · NOAA SWPC';
     const note = hl.levels.S > 0;
     $('now-replay').hidden = !note;

@@ -343,7 +343,7 @@ export function sparkAxis(id, ys) {
 
 // ---------------------------------------------------------------- off live (live-ux 7.6)
 
-const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "20 Nov 2026, 03:10 UTC" of ms; `year: false` drops the year. */
 export function whenText(ms, { year = true } = {}) {
   const d = new Date(ms);
@@ -394,15 +394,15 @@ export const REPLAY_NOTE = 'Measured values. The 3D view does not draw measured 
 
 /** Who published each feed the historical library imports (services/ingest/library/). */
 const ARCHIVE_OF = {
-  protons: 'NOAA NCEI (GOES)',
-  xrays: 'NOAA NCEI (GOES)',
-  kp: 'GFZ Potsdam (Kp)',
-  wind: 'NASA OMNI (solar wind)',
-  mag: 'NASA OMNI (solar wind)',
+  protons: 'NOAA NCEI',
+  xrays: 'NOAA NCEI',
+  kp: 'GFZ Potsdam',
+  wind: 'NASA OMNI',
+  mag: 'NASA OMNI',
 };
 /**
- * The archives the feeds at a recorded time came from, for a source line: "NOAA NCEI (GOES),
- * GFZ Potsdam (Kp)", or '' when none was imported. `backfilled` is conditionsAt's. Pure.
+ * The archives the feeds at a recorded time came from, for a source line: "NOAA NCEI, GFZ
+ * Potsdam", or '' when none was imported. `backfilled` is conditionsAt's. Pure.
  */
 export function archiveSources(backfilled) {
   return [

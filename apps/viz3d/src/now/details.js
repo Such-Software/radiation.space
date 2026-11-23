@@ -13,7 +13,16 @@
  * it has loaded (RS_APP 'series' and 'createChart'), and until then their boxes wait empty.
  */
 import { freshEntry, headline, utcTime, pfu, signed, whenText, archiveSources } from './model.js';
-import { doseNow, dose2, inputRows, pageInputRows, rangeText, kpForProbe } from './derived.js';
+import {
+  doseNow,
+  dose2,
+  inputRows,
+  pageInputRows,
+  rangeText,
+  kpForProbe,
+  flagWords,
+  useFlagWords,
+} from './derived.js';
 import { S, R, G, refLines, classLabels, gLevel } from '../../../shared/swpc-scales.js';
 import { kpText } from '../../../shared/kp.js';
 import { levelColor, COMPONENTS } from '../../../shared/palette.js';
@@ -60,6 +69,11 @@ export function mountDetails(rs, state) {
   let ser = {};
   const fullSubs = new Set();
   const charts = {};
+  // the flags' words come with the 3D scene (derived.js useFlagWords)
+  rs.when('flags', (f) => {
+    useFlagWords(f);
+    if (state.open || state.sheet) render();
+  });
 
   /** What Details describes: the present, or the clock's time off live. */
   function view() {
@@ -402,8 +416,9 @@ export function mountDetails(rs, state) {
         })
         .join('');
       html += `<p class="nd-acc">Model; the likely ranges come from its comparisons with dosimeters on the ISS (DOSIS, DOSTEL) and in cruise to Mars (MSL/RAD). Computed at ${esc(utcTime(d.t))}. ${wiki('dose', 'Method ›')}</p>`;
-      if (d.flags.length)
-        html += `<ul class="nd-flags">${d.flags.map((f) => `<li>${esc(f.text)}</li>`).join('')}</ul>`;
+      const words = d.flags.map((f) => flagWords(f.code)).filter(Boolean);
+      if (words.length)
+        html += `<ul class="nd-flags">${words.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>`;
     } else if (off) {
       html += `<p class="nd-acc">The server computes the dose for the present only. For this time, the inputs above are the ones this page's model uses.</p>`;
     } else {

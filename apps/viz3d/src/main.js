@@ -24,6 +24,7 @@ import { installLive } from './live/conditions.js';
 import { installAdjust } from './live/adjust.js';
 import { rsApp } from './now/rsapp.js';
 import { createChart } from '../../shared/chart/chart.js';
+import { FLAGS } from '../../shared/inputs/flags.js';
 import { installRenderer } from './scene/renderer.js';
 import { installWorld } from './scene/world.js';
 import { installEmphasis } from './scene/emphasis.js';
@@ -98,6 +99,8 @@ installAdjust(app);
 // The Now card (the page's first script) draws its Details charts with the chart component, which
 // is too large for that script: the scene hands it over.
 rsApp().provide('createChart', createChart);
+// The flags' words likewise (now/derived.js useFlagWords).
+rsApp().provide('flags', FLAGS);
 
 // ------------------------------------------------------------------ boot
 /**
