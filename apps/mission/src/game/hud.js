@@ -64,6 +64,21 @@ export function createHud() {
     coachTimer = setTimeout(() => (el.hidden = true), ms);
   }
 
+  /**
+   * Take down what belongs to the cabin (banner, coach line, ticker) when a scene of its own
+   * starts: a course correction or the arrival must not open under a storm's debrief.
+   */
+  function clear() {
+    clearTimeout(bannerTimer);
+    clearTimeout(coachTimer);
+    $('banner').hidden = true;
+    $('coach').hidden = true;
+    $('ticker').innerHTML = '';
+  }
+
+  /** Is a banner up now? */
+  const bannerUp = () => !$('banner').hidden;
+
   function ticker(html) {
     const el = document.createElement('div');
     el.className = 'tick';
@@ -109,5 +124,5 @@ export function createHud() {
     }
   }
 
-  return { update, banner, coach, ticker, narrate };
+  return { update, banner, coach, ticker, narrate, clear, bannerUp };
 }

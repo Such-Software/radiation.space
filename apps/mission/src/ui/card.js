@@ -69,7 +69,9 @@ export function drawCard(res) {
   ctx.fill();
   ctx.stroke();
   drawDoseChart(ctx, r, res, C, { font: 15 });
-  // right column: band, stars, score
+  // right column: band, stars, score (alignment set here, not inherited from what was drawn before)
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
   const x0 = 870;
   ctx.fillStyle = C.muted;
   ctx.font = `500 16px ${sans}`;
@@ -87,6 +89,8 @@ export function drawCard(res) {
   ctx.font = `500 34px ${mono}`;
   ctx.fillText(String(res.score), x0, 500);
   // footer
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = C.accInk;
   ctx.font = `600 22px ${sans}`;
   ctx.fillText('radiation.space/mission', 64, 604);

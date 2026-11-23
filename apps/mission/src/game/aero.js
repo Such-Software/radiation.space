@@ -10,16 +10,25 @@ import { rgba } from './view.js';
 export function createAeroRenderer(C) {
   const stars = starfield(220, 23);
   const plasma = [];
+  let endedAt = null;
 
   function layout(box) {
     const portrait = box.h > box.w;
     const shipX = portrait ? box.w * 0.36 : box.w * 0.3;
     const mid = box.h * (portrait ? 0.5 : 0.52);
     const k = (box.h * (portrait ? 0.3 : 0.34)) / 34; // pixels per corridor unit
-    return { portrait, shipX, mid, k, scale: Math.min(portrait ? 0.9 : 1.3, box.h / 560) };
+    // on a large screen the ship grows with the type (u as in draw)
+    const u = Math.max(1, Math.min(2.2, box.w / 1700));
+    return {
+      portrait,
+      shipX,
+      mid,
+      k,
+      scale: Math.min(portrait ? 0.9 : 1.3 * Math.max(1, u * 0.8), box.h / 560),
+    };
   }
 
-  /** @param {object} s scene state: sim, time, still */
+  /** @param {object} s scene state: sim, time, still, hudH (the HUD bar's height, CSS pixels) */
   function draw(ctx, box, s) {
     const dpr = box.dpr;
     const a = s.sim;
@@ -97,12 +106,16 @@ export function createAeroRenderer(C) {
     ctx.arc(cx, cy, curve(-a.w), -Math.PI / 2 + 0.9, -Math.PI / 2 - 0.9, true);
     ctx.closePath();
     ctx.fill();
+    // the edges' names, at the screen's right where the curved edges have dropped
     ctx.font = `${12 * u}px ${C.sans}`;
     ctx.textAlign = 'right';
-    ctx.fillStyle = C.muted;
-    const lx = box.w - 16;
-    ctx.fillText('Too high: skip back to space', lx, yOf(a.w) - 8);
-    ctx.fillText('Too deep: too much heat', lx, yOf(-a.w) + 18);
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = C.ink2;
+    const lx = box.w - 16 * u;
+    const edgeY = (h, x) => cy - Math.sqrt(Math.max(0, curve(h) ** 2 - (x - cx) ** 2));
+    const lxMid = lx - 90 * u;
+    ctx.fillText('Too high: skip back to space', lx, edgeY(a.w, lxMid) - 8 * u);
+    ctx.fillText('Too deep: too much heat', lx, edgeY(-a.w, lxMid) + 18 * u);
 
     // the ship, nose along its flight path, and its plasma trail
     const y = yOf(a.h);
@@ -127,34 +140,78 @@ export function createAeroRenderer(C) {
     ctx.rotate(ang);
     drawCraft(ctx, C, { scale: L.scale, heat: glow, shield: true, t: s.time, rcs: 0 });
     ctx.restore();
-    // lift arrow
+    // lift arrow, with its head
     if (a.u && a.phase === 'fly') {
       ctx.strokeStyle = rgba(C.accInk, 0.8);
+      ctx.fillStyle = rgba(C.accInk, 0.8);
       ctx.lineWidth = 2;
       const d = -Math.sign(a.u) * (26 + 18 * Math.abs(a.u));
+      const y0 = y + Math.sign(d) * 22 * L.scale,
+        y1 = y + d * L.scale + Math.sign(d) * 22 * L.scale;
       ctx.beginPath();
-      ctx.moveTo(L.shipX, y + Math.sign(d) * 22 * L.scale);
-      ctx.lineTo(L.shipX, y + d * L.scale + Math.sign(d) * 22 * L.scale);
+      ctx.moveTo(L.shipX, y0);
+      ctx.lineTo(L.shipX, y1);
       ctx.stroke();
+      const hd = Math.sign(d) * 7 * L.scale;
+      ctx.beginPath();
+      ctx.moveTo(L.shipX, y1 + hd);
+      ctx.lineTo(L.shipX - 5 * L.scale, y1);
+      ctx.lineTo(L.shipX + 5 * L.scale, y1);
+      ctx.closePath();
+      ctx.fill();
     }
 
-    // bars
-    const bw = Math.min(260 * u, box.w * 0.38),
-      bx = L.portrait ? (box.w - bw) / 2 : 24,
-      by = L.portrait ? 150 : 96;
-    const bar = (yy, label, f, col) => {
-      ctx.fillStyle = C.muted;
+    // the end of the pass: rings from the ship, blue when captured, amber when not
+    if (a.phase !== 'fly' && endedAt == null) endedAt = s.time;
+    if (endedAt != null && !s.still) {
+      const since = s.time - endedAt;
+      const col = a.phase === 'captured' ? C.accInk : C.warn;
+      for (let i = 0; i < 3; i++) {
+        const f = (since - i * 0.18) / 1.2;
+        if (f <= 0 || f >= 1) continue;
+        ctx.strokeStyle = rgba(col, 0.7 * (1 - f));
+        ctx.lineWidth = 2.5 * (1 - f) + 0.5;
+        ctx.beginPath();
+        ctx.arc(L.shipX, y, (40 + 160 * f) * L.scale, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    // the two bars, last, on a plate of their own so nothing is drawn over them: under the HUD on
+    // a wide screen, at the bottom on a tall one (the ship flies through the top)
+    const bw = Math.min(260 * u, box.w - 64),
+      plateH = 76 * u,
+      bx = L.portrait ? (box.w - bw) / 2 : 24 * u + 14,
+      py = L.portrait ? box.h - plateH - 22 : (s.hudH || 56) + 16;
+    ctx.fillStyle = rgba(C.bg, 0.72);
+    ctx.strokeStyle = rgba(C.ink2, 0.16);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(bx - 14, py, bw + 28, plateH, 10);
+    ctx.fill();
+    ctx.stroke();
+    const hot = load(a) > 1 && a.phase === 'fly';
+    const bar = (yy, label, f, col, warn) => {
+      ctx.fillStyle = warn ? C.warn : C.ink2;
       ctx.textAlign = 'left';
-      ctx.font = `${12 * u}px ${C.sans}`;
-      ctx.fillText(label, bx, yy - 6);
+      ctx.textBaseline = 'alphabetic';
+      ctx.font = `${warn ? 600 : 400} ${12 * u}px ${C.sans}`;
+      ctx.fillText(label, bx, yy - 6 * u);
       ctx.fillStyle = '#1a1e26';
-      ctx.fillRect(bx, yy, bw, 8);
+      ctx.fillRect(bx, yy, bw, 8 * u);
       ctx.fillStyle = col;
-      ctx.fillRect(bx, yy, bw * Math.max(0, Math.min(1, f)), 8);
+      ctx.fillRect(bx, yy, bw * Math.max(0, Math.min(1, f)), 8 * u);
     };
-    bar(by, 'Capture', a.capture, C.accInk);
-    bar(by + 34, 'Heating', a.heat, C.warn);
+    bar(py + 26 * u, 'Capture', a.capture, C.accInk, false);
+    bar(py + 60 * u, hot ? 'Heating: pull up' : 'Heating', a.heat, C.warn, hot);
   }
 
-  return { draw, layout, reset: () => (plasma.length = 0) };
+  return {
+    draw,
+    layout,
+    reset: () => {
+      plasma.length = 0;
+      endedAt = null;
+    },
+  };
 }

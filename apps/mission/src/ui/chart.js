@@ -13,8 +13,19 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
  * @param {{x: number, y: number, w: number, h: number}} r the plot box
  * @param {object} res the result: samples, who, plan, episodes
  * @param {object} C palette
+ * Leaves the context's state as it found it.
  */
 export function drawDoseChart(ctx, r, res, C, { font = 12 } = {}) {
+  ctx.save();
+  try {
+    plot(ctx, r, res, C, font);
+  } finally {
+    // the caller's alignment, baseline, font and dash come back as they were
+    ctx.restore();
+  }
+}
+
+function plot(ctx, r, res, C, font) {
   const { samples, who, plan } = res;
   const days = plan.days;
   const top = Math.max(CAREER_MSV * 1.2, res.crew * 1.15);

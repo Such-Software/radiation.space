@@ -70,6 +70,11 @@ kbd {
 .btn:active {
   transform: translateY(1px);
 }
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+}
 .btn:focus-visible,
 .card:focus-visible,
 .link:focus-visible,
@@ -767,6 +772,25 @@ canvas:focus-visible,
   margin: 0;
   color: var(--ink2);
 }
+.overlay h3.hit {
+  color: var(--acc-ink);
+}
+.overlay h3.miss {
+  color: var(--warn);
+}
+.overlay .skip {
+  margin-top: 10px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+/* The course corrections and the aerocapture fill the screen; the map would cover their gauges */
+body[data-scene='tcm'] .mapwrap,
+body[data-scene='aero'] .mapwrap,
+body[data-scene='done'] .mapwrap {
+  visibility: hidden;
+}
 .pausemenu {
   position: absolute;
   inset: 0;
@@ -1177,6 +1201,10 @@ body[data-screen='plan'] .foot {
     width: 290px;
     height: 290px;
   }
+  .mapwrap.big {
+    width: min(840px, calc(100vw - 28px));
+    height: min(840px, calc(100vh - 210px), calc(100vw - 28px));
+  }
 }
 @media (min-width: 3000px) and (min-height: 1600px) {
   .title-in,
@@ -1197,5 +1225,9 @@ body[data-screen='plan'] .foot {
   .mapwrap {
     width: 380px;
     height: 380px;
+  }
+  .mapwrap.big {
+    width: min(1120px, calc(100vw - 28px));
+    height: min(1120px, calc(100vh - 280px), calc(100vw - 28px));
   }
 }
