@@ -12,6 +12,7 @@ data/spacecraft.json
 data/trapped.json
 model/test/fixtures/
 services/ingest/test/fixtures/
+services/ingest/library/seed/
 apps/shared/test/fixtures/
 tools/visual/fixtures/
 
