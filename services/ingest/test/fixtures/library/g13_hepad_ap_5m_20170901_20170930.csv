@@ -1,0 +1,328 @@
+File name: g13_hepad_ap_5m_20170901_20170930
+Metadata Description:
+dimensions:
+record = UNLIMITED; //(8640 currently)
+orbit = 30;
+
+variables:
+double time_tag_orbit(orbit);
+time_tag_orbit:long_name = "Date and time for each west_longitude and inclination pair";
+time_tag_orbit:units = "Date and time in the format YYYY-mm-dd hh:mm:ss.SSS UTC";
+time_tag_orbit:calendar = "gregorian";
+
+float west_longitude(orbit);
+west_longitude:description = "West longitude of satellite sub-orbit point at the given date and time.";
+west_longitude:long_label = "West longitude";
+west_longitude:short_label = "w long";
+west_longitude:plot_label = "West longitude";
+west_longitude:lin_log = "lin";
+west_longitude:units = "degrees";
+west_longitude:format = "F5.1";
+west_longitude:nominal_min = " 70.0";
+west_longitude:nominal_max = "140.0";
+west_longitude:missing_value = "-99999";
+
+float inclination(orbit);
+inclination:description = "Inclination -- the angle between the plane of the orbit and the equatorial plane measured counter-clockwise from true East.";
+inclination:long_label = "inclination";
+inclination:short_label = "incl";
+inclination:plot_label = "inclination";
+inclination:lin_log = "lin";
+inclination:units = "degrees";
+inclination:format = "F6.3";
+inclination:nominal_min = "0.0";
+inclination:nominal_max = " 1.000";
+inclination:missing_value = "-99999";
+
+double time_tag(record) ;
+time_tag:long_name = "Date and time for each observation" ;
+time_tag:units = "Date and time in the format YYYY-mm-dd hh:mm:ss.SSS UTC" ;
+time_tag:calendar = "gregorian" ;
+
+float A7_QUAL_FLAG(record);
+A7_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+A7_QUAL_FLAG:long_label = "quality flag";
+A7_QUAL_FLAG:short_label = "qf";
+A7_QUAL_FLAG:plot_label = " ";
+A7_QUAL_FLAG:lin_log = "lin";
+A7_QUAL_FLAG:units = "qf";
+A7_QUAL_FLAG:format = "I";
+A7_QUAL_FLAG:nominal_min = "0";
+A7_QUAL_FLAG:nominal_max = "4294967295";
+A7_QUAL_FLAG:missing_value = "99999";
+
+float A7_NUM_PTS(record);
+A7_NUM_PTS:description = "Data points per average.";
+A7_NUM_PTS:long_label = "points/average";
+A7_NUM_PTS:short_label = "pts";
+A7_NUM_PTS:plot_label = " ";
+A7_NUM_PTS:lin_log = "lin";
+A7_NUM_PTS:units = "points/avg";
+A7_NUM_PTS:format = "I3";
+A7_NUM_PTS:nominal_min = "  0";
+A7_NUM_PTS:nominal_max = " 10";
+A7_NUM_PTS:missing_value = "0";
+
+float A7_FLUX(record);
+A7_FLUX:description = "Average flux of 2980 MeV alpha particles";
+A7_FLUX:long_label = "alphas-7 (2980 MeV) average flux";
+A7_FLUX:short_label = "a7 avg flux";
+A7_FLUX:plot_label = "a7(2980 MeV)";
+A7_FLUX:lin_log = "log";
+A7_FLUX:units = "a/(cm^2 s sr MeV)";
+A7_FLUX:format = "E10.4";
+A7_FLUX:nominal_min = "1.0000E-05";
+A7_FLUX:nominal_max = "1.0000E+03";
+A7_FLUX:missing_value = "-99999";
+
+float A8_QUAL_FLAG(record);
+A8_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+A8_QUAL_FLAG:long_label = "quality flag";
+A8_QUAL_FLAG:short_label = "qf";
+A8_QUAL_FLAG:plot_label = " ";
+A8_QUAL_FLAG:lin_log = "lin";
+A8_QUAL_FLAG:units = "qf";
+A8_QUAL_FLAG:format = "I";
+A8_QUAL_FLAG:nominal_min = "0";
+A8_QUAL_FLAG:nominal_max = "4294967295";
+A8_QUAL_FLAG:missing_value = "99999";
+
+float A8_NUM_PTS(record);
+A8_NUM_PTS:description = "Data points per average.";
+A8_NUM_PTS:long_label = "points/average";
+A8_NUM_PTS:short_label = "pts";
+A8_NUM_PTS:plot_label = " ";
+A8_NUM_PTS:lin_log = "lin";
+A8_NUM_PTS:units = "points/avg";
+A8_NUM_PTS:format = "I3";
+A8_NUM_PTS:nominal_min = "  0";
+A8_NUM_PTS:nominal_max = " 10";
+A8_NUM_PTS:missing_value = "0";
+
+float A8_FLUX(record);
+A8_FLUX:description = "Average flux of alpha particles with energy >3400 MeV";
+A8_FLUX:long_label = "alphas-8 (>3400 MeV) average flux";
+A8_FLUX:short_label = "a8 avg flux";
+A8_FLUX:plot_label = "a8(>3400 MeV)";
+A8_FLUX:lin_log = "log";
+A8_FLUX:units = "a/(cm^2 s sr)";
+A8_FLUX:format = "E10.4";
+A8_FLUX:nominal_min = "1.0000E-05";
+A8_FLUX:nominal_max = "1.0000E+03";
+A8_FLUX:missing_value = "-99999";
+
+float P8_QUAL_FLAG(record);
+P8_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+P8_QUAL_FLAG:long_label = "quality flag";
+P8_QUAL_FLAG:short_label = "qf";
+P8_QUAL_FLAG:plot_label = " ";
+P8_QUAL_FLAG:lin_log = "lin";
+P8_QUAL_FLAG:units = "qf";
+P8_QUAL_FLAG:format = "I";
+P8_QUAL_FLAG:nominal_min = "0";
+P8_QUAL_FLAG:nominal_max = "4294967295";
+P8_QUAL_FLAG:missing_value = "99999";
+
+float P8_NUM_PTS(record);
+P8_NUM_PTS:description = "Data points per average.";
+P8_NUM_PTS:long_label = "points/average";
+P8_NUM_PTS:short_label = "pts";
+P8_NUM_PTS:plot_label = " ";
+P8_NUM_PTS:lin_log = "lin";
+P8_NUM_PTS:units = "points/avg";
+P8_NUM_PTS:format = "I3";
+P8_NUM_PTS:nominal_min = "  0";
+P8_NUM_PTS:nominal_max = " 10";
+P8_NUM_PTS:missing_value = "0";
+
+float P8_FLUX(record);
+P8_FLUX:description = "Average flux of 375 MeV protons";
+P8_FLUX:long_label = "protons-8 (375 MeV) average flux";
+P8_FLUX:short_label = "p8 avg flux";
+P8_FLUX:plot_label = "p8(375 MeV)";
+P8_FLUX:lin_log = "log";
+P8_FLUX:units = "p/(cm^2 s sr MeV)";
+P8_FLUX:format = "E10.4";
+P8_FLUX:nominal_min = "1.0000E-05";
+P8_FLUX:nominal_max = "1.0000E+03";
+P8_FLUX:missing_value = "-99999";
+
+float P9_QUAL_FLAG(record);
+P9_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+P9_QUAL_FLAG:long_label = "quality flag";
+P9_QUAL_FLAG:short_label = "qf";
+P9_QUAL_FLAG:plot_label = " ";
+P9_QUAL_FLAG:lin_log = "lin";
+P9_QUAL_FLAG:units = "qf";
+P9_QUAL_FLAG:format = "I";
+P9_QUAL_FLAG:nominal_min = "0";
+P9_QUAL_FLAG:nominal_max = "4294967295";
+P9_QUAL_FLAG:missing_value = "99999";
+
+float P9_NUM_PTS(record);
+P9_NUM_PTS:description = "Data points per average.";
+P9_NUM_PTS:long_label = "points/average";
+P9_NUM_PTS:short_label = "pts";
+P9_NUM_PTS:plot_label = " ";
+P9_NUM_PTS:lin_log = "lin";
+P9_NUM_PTS:units = "points/avg";
+P9_NUM_PTS:format = "I3";
+P9_NUM_PTS:nominal_min = "  0";
+P9_NUM_PTS:nominal_max = " 10";
+P9_NUM_PTS:missing_value = "0";
+
+float P9_FLUX(record);
+P9_FLUX:description = "Average flux of 465 MeV proton particles";
+P9_FLUX:long_label = "protons-9 (465 MeV) average flux";
+P9_FLUX:short_label = "p9 avg flux";
+P9_FLUX:plot_label = "p9(465 MeV)";
+P9_FLUX:lin_log = "log";
+P9_FLUX:units = "p/(cm^2 s sr MeV)";
+P9_FLUX:format = "E10.4";
+P9_FLUX:nominal_min = "1.0000E-05";
+P9_FLUX:nominal_max = "1.0000E+03";
+P9_FLUX:missing_value = "-99999";
+
+float P10_QUAL_FLAG(record);
+P10_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+P10_QUAL_FLAG:long_label = "quality flag";
+P10_QUAL_FLAG:short_label = "qf";
+P10_QUAL_FLAG:plot_label = " ";
+P10_QUAL_FLAG:lin_log = "lin";
+P10_QUAL_FLAG:units = "qf";
+P10_QUAL_FLAG:format = "I";
+P10_QUAL_FLAG:nominal_min = "0";
+P10_QUAL_FLAG:nominal_max = "4294967295";
+P10_QUAL_FLAG:missing_value = "99999";
+
+float P10_NUM_PTS(record);
+P10_NUM_PTS:description = "Data points per average.";
+P10_NUM_PTS:long_label = "points/average";
+P10_NUM_PTS:short_label = "pts";
+P10_NUM_PTS:plot_label = " ";
+P10_NUM_PTS:lin_log = "lin";
+P10_NUM_PTS:units = "points/avg";
+P10_NUM_PTS:format = "I3";
+P10_NUM_PTS:nominal_min = "  0";
+P10_NUM_PTS:nominal_max = " 10";
+P10_NUM_PTS:missing_value = "0";
+
+float P10_FLUX(record);
+P10_FLUX:description = "Average flux 605 MeV protons";
+P10_FLUX:long_label = "protons-10 (605  MeV) average flux";
+P10_FLUX:short_label = "p10 avg flux";
+P10_FLUX:plot_label = "p10(605 MeV)";
+P10_FLUX:lin_log = "log";
+P10_FLUX:units = "p/(cm^2 s sr MeV)";
+P10_FLUX:format = "E10.4";
+P10_FLUX:nominal_min = "1.0000E-05";
+P10_FLUX:nominal_max = "1.0000E+03";
+P10_FLUX:missing_value = "-99999";
+
+float P11_QUAL_FLAG(record);
+P11_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+P11_QUAL_FLAG:long_label = "quality flag";
+P11_QUAL_FLAG:short_label = "qf";
+P11_QUAL_FLAG:plot_label = " ";
+P11_QUAL_FLAG:lin_log = "lin";
+P11_QUAL_FLAG:units = "qf";
+P11_QUAL_FLAG:format = "I";
+P11_QUAL_FLAG:nominal_min = "0";
+P11_QUAL_FLAG:nominal_max = "4294967295";
+P11_QUAL_FLAG:missing_value = "99999";
+
+float P11_NUM_PTS(record);
+P11_NUM_PTS:description = "Data points per average.";
+P11_NUM_PTS:long_label = "points/average";
+P11_NUM_PTS:short_label = "pts";
+P11_NUM_PTS:plot_label = " ";
+P11_NUM_PTS:lin_log = "lin";
+P11_NUM_PTS:units = "points/avg";
+P11_NUM_PTS:format = "I3";
+P11_NUM_PTS:nominal_min = "  0";
+P11_NUM_PTS:nominal_max = " 10";
+P11_NUM_PTS:missing_value = "0";
+
+float P11_FLUX(record);
+P11_FLUX:description = "Average flux of protons with energy >700 MeV";
+P11_FLUX:long_label = "protons-11 (>700 MeV) average flux";
+P11_FLUX:short_label = "p11 avg flux";
+P11_FLUX:plot_label = "p11(>700 MeV)";
+P11_FLUX:lin_log = "log";
+P11_FLUX:units = "p/(cm^2 s sr)";
+P11_FLUX:format = "E10.4";
+P11_FLUX:nominal_min = "1.0000E-05";
+P11_FLUX:nominal_max = "1.0000E+03";
+P11_FLUX:missing_value = "-99999";
+
+// global attributes
+:conventions = "GOES Space Weather"
+:title = "GOES High energy Proton and Alpha Detector"
+:institution = "NOAA"
+:source = "Satellite Insitu Observations"
+:satellite_id = "GOES-13"
+:instrument = "High energy Proton and Alpha Detector"
+:process-type = "unknown"
+:process-level = "level 2"
+:sample-time = "5"
+:sample-unit = "minutes"
+:creation_date = "2017-10-01 10:20:06.320 UTC"
+:start_date = "2017-09-01 00:00:00.000 UTC"
+:end_date = "2017-09-30 23:55:00.000 UTC"
+:records_present = "8640"
+:originating_agency = "DOC/NOAA/NCEP/NWS/SWPC"
+:archiving_agency = "DOC/NOAA/NESDIS/NCEI"
+
+satellite location:
+time_tag_orbit,west_longitude,inclination
+2017-09-01 00:00:00, 75.2, 0.028
+2017-09-02 00:00:00, 75.2, 0.031
+2017-09-03 00:00:00, 75.2, 0.034
+2017-09-04 00:00:00, 75.3, 0.037
+2017-09-05 00:00:00, 75.3, 0.041
+2017-09-06 00:00:00, 75.4, 0.043
+2017-09-07 00:00:00, 75.4, 0.044
+2017-09-08 00:00:00, 75.5, 0.045
+2017-09-09 00:00:00, 75.5, 0.045
+2017-09-10 00:00:00, 75.5, 0.045
+2017-09-11 00:00:00, 75.3, 0.045
+2017-09-12 00:00:00, 75.2, 0.046
+2017-09-13 00:00:00, 75.2, 0.047
+2017-09-14 00:00:00, 75.2, 0.050
+2017-09-15 00:00:00, 75.1, 0.053
+2017-09-16 00:00:00, 75.1, 0.056
+2017-09-17 00:00:00, 75.1, 0.058
+2017-09-18 00:00:00, 75.0, 0.061
+2017-09-19 00:00:00, 75.0, 0.063
+2017-09-20 00:00:00, 75.0, 0.063
+2017-09-21 00:00:00, 74.9, 0.064
+2017-09-22 00:00:00, 74.9, 0.064
+2017-09-23 00:00:00, 74.9, 0.065
+2017-09-24 00:00:00, 74.8, 0.066
+2017-09-25 00:00:00, 74.8, 0.067
+2017-09-26 00:00:00, 74.8, 0.068
+2017-09-27 00:00:00, 74.8, 0.071
+2017-09-28 00:00:00, 74.7, 0.073
+2017-09-29 00:00:00, 74.7, 0.075
+2017-09-30 00:00:00, 74.7, 0.078
+
+data: 
+time_tag,A7_QUAL_FLAG,A7_NUM_PTS,A7_FLUX,A8_QUAL_FLAG,A8_NUM_PTS,A8_FLUX,P8_QUAL_FLAG,P8_NUM_PTS,P8_FLUX,P9_QUAL_FLAG,P9_NUM_PTS,P9_FLUX,P10_QUAL_FLAG,P10_NUM_PTS,P10_FLUX,P11_QUAL_FLAG,P11_NUM_PTS,P11_FLUX
+2017-09-11 11:00:00.000,0,  5,3.2262E-05,0,  5,1.3550E-02,0,  5,6.7751E-03,0,  5,2.7100E-03,0,  5,1.0163E-03,0,  5,1.6949E-04
+2017-09-11 11:05:00.000,0,  5,4.8393E-05,0,  5,2.0325E-02,0,  5,6.1879E-03,0,  5,2.5294E-03,0,  5,6.9633E-04,0,  5,1.5780E-04
+2017-09-11 11:10:00.000,0,  5,6.4524E-05,0,  5,2.3713E-02,0,  5,5.9621E-03,0,  5,2.3035E-03,0,  5,1.0351E-03,0,  5,1.7143E-04
+2017-09-11 11:15:00.000,0,  5,1.2905E-04,0,  5,2.3713E-02,0,  5,5.7362E-03,0,  5,2.5745E-03,0,  5,7.5279E-04,0,  5,1.8117E-04
+2017-09-11 11:20:00.000,0,  5,9.6787E-05,0,  5,4.0650E-02,0,  5,6.5492E-03,0,  5,2.4842E-03,0,  5,1.2045E-03,0,  5,1.4806E-04
+2017-09-11 11:25:00.000,0,  5,8.0656E-05,0,  5,6.7751E-03,0,  5,5.8266E-03,0,  5,2.5294E-03,0,  5,6.5869E-04,0,  5,1.5780E-04
+2017-09-11 11:30:00.000,0,  5,4.8393E-05,0,  5,2.0325E-02,0,  5,6.1879E-03,0,  5,3.2069E-03,0,  5,9.0334E-04,0,  5,1.5195E-04
+2017-09-11 11:35:00.000,0,  5,3.2262E-05,0,  5,3.0488E-02,0,  5,6.3686E-03,0,  5,3.1165E-03,0,  5,9.5980E-04,0,  5,2.0065E-04
+2017-09-11 11:40:00.000,0,  5,4.8393E-05,0,  5,1.3550E-02,0,  5,6.1879E-03,0,  5,3.7037E-03,0,  5,9.5980E-04,0,  5,1.6364E-04
+2017-09-11 11:45:00.000,0,  5,4.8393E-05,0,  5,2.0325E-02,0,  5,6.0524E-03,0,  5,2.2584E-03,0,  5,7.7160E-04,0,  5,1.4806E-04
+2017-09-11 11:50:00.000,0,  5,1.6131E-05,0,  5,2.0325E-02,0,  5,6.2331E-03,0,  5,2.4390E-03,0,  5,9.0334E-04,0,  5,1.9871E-04
+2017-09-11 11:55:00.000,0,  5,4.8393E-05,0,  5,1.0163E-02,0,  5,5.4200E-03,0,  5,2.3939E-03,0,  5,9.2216E-04,0,  5,1.6169E-04
+2017-09-11 12:00:00.000,0,  5,4.8393E-05,0,  5,6.7751E-03,0,  5,5.3749E-03,0,  5,2.1228E-03,0,  5,7.1515E-04,0,  5,1.7143E-04
+2017-09-11 12:05:00.000,0,  5,1.6131E-05,0,  5,2.7100E-02,0,  5,5.9621E-03,0,  5,3.4327E-03,0,  5,7.9043E-04,0,  5,1.4806E-04
+2017-09-11 12:10:00.000,0,  5,4.8393E-05,0,  5,3.0488E-02,0,  5,5.3749E-03,0,  5,3.1617E-03,0,  5,8.6570E-04,0,  5,1.9676E-04
+2017-09-11 12:15:00.000,0,  5,4.8393E-05,0,  5,1.6938E-02,0,  5,5.4200E-03,0,  5,2.7552E-03,0,  5,1.1668E-03,0,  5,1.9481E-04
+2017-09-11 12:20:00.000,0,  5,3.2262E-05,0,  5,1.6938E-02,0,  5,6.0976E-03,0,  5,2.6197E-03,0,  5,8.4688E-04,0,  5,2.0650E-04
+2017-09-11 12:25:00.000,0,  5,6.4524E-05,0,  5,1.6938E-02,0,  5,5.0136E-03,0,  5,3.0262E-03,0,  5,1.2045E-03,0,  5,1.9871E-04

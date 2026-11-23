@@ -111,7 +111,7 @@ test('the job runs offline on the recorded fixtures as they are named, and publi
   // The archive index points at dose now and lists its history days on the next run.
   await run({ out, fixtures: FIX, now: NOW + 5 * MIN });
   const index = readJ(out, 'archive/index.json');
-  assert.equal(index.catalog, undefined);
+  assert.equal(index.catalog, 'archive/events.json');
   assert.equal(index.derived.latest, LATEST);
   assert.deepEqual(index.derived.fields, doc.history.fields);
   assert.deepEqual(

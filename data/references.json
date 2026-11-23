@@ -509,6 +509,20 @@
     "accessed": "2026-11-15",
     "note": "Tag v0.1.3 exists; its release date was not recorded. The bibliography this project started from named the author \"Benjamin H.\" and the license \"public domain\"; GitHub reports the Unlicense."
   },
+  "gfz_kp": {
+    "kind": "data",
+    "publisher": "GFZ Helmholtz Centre for Geosciences, Geomagnetic Observatory Niemegk",
+    "license": "CC BY 4.0",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "publisher file",
+    "accessed": "2026-11-22",
+    "label": "GFZ Potsdam, Kp since 1932",
+    "title": "Geomagnetic Kp index, V. 1.0 (Matzka, Bronkalla, Tornow, Elger & Stolle 2021), Kp_ap_since_1932.txt",
+    "doi": "10.5880/Kp.0001",
+    "url": "https://kp.gfz.de/fileadmin/files_for_gfz_cms/Kp_ap_since_1932.txt",
+    "note": "One line per three-hour interval: start, Kp in thirds as a decimal, ap, and D = 1 for definitive values. The file header gives the license (CC BY 4.0) and asks for the Matzka et al. (2021) citation. The storm library imports the definitive values of each storm window (services/ingest/library/gfz_kp.mjs)."
+  },
   "gleeson_axford_1968": {
     "kind": "paper",
     "label": "Gleeson & Axford (1968)",
@@ -745,6 +759,21 @@
     "verified_via": "Crossref, NASA NTRS",
     "accessed": "2026-11-15",
     "note": "NTRS 19740002645 is the 1973 preprint NASA-TM-X-70508, titled \"Solar proton fluences as observed during 1966-1972 and as predicted for 1977-1983 space missions\"."
+  },
+  "king_papitashvili_2005": {
+    "kind": "paper",
+    "label": "King & Papitashvili (2005)",
+    "authors": "J. H. King, N. E. Papitashvili",
+    "title": "Solar wind spatial scales in and comparisons of hourly Wind and ACE plasma and magnetic field data",
+    "year": 2005,
+    "venue": "Journal of Geophysical Research: Space Physics, 110(A2), A02104",
+    "doi": "10.1029/2004JA010649",
+    "url": "https://doi.org/10.1029/2004JA010649",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "Crossref",
+    "accessed": "2026-11-22",
+    "note": "The paper OMNIWeb asks users of OMNI data to cite; cited with the OMNI 1-minute data set for the solar wind of the storm library."
   },
   "kole_2015": {
     "kind": "paper",
@@ -1020,6 +1049,46 @@
     "accessed": "2026-11-22",
     "note": "Read from the Revision C PDF on 2026-11-22. Clause 4.8.2 [V1 4030]: career effective dose \"shall be less than 600 mSv\", the same limit as Revision B. Also in Revision C: 4.8.3 [V1 4031], the design reference SPE (sum of the October 1989 events, Table 4.8-3) to less than 250 mSv effective dose; Table 4.8-1, 30-day limit of 250 mGy-Eq for blood-forming organs; Table 4.8-2, RBE 1.5 for protons above 2 MeV; Table 4.8-4, recommended SPE shielding beyond low Earth orbit of 15 g/cm2 water equivalent for missions under six months and 20 g/cm2 for longer ones; 4.8.5 [V1 4033] (new), GCR effective dose rate below 1.3 mSv/day in free space for systems that hold a crew more than 60 days. Revision B (2022-01-05) was the edition cited before 2026-11-22."
   },
+  "ncei_goes_sem": {
+    "kind": "data",
+    "publisher": "NOAA National Centers for Environmental Information",
+    "license": "public-domain",
+    "strength": "gov_data",
+    "verify": true,
+    "verified_via": "publisher page",
+    "accessed": "2026-11-22",
+    "label": "NOAA NCEI, GOES Space Environment Monitor averaged data",
+    "title": "GOES SEM averaged data, GOES-6 to -15 (EPS, EPEAD, HEPAD, XRS), monthly CSV files",
+    "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/",
+    "note": "Directory listings read for 1989-10 and -11 (GOES-6, -7), 2003-10 and -11 (GOES-10, -11, -12) and 2017-08 and -09 (GOES-13, -15). Each file states its variables, units and fill (-99999) in a header; EPS files carry NOAA-corrected integral proton fluxes (p1_flux_ic to p7_flux_ic, >1 to >100 MeV), EPEAD files east and west detectors (ZPGT*E, ZPGT*W), HEPAD files P8 to P10 differential and P11 integral fluxes. The GOES-15 XRS file states the SWPC scaling factors (divide the short channel by 0.85 and the long channel by 0.7 to remove them). Peaks read: 29,500 pfu >=10 MeV at 2003-10-29 06:15 (GOES-11), 42,200 pfu at 1989-10-20 16:00 (GOES-7), 1,493.5 pfu at 2017-09-11 11:45 (GOES-13, east detector)."
+  },
+  "ncei_goesr_l2": {
+    "kind": "data",
+    "publisher": "NOAA National Centers for Environmental Information",
+    "license": "public-domain",
+    "strength": "gov_data",
+    "verify": true,
+    "verified_via": "publisher file",
+    "accessed": "2026-11-22",
+    "label": "NOAA NCEI, GOES-R Level 2 space weather data",
+    "title": "GOES-16 to -19 Level 2 products: SEISS SGPS 5-minute averages (sgps-l2-avg5m) and EXIS XRS 1-minute science averages (xrsf-l2-avg1m_science), daily netCDF",
+    "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/",
+    "note": "Read for GOES-16, 3 to 16 May 2024 (sgps v3-0-2, xrsf v2-2-2). The files state: \"These data may be redistributed and used without restriction.\" SGPS gives 13 differential proton channels per sensor with their band edges and the P11 >500 MeV integral; NCEI archives no SGPS integral below 500 MeV, so the library derives those (engine/scripts/build_library_seed.py). XRS flags: good_data, eclipse, bad_data, interpolated."
+  },
+  "ncei_xrs_readme_2025": {
+    "kind": "gov",
+    "label": "Mothersbaugh, Machol & Zetterlund (2025)",
+    "authors": "J. Mothersbaugh III, J. Machol, E. Zetterlund",
+    "title": "Readme for science-quality GOES 8-15 XRS data",
+    "year": 2025,
+    "publisher": "NOAA National Centers for Environmental Information and CIRES, University of Colorado",
+    "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/science/xrs/GOES_1-15_XRS_Science-Quality_Data_Readme.pdf",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "publisher PDF",
+    "accessed": "2026-11-22",
+    "note": "Dated 28 October 2025. Section 3: \"the operational data had scaling factors applied by SWPC which adjusted the GOES-8 through -15 irradiances to match those from GOES-7 ... to convert the scaled operational irradiances to the true irradiances, it was necessary to divide out the SWPC scaling factors of 0.85 (for XRS-A) and 0.7 (for XRS-B).\" Appendix A lists the primary and secondary XRS satellites since 1986 (GOES-7 from 26 Jan 1988, GOES-12 from 15 May 2003)."
+  },
   "ncrp_160": {
     "kind": "standard",
     "label": "NCRP Report No. 160 (2009)",
@@ -1088,6 +1157,20 @@
     "accessed": "2026-11-15",
     "note": "The page states that >=10 MeV proton fluxes \"have reached as high as 43,500 pfu (March 1991)\". The bibliography this project started from cited only swpc.noaa.gov."
   },
+  "omni_hro": {
+    "kind": "data",
+    "publisher": "NASA Goddard Space Flight Center, Space Physics Data Facility",
+    "license": "NASA open data; acknowledgement requested",
+    "strength": "gov_data",
+    "verify": true,
+    "verified_via": "publisher page",
+    "accessed": "2026-11-22",
+    "label": "NASA SPDF, OMNI 1-minute data",
+    "title": "OMNI 1-min Data (Papitashvili & King 2020), high-resolution OMNI time-shifted to the bow shock nose",
+    "doi": "10.48322/45bb-8792",
+    "url": "https://spdf.gsfc.nasa.gov/pub/data/omni/high_res_omni/monthly_1min/",
+    "note": "Monthly fixed-width files omni_minYYYYMM.asc, format in hroformat.txt in the parent directory; fills are all nines. OMNIWeb asks users to cite the data set DOI and to acknowledge \"use of NASA/GSFC's Space Physics Data Facility's OMNIWeb (or CDAWeb or ftp) service, and OMNI data\" (omniweb.gsfc.nasa.gov/html/citing.html, read 2026-11-22)."
+  },
   "oneill_2015": {
     "kind": "gov",
     "label": "O'Neill et al. (2015)",
@@ -1104,6 +1187,19 @@
     "verified_via": "NASA NTRS",
     "accessed": "2026-11-15",
     "note": "The bibliography this project started from gave NTRS 20150016022 for this report; that ID is the ICRC 2015 conference version (see golge_2015)."
+  },
+  "oulu_gle_db": {
+    "kind": "data",
+    "publisher": "University of Oulu, International GLE database",
+    "license": "unknown",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "publisher page",
+    "accessed": "2026-11-22",
+    "label": "International GLE database (Oulu)",
+    "title": "International database of ground level enhancements of cosmic rays recorded by neutron monitors",
+    "url": "https://gle.oulu.fi/",
+    "note": "GLE numbers and dates read from the database's list (grid.php) on 2026-11-22: GLE 43, 44 and 45 on 19, 22 and 24 October 1989; GLE 65, 66 and 67 on 28 and 29 October and 2 November 2003; GLE 72 on 10 September 2017; GLE 74 on 11 May 2024. No count rate is taken from it."
   },
   "parker_1958": {
     "kind": "paper",

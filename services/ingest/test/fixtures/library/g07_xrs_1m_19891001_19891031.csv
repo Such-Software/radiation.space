@@ -1,0 +1,139 @@
+File name: g07_xrs_1m_19891001_19891031
+Metadata Description:
+dimensions:
+record = UNLIMITED; //(44640 currently)
+orbit = 31;
+
+variables:
+double time_tag_orbit(orbit);
+time_tag_orbit:long_name = "Date and time for each west_longitude and inclination pair";
+time_tag_orbit:units = "Date and time in the format YYYY-mm-dd hh:mm:ss.SSS UTC";
+time_tag_orbit:calendar = "gregorian";
+
+float west_longitude(orbit);
+west_longitude:description = "West longitude of satellite sub-orbit point at the given date and time.";
+west_longitude:long_label = "West longitude";
+west_longitude:short_label = "w long";
+west_longitude:plot_label = "West longitude";
+west_longitude:lin_log = "lin";
+west_longitude:units = "degrees";
+west_longitude:format = "F5.1";
+west_longitude:nominal_min = " 70.0";
+west_longitude:nominal_max = "140.0";
+west_longitude:missing_value = "-99999";
+
+float inclination(orbit);
+inclination:description = "Inclination -- the angle between the plane of the orbit and the equatorial plane measured counter-clockwise from true East.";
+inclination:long_label = "inclination";
+inclination:short_label = "incl";
+inclination:plot_label = "inclination";
+inclination:lin_log = "lin";
+inclination:units = "degrees";
+inclination:format = "F6.3";
+inclination:nominal_min = "0.0";
+inclination:nominal_max = " 1.000";
+inclination:missing_value = "-99999";
+
+double time_tag(record) ;
+time_tag:long_name = "Date and time for each observation" ;
+time_tag:units = "Date and time in the format YYYY-mm-dd hh:mm:ss.SSS UTC" ;
+time_tag:calendar = "gregorian" ;
+
+float xl(record);
+xl:description = "X-ray long wavelength channel irradiance (0.1-0.8 nm)";
+xl:long_label = "X-ray (0.1 - 0.8 nm) irradiance";
+xl:short_label = "XL fx";
+xl:plot_label = "XL(0.1-0.8 nm)";
+xl:lin_log = "log";
+xl:units = "W/m^2";
+xl:format = "E10.4";
+xl:nominal_min = "1.0000E-10";
+xl:nominal_max = "1.0000E-03";
+xl:missing_value = "-99999";
+
+float xs(record);
+xs:description = "X-ray short wavelength channel irradiance (0.5 - 0.4 nm)";
+xs:long_label = "X-ray (0.05 - 0.4 nm) irradiance";
+xs:short_label = "XS fx";
+xs:plot_label = "XS(0.05-0.4 nm)";
+xs:lin_log = "log";
+xs:units = "W/m^2";
+xs:format = "E10.4";
+xs:nominal_min = "1.0000E-10";
+xs:nominal_max = "1.0000E-03";
+xs:missing_value = "-99999";
+
+// global attributes
+:conventions = "GOES Space Weather"
+:title = "GOES X-ray Sensor"
+:institution = "NOAA"
+:source = "Satellite Insitu Observations"
+:satellite_id = "GOES-07"
+:instrument = "X-ray Sensor"
+:process-type = "Time averaged"
+:process-level = "level 2"
+:sample-time = "1"
+:sample-unit = "minutes"
+:creation_date = "2014-03-19 22:11:42.588 UTC"
+:start_date = "1989-10-01 00:00:00.000 UTC"
+:end_date = "1989-10-31 23:59:00.000 UTC"
+:records_present = "44640"
+:originating_agency = "DOC/NOAA/NCEP/NWS/SWPC"
+:archiving_agency = "DOC/NOAA/NESDIS/NGDC"
+
+satellite location:
+time_tag_orbit,west_longitude,inclination
+1989-10-01 00:00:00.0, 97.3,-99999.0
+1989-10-02 00:00:00.0, 97.3,-99999.0
+1989-10-03 00:00:00.0, 97.3,-99999.0
+1989-10-04 00:00:00.0, 97.3,-99999.0
+1989-10-05 00:00:00.0, 97.3,-99999.0
+1989-10-06 00:00:00.0, 97.3,-99999.0
+1989-10-07 00:00:00.0, 97.3,-99999.0
+1989-10-08 00:00:00.0, 97.3,-99999.0
+1989-10-09 00:00:00.0, 97.3,-99999.0
+1989-10-10 00:00:00.0, 97.3,-99999.0
+1989-10-11 00:00:00.0, 97.4,-99999.0
+1989-10-12 00:00:00.0, 97.4,-99999.0
+1989-10-13 00:00:00.0, 97.4,-99999.0
+1989-10-14 00:00:00.0, 97.5,-99999.0
+1989-10-15 00:00:00.0, 97.5,-99999.0
+1989-10-16 00:00:00.0, 97.5,-99999.0
+1989-10-17 00:00:00.0, 97.6,-99999.0
+1989-10-18 00:00:00.0, 97.6,-99999.0
+1989-10-19 00:00:00.0, 97.7,-99999.0
+1989-10-20 00:00:00.0, 97.7,-99999.0
+1989-10-21 00:00:00.0, 97.8,-99999.0
+1989-10-22 00:00:00.0, 98.0,-99999.0
+1989-10-23 00:00:00.0, 98.2,-99999.0
+1989-10-24 00:00:00.0, 98.5,-99999.0
+1989-10-25 00:00:00.0, 98.8,-99999.0
+1989-10-26 00:00:00.0, 99.1,-99999.0
+1989-10-27 00:00:00.0, 99.4,-99999.0
+1989-10-28 00:00:00.0, 99.7,-99999.0
+1989-10-29 00:00:00.0,100.0,-99999.0
+1989-10-30 00:00:00.0,100.2,-99999.0
+1989-10-31 00:00:00.0,100.4,-99999.0
+
+data: 
+time_tag,xl,xs
+1989-10-19 12:45:00.000,1.3100E-04,3.9300E-05
+1989-10-19 12:46:00.000,1.7900E-04,5.3300E-05
+1989-10-19 12:47:00.000,2.4600E-04,7.4000E-05
+1989-10-19 12:48:00.000,3.4200E-04,1.0400E-04
+1989-10-19 12:49:00.000,4.4700E-04,1.2000E-04
+1989-10-19 12:50:00.000,5.5100E-04,1.2000E-04
+1989-10-19 12:51:00.000,6.6500E-04,1.2000E-04
+1989-10-19 12:52:00.000,7.8300E-04,1.2000E-04
+1989-10-19 12:53:00.000,8.9100E-04,1.2000E-04
+1989-10-19 12:54:00.000,9.7500E-04,1.2000E-04
+1989-10-19 12:55:00.000,1.0600E-03,1.2000E-04
+1989-10-19 12:56:00.000,1.1400E-03,1.2000E-04
+1989-10-19 12:57:00.000,1.1600E-03,1.2000E-04
+1989-10-19 12:58:00.000,1.1600E-03,1.2000E-04
+1989-10-19 12:59:00.000,1.1600E-03,1.2000E-04
+1989-10-19 13:00:00.000,1.1600E-03,1.2000E-04
+1989-10-19 13:01:00.000,1.1600E-03,1.2000E-04
+1989-10-19 13:02:00.000,1.1600E-03,1.2000E-04
+1989-10-19 13:03:00.000,1.1600E-03,1.2000E-04
+1989-10-19 13:04:00.000,1.1600E-03,1.2000E-04

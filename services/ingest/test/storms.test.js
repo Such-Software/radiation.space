@@ -242,7 +242,16 @@ test('backfilled days give derived episodes from the measurements', () => {
   const out = tmp();
   const t0 = Date.parse('2003-10-28T12:00:00Z');
   const p = (i, ge10) => [iso(t0 + i * 300e3), 100, 50, ge10, 10, 5, 5, 1, 0.1];
-  appendArchive(out, feed('protons'), [p(0, 5), p(1, 12), p(2, 1500), p(3, 29500), p(4, 800), p(5, 9)]);
+  appendArchive(out, feed('protons'), [
+    p(0, 5),
+    p(1, 12),
+    p(2, 1500),
+    p(3, 29500),
+    p(4, 800),
+    p(5, 9),
+    p(6, 8),
+    p(7, 7),
+  ]);
   fs.writeFileSync(
     path.join(out, 'archive/protons/provenance.json'),
     JSON.stringify({ ranges: [{ from: '2003-10-28', to: '2003-10-28' }] }),
@@ -285,7 +294,7 @@ test('without the scales module, backfilled days are skipped until it is there',
   const out = tmp();
   const t0 = Date.parse('2003-10-28T12:00:00Z');
   const p = (i, ge10) => [iso(t0 + i * 300e3), 100, 50, ge10, 10, 5, 5, 1, 0.1];
-  appendArchive(out, feed('protons'), [p(0, 5), p(1, 1500), p(2, 9)]);
+  appendArchive(out, feed('protons'), [p(0, 5), p(1, 1500), p(2, 900), p(3, 40), p(4, 9)]);
   fs.writeFileSync(
     path.join(out, 'archive/protons/provenance.json'),
     JSON.stringify({ ranges: [{ from: '2003-10-28', to: '2003-10-28' }] }),

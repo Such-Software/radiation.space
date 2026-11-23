@@ -246,6 +246,8 @@ export function updateIndex({
       digits: DIGITS,
     },
     storms: 'latest/storms.json',
+    // The storm library: curated storms and what the archive holds of each (events.mjs).
+    catalog: 'archive/events.json',
     derived: derivedIndex(out),
   };
   const report = {};

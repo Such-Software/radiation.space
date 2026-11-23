@@ -25,12 +25,22 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { FEEDS, pickWindow } from './feeds.mjs';
-import { writeAtomic, readJSON, mergeWindow, unarchived, appendArchive, nextMark } from './store.mjs';
+import {
+  writeAtomic,
+  readJSON,
+  mergeWindow,
+  unarchived,
+  appendArchive,
+  nextMark,
+  checkRows,
+  UA,
+} from './store.mjs';
 import { POST_STEPS, activeSteps, runPost, stepAlertAction } from './post.mjs';
 import { spark } from './spark.mjs';
 import { revision } from './derive.mjs';
 
-const UA = 'radiation.space live ingest (+https://radiation.space/)';
+export { checkRows };
+
 const TIMEOUT_MS = 30e3;
 const MAX_BYTES = 32 * 1024 * 1024;
 const REALERT_MS = 3600e3;
@@ -67,19 +77,6 @@ async function fetchUpstream(url, etag, fixtures, feedId) {
   const text = await res.text();
   if (text.length > MAX_BYTES) throw new Error('response exceeds the limit');
   return { status: 200, json: JSON.parse(text), etag: res.headers.get('etag') };
-}
-
-/** Rows must be [ISO time, ...values], values numbers, strings or null, as many as fields. */
-export function checkRows(feed, rows) {
-  if (!Array.isArray(rows)) throw new Error('normalizer did not return a list');
-  for (const r of rows) {
-    if (!Array.isArray(r) || r.length !== feed.fields.length + 1) throw new Error('row has the wrong width');
-    if (typeof r[0] !== 'string' || !Number.isFinite(Date.parse(r[0])))
-      throw new Error('row has no valid time');
-    for (const v of r.slice(1))
-      if (!(v === null || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))))
-        throw new Error('row has a value that is not a number, string or null');
-  }
 }
 
 const newestOf = (rows) => rows.reduce((a, r) => (r[0] > a ? r[0] : a), '') || null;
@@ -191,7 +188,7 @@ export async function run({ out, notify: hub, only, fixtures, now = Date.now(), 
   }
 
   status.revision = revision();
-  const ctx = { out, now, touched, docs, revision: status.revision };
+  const ctx = { out, now, touched, docs, revision: status.revision, fixtures };
   await runPost(ctx, status.steps, steps);
   for (const step of steps) {
     const st = status.steps[step.id];

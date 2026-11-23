@@ -35,12 +35,17 @@
  * it when the record broke off for longer than staleMin (end_by "gap"); `last` is the last sample
  * at or above it. When the file passes 200 kB, episodes that ended more than 400 days ago move to
  * archive/storms/YYYY.json by start year.
+ *
+ * An episode that starts inside the window of a curated storm of the library
+ * (services/ingest/library/storms.json) carries that storm's id and title (`storm`, `title`), so
+ * the time panel can name it; events.mjs lists the curated storms with their episodes.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { FEEDS } from './feeds.mjs';
 import { readDay, readJSON, writeIfChanged } from './store.mjs';
 import * as scalesModule from '../../apps/shared/swpc-scales.js';
+import { loadLibrary } from './library/run.mjs';
 
 /** apps/shared/swpc-scales.js: { SCALES, levelOf(scaleDef, value) }, for backfilled days. */
 export const SWPC_SCALES = scalesModule;
@@ -52,6 +57,8 @@ export const THRESHOLD = Object.freeze({ S: 1, G: 1, R: 3 });
  * swpc-scales.js does (from SWPC's Kp legend); backfilled storm days are where it matters.
  */
 export const DERIVED = Object.freeze(['S', 'R']);
+/** Consecutive samples that start or end a derived episode (track minRun): SWPC's three for S. */
+export const DERIVED_RUN = Object.freeze({ S: 3, R: 1, G: 1 });
 export const UNITS = Object.freeze({ S: 'pfu', R: 'W m-2', G: 'Kp' });
 const ORDER = ['S', 'G', 'R'];
 /** Columns of a scales row [t, R, S, G]. */
@@ -98,43 +105,67 @@ export const episodeId = (scale, start) => `${scale}-${start.slice(0, 16).replac
  * Advance one scale's episodes over time-ordered samples [{ t, level, value }]. `open` is the
  * scale's episode still open from earlier samples, or null. A sample with a null level is missing
  * data: it neither extends nor ends an episode, and the gap rule measures across it.
+ *
+ * `minRun` (default 1) asks for that many consecutive samples at or above the threshold before an
+ * episode starts (at the first of them), and as many below it before it ends (at the first below).
+ * Derived S episodes use 3, SWPC's own event definition for the start [ref:swpc_sep_list]; the
+ * same count for the end is our choice, so a flux wavering around 10 pfu as an event decays is one
+ * episode, not dozens. A run still pending when the samples end is dropped.
  */
-export function track(open, samples, { scale, threshold, gapMs, src = 'live', derived = false }) {
+export function track(open, samples, { scale, threshold, gapMs, src = 'live', derived = false, minRun = 1 }) {
   const closed = [];
   const close = (ep, end, by) => {
     closed.push({ ...ep, end, end_by: by, ongoing: false, level_now: 0 });
   };
+  const extend = (ep, s) => {
+    const value = s.value ?? null;
+    const p = ep.peak;
+    const higher =
+      s.level > p.level || (s.level === p.level && value != null && (p.value == null || value > p.value));
+    return { ...ep, last: s.t, level_now: s.level, peak: higher ? { level: s.level, t: s.t, value } : p };
+  };
+  let above = []; // consecutive samples at or above, while no episode is open
+  let below = []; // consecutive samples below, while one is open
   for (const s of samples) {
     if (s.level == null) continue;
     if (open && ms(s.t) - ms(open.last) > gapMs) {
       close(open, open.last, 'gap');
       open = null;
+      below = [];
     }
     if (s.level >= threshold) {
-      const value = s.value ?? null;
-      if (!open) {
-        open = {
-          id: episodeId(scale, s.t),
-          scale,
-          start: s.t,
-          end: null,
-          end_by: null,
-          last: s.t,
-          ongoing: true,
-          level_now: s.level,
-          peak: { level: s.level, t: s.t, value },
-          src,
-          derived,
-        };
+      below = [];
+      if (open) {
+        open = extend(open, s);
         continue;
       }
-      const p = open.peak;
-      const higher =
-        s.level > p.level || (s.level === p.level && value != null && (p.value == null || value > p.value));
-      open = { ...open, last: s.t, level_now: s.level, peak: higher ? { level: s.level, t: s.t, value } : p };
-    } else if (open) {
-      close(open, s.t, 'below');
+      if (above.length && ms(s.t) - ms(above[above.length - 1].t) > gapMs) above = [];
+      above.push(s);
+      if (above.length < minRun) continue;
+      const [first, ...rest] = above;
+      above = [];
+      open = {
+        id: episodeId(scale, first.t),
+        scale,
+        start: first.t,
+        end: null,
+        end_by: null,
+        last: first.t,
+        ongoing: true,
+        level_now: first.level,
+        peak: { level: first.level, t: first.t, value: first.value ?? null },
+        src,
+        derived,
+      };
+      for (const r of rest) open = extend(open, r);
+    } else {
+      above = [];
+      if (!open) continue;
+      below.push(s);
+      if (below.length < minRun) continue;
+      close(open, below[0].t, 'below');
       open = null;
+      below = [];
     }
   }
   return { open, closed };
@@ -280,6 +311,7 @@ function derivedEpisodes(out, backfill, scales) {
       gapMs,
       src: 'backfill',
       derived: true,
+      minRun: DERIVED_RUN[scale],
     });
     eps.push(...r.closed);
     // The end of the backfilled record ends an open episode: there is nothing after it to read.
@@ -318,6 +350,14 @@ export function mergeFrozen(stored, fresh) {
       );
   }
   return { episodes: [...keep, ...added], differ };
+}
+
+/** An episode named after the curated storm whose window holds its start, or without a name. */
+export function withStorm(ep, curated) {
+  const { storm, title, ...rest } = ep;
+  const day = ep.start.slice(0, 10);
+  const s = curated.find((c) => day >= c.from && day <= c.to);
+  return s ? { ...rest, storm: s.id, title: s.title } : rest;
 }
 
 /** latest/storms.json and every archive/storms/YYYY.json. */
@@ -370,8 +410,15 @@ function writeDoc(out, doc, now) {
  * since the last one, and the measurements of the episodes that are open or have just ended.
  * Returns the document written and, for --rebuild, the differences found. `scales` is the
  * swpc-scales.js module; a test may pass its own, or null to leave the backfilled days out.
+ * `storms` is the curated storm list (library/storms.json by default; [] for none).
  */
-export function updateStorms({ out, now = Date.now(), rebuild = false, scales = SWPC_SCALES }) {
+export function updateStorms({
+  out,
+  now = Date.now(),
+  rebuild = false,
+  scales = SWPC_SCALES,
+  storms = null,
+}) {
   if (!out) throw new Error('--out is required');
   const { prev, archived } = loadStored(out);
   const current = prev ? prev.episodes : [];
@@ -412,7 +459,8 @@ export function updateStorms({ out, now = Date.now(), rebuild = false, scales = 
     report.push(...r.differ);
   }
 
-  const episodes = [...liveEps, ...derivedEps].sort(byStart);
+  const curated = storms || loadLibrary().storms;
+  const episodes = [...liveEps, ...derivedEps].map((e) => withStorm(e, curated)).sort(byStart);
   const doc = {
     v: 1,
     generated: isoSecond(now),
