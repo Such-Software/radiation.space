@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { buildWiki } from '../lib/wiki.mjs';
 import { repoRoot } from '../lib/files.mjs';
+import { decodeV2 } from '../../apps/viz3d/src/state/codec.js';
 
 const ROOT = repoRoot(import.meta.url);
 const site = { title: 'radiation.space', version: '0.0.0', revision: 'test' };
@@ -65,4 +66,31 @@ test('every figure a page shows is written next to the pages', () => {
       const file = figures[`wiki/${m[1]}`];
       assert.ok(file && file.length > 0, `${rel}: shows ${m[1]}, which was not written`);
     }
+});
+
+test("every storm replay link opens the 3D explorer at the moment it names, in the storm's window", () => {
+  const { storms } = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'services/ingest/library/storms.json'), 'utf8'),
+  );
+  const seen = new Set();
+  for (const [rel, html] of Object.entries(pages))
+    for (const m of html.matchAll(/<a href="\.\.\/\?([^"]*\bt=[^"]*)">([^<]*)<\/a>/g)) {
+      const params = new URLSearchParams(m[1].replace(/&amp;/g, '&'));
+      const { share } = decodeV2(params, Date.UTC(2026, 10, 23));
+      assert.equal(share.live, false, `${rel}: ${m[1]} opens live`);
+      const storm = storms.find((s) => Date.parse(s.share_t) === share.ms);
+      if (!storm) continue; // a link to a view, not to a library storm
+      seen.add(storm.id);
+      assert.ok(
+        storm.from <= storm.share_t.slice(0, 10) && storm.share_t.slice(0, 10) <= storm.to,
+        `${storm.id}: its link's time is outside its window`,
+      );
+      const words = new Date(share.ms).toISOString().slice(11, 16);
+      assert.ok(m[2].includes(words), `${rel}: "${m[2]}" does not name ${words} UTC`);
+    }
+  assert.deepEqual(
+    [...seen].sort(),
+    storms.map((s) => s.id).sort(),
+    'each library storm has a link in the wiki',
+  );
 });
