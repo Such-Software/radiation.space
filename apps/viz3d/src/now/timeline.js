@@ -5,11 +5,11 @@
  * event and its T+ clock, a popover with the event's flare and the controls to draw another, and
  * Stop.
  *
- * The mode is derived, never stored (modeOf): Live while the clock is the present, or paused
- * inside the live window (time.js); Recorded where this site's archive has measurements at the
- * clock's time; Modeled anywhere else, before the record and in the future. Until the series
- * client gives per-feed gaps, "has measurements" is judged from each feed's first and last day in
- * the archive index.
+ * The mode is derived, never stored: Live while the clock is the present, or paused inside the
+ * live window (time.js); Recorded where at the clock's time one feed has a sample within its
+ * staleMin (live/conditions.js, from the series client); Modeled anywhere else, before the record,
+ * in a gap of every feed and in the future. While the series is still loading the files for that
+ * time, modeOf judges from each feed's first and last day in the archive index.
  */
 import * as SR from '../../../../model/index.js';
 import { RATES, rateLabel } from '../time.js';
@@ -220,7 +220,9 @@ export function installTimeline(app) {
         syncMode();
       });
     }
-    const m = modeOf(st, index, Date.now());
+    // the conditions at the clock's time say it per feed; the index's days stand in while they load
+    const c = !st.live && app.conditions?.();
+    const m = c && !c.loading ? c.mode : modeOf(st, index, Date.now());
     const paused = st.live && !st.playing;
     const tl = $('timeline');
     if (m !== mode || tl.dataset.mode !== m || tl.dataset.paused !== String(paused)) {
@@ -271,6 +273,8 @@ export function installTimeline(app) {
   addEventListener('resize', dockTop);
   dockTop();
 
+  // The conditions at the clock's time (live/conditions.js) carry the mode per feed.
+  rs.on('conditions', () => syncMode());
   // A new summary or a fresh index can change what the clock time has on record.
   rs.live?.subscribe?.(() => {
     if (!st.live && indexAsked)

@@ -19,6 +19,10 @@ import {
   sparkAxis,
   utcTime,
   barLine,
+  whenText,
+  dayText,
+  offRows,
+  REPLAY_NOTE,
 } from './model.js';
 import { doseNow, dose2, stormText } from './derived.js';
 import { gLevel } from '../../../shared/swpc-scales.js';
@@ -57,6 +61,18 @@ export function mountNow(rs) {
 
   // ---------------------------------------------------------------- rendering
   function render() {
+    const c = state.cond;
+    const off = c && c.mode !== 'live' ? c.mode : '';
+    if (card.dataset.mode !== (off || 'live')) {
+      card.dataset.mode = off || 'live';
+      $('now-off').hidden = off !== 'modeled';
+      if (!off) {
+        $('now-title').textContent = $('now-bar-title').textContent = 'Space weather now';
+        $('now-src').textContent = 'Last 24 h · NOAA SWPC';
+        $('now-replay').hidden = true;
+      }
+    }
+    if (off) return renderOff(c);
     const now = Date.now();
     const s = state.summary;
     if (offlineCopy && !s) {
@@ -79,8 +95,59 @@ export function mountNow(rs) {
       return;
     }
     card.dataset.state = 'live';
+    const hl = paint(s, now, rows(s, now), s.spark, ageLine(s, now, { offline: state.status === 'offline' }));
+    renderDose(hl);
+    announce(hl.levels);
+    if (state.open || state.sheet) details.render();
+  }
+
+  /**
+   * Off live (live-ux 7.6): recorded, the card shows each feed as this site recorded it at the
+   * clock's time, with the reason a feed has no value; modeled, it collapses to one line and Go live.
+   */
+  function renderOff(c) {
+    card.dataset.state = c.mode;
+    const when = whenText(c.t);
+    if (c.mode === 'modeled') {
+      card.dataset.level = '0';
+      $('now-title').textContent = 'No measurements for this time';
+      $('now-age').textContent = '○ Modeled';
+      $('now-age').dataset.tone = 'modeled';
+      // why: before the record (it starts on the first feed's first day), in the future, or a gap
+      const first = Object.values(c.first || {})
+        .filter(Boolean)
+        .sort()[0];
+      const why =
+        c.t > Date.now()
+          ? 'is in the future'
+          : first && c.t < Date.parse(`${first}T00:00:00Z`)
+            ? `is before this site's record, which starts ${dayText(first)}`
+            : first
+              ? 'falls in a gap of every feed this site records'
+              : 'has no record on this site';
+      $('now-off-text').textContent = `${when} ${why}. The 3D view shows the model alone.`;
+      $('now-bar-title').textContent = '○ Modeled';
+      $('now-bar-age').textContent = whenText(c.t, { year: false });
+      $('now-bar-head').textContent = 'No measurements for this time';
+      $('now-bar-chips').innerHTML = $('now-bar-kp').textContent = '';
+      card.classList.remove('storm');
+      if (state.open || state.sheet) details.render();
+      return;
+    }
+    $('now-title').textContent = `Space weather at ${when}`;
+    $('now-bar-title').textContent = '◐ Recorded';
+    const hl = paint(c.summary, c.t, offRows(c), c.spark, { text: '◐ Recorded', tone: 'recorded' });
+    $('now-bar-age').textContent = whenText(c.t, { year: false });
+    $('now-src').textContent = c.archival ? 'NOAA archival data' : 'Recorded by this site · NOAA SWPC';
+    const note = hl.levels.S > 0;
+    $('now-replay').hidden = !note;
+    if (note) $('now-replay').textContent = REPLAY_NOTE;
+    if (state.open || state.sheet) details.render();
+  }
+
+  /** The headline, chips, phone header and rows of a summary at time t; returns the headline. */
+  function paint(s, now, list, spark, age) {
     const hl = headline(s, now);
-    const age = ageLine(s, now, { offline: state.status === 'offline' });
     card.dataset.level = String(hl.level);
     card.dataset.scale = hl.scale || '';
 
@@ -100,7 +167,7 @@ export function mountNow(rs) {
       .join('');
 
     // the phone header: the chips and Kp when quiet, the short headline in a storm
-    const rs5 = rows(s, now);
+    const rs5 = list;
     const bar = barLine(s, now);
     const kpRow = rs5.find((r) => r.id === 'kp');
     $('now-bar-age').textContent = age.text;
@@ -116,13 +183,11 @@ export function mountNow(rs) {
           .join('');
     $('now-bar-kp').textContent = !bar && kpRow && !kpRow.missing ? `Kp ${kpRow.value}` : '';
 
-    renderRows(rs5, s);
-    renderDose(hl);
-    announce(hl.levels);
-    if (state.open || state.sheet) details.render();
+    renderRows(rs5, spark);
+    return hl;
   }
 
-  function renderRows(list, s) {
+  function renderRows(list, spark) {
     const dl = $('now-rows');
     if (dl.children.length !== list.length || !dl.querySelector('canvas')) {
       dl.innerHTML = list
@@ -137,8 +202,17 @@ export function mountNow(rs) {
     for (const r of list) {
       const row = dl.querySelector(`[data-id="${r.id}"]`);
       row.classList.toggle('stale', r.stale);
-      row.querySelector('.nc-late').textContent = r.stale ? (r.missing ? ' · no data' : ` · ${r.age}`) : '';
+      row.classList.toggle('norec', !!r.note);
+      row.querySelector('.nc-late').textContent =
+        r.stale && !r.note ? (r.missing ? ' · no data' : ` · ${r.age}`) : '';
       const v = row.querySelector('.v');
+      if (r.note) {
+        v.textContent = r.note;
+        row.querySelector('.u').textContent = '';
+        row.title = '';
+        drawRowSpark(row.querySelector('canvas'), r, null);
+        continue;
+      }
       if (v.textContent !== r.value) {
         if (state.values[r.id] != null && !reduceMotion.matches) {
           v.classList.remove('chg');
@@ -150,7 +224,7 @@ export function mountNow(rs) {
       }
       row.querySelector('.u').textContent = r.unit;
       row.title = r.t ? `${r.label}: ${r.value} ${r.unit}, ${utcTime(r.t)}` : '';
-      drawRowSpark(row.querySelector('canvas'), r, s.spark);
+      drawRowSpark(row.querySelector('canvas'), r, spark);
     }
   }
 
@@ -340,6 +414,16 @@ export function mountNow(rs) {
     render();
   });
   details.onFull(() => render());
+  // the conditions at the clock's time, from the scene (live/conditions.js): off live the card
+  // shows what was recorded then
+  rs.on('conditions', (c) => {
+    state.cond = c;
+    render();
+  });
+  $('now-golive').addEventListener('click', (e) => {
+    e.stopPropagation();
+    rs.actions.goLive?.();
+  });
   rs.on('inputs', () => {
     if (state.open || state.sheet) details.render();
   });

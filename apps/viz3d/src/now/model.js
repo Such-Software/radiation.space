@@ -340,3 +340,54 @@ export function sparkAxis(id, ys) {
       return { type: 'linear', domain: [lo ?? 0, hi ?? 1], ref: null };
   }
 }
+
+// ---------------------------------------------------------------- off live (live-ux 7.6)
+
+const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "20 Nov 2026, 03:10 UTC" of ms; `year: false` drops the year. */
+export function whenText(ms, { year = true } = {}) {
+  const d = new Date(ms);
+  const hm = d.toISOString().slice(11, 16);
+  return `${d.getUTCDate()} ${MO[d.getUTCMonth()]}${year ? ' ' + d.getUTCFullYear() : ''}, ${hm} UTC`;
+}
+/** "17 Nov" of "2026-11-17"; the year too when it is not `thisYear`. */
+export function dayText(ymd, thisYear) {
+  const d = new Date(`${ymd}T00:00:00Z`);
+  if (!Number.isFinite(d.getTime())) return ymd;
+  const y = d.getUTCFullYear();
+  return `${d.getUTCDate()} ${MO[d.getUTCMonth()]}${y !== thisYear ? ' ' + y : ''}`;
+}
+
+/** The feed behind each condition row. */
+export const ROW_FEED = Object.freeze({
+  protons: 'protons',
+  xrays: 'xrays',
+  kp: 'kp',
+  speed: 'wind',
+  bz: 'mag',
+});
+
+/**
+ * The five condition rows at a recorded time: rows() of the summary as it read then, each with the
+ * reason it has no value ({ note }): "No record at this time" in a gap, "Not recorded before 17 Nov"
+ * before the feed's first day. A value never stands in for one missing at the clock's time.
+ * `cond` is live/conditions.js conditionsAt(). Pure.
+ */
+export function offRows(cond) {
+  const year = new Date(cond.t).getUTCFullYear();
+  return rows(cond.summary, cond.t).map((r) => {
+    const why = cond.reasons[ROW_FEED[r.id]];
+    if (!why) return { ...r, stale: false, age: null };
+    const first = cond.first[ROW_FEED[r.id]];
+    const note =
+      why === 'before_first' && first
+        ? `Not recorded before ${dayText(first, year)}`
+        : why === 'loading'
+          ? 'Loading'
+          : 'No record at this time';
+    return { ...r, value: '–', unit: '', stale: true, missing: true, age: null, note };
+  });
+}
+
+/** The replay note (live-ux 7.4 rule 3): while S >= 1 at a recorded time. */
+export const REPLAY_NOTE = 'Measured values. The 3D view does not draw measured solar protons.';

@@ -210,7 +210,7 @@
       <section id="nowcard" class="now" aria-labelledby="now-title" data-state="loading">
         <button class="nc-bar" id="now-bar" aria-expanded="false" aria-controls="now-sheet">
           <span class="nc-bar-top"
-            ><span class="nc-bar-title">Space weather now</span
+            ><span class="nc-bar-title" id="now-bar-title">Space weather now</span
             ><span class="nc-bar-age" id="now-bar-age"></span></span
           ><span class="nc-bar-main"
             ><span class="nc-bar-head" id="now-bar-head">–</span
@@ -235,6 +235,10 @@
             </div>
             <p class="nc-head" id="now-head">–</p>
             <p class="nc-line" id="now-line">Loading NOAA space weather</p>
+            <div class="nc-off" id="now-off" hidden>
+              <p id="now-off-text"></p>
+              <button type="button" class="btn sm nc-golive" id="now-golive">Go live</button>
+            </div>
             <ul class="nc-chips" id="now-chips" aria-label="NOAA scales">
               <li class="sc lx"><b>R–</b></li>
               <li class="sc lx"><b>S–</b></li>
@@ -268,8 +272,9 @@
               </div>
               <div class="nc-dose-body" id="now-dose-body"></div>
             </div>
+            <p class="nc-replay" id="now-replay" hidden></p>
             <div class="nc-foot">
-              <span class="nc-src">Last 24 h · NOAA SWPC</span>
+              <span class="nc-src" id="now-src">Last 24 h · NOAA SWPC</span>
               <button
                 class="nc-open"
                 id="now-open"
@@ -288,7 +293,7 @@
               <div class="nd-fc" id="nd-forecast"></div>
             </section>
             <section class="nd-sec">
-              <h3>Measured, last 24 h</h3>
+              <h3 id="nd-meas-h">Measured, last 24 h</h3>
               <div id="nd-measured"></div>
             </section>
             <section class="nd-sec" id="nd-model-sec">

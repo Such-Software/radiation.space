@@ -181,8 +181,9 @@ export function installLabels(app) {
       if (labelEls.mp) labelEls.mp.style.display = 'none';
       return;
     }
-    const live = st.live && !st.userCond && $('dpv')?.dataset.live === '1';
-    const text = `Magnetopause ${mp.r0.toFixed(1)} Rₑ${live ? ' · live' : ''}`;
+    // 'live' or 'recorded' (live/conditions.js) when a measurement sets it, empty otherwise
+    const how = st.userCond ? '' : $('dpv')?.dataset.live || '';
+    const text = `Magnetopause ${mp.r0.toFixed(1)} Rₑ${how === 'live' || how === 'recorded' ? ` · ${how}` : ''}`;
     const el = label('mp', text);
     if (el.textContent !== text) {
       el.textContent = text;
@@ -193,7 +194,7 @@ export function installLabels(app) {
       el.onclick = null;
       el.dataset.tip =
         '<b>Magnetopause</b><br>Where the solar wind holds Earth’s field back, at its nose toward the Sun (Shue et al. 1997). ' +
-        '<span class="m">Live, it follows the solar wind measured at L1; Adjust inputs in the Now card sets it by hand.</span>';
+        '<span class="m">Live, it follows the solar wind measured at L1, and in a replay the wind recorded then; Adjust inputs in the Now card sets it by hand.</span>';
     }
     app.earth.gse.updateMatrixWorld(true);
     mpV.set(mp.r0, 0, 0);

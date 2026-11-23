@@ -367,6 +367,77 @@ body.hide-panels #nowcard {
   cursor: default;
 }
 
+/* ---------------------------------------------------------------- off live (live-ux 7.6) */
+/* Recorded: the card describes the clock's time, its title the date; the server's dose is for
+   the present, so it leaves the card. Modeled: one line and Go live. */
+.nc-age[data-tone='recorded'] {
+  color: var(--warn);
+}
+.nc-age[data-tone='modeled'] {
+  color: var(--ink2);
+}
+.now[data-state='recorded'] .nc-top h2,
+.now[data-state='modeled'] .nc-top h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 11.5px;
+  color: var(--ink2);
+}
+.now[data-state='recorded'] {
+  border-color: rgba(255, 207, 122, 0.22);
+}
+.now[data-state='recorded'] .nc-dose,
+.now[data-state='modeled'] .nc-head,
+.now[data-state='modeled'] .nc-line,
+.now[data-state='modeled'] .nc-chips,
+.now[data-state='modeled'] .nc-rows,
+.now[data-state='modeled'] .nc-dose,
+.now[data-state='modeled'] .nc-replay,
+.now[data-state='modeled'] .nc-foot .nc-src {
+  display: none;
+}
+.nc-row.norec {
+  grid-template-columns: 1fr auto;
+}
+.nc-row.norec canvas {
+  display: none;
+}
+.nc-row.norec dd,
+:root .nc-row.norec dd .v {
+  opacity: 1;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.nc-replay {
+  margin: 9px 0 1px;
+  padding: 6px 9px;
+  border-left: 2px solid rgba(255, 207, 122, 0.55);
+  border-radius: 0 6px 6px 0;
+  background: rgba(255, 207, 122, 0.06);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink2);
+}
+.nc-replay[hidden],
+.nc-off[hidden] {
+  display: none;
+}
+.nc-off {
+  margin: 8px 0 10px;
+}
+.nc-off p {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink2);
+}
+.now[data-state='modeled'] .nc-foot {
+  justify-content: flex-end;
+}
+
 /* ---------------------------------------------------------------- Details, in place (desktop) */
 .now.open {
   flex: 1 1 auto;

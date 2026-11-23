@@ -93,7 +93,7 @@ if (link.dev.debug)
 // ------------------------------------------------------------------ small screens, live conditions, model inputs
 installSheets(app);
 installPlaces(app);
-installLive(app);
+const liveCond = installLive(app);
 installAdjust(app);
 // The Now card (the page's first script) draws its Details charts with the chart component, which
 // is too large for that script: the scene hands it over.
@@ -139,11 +139,12 @@ loop.start({
   populations,
   earthsats,
   pointer,
-  // frame step 18: the scale line and the timeline's clock
+  // frame step 18: the scale line, the timeline's clock and the conditions at the clock's time
   scale: {
     update(F) {
       scale.update(F);
       timeline.update(F);
+      liveCond.update(F);
     },
   },
   hud,
