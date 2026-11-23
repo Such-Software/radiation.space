@@ -258,6 +258,48 @@ export async function loadPhysics() {
 }
 
 /**
+ * One run of the model at `now`, after derive(): the event carry, and the history row if this run
+ * writes one (a change of inputs, or HEARTBEAT_MS since the last row). The live step and the
+ * history over the archive (history.mjs) both go through here, so a rebuilt day holds the rows the
+ * live job would have written. memo: the previous run's state, as this returns it, or null.
+ * Returns { doc, key, hit, row (or null), state } with state the next run's memo.
+ */
+export function runStep({ snapshot, now, revision: rv, rev, physics, memo, ctx }) {
+  const { doc, key, hit } = derive({ snapshot, now, revision: rv, rev, physics, memo, ctx });
+  let carried = null;
+  if (physics.carry) {
+    const c = physics.carry(doc, (memo && memo.carry) || null, now);
+    doc.places = c.places;
+    doc.flags = c.flags;
+    carried = c.carry ?? null;
+    checkResult(doc);
+  }
+  let lastRow = memo && memo.lastRow;
+  let row = null;
+  if (!memo || memo.key !== key || !lastRow || now - Date.parse(lastRow) >= HEARTBEAT_MS) {
+    row = [doc.t, rev, ...physics.row(doc)];
+    if (row.length !== physics.fields.length + 2) throw new Error('history row has the wrong width');
+    const badRow = notJSON(row, 'row');
+    if (badRow) throw new Error(`history row has ${badRow}`);
+    lastRow = doc.t;
+  }
+  const state = {
+    v: 1,
+    rev,
+    key,
+    computed: doc.computed,
+    places: doc.places,
+    flags: doc.flags,
+    lastRow,
+    carry: carried,
+  };
+  return { doc, key, hit, row, state };
+}
+
+/** The history day file of a time: derived/YYYY/YYYY-MM-DD.ndjson under `out`. */
+export const historyFile = (out, t) => path.join(out, 'derived', t.slice(0, 4), `${t.slice(0, 10)}.ndjson`);
+
+/**
  * The post step. ctx: { out, now, docs, revision }. Options for tests and for the adapter:
  * physics (else loadPhysics()), rev (else revOf(physics.files)).
  * Returns { hit, key, rev, row: appended history row or null, compact }.
@@ -270,7 +312,7 @@ export async function updateDerived(ctx, { physics, rev } = {}) {
   const stateFile = path.join(out, STATE);
   const prev = readJSON(stateFile, null);
   const memo = prev && prev.v === 1 ? prev : null;
-  const { doc, key, hit } = derive({
+  const { doc, key, hit, row, state } = runStep({
     snapshot: snapshotOf(ctx.docs, now),
     now,
     revision: ctx.revision,
@@ -279,44 +321,14 @@ export async function updateDerived(ctx, { physics, rev } = {}) {
     memo,
     ctx: { now, archive: archiveReader(out) },
   });
-  let carried = null;
-  if (physics.carry) {
-    const c = physics.carry(doc, (memo && memo.carry) || null, now);
-    doc.places = c.places;
-    doc.flags = c.flags;
-    carried = c.carry ?? null;
-    checkResult(doc);
-  }
-
-  let lastRow = memo && memo.lastRow;
-  let row = null;
-  if (!memo || memo.key !== key || !lastRow || now - Date.parse(lastRow) >= HEARTBEAT_MS) {
-    row = [doc.t, rev, ...physics.row(doc)];
-    if (row.length !== physics.fields.length + 2) throw new Error('history row has the wrong width');
-    const badRow = notJSON(row, 'row');
-    if (badRow) throw new Error(`history row has ${badRow}`);
-    const file = path.join(out, 'derived', doc.t.slice(0, 4), `${doc.t.slice(0, 10)}.ndjson`);
+  if (row) {
+    const file = historyFile(out, doc.t);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.appendFileSync(file, JSON.stringify(row) + '\n');
-    lastRow = doc.t;
   }
-
   const compact = compactOf(doc, physics);
   writeAtomic(path.join(out, LATEST), JSON.stringify(doc));
-  writeAtomic(
-    stateFile,
-    JSON.stringify({
-      v: 1,
-      rev,
-      key,
-      computed: doc.computed,
-      places: doc.places,
-      flags: doc.flags,
-      lastRow,
-      compact,
-      carry: carried,
-    }),
-  );
+  writeAtomic(stateFile, JSON.stringify({ ...state, compact }));
   return { hit, key, rev, row, compact };
 }
 
