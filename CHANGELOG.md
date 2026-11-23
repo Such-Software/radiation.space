@@ -27,7 +27,7 @@ Notable changes to radiation.space. The format follows
   title and CSV unit), reference lines from the NOAA scales, step and bar marks, gaps at outages,
   hover, box zoom, touch readout and zoom buttons that leave page scroll and pinch alone, keyboard
   reading, a text alternative with a data table, "Save image" as a titled PNG and "Download data"
-  as a CSV with a unit per column, and a 4.2 kB (gzip) sparkline entry for live cards. The
+  as a CSV with a unit per column, and a 4.6 kB (gzip) sparkline entry for live cards. The
   spectrum explorer uses it; the 3D view's probe and the live charts follow in their own changes.
   See `docs/architecture/charts.md`.
 - Spectrum explorer: "Save image" (a titled PNG with the scenario, legend and date) and "Download
@@ -296,6 +296,20 @@ Notable changes to radiation.space. The format follows
   engine.
 
 ### Fixed
+
+- Spectrum explorer, "Event fluence" mode: the event lines have their own range on the right
+  axis, so the fluence (up to 10¹⁰ cm⁻² MeV⁻¹) no longer sets the range of the rates and cuts
+  GCR, the Total and the secondaries off the chart. The right range is the left one moved by
+  whole decades, so one grid serves both axes; a box zoom zooms both. The nuclei table names its
+  SEP column as fluence and its Total as rates, as the bin table does.
+- Spectrum explorer: "Peak flux" can no longer be chosen for an event with no peak on record
+  (GLE42 and GLE43, 1989), where it left the event out of the spectrum; the option says so and a
+  note under it names the two spectra the event has.
+- Spectrum explorer: with a mouse the legend flows at the width of its names, so "Secondary
+  (splash/re-entrant)" stays on one line, and the event group follows on the same line, marked
+  "right axis". On a phone with a pinned readout the chart shows one Reset, not two.
+- Spectrum explorer: on a screen wider than 1680 px the page keeps that width, centered, and the
+  chart is taller on a large screen; the result tiles fill their row.
 
 - 3D explorer: the tour's solar storm stops open on the event their text describes (an X17 flare
   at W60 with the spectrum of 28 October 2003), not on the last event chosen in the controls.

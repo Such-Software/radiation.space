@@ -193,6 +193,15 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
     $('kp-v').textContent = st.kp;
     $('rau-v').textContent = fmtAU(st.r);
     $('sephr').disabled = st.sepMode !== 'average';
+    // an event with no peak on record has no peak spectrum: the option says so and cannot be chosen
+    const noPeak = !!st.sep && !SR.EVENTS[st.sep].peak;
+    const peakOpt = $('sepmode').querySelector('option[value="peak"]');
+    peakOpt.disabled = noPeak;
+    peakOpt.textContent = noPeak ? 'Peak flux (none on record)' : 'Peak flux';
+    $('sepmode-hint').hidden = !noPeak;
+    $('sepmode-hint').textContent = noPeak
+      ? `No peak flux is on record for ${SR.EVENTS[st.sep].label}: the event average or the fluence.`
+      : '';
     [...$('tabs').children].forEach((b) => b.setAttribute('aria-selected', b.dataset.k === st.tab));
 
     // meta line
@@ -428,8 +437,15 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
   }
   function drawZ() {
     const thr = Math.max(parseFloat($('zthr').value) || 10, 1e-3);
+    // in fluence mode the SEP column is an event fluence, outside the Total, as in the bin table
+    const half =
+      '<th>Quiet (GCR, ACR, trapped)</th><th>' +
+      binHeader('sep', resFluence) +
+      '</th><th>' +
+      binHeader('total', resFluence) +
+      '</th>';
     let h =
-      '<thead><tr><th>Element</th><th>Quiet (GCR, ACR, trapped)</th><th>SEP</th><th>Total</th><th class="el">Element</th><th>Quiet (GCR, ACR, trapped)</th><th>SEP</th><th>Total</th></tr></thead><tbody>';
+      '<thead><tr><th>Element</th>' + half + '<th class="el">Element</th>' + half + '</tr></thead><tbody>';
     const cells = SR.EL.map((sp) => {
       const d = res.data[sp] || {};
       let q = 0;

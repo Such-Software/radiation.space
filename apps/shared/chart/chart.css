@@ -264,8 +264,45 @@ button.rsc-li:focus-visible {
 }
 .rsc-ll {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   line-height: 1.25;
+}
+/* With a mouse the legend is not the readout (the values float beside the cursor), so its items
+   flow at their own width and a long name stays on one line. */
+@media (hover: hover) and (pointer: fine) {
+  .rsc-legend,
+  .rsc-litems {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 18px;
+  }
+  /* a second unit group follows on the same line when it fits, set off by a rule and its unit */
+  .rsc-legend {
+    gap: 2px 22px;
+  }
+  .rsc-lgroup {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 10px;
+  }
+  .rsc-lgroup + .rsc-lgroup {
+    padding-left: 22px;
+    border-left: 1px solid var(--line);
+  }
+  .rsc-lgh {
+    margin: 0;
+  }
+  .rsc-ll {
+    white-space: nowrap;
+  }
+  .rsc-lv:empty {
+    display: none;
+  }
+  .rsc-li {
+    grid-template-columns: 24px auto;
+  }
 }
 .rsc-lv {
   font-family: var(--font-mono);
