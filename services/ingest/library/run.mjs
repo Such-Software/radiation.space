@@ -28,8 +28,14 @@
  * Progress is library/state.json: per job, done (with the days and rows written) or failed (with
  * its error, its tries and when to try again, doubling from five minutes to six hours). A run
  * reports the days it wrote into ctx.touched, so the index, rollup and storm steps after it pick
- * them up in the same run. The step fails, and so alerts the operator, only when a job has failed
- * three times in a row.
+ * them up in the same run. The step fails, and so alerts the operator, while any job has failed
+ * three times in a row and not yet succeeded, also in runs where it is waiting out its backoff, so
+ * the alert stays open until the job succeeds instead of resolving between tries.
+ *
+ * Memory: the job runs under a 256 MB limit (the unit's MemoryMax). Parsing a 1 to 17 MB upstream
+ * file costs far more than its size in native buffers, so a run of the job starts at most one
+ * network job (NETWORK_JOBS), and none once the process's resident set is past RSS_LIMIT; a file
+ * is held only for the job that fetched it. Seed jobs read local files and are not limited.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,6 +54,10 @@ const FETCH_MS = 30e3;
 const RETRY_MIN_MS = 5 * 60e3;
 const RETRY_MAX_MS = 6 * 3600e3;
 const ALERT_TRIES = 3;
+/** Network jobs per run of the job (see Memory above); the backfill tool lifts it. */
+export const NETWORK_JOBS = 1;
+/** No network job starts once the process's resident set is past this. */
+export const RSS_LIMIT = 150 * 1024 * 1024;
 
 const feedOf = (id) => {
   const f = FEEDS.find((x) => x.id === id);
@@ -393,7 +403,7 @@ function seedJob(job, { out, seedDir }) {
 }
 
 /** One network job: fetch, normalize, check, write the missing days. */
-async function fetchJob(job, { out, getText, cache, deadline }) {
+async function fetchJob(job, { out, getText, deadline }) {
   const imp = IMPORTERS[job.importer];
   const days = daysBetween(job.from, job.to);
   // Nothing to fetch when every day of every feed is already there.
@@ -401,6 +411,8 @@ async function fetchJob(job, { out, getText, cache, deadline }) {
     return { written: {}, prov: {}, skipped: true };
   const texts = [];
   const files = [];
+  // Held for this job only: a file fetched once per job even if two specs name it.
+  const cache = new Map();
   for (const spec of imp.files(job.src, job.ym)) {
     let got = cache.get(spec.url);
     if (!got) {
@@ -461,7 +473,9 @@ const importerVersion = (id) =>
 /**
  * Work through the library's jobs until the budget is spent. ctx: { out, now, touched, log }.
  * Options for tests and the backfill tool: getText (fetcher), budgetMs (Infinity for no limit),
- * library ({ storms, requests }), seedDir, only (a storm id).
+ * library ({ storms, requests }), seedDir, only (a storm id), networkJobs (default NETWORK_JOBS
+ * on the network, unlimited with a test fetcher or no budget), rssLimit (default RSS_LIMIT on the
+ * network, likewise).
  * Returns { done: [keys], failed: [{ key, error }], pending: n, written: { feed: { day: n } } }.
  */
 export async function runLibrary(ctx, opts = {}) {
@@ -482,14 +496,19 @@ export async function runLibrary(ctx, opts = {}) {
     seedDir = path.join(HERE, 'seed'),
     only = null,
   } = opts;
+  // The limits are for the job on the network; a test fetcher or the backfill tool runs free.
+  const live = getText === fetchText && budgetMs !== Infinity;
+  const networkJobs = opts.networkJobs ?? (live ? NETWORK_JOBS : Infinity);
+  const rssLimit = opts.rssLimit ?? (live ? RSS_LIMIT : Infinity);
   const stateFile = path.join(out, 'library', 'state.json');
   const state = readJSON(stateFile, null) || { v: 1, jobs: {} };
   const jobs = planJobs(library.requests, library.storms).filter((j) => !only || j.storm === only);
   const t0 = Date.now();
   const deadline = t0 + budgetMs;
-  const cache = new Map();
   const result = { done: [], failed: [], pending: 0, written: {} };
   let attempted = 0;
+  let network = 0;
+  const saveState = () => writeAtomic(stateFile, JSON.stringify(state, null, 1));
 
   for (const job of jobs) {
     const st = state.jobs[job.key] || {};
@@ -503,11 +522,17 @@ export async function runLibrary(ctx, opts = {}) {
       result.pending++;
       continue;
     }
+    const local = IMPORTERS[job.importer].local;
+    if (!local && (network >= networkJobs || process.memoryUsage().rss > rssLimit)) {
+      result.pending++;
+      continue;
+    }
     attempted++;
+    if (!local) network++;
     try {
-      const r = IMPORTERS[job.importer].local
-        ? seedJob(job, { out, seedDir })
-        : await fetchJob(job, { out, getText, cache, deadline });
+      const r = local ? seedJob(job, { out, seedDir }) : await fetchJob(job, { out, getText, deadline });
+      // A job that found every day present fetched nothing, so it does not use up the run's one.
+      if (r.skipped && !local) network--;
       for (const [feed, ranges] of Object.entries(r.prov)) addProvenance(out, feed, ranges);
       let rows = 0;
       const days = {};
@@ -537,13 +562,18 @@ export async function runLibrary(ctx, opts = {}) {
       result.pending++;
       log(`library: ${job.key}: ${state.jobs[job.key].error}`);
     }
+    // Saved after each job, so a run killed in the next one keeps what this one did.
+    saveState();
   }
   state.updated = new Date(now).toISOString().slice(0, 19) + 'Z';
   state.jobs_total = jobs.length;
   state.jobs_done = jobs.filter((j) => state.jobs[j.key] && state.jobs[j.key].done).length;
-  writeAtomic(stateFile, JSON.stringify(state, null, 1));
+  saveState();
   result.ms = Date.now() - t0;
-  const stuck = result.failed.filter((f) => f.tries >= ALERT_TRIES);
-  if (stuck.length) throw new Error(stuck.map((f) => `${f.key}: ${f.error}`).join('; '));
+  // Every job stuck, not only those tried this run: one waiting out its backoff is still failing.
+  const stuck = jobs
+    .map((j) => [j.key, state.jobs[j.key]])
+    .filter(([, st]) => st && !st.done && st.tries >= ALERT_TRIES);
+  if (stuck.length) throw new Error(stuck.map(([key, st]) => `${key}: ${st.error}`).join('; '));
   return result;
 }
