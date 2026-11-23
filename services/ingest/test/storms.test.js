@@ -22,27 +22,8 @@ import {
 } from '../storms.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
-/**
- * The scale thresholds come from the chart track's apps/shared/swpc-scales.js. Until it is in the
- * tree, the tests that level measurements use this stand-in with its API: levelOf(scaleDef, value)
- * over SCALES, level 0 for a missing value.
- */
-const STANDIN = {
-  SCALES: Object.fromEntries(
-    Object.entries({
-      S: [10, 1e2, 1e3, 1e4, 1e5],
-      R: [1e-5, 5e-5, 1e-4, 1e-3, 2e-3],
-      G: [5, 6, 7, 8, 9],
-    }).map(([k, mins]) => [k, { scale: k, levels: mins.map((min, i) => ({ level: i + 1, min })) }]),
-  ),
-  levelOf(def, v) {
-    if (v == null || !Number.isFinite(v)) return 0;
-    let n = 0;
-    for (const l of def.levels) if (v >= l.min) n = l.level;
-    return n;
-  },
-};
-const SCALES = SWPC_SCALES || STANDIN;
+/** The scale thresholds the pages use, apps/shared/swpc-scales.js. */
+const SCALES = SWPC_SCALES;
 /**
  * Recorded by our ingest job from SWPC, 2026-11-18 to 2026-11-22: the scales feed (SWPC's own
  * current R, S and G every five minutes) and the planetary K index over the same days. It holds a
@@ -136,34 +117,28 @@ test('the peak value is the highest measurement inside the episode; Kp intervals
   assert.deepEqual(measuredPeak(g, kp, 1, 0), { level: 1, t: '2026-11-19T00:00:00Z', value: 5 });
 });
 
-test(
-  'Kp mapped to G agrees with the G that SWPC recorded over the same intervals',
-  {
-    skip: !SWPC_SCALES && 'apps/shared/swpc-scales.js (chart track) is not in the tree',
-  },
-  () => {
-    const { SCALES: S, levelOf } = SWPC_SCALES;
-    const scales = recorded('scales');
-    const kp = recorded('kp');
-    const first = Date.parse(scales[0][0]);
-    const last = Date.parse(scales[scales.length - 1][0]);
-    let compared = 0;
-    let stormy = 0;
-    for (const [t, v] of kp) {
-      const a = Date.parse(t);
-      const b = a + 3 * 3600e3;
-      if (a < first || b > last) continue;
-      const inside = scales.filter((r) => Date.parse(r[0]) >= a && Date.parse(r[0]) < b && r[3] != null);
-      if (inside.length < 30) continue;
-      const swpc = Math.max(...inside.map((r) => r[3]));
-      assert.equal(levelOf(S.G, v), swpc, `Kp ${v} at ${t}: SWPC recorded G${swpc}`);
-      compared++;
-      if (swpc > 0) stormy++;
-    }
-    assert.ok(compared >= 25, `compared ${compared} intervals`);
-    assert.ok(stormy >= 1);
-  },
-);
+test('Kp mapped to G agrees with the G that SWPC recorded over the same intervals', () => {
+  const { SCALES: S, levelOf } = SWPC_SCALES;
+  const scales = recorded('scales');
+  const kp = recorded('kp');
+  const first = Date.parse(scales[0][0]);
+  const last = Date.parse(scales[scales.length - 1][0]);
+  let compared = 0;
+  let stormy = 0;
+  for (const [t, v] of kp) {
+    const a = Date.parse(t);
+    const b = a + 3 * 3600e3;
+    if (a < first || b > last) continue;
+    const inside = scales.filter((r) => Date.parse(r[0]) >= a && Date.parse(r[0]) < b && r[3] != null);
+    if (inside.length < 30) continue;
+    const swpc = Math.max(...inside.map((r) => r[3]));
+    assert.equal(levelOf(S.G, v), swpc, `Kp ${v} at ${t}: SWPC recorded G${swpc}`);
+    compared++;
+    if (swpc > 0) stormy++;
+  }
+  assert.ok(compared >= 25, `compared ${compared} intervals`);
+  assert.ok(stormy >= 1);
+});
 
 /** A live directory holding the recorded scales and Kp, split into day files. */
 function recordedDir() {
@@ -426,21 +401,15 @@ test('a Kp published after a G episode ends still sets its peak, as a rebuild do
   fs.rmSync(whole, { recursive: true });
 });
 
-test(
-  'storms.mjs reads the shared scales module through its API',
-  {
-    skip: !SWPC_SCALES && 'apps/shared/swpc-scales.js (chart track) is not in the tree',
-  },
-  () => {
-    const { SCALES: S, levelOf } = SWPC_SCALES;
-    for (const k of ['S', 'R', 'G']) assert.ok(Array.isArray(S[k].levels), `${k} levels`);
-    assert.equal(levelOf(S.S, 10), 1);
-    assert.equal(levelOf(S.S, 29500), 4);
-    assert.equal(levelOf(S.R, 1e-4), 3);
-    assert.equal(levelOf(S.G, 9), 5);
-    assert.equal(levelOf(S.G, 8.67), 4, '9- is G4');
-  },
-);
+test('storms.mjs reads the shared scales module through its API', () => {
+  const { SCALES: S, levelOf } = SWPC_SCALES;
+  for (const k of ['S', 'R', 'G']) assert.ok(Array.isArray(S[k].levels), `${k} levels`);
+  assert.equal(levelOf(S.S, 10), 1);
+  assert.equal(levelOf(S.S, 29500), 4);
+  assert.equal(levelOf(S.R, 1e-4), 3);
+  assert.equal(levelOf(S.G, 9), 5);
+  assert.equal(levelOf(S.G, 8.67), 4, '9- is G4');
+});
 
 test('past 200 kB, episodes that ended over 400 days ago move to a yearly archive file', () => {
   const out = tmp();

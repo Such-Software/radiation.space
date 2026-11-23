@@ -285,12 +285,11 @@ record.
    the archive, prints any difference (end, peak level, peak time or value) and keeps the stored
    closed episodes as they are.
 7. **Backfilled days.** Days marked `backfill` in the index have no SWPC scales record. Their S
-   and R levels come from the measurements through the chart's `apps/shared/swpc-scales.js`
+   and R levels come from the measurements through `apps/shared/swpc-scales.js`, the thresholds the pages use
    [ref:swpc_scales]: S from the ≥10 MeV flux (10 to 1e5 pfu), R from the 0.1 to 0.8 nm flux on
    the GOES-R scale (X1, X10, X20 for R3 to R5). A missing measurement is missing data, not
    level 0. Their episodes carry `src: "backfill"` and `derived: true`, and are recomputed only
    when the backfilled days change (`backfill` holds their fingerprint, per measurement feed).
-   Until `swpc-scales.js` is in the tree, backfilled days are skipped and `backfill` is null.
 8. **Size.** About 300 bytes an episode. Past 200 kB, episodes that ended more than 400 days ago
    move to `archive/storms/YYYY.json` by start year, listed in `archived`.
 

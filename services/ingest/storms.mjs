@@ -19,9 +19,9 @@
  *    runs only extend its end and peak. --rebuild recomputes, reports any difference and keeps
  *    the stored closed episodes as they are.
  * 5. Backfilled days (src "backfill" in the archive index, which have no SWPC scales record) get
- *    levels computed from the measurements with the chart track's apps/shared/swpc-scales.js,
- *    and their episodes carry derived: true. Until that file is in the tree, backfilled days are
- *    skipped. Only S and R are derived (DERIVED). swpc-scales.js reads G1 from Kp 5- (4.67), as
+ *    levels computed from the measurements with apps/shared/swpc-scales.js, the thresholds the
+ *    pages use, and their episodes carry derived: true. Only S and R are derived (DERIVED).
+ *    swpc-scales.js reads G1 from Kp 5- (4.67), as
  *    SWPC's Kp legend names the levels; G is derived once our recorded overlap holds a 5- and
  *    storms.test.js shows SWPC's real-time G agreeing (live-data.md).
  *
@@ -40,20 +40,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { FEEDS } from './feeds.mjs';
 import { readDay, readJSON, writeIfChanged } from './store.mjs';
+import * as scalesModule from '../../apps/shared/swpc-scales.js';
 
-/**
- * apps/shared/swpc-scales.js ({ SCALES, levelOf(scaleDef, value) }), or null while it is not in
- * the tree (architecture T12: backfilled ranges are skipped until it lands).
- */
-async function loadScales() {
-  try {
-    return await import('../../apps/shared/swpc-scales.js');
-  } catch (e) {
-    if (e.code === 'ERR_MODULE_NOT_FOUND' && String(e.message).includes('swpc-scales')) return null;
-    throw e;
-  }
-}
-export const SWPC_SCALES = await loadScales();
+/** apps/shared/swpc-scales.js: { SCALES, levelOf(scaleDef, value) }, for backfilled days. */
+export const SWPC_SCALES = scalesModule;
 
 export const THRESHOLD = Object.freeze({ S: 1, G: 1, R: 3 });
 /**
@@ -379,7 +369,7 @@ function writeDoc(out, doc, now) {
  * Update latest/storms.json from the archive. Incremental: a run reads the scales rows recorded
  * since the last one, and the measurements of the episodes that are open or have just ended.
  * Returns the document written and, for --rebuild, the differences found. `scales` is the
- * swpc-scales.js module (a test may pass its own); null skips the backfilled days.
+ * swpc-scales.js module; a test may pass its own, or null to leave the backfilled days out.
  */
 export function updateStorms({ out, now = Date.now(), rebuild = false, scales = SWPC_SCALES }) {
   if (!out) throw new Error('--out is required');
@@ -410,8 +400,8 @@ export function updateStorms({ out, now = Date.now(), rebuild = false, scales = 
   // A measurement that arrived after the episode ended (a late Kp) can still raise its peak.
   liveEps = liveEps.map((e) => (!filled.has(e) && peakPending(e, now) ? fillPeak(out, e, now) : e));
 
-  // Derived episodes over backfilled days, recomputed only when the backfill changed. Without the
-  // scales module they are skipped and the fingerprint is null, so they are computed once it lands.
+  // Derived episodes over backfilled days, recomputed only when the backfill changed. With scales
+  // null they are left out and the fingerprint is null, so they are computed on the next full run.
   const backfill = scales ? backfillDays(out) : null;
   const key = backfill && Object.fromEntries(Object.entries(backfill).map(([id, b]) => [id, b.key]));
   let derivedEps = current.filter((e) => e.derived);
