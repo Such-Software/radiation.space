@@ -76,9 +76,6 @@ export function createHud() {
     $('ticker').innerHTML = '';
   }
 
-  /** Is a banner up now? */
-  const bannerUp = () => !$('banner').hidden;
-
   function ticker(html) {
     const el = document.createElement('div');
     el.className = 'tick';
@@ -124,5 +121,5 @@ export function createHud() {
     }
   }
 
-  return { update, banner, coach, ticker, narrate, clear, bannerUp };
+  return { update, banner, coach, ticker, narrate, clear };
 }

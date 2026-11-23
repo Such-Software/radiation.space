@@ -84,8 +84,9 @@ export function play(plan, o) {
   let entryErr = 0;
   let overlayUntil = 0;
   let pendingTcm = null; // a course correction waiting for the storm's debrief to be read
+  let pendingArrive = false; // the arrival, waiting the same way
   let clearAt = -10; // play time of the last all clear
-  let skipAsked = false; // a key or a touch during a scene's opening card
+  let skipAt = -Infinity; // play time of the last fresh key press or touch
   let hudT = 0;
   let raf = 0;
   let last = performance.now();
@@ -118,7 +119,7 @@ export function play(plan, o) {
   // ------------------------------------------------------------------ controls
 
   input.on.pause = () => setPaused(!paused);
-  input.on.any = () => (skipAsked = true);
+  input.on.any = () => (skipAt = time);
   input.on.key = (k) => {
     if (paused) return;
     if (k === 'drop') cabin.drop();
@@ -281,18 +282,23 @@ export function play(plan, o) {
       if (time - clearAt < DEBRIEF_SEC) pendingTcm = e.tcm;
       else startTcm(e.tcm);
     } else if (e.type === 'arrive') {
-      scene = 'arrive';
-      sceneT = 0;
-      hud.clear();
-      overlay(
-        `<h3>Arriving at Mars</h3><p>${dateText(plan.arrMs)}. The dose counter stops: no radiation is at stake from here.</p>`,
-        2.4,
-      );
-      if (!mapBig) toggleMap();
+      if (time - clearAt < DEBRIEF_SEC) pendingArrive = true;
+      else startArrive();
     }
   }
 
   // ------------------------------------------------------------------ scenes
+
+  function startArrive() {
+    scene = 'arrive';
+    sceneT = 0;
+    hud.clear();
+    overlay(
+      `<h3>Arriving at Mars</h3><p>${dateText(plan.arrMs)}. The dose counter stops: no radiation is at stake from here.</p>`,
+      2.4,
+    );
+    if (!mapBig) toggleMap();
+  }
 
   function startTcm(t) {
     tcmN = t.n;
@@ -303,7 +309,6 @@ export function play(plan, o) {
     hud.clear();
     scene = 'tcm';
     sceneT = 0;
-    skipAsked = false;
     if (mapBig) toggleMap();
     overlay(
       `<h3>Course correction ${t.n} of 2</h3><p>Day ${Math.floor(run.day)}. Turn the nose into the cone ${HOW_UP_DOWN()} and hold it there. The engine lights once you are steady, and its thrust twists the ship: keep the nose in the cone until the burn ends.</p>${SKIP_HINT()}`,
@@ -339,7 +344,6 @@ export function play(plan, o) {
             : 'The entry at Mars will be shallow: watch for a skip.';
     tcm.phase = 'result';
     tcm.doneAt = time;
-    skipAsked = false;
     overlay(
       `<h3 class="${miss < 1 ? 'hit' : 'miss'}">${verdict}</h3><p>${next} Fuel used: ${Math.round(used)}<sup class="gtag">game</sup>.</p>`,
       2.8,
@@ -354,7 +358,6 @@ export function play(plan, o) {
     hud.clear();
     scene = 'aero';
     sceneT = 0;
-    skipAsked = false;
     if (mapBig) toggleMap();
     overlay(
       `<h3>Aerocapture</h3><p>Arriving at ${show(plan.vinfArr, 'km/s', 'model')} over escape speed. One pass through the thin air brakes you into orbit. Steer the lift ${HOW_UP_DOWN()}: stay between the dashed lines until the capture bar is full.</p>${SKIP_HINT()}`,
@@ -381,9 +384,16 @@ export function play(plan, o) {
 
   // ------------------------------------------------------------------ loop
 
+  /**
+   * Was a key pressed or the screen touched after play time t? A press made before a card was
+   * up a moment never closes it, nor does a key held from the scene before (its auto-repeat is
+   * not a press).
+   */
+  const skippedAfter = (t) => skipAt > t;
+
   /** Is the scene's opening card done: its time is up, or a key or a touch closed it early? */
   function introOver() {
-    if (sceneT < INTRO_SEC && !(sceneT > INTRO_MIN_SEC && skipAsked)) return false;
+    if (sceneT < INTRO_SEC && !skippedAfter(time - sceneT + INTRO_MIN_SEC)) return false;
     if (overlayUntil) {
       overlayUntil = 0;
       hideOverlay();
@@ -414,6 +424,11 @@ export function play(plan, o) {
         const t = pendingTcm;
         pendingTcm = null;
         startTcm(t);
+        return;
+      }
+      if (pendingArrive && time - clearAt >= DEBRIEF_SEC) {
+        pendingArrive = false;
+        startArrive();
         return;
       }
       const u = cabinPush();
@@ -451,7 +466,7 @@ export function play(plan, o) {
         if (tcm.sim.phase === 'done') endTcm();
         return;
       }
-      if (tcm.phase === 'result' && (!overlayUntil || (time > tcm.doneAt + 1.4 && skipAsked))) {
+      if (tcm.phase === 'result' && (!overlayUntil || skippedAfter(tcm.doneAt + 1.4))) {
         hideOverlay();
         overlayUntil = 0;
         scene = 'cruise';

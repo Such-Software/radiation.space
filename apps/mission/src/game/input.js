@@ -32,7 +32,7 @@ export function createInput(el) {
     if (DIRS[e.code]) {
       down.add(e.code);
       e.preventDefault();
-      on.any();
+      if (!e.repeat) on.any();
       return;
     }
     if (e.repeat) return;

@@ -101,20 +101,33 @@ function plot(ctx, r, res, C, font) {
     ctx.lineTo(x, r.y + r.h);
     ctx.stroke();
   }
-  const seen = new Set();
-  for (const e of res.episodes || []) {
-    const d = (e.startMs - plan.depMs) / DAY_MS;
-    if (d < 0 || d > days) continue;
-    const x = X(d);
-    const dt = new Date(e.startMs);
-    const n = e.storms?.length || 1;
-    const label = `S${e.maxS} ${dt.getUTCDate()} ${MON[dt.getUTCMonth()]}${n > 1 ? `, ${n} storms` : ''}`;
-    const key = Math.round(x / 40);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    ctx.fillStyle = C.warn;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-    ctx.fillText(label, Math.min(r.x + r.w - 20, Math.max(r.x + 20, x)), r.y + 12);
+  // Beats close enough for their labels to run together share one: the first one's date, the
+  // strongest S and how many storms they hold.
+  ctx.fillStyle = C.warn;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+  const text = (g) => {
+    const dt = new Date(g.startMs);
+    return `S${g.s} ${dt.getUTCDate()} ${MON[dt.getUTCMonth()]}${g.n > 1 ? `, ${g.n} storms` : ''}`;
+  };
+  const at = (x, w) => Math.min(r.x + r.w - w / 2, Math.max(r.x + w / 2, x));
+  const groups = [];
+  const beats = (res.episodes || [])
+    .map((e) => ({ e, d: (e.startMs - plan.depMs) / DAY_MS }))
+    .filter((b) => b.d >= 0 && b.d <= days)
+    .sort((a, b) => a.d - b.d);
+  const clash = (a, b) => at(b.x, b.w) - b.w / 2 < at(a.x, a.w) + a.w / 2 + 10;
+  for (const { e, d } of beats) {
+    const one = { x: X(d), startMs: e.startMs, s: e.maxS, n: e.storms?.length || 1 };
+    groups.push({ ...one, w: ctx.measureText(text(one)).width });
+    // a merged label is longer, so it may now reach the one before it too
+    while (groups.length > 1 && clash(groups[groups.length - 2], groups[groups.length - 1])) {
+      const b = groups.pop();
+      const a = groups[groups.length - 1];
+      a.s = Math.max(a.s, b.s);
+      a.n += b.n;
+      a.w = ctx.measureText(text(a)).width;
+    }
   }
+  for (const g of groups) ctx.fillText(text(g), at(g.x, g.w), r.y + 12);
 }

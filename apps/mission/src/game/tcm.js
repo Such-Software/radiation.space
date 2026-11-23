@@ -195,8 +195,7 @@ export function createTcmRenderer(C) {
     ctx.save();
     ctx.translate(sx, sy);
     ctx.rotate(-att);
-    const flick = s.still ? 1 : 0.85 + 0.15 * Math.sin(s.time * 47) * Math.sin(s.time * 29);
-    drawCraft(ctx, C, { scale: k, rcs: sim.u, burn: burning ? flick : 0, t: s.time });
+    drawCraft(ctx, C, { scale: k, rcs: sim.u, burn: burning ? 1 : 0, t: s.time });
     ctx.restore();
 
     // settling: a ring fills around the ship while it holds still in the cone
@@ -306,7 +305,7 @@ export function createTcmRenderer(C) {
     ctx.strokeStyle = C.bg;
     ctx.lineWidth = 1.5;
     ctx.stroke();
-    // the answer: rings from the marker, and the verdict over the scope
+    // the answer: rings from the marker (the verdict itself is the card's)
     const since = s.time - fx.doneAt;
     if (sim.phase === 'done' && since >= 0) {
       const col = inWin ? C.accInk : C.warn;
@@ -320,22 +319,11 @@ export function createTcmRenderer(C) {
           ctx.arc(mx, my, 6 + f * u * (inWin ? 2.2 : 1.4), 0, TAU);
           ctx.stroke();
         }
-      const pop = s.still ? 1 : Math.min(1, since / 0.18);
-      ctx.save();
-      ctx.translate(px, py - r - 48 * ui);
-      ctx.scale(0.8 + 0.2 * pop, 0.8 + 0.2 * pop);
-      ctx.globalAlpha = pop;
-      ctx.fillStyle = col;
-      ctx.font = `600 ${22 * ui}px ${C.sans}`;
-      ctx.textAlign = 'center';
-      ctx.fillText(miss < 0.5 ? 'Bull’s-eye' : inWin ? 'On target' : 'Outside the window', 0, 0);
-      ctx.restore();
-    } else {
-      ctx.fillStyle = C.ink2;
-      ctx.font = `${12 * ui}px ${C.sans}`;
-      ctx.textAlign = 'center';
-      ctx.fillText('Predicted arrival at Mars', px, py - r - 22);
     }
+    ctx.fillStyle = C.ink2;
+    ctx.font = `${12 * ui}px ${C.sans}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Predicted arrival at Mars', px, py - r - 22);
 
     // fuel and the burn window
     const fw = Math.min(220 * ui, box.w * 0.5),

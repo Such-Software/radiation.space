@@ -9,7 +9,8 @@ loadData().then(
   (err) => {
     console.error(err);
     const note = document.getElementById('now-note');
-    for (const b of document.querySelectorAll('#title .cta button')) b.disabled = true;
+    // every control on the title needs the game behind it
+    for (const b of document.querySelectorAll('#title button, #title input')) b.disabled = true;
     if (note)
       note.textContent =
         location.protocol === 'file:'

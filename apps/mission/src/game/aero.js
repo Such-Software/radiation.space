@@ -113,9 +113,13 @@ export function createAeroRenderer(C) {
     ctx.fillStyle = C.ink2;
     const lx = box.w - 16 * u;
     const edgeY = (h, x) => cy - Math.sqrt(Math.max(0, curve(h) ** 2 - (x - cx) ** 2));
-    const lxMid = lx - 90 * u;
-    ctx.fillText('Too high: skip back to space', lx, edgeY(a.w, lxMid) - 8 * u);
-    ctx.fillText('Too deep: too much heat', lx, edgeY(-a.w, lxMid) + 18 * u);
+    // right-aligned text spans [lx - width, lx]; the edges drop to the right of the planet's
+    // center, so the upper name clears its edge at the text's left end, the lower at its right
+    const hi = 'Too high: skip back to space';
+    const lo = 'Too deep: too much heat';
+    const left = (t) => Math.max(cx, lx - ctx.measureText(t).width);
+    ctx.fillText(hi, lx, edgeY(a.w, left(hi)) - 8 * u);
+    ctx.fillText(lo, lx, edgeY(-a.w, lx) + 18 * u);
 
     // the ship, nose along its flight path, and its plasma trail
     const y = yOf(a.h);
