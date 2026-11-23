@@ -168,3 +168,14 @@ test('run: someone outside during a storm takes the hull dose for the share that
   assert.ok(crew.storm < you.storm / 2);
   assert.equal(CREW.length, 4);
 });
+
+test('Launch now takes the phi the live dose uses, when it is newer than the bundled series', async () => {
+  const { phiNow } = await import('../src/sim/cycle.js');
+  const NOW = Date.parse('2026-11-22T12:00:00Z');
+  const bundled = phiNow(null, NOW);
+  assert.equal(bundled.src, 'bundled');
+  const live = { derived: { inputs: { phi: [777, 'monthly', '2099-01'] } } };
+  assert.deepEqual([phiNow(live, NOW).phi, phiNow(live, NOW).src], [777, 'live']);
+  const old = { derived: { inputs: { phi: [777, 'monthly', '1999-01'] } } };
+  assert.equal(phiNow(old, NOW).src, 'bundled');
+});

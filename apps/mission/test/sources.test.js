@@ -50,7 +50,7 @@ function showCalls(text) {
 }
 
 const validSrc = (src) => {
-  if (src === 'model') return true;
+  if (src === 'model' || src === 'trajectory') return true;
   const r = /^\[ref:([a-z0-9_]+)\]$/.exec(src);
   if (r) return r[1] in refs;
   const s = /^setting:([A-Za-z0-9_]+)$/.exec(src);
@@ -65,9 +65,9 @@ test('every show() call names a known source as a literal', () => {
     if (rel === 'show.js') continue;
     for (const args of showCalls(fs.readFileSync(f, 'utf8'))) {
       n++;
-      const lits = [...args.matchAll(/'((?:model|\[ref:[a-z0-9_]+\]|setting:[A-Za-z0-9_]+))'/g)].map(
-        (x) => x[1],
-      );
+      const lits = [
+        ...args.matchAll(/'((?:model|trajectory|\[ref:[a-z0-9_]+\]|setting:[A-Za-z0-9_]+))'/g),
+      ].map((x) => x[1]);
       assert.equal(lits.length, 1, `${rel}: show(${args.slice(0, 80)}) needs exactly one literal source`);
       assert.ok(validSrc(lits[0]), `${rel}: unknown source ${lits[0]}`);
     }

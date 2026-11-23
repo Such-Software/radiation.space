@@ -34,6 +34,8 @@ const esc = (s) =>
 /** What the hover or tap says about a source. */
 export function srcNote(src) {
   if (src === 'model') return 'Computed by the radiation.space model (good to a factor of 2 to 3)';
+  if (src === 'trajectory')
+    return 'Computed by this game: planet positions from Standish & Williams (JPL) and a Lambert arc between them, not the dose model';
   const ref = /^\[ref:([a-z0-9_]+)\]$/.exec(src);
   if (ref) return `Source: ${REFS[ref[1]] || ref[1]}`;
   const set = /^setting:([A-Za-z0-9_]+)$/.exec(src);
@@ -51,7 +53,8 @@ export function srcNote(src) {
  */
 export function show(value, unit, src, { about = true } = {}) {
   const note = srcNote(src);
-  const cls = src === 'model' ? 'model' : src.startsWith('setting:') ? 'game' : 'cited';
+  const cls =
+    src === 'model' || src === 'trajectory' ? 'model' : src.startsWith('setting:') ? 'game' : 'cited';
   let text =
     typeof value === 'number' ? (cls === 'model' ? fmt2(value) : String(value)) : String(value ?? '–');
   if (cls === 'model' && about && typeof value === 'number') text = `about ${text}`;

@@ -3,8 +3,9 @@
  *
  * phi is the force-field modulation potential of Usoskin et al. [ref:usoskin_2017], monthly: their
  * Table 2 to 2016 and the Oulu updated series after (in data/mission.json). For Launch now
- * the newest value wins: a `phi` entry in the live summary when the server publishes one, else the
- * last month of the series in the table. It is held through the cruise (the future is unknown).
+ * the newest published value wins: the live summary's dose input (summary.derived.inputs.phi,
+ * [value, source, month], services/ingest/physics.mjs) when the server publishes one, else the last
+ * month of the series in the table. It is held through the cruise (the future is unknown).
  */
 import { phiAt, phiLatest } from '../data.js';
 
@@ -15,12 +16,12 @@ import { phiAt, phiLatest } from '../data.js';
  */
 export function phiNow(live, nowMs = Date.now()) {
   const bundled = phiLatest();
-  const f = live && live.feeds && live.feeds.phi;
-  const monthOf = (s) => (typeof s === 'string' ? s.slice(0, 7) : '');
+  const f = live && live.derived && live.derived.inputs && live.derived.inputs.phi;
   let pick = { phi: bundled.phi, month: bundled.month, src: 'bundled' };
-  if (f && Number.isFinite(f.phi) && f.phi > 100 && f.phi < 2000) {
-    const m = monthOf(f.month || f.t || f.newest);
-    if (m && m >= bundled.month) pick = { phi: Math.round(f.phi), month: m, src: 'live' };
+  if (Array.isArray(f) && Number.isFinite(f[0]) && f[0] > 100 && f[0] < 2000) {
+    const m = typeof f[2] === 'string' ? f[2].slice(0, 7) : '';
+    if (/^\d{4}-\d{2}$/.test(m) && m >= bundled.month)
+      pick = { phi: Math.round(f[0]), month: m, src: 'live' };
   }
   const now = new Date(nowMs);
   const [y, mo] = pick.month.split('-').map(Number);

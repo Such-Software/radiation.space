@@ -124,9 +124,9 @@ game shows no number from them.
 ## Launch now
 
 The 2026 Mars window is open on the day this page was written (13 October to 23 November 2026).
-Launch now flies the window open today, or the next one, with the newest measured φ: the last
-month of the bundled monthly series, or a φ entry in this site's live summary when the server
-publishes one. φ is held there for the whole cruise.
+Launch now flies the window open today, or the next one, with the newest published φ: the one
+this site's live dose uses (in the live summary), else the last month of the bundled monthly
+series. φ is held there for the whole cruise.
 
 The future's storms are unknown, so they are drawn from the cycle-23 Top 30 by the launch date, at
 the storm rate of the cycle-23 window whose mean φ is nearest today's, at most four on a cruise.
@@ -148,7 +148,9 @@ NASA-STD-3001 Vol. 1 Rev. C, Table 4.8-4, recommends reconfigurable shielding al
 vehicle for missions beyond low Earth orbit, about 15 g/cm² of water equivalent around the crew for
 missions under six months and 20 g/cm² for longer ones [@nasa_std_3001]. A star rewards a shelter
 whose every sector meets it at the peak of each large storm. The model knows only aluminum, so
-the game counts water as the same mass of aluminum, which undersells water.
+the game counts water as the same mass of aluminum, which undersells water. The star check counts
+the other way too: it adds the hull's aluminum to the water panels gram for gram against a water
+equivalent, and per gram aluminum shields less than water, so the check flatters the hull.
 
 ## The arcade parts
 

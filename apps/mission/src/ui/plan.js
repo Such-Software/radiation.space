@@ -89,7 +89,7 @@ export function renderPlan(cfg, ctx) {
       key: k,
       html:
         `<b>${TRANSIT_NAMES[k]}</b><span>${t.days} days</span>` +
-        `<span class="ph">launch ${show(t.dv, 'km/s', 'model', { about: false })} · arrive ${show(t.vinf_arr, 'km/s', 'model', { about: false })} over escape</span>`,
+        `<span class="ph">launch ${show(t.dv, 'km/s', 'trajectory', { about: false })} · arrive ${show(t.vinf_arr, 'km/s', 'trajectory', { about: false })} over escape</span>`,
     };
   });
   if (cfg.mode === 'd') {

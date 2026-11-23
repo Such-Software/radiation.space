@@ -360,7 +360,7 @@ export function play(plan, o) {
     sceneT = 0;
     if (mapBig) toggleMap();
     overlay(
-      `<h3>Aerocapture</h3><p>Arriving at ${show(plan.vinfArr, 'km/s', 'model')} over escape speed. One pass through the thin air brakes you into orbit. Steer the lift ${HOW_UP_DOWN()}: stay between the dashed lines until the capture bar is full.</p>${SKIP_HINT()}`,
+      `<h3>Aerocapture</h3><p>Arriving at ${show(plan.vinfArr, 'km/s', 'trajectory')} over escape speed. One pass through the thin air brakes you into orbit. Steer the lift ${HOW_UP_DOWN()}: stay between the dashed lines until the capture bar is full.</p>${SKIP_HINT()}`,
       INTRO_SEC,
     );
     hud.narrate(
@@ -598,7 +598,7 @@ export function play(plan, o) {
   $('ticker').innerHTML = '';
   if (!mapBig) toggleMap();
   overlay(
-    `<h3>Trans-Mars injection</h3><p>${dateText(plan.depMs)}. Burn of ${show(plan.dv, 'km/s', 'model')} from a 400 km orbit. ${plan.days} days to Mars.</p>`,
+    `<h3>Trans-Mars injection</h3><p>${dateText(plan.depMs)}. Burn of ${show(plan.dv, 'km/s', 'trajectory')} from a 400 km orbit. ${plan.days} days to Mars.</p>`,
     2.6,
   );
   hud.narrate(`Launch on ${dateText(plan.depMs)}. ${plan.days} days to Mars.`);

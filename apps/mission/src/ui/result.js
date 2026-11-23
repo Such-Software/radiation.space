@@ -103,7 +103,7 @@ function whatIfs(res) {
     const ef = estimate(f, { stormsToo: false }).gcr;
     const mine = estimate(p, { stormsToo: false }).gcr;
     lines.push(
-      `On the Fast transit (${f.days} days): ${show(mine - ef, 'mSv', 'model')} less from cosmic rays, for ${show(f.dv - p.dv, 'km/s', 'model', { about: false })} more at launch and a harder arrival.`,
+      `On the Fast transit (${f.days} days): ${show(mine - ef, 'mSv', 'model')} less from cosmic rays, for ${show(f.dv - p.dv, 'km/s', 'trajectory', { about: false })} more at launch and a harder arrival.`,
     );
   }
   return lines;
@@ -157,10 +157,13 @@ export function renderResult(res, { root }) {
     t2 = res.tcms[1];
   const tcmTxt = (t) => (t ? (t.miss < 1 ? 'on target' : `off by ${t.miss.toFixed(1)} windows`) : '–');
   const rows = [
-    ['Launch', `${dateText(p.depMs)}, ${show(p.dv, 'km/s', 'model', { about: false })} from a 400 km orbit`],
+    [
+      'Launch',
+      `${dateText(p.depMs)}, ${show(p.dv, 'km/s', 'trajectory', { about: false })} from a 400 km orbit`,
+    ],
     [
       'Arrival',
-      `${dateText(p.arrMs)}, ${p.days} days, ${show(p.vinfArr, 'km/s', 'model', { about: false })} over escape`,
+      `${dateText(p.arrMs)}, ${p.days} days, ${show(p.vinfArr, 'km/s', 'trajectory', { about: false })} over escape`,
     ],
     [
       'The Sun',
@@ -177,7 +180,8 @@ export function renderResult(res, { root }) {
       : []),
     ...res.persons.map((x, i) => [
       i === 0 ? 'You (commander)' : x.name,
-      `${show(x.mSv, 'mSv', 'model')}${i === res.who ? ' <span class="tag">highest</span>' : ''}`,
+      // "highest" only when it is, as shown: not when another rounds to the same value
+      `${show(x.mSv, 'mSv', 'model')}${i === res.who && res.persons.filter((y) => fmt2(y.mSv) === fmt2(x.mSv)).length === 1 ? ' <span class="tag">highest</span>' : ''}`,
     ]),
     ['Science', `${show(res.science, 'points', 'setting:tasks')} from ${res.tasks} tasks`],
     [
