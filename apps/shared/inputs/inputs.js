@@ -64,7 +64,7 @@ export function inputsAt(snap) {
   } else sepFlags.push('protons_missing');
   const ge10 = snap.protons ? newestAt(snap.protons, RULES.sepEvent.channel, t) : null;
   const protons = {
-    value: ge10 ? ge10.value : null,
+    value: ge10 ? Number(ge10.value.toPrecision(4)) : null,
     unit: 'pfu',
     measured: !!ge10,
     t: ge10 ? iso(ge10.t) : null,
