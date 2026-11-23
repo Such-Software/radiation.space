@@ -176,7 +176,6 @@ export function installFlight(app) {
         dir1,
       };
     app.probe.setFollowing(true);
-    app.probe.open();
     app.syncNav();
     app.store.touch('follow', { nav: true });
   }

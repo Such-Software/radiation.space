@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Build the static site: the 3D explorer at the root, the spectrum explorer under explorer/, the
- * Fly to Mars game under mission/, the wiki under wiki/, and one-file offline copies of the apps
- * under download/.
+ * Build the static site: the 3D explorer at the root (two scripts: a small first one with the live
+ * Now card, then the scene), the spectrum explorer under explorer/, the Fly to Mars game under
+ * mission/, the wiki under wiki/, one-file offline copies of the apps under download/, and the
+ * service worker sw.js with this build's files (tools/lib/sw.mjs).
  *
  *   node tools/build-site.mjs [--out DIR] [--dev]
  *
@@ -17,7 +18,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { buildWiki } from './lib/wiki.mjs';
-import { repoRoot } from './lib/files.mjs';
+import { repoRoot, walk } from './lib/files.mjs';
+import { serviceWorker, precacheList } from './lib/sw.mjs';
 import { loadAnalytics, sharedHead as buildHead, SITE_URL } from './lib/site.mjs';
 import { minify, hostedTable, inlineTable, putTable } from './lib/table-slot.mjs';
 import { DATA_ELEMENT as MISSION_DATA } from '../apps/mission/src/data.js';
@@ -84,6 +86,12 @@ function emitHashed(name, ext, content) {
  */
 const sizeBudgets = [{ dir: 'apps/shared/chart/', label: 'chart', warn: 45 * 1024 }];
 const SPARK = { entry: 'apps/shared/chart/spark.js', warnGzip: 5 * 1024 };
+/**
+ * The 3D page's first script (`now`: the live poll and the Now card) must stay under this many
+ * gzip bytes, so the measured space weather is on screen before the scene downloads
+ * (docs/architecture/overview.md, "The page's two scripts"). Over it, the build fails.
+ */
+const FIRST_SCRIPT_GZIP = 20 * 1024;
 
 async function bundle(entry) {
   const result = await esbuild.build({
@@ -156,15 +164,33 @@ const scriptSafe = (js) => js.replace(/<\/(script)/gi, '<\\/$1');
  * system's. `engine`, when given, is the model engine's script, carried as an inert text block
  * (id rs-engine) that apps/shared/engine/client.js starts as a blob: worker.
  */
-function singleFile(html, css, js, engine = null) {
+function singleFile(html, css, js, { engine = null, firstJs = null } = {}) {
+  const inline = (code) => `<script>${scriptSafe(code)}</script>`;
   const engineBlock = engine
     ? `<script type="text/plain" id="rs-engine">${scriptSafe(engine)}</script>\n`
     : '';
-  return html
+  let out = html
     .replace(/<!--online-->[\s\S]*?<!--\/online-->\n?/g, '')
     .replace('{{head}}', '')
     .replace(/<link rel="stylesheet" href="\{\{css\}\}"\s*\/?>/, () => `<style>\n${css}</style>`)
-    .replace(/<script src="\{\{js\}\}"><\/script>/, () => `${engineBlock}<script>${scriptSafe(js)}</script>`);
+    .replace(/<script src="\{\{js\}\}"><\/script>/, () => `${engineBlock}${inline(js)}`);
+  if (firstJs) out = out.replace(/<script src="\{\{now_js\}\}"><\/script>/, () => inline(firstJs));
+  return out;
+}
+
+/**
+ * An app's own stylesheet: its styles.css, or, for an app whose styles are split by component,
+ * its css/ folder: base.css first, then the other files in name order, each owned by one part of
+ * the interface.
+ */
+function ownCss(dir) {
+  const folder = path.join(ROOT, dir, 'css');
+  if (!fs.existsSync(folder)) return [read(`${dir}/styles.css`)];
+  const files = fs
+    .readdirSync(folder)
+    .filter((f) => f.endsWith('.css') && f !== 'base.css')
+    .sort();
+  return [read(`${dir}/css/base.css`), ...files.map((f) => read(`${dir}/css/${f}`))];
 }
 
 /**
@@ -183,12 +209,21 @@ async function buildApp({
   css: shared = [],
   image,
   imageAlt,
+  first,
   engine: usesEngine = false,
 }) {
   const root = outDir ? '../' : '';
   const tokens = read('site/styles/tokens.css');
-  const css = [tokens, ...shared.map(read), read(`${dir}/styles.css`)].join('\n');
+  const css = [tokens, ...shared.map(read), ...ownCss(dir)].join('\n');
   const { text: js, parts } = await bundle(`${dir}/src/main.js`);
+  // A first script, loaded before the main one and sharing nothing with it but globalThis.
+  const firstJs = first ? (await bundle(`${dir}/${first}`)).text : null;
+  const firstGzip = firstJs ? gzipSync(firstJs, { level: 9 }).length : 0;
+  if (firstGzip > FIRST_SCRIPT_GZIP)
+    throw new Error(
+      `build: ${id}'s first script ${first} is ${(firstGzip / 1024).toFixed(1)} kB gzip, over its ` +
+        `${FIRST_SCRIPT_GZIP / 1024} kB budget: move what the first paint does not need into the main script`,
+    );
   const template = read(`${dir}/index.html`);
   const values = { root, version: site.version, revision: site.revision, title };
   const engineMeta = usesEngine
@@ -198,16 +233,29 @@ async function buildApp({
     ...values,
     head: sharedHead(root, { title, description, image, imageAlt }) + engineMeta,
     css: root + emitHashed(id, 'css', css),
+    ...(firstJs ? { now_js: root + emitHashed(`${id}-now`, 'js', firstJs) } : {}),
     js: root + emitHashed(id, 'js', js),
   });
   const bytes = emit(path.join(outDir, 'index.html'), page);
   const { root: _unused, ...offlineValues } = values;
   const offline = fill(
-    singleFile(template, css.replace(/@font-face[^}]*\}\n?/g, ''), js, usesEngine ? engine.text : null),
+    singleFile(template, css.replace(/@font-face[^}]*\}\n?/g, ''), js, {
+      engine: usesEngine ? engine.text : null,
+      firstJs,
+    }),
     offlineValues,
   );
   const offlineBytes = emit(`download/radiation-space-${id}.html`, offline);
-  return { id, bytes, js: Buffer.byteLength(js), offlineBytes, parts, engine: usesEngine };
+  return {
+    id,
+    bytes,
+    js: Buffer.byteLength(js),
+    firstJs: firstJs ? firstJs.length : 0,
+    firstGzip,
+    offlineBytes,
+    parts,
+    engine: usesEngine,
+  };
 }
 
 fs.rmSync(OUT, { recursive: true, force: true });
@@ -229,6 +277,7 @@ apps.push(
     title: 'radiation.space: space radiation in 3D',
     description: site.description,
     css: ['apps/shared/chart/chart.css'],
+    first: 'src/now/entry.js',
   }),
 );
 apps.push(
@@ -299,6 +348,9 @@ emit(
   'version.json',
   `${JSON.stringify({ name: site.name, version: site.version, revision: site.revision }, null, 2)}\n`,
 );
+// The service worker, with this build's own files to precache (tools/lib/sw.mjs).
+const precache = precacheList(walk(OUT, '.', () => true).map((f) => f.replace(/^\.\//, '')));
+emit('sw.js', serviceWorker(precache, { revision: site.revision }));
 
 const kb = (n) => `${(n / 1024).toFixed(0)} kB`;
 console.log(`site ${site.version} (${site.revision}) -> ${OUT}`);
@@ -310,6 +362,11 @@ for (const a of apps) {
   console.log(
     `  ${a.id.padEnd(9)} script ${kb(a.js).padStart(8)}   one-file copy ${kb(a.offlineBytes).padStart(8)}${parts}`,
   );
+  if (a.firstJs)
+    console.log(
+      `            first script ${(a.firstJs / 1024).toFixed(1)} kB, ${(a.firstGzip / 1024).toFixed(1)} kB gzip ` +
+        `(budget ${FIRST_SCRIPT_GZIP / 1024} kB gzip)`,
+    );
   for (const p of a.parts)
     if (p.bytes > p.warn)
       console.warn(

@@ -10,7 +10,7 @@ import { decode } from '../src/state/url.js';
 
 const NOW = Date.UTC(2026, 10, 22, 18, 40);
 const dec = (q) => decodeLegacy(new URLSearchParams(q), NOW);
-const DEFAULT_CTX = ['labels', 'orbits', 'probes', 'sats', 'spiral', 'stars'];
+const DEFAULT_CTX = ['labels', 'mp', 'orbits', 'probes', 'sats', 'spiral', 'stars'];
 
 test('the bare address opens live, at the present, with the default state', () => {
   const { version, state, boot, dev } = dec('');

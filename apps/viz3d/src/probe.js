@@ -1,8 +1,17 @@
-// Spectral probe: the same engine as the 2D explorer (model.js) evaluated at the focused body or a chosen
-// Earth orbit, optionally folded through the Geant4 aluminum-shell matrices for dose.
+/**
+ * The probe: the model's spectra at a place (the focused body, an Earth orbit, a pinned point or
+ * free space at a distance from the Sun), optionally inside an aluminum wall, for the Spectra tab
+ * of the Dose and spectra drawer (hud/panels.js). It also says where the drawer is: the place line
+ * and its controls (the orbit chips and Follow, the pin, the distance from the Sun).
+ *
+ * The model runs in the engine (engine.js, architecture 5): one `probe` call per place and time,
+ * latest wins, and a result for a place the visitor already left is dropped. The scenario is
+ * probeScenario with Kp measured when the clock is live (architecture T16). The spectrum and the
+ * orbit tracker are drawn by the shared chart component (apps/shared/chart, chart.md T7), in the
+ * component colors of apps/shared/palette.js.
+ */
 import * as SR from '../../../model/index.js';
 import ORBITS from '../../../data/orbit_data.json' with { type: 'json' };
-import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
 import { helio, lonDeg, PLANETS } from './astro.js';
 import {
   ORBIT_DEFS,
@@ -16,40 +25,62 @@ import {
   windowSec,
 } from './orbits.js';
 import TRAPPED from '../../../data/trapped.json' with { type: 'json' };
-import { showTipAt, hideTip } from './ui.js';
+import { probeScenario } from './engine.js';
+import { createChart } from '../../shared/chart/chart.js';
+import { colorOf, dashOf } from '../../shared/palette.js';
+import { fmt } from '../../shared/format.js';
+import { esc } from './ui.js';
+import { kpText } from '../../shared/kp.js';
 
+/** The wall thicknesses of the Geant4 shell table (data/shield_data.json), g/cm² Al. */
+export const SHELLS = [0.3, 1, 3, 10, 30, 60, 100];
+
+/** Component id -> legend label, in legend order. */
 const COMP = {
-  // component -> [label, color] (dark-surface variants of the 2D explorer palette)
-  gcr: ['GCR', '#3987e5'],
-  acr: ['ACR', '#2fc4b2'],
-  jovian: ['Jovian e⁻', '#e8b23a'],
-  sep: ['SEP', '#ff7a3d'],
-  solar_n: ['Solar n', '#e9f3ff'],
-  trapped: ['Trapped', '#1fbf86'],
-  trapped_acr: ['Trapped ACR', '#7fe3d4'],
-  albedo: ['Albedo', '#d9a640'],
-  secondary: ['Secondary', '#d55181'],
-  cxb: ['CXB', '#2f9e44'],
-  solar: ['Sun', '#9085e9'],
-  flare: ['Flare SXR', '#b39dff'],
-  flare_hxr: ['Flare HXR', '#c9b8ff'],
-  flare_lines: ['Flare γ lines', '#e0d6ff'],
-  solar_wind: ['Solar wind', '#e66767'],
-  geo_plasma: ['GEO plasma', '#e66767'],
+  gcr: 'GCR',
+  acr: 'ACR',
+  jovian: 'Jovian e⁻',
+  sep: 'SEP',
+  solar_n: 'Solar n',
+  trapped: 'Trapped',
+  trapped_acr: 'Trapped ACR',
+  albedo: 'Albedo',
+  secondary: 'Secondary',
+  cxb: 'CXB',
+  solar: 'Sun',
+  flare: 'Flare SXR',
+  flare_hxr: 'Flare HXR',
+  flare_lines: 'Flare γ lines',
+  solar_wind: 'Solar wind',
+  geo_plasma: 'GEO plasma',
 };
 const SPECIES = [
-  ['H', 'p'],
-  ['He', 'He'],
-  ['O', 'O'],
-  ['Fe', 'Fe'],
-  ['e-', 'e⁻'],
-  ['n', 'n'],
-  ['gamma', 'γ'],
-  ['pi', 'π'],
+  ['H', 'p', 'Protons'],
+  ['He', 'He', 'Helium, per nucleon'],
+  ['O', 'O', 'Oxygen, per nucleon'],
+  ['Fe', 'Fe', 'Iron, per nucleon'],
+  ['e-', 'e⁻', 'Electrons'],
+  ['n', 'n', 'Neutrons'],
+  ['gamma', 'γ', 'Photons, from eV sunlight to γ rays'],
+  ['pi', 'π', 'Charged pions, only made inside a spacecraft wall'],
 ];
-const P_COL = '#1fbf86',
-  E_COL = '#e86aa0'; // trapped p / e- colors of the 3D layers
-// Orbit-averaged integral flux from the IRBEM spectra in orbit_data.js (power-law segments)
+/** Energy range drawn per species, MeV (or MeV/n). */
+const XR = {
+  H: [0.1, 1e5],
+  He: [1, 1e5],
+  O: [1, 1e5],
+  Fe: [1, 1e5],
+  'e-': [0.01, 1e5],
+  n: [1e-8, 1e4],
+  gamma: [1e-3, 1e4],
+  pi: [1, 1e5],
+};
+const perNucleon = (sp) => ['He', 'O', 'Fe'].includes(sp);
+/** The trapped proton and electron colors of the 3D layers, for the orbit tracker. */
+const P_COL = colorOf('trapped');
+const E_COL = colorOf('secondary');
+
+// Orbit-averaged integral flux from the IRBEM spectra in orbit_data.json (power-law segments)
 function integ(E, J, lo) {
   let s = 0;
   for (let i = 0; i < E.length - 1; i++) {
@@ -67,17 +98,87 @@ const hms = (s) => {
   const a = Math.abs(s);
   return a >= 5400 ? (s / 3600).toFixed(1) + ' h' : Math.round(s / 60) + ' min';
 };
-const fmt = (v) =>
-  !isFinite(v) || v === 0
-    ? '0'
-    : Math.abs(v) >= 1e4 || Math.abs(v) < 1e-2
-      ? v.toExponential(2).replace('e+', 'e')
-      : v.toPrecision(3);
+
+/**
+ * The chart spec of one species of a probe result: a series per component above the floor in the
+ * drawn range, the Total when there is more than one, y from 1e-10 of the largest value. Pure.
+ */
+export function spectrumSpec(res, sp) {
+  const E = Array.from(res.E);
+  const d = res.data[sp] || {};
+  const [lo, hi] = XR[sp];
+  const inX = (i) => E[i] >= lo && E[i] <= hi;
+  const comps = Object.keys(COMP).filter((c) => d[c]);
+  const tot = E.map((_, i) => comps.reduce((s, c) => s + d[c][i], 0));
+  let ymax = 0;
+  for (let i = 0; i < E.length; i++) if (inX(i) && tot[i] > ymax) ymax = tot[i];
+  const floor = ymax * 1e-10;
+  let xmin = Infinity,
+    xmax = 0;
+  const series = [];
+  for (const c of comps) {
+    const y = E.map((_, i) => (inX(i) ? d[c][i] : NaN));
+    if (!y.some((v) => v > floor)) continue;
+    y.forEach((v, i) => {
+      if (v > floor) {
+        xmin = Math.min(xmin, E[i]);
+        xmax = Math.max(xmax, E[i]);
+      }
+    });
+    series.push({
+      id: c,
+      label: COMP[c],
+      x: E,
+      y,
+      color: colorOf(c),
+      dash: dashOf(c),
+      width: 2,
+      unit: 'rate',
+    });
+  }
+  if (series.length > 1)
+    series.push({
+      id: 'total',
+      label: 'Total',
+      x: E,
+      y: tot.map((v, i) => (inX(i) ? v : NaN)),
+      color: colorOf('total'),
+      dash: dashOf('total'),
+      width: 1,
+      unit: 'rate',
+      role: 'total',
+    });
+  const unit = perNucleon(sp) ? 'MeV/n' : 'MeV';
+  const per = perNucleon(sp) ? '(MeV/n)⁻¹' : 'MeV⁻¹';
+  const pad = 10 ** 0.15;
+  return {
+    x: {
+      label: `${sp === 'gamma' ? 'photon' : 'kinetic'} energy (${unit})`,
+      domain: series.length ? [Math.max(lo, xmin / pad), Math.min(hi, xmax * pad)] : [lo, hi],
+    },
+    y:
+      ymax > 0
+        ? { label: `cm⁻² s⁻¹ ${per}`, domain: [floor, ymax * 10 ** 0.4] }
+        : { label: `cm⁻² s⁻¹ ${per}` },
+    units: { rate: { label: `omni flux (cm⁻² s⁻¹ ${per})` } },
+    series,
+    floor,
+    empty: 'None at this location',
+  };
+}
 
 export class Probe {
-  constructor(el, getState) {
-    this.el = el;
+  /**
+   * @param {{ where: HTMLElement, body: HTMLElement }} els  the place block (drawer head) and the
+   *   Spectra tab
+   * @param {() => object} getState  the explorer's state
+   * @param {{ call: Function }} engine  engine.js
+   */
+  constructor({ where, body }, getState, engine) {
+    this.whereEl = where;
+    this.el = body;
     this.get = getState;
+    this.engine = engine;
     this.sp = 'H';
     this.orbit = 'c_400_51.6';
     this.r = 1.0;
@@ -86,45 +187,36 @@ export class Probe {
     this.lastCalc = 0;
     this.lastMs = 0;
     this.loc = 'earth';
-    const SPTIP = {
-      H: 'Protons',
-      He: 'Helium (per nucleon)',
-      O: 'Oxygen (per nucleon)',
-      Fe: 'Iron (per nucleon)',
-      'e-': 'Electrons',
-      n: 'Neutrons',
-      gamma: 'Photons, from eV sunlight to γ rays',
-      pi: 'Charged pions, only produced inside a spacecraft wall',
-    };
-    el.innerHTML = `
-      <div class="ph" id="p-head" data-tip="Spectra at the focused body, from the same engine as the 2D explorer. Click to collapse."><b>Probe</b><span class="loc" id="p-loc"></span>
-        <button class="btn sm acc" id="p-dose" data-tip="Dose to a person and to a silicon chip here, bare and inside a spacecraft, by particle type <kbd>D</kbd>">Dose</button><span class="caret" id="p-caret">▾</span></div>
-      <div class="pbody">
-      <div id="p-where"></div>
-      <div class="tabs" id="p-tabs">${SPECIES.map(([k, l]) => `<button data-k="${k}" data-tip="${SPTIP[k]}">${l}</button>`).join('')}</div>
-      <canvas id="p-chart"></canvas>
-      <div id="p-leg" class="pleg"></div>
-      <label data-tip="<b>Geant4 aluminum-shell responses</b><br>Folds the spectra above through an isotropically irradiated Al sphere (Geant4 11.4, QBBC). Primaries slow down and stop, and neutrons, γ, e±, π and fragments from the wall appear. Dose is to water.">Inside a spacecraft wall<select id="p-shield"><option value="0">No wall: free-space spectra</option>
-        ${SHIELD.thicknesses.map((t) => `<option value="${t}">${t} g/cm² Al (${((t / 2.699) * 10).toPrecision(2)} mm)</option>`).join('')}</select></label>
+    this.gen = 0;
+    this.busy = false;
+    /** Kp for the cutoffs and where it came from: { value, measured, basis } (hud/panels.js). */
+    this.kp = () => ({ value: 2, measured: false, basis: 'default' });
+    body.innerHTML = `
+      <div id="p-trk-slot"></div>
+      <div class="ps-h"><span class="ps-t" id="p-what">Spectra</span><span class="ps-m" id="p-kp"></span></div>
+      <div class="tabs" id="p-tabs" role="tablist" aria-label="Species">${SPECIES.map(([k, l, t]) => `<button type="button" role="tab" data-k="${k}" aria-selected="${k === this.sp}" data-tip="${t}" aria-label="${t}">${l}</button>`).join('')}</div>
+      <div class="p-chart" id="p-chart"></div>
+      <label class="p-wall" data-tip="<b>Geant4 aluminum-shell responses</b><br>Folds the spectra above through an isotropically irradiated Al sphere (Geant4 11.4, QBBC). Primaries slow down and stop, and neutrons, γ, e±, π and fragments from the wall appear. Dose is to water.">Inside a spacecraft wall<select id="p-shield"><option value="0">No wall: free-space spectra</option>
+        ${SHELLS.map((t) => `<option value="${t}">${t} g/cm² Al (${((t / 2.699) * 10).toPrecision(2)} mm)</option>`).join('')}</select></label>
       <div class="ptiles" id="p-tiles"></div>
-      <div class="pflags" id="p-flags"></div>
-      </div>`;
-    el.querySelector('#p-dose').onclick = (e) => {
-      e.stopPropagation();
-      this.onDose && this.onDose();
+      <div class="pflags" id="p-flags"></div>`;
+    this.chart = createChart(body.querySelector('#p-chart'), {
+      x: { type: 'log' },
+      y: { type: 'log' },
+      legend: 'passive',
+      readout: 'hover',
+      zoom: false,
+      menu: false,
+      label: 'Spectrum at the probe',
+      height: 210,
+    });
+    body.querySelector('#p-tabs').onclick = (e) => {
+      const b = e.target.closest('button[data-k]');
+      if (!b) return;
+      this.sp = b.dataset.k;
+      this.draw();
     };
-    el.querySelector('#p-head').onclick = () => {
-      el.classList.toggle('collapsed');
-      el.querySelector('#p-caret').textContent = el.classList.contains('collapsed') ? '▸' : '▾';
-      if (!el.classList.contains('collapsed')) this.draw();
-    };
-    el.querySelector('#p-tabs').onclick = (e) => {
-      if (e.target.dataset.k) {
-        this.sp = e.target.dataset.k;
-        this.draw();
-      }
-    };
-    el.querySelector('#p-shield').onchange = (e) => {
+    body.querySelector('#p-shield').onchange = (e) => {
       this.shield = +e.target.value;
       this.dirty = true;
     };
@@ -141,26 +233,30 @@ export class Probe {
     this.dirty = true;
     this.prof = null;
     if (this.loc !== 'earth') return;
-    this.el.querySelectorAll('#p-orbs .oc').forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === k));
+    this.whereEl
+      .querySelectorAll('#p-orbs .oc')
+      .forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === k));
+    this.placeLine();
     this.track(this.get(), true);
   }
   setFollowing(on) {
     this.following = on;
-    const b = this.el.querySelector('#t-follow');
+    const b = this.whereEl.querySelector('#t-follow');
     if (b) {
       b.textContent = on ? 'Stop following' : 'Follow';
-      b.classList.toggle('acc', on);
+      b.setAttribute('aria-pressed', String(!!on));
     }
   }
+  /** The drawer opens on the probe's tab (hud/panels.js sets it). */
   open() {
-    this.el.classList.remove('collapsed');
-    this.el.querySelector('#p-caret').textContent = '▾';
+    this.onOpen && this.onOpen();
   }
 
   setLocation(key) {
     this.loc = key;
     if (key !== 'pin') this.pin = null;
     this.dirty = true;
+    this.gen++;
     this.where();
   }
   setPin(pin) {
@@ -168,23 +264,34 @@ export class Probe {
     this.setLocation('pin');
   }
 
-  where() {
-    const w = this.el.querySelector('#p-where');
+  /** The place's name for the drawer's head: [eyebrow, name, detail]. */
+  placeName() {
     if (this.loc === 'earth') {
-      w.innerHTML = `<div class="olab">Spacecraft orbit <span class="m">hover a name to find its ring, click to choose</span></div>
-        <div class="ochips" id="p-orbs">${ORBIT_DEFS.map((o) => `<button class="chip oc" data-k="${o.key}" aria-pressed="${o.key === this.orbit}" data-tip="<b>${o.label}</b><br>${o.info}">${o.name}</button>`).join('')}</div>
-        <div class="trk" id="p-trk">
-          <div class="trk-h"><span class="live"></span><b>Now, on this orbit</b><span class="m"></span>
-            <button class="btn sm" id="t-follow" data-tip="Chase camera on the spacecraft; the clock slows to about one to two minutes per orbit">Follow</button></div>
-          <div class="trk-v">
-            <span data-tip="Trapped protons above 10 MeV (AP8) at the spacecraft right now"><i style="background:${P_COL}"></i>p &gt; 10 MeV <b id="t-p"></b></span>
-            <span data-tip="Trapped electrons above 0.5 MeV (AE8) at the spacecraft right now"><i style="background:${E_COL}"></i>e⁻ &gt; 0.5 MeV <b id="t-e"></b></span>
-            <span class="m">cm⁻² s⁻¹</span></div>
-          <div class="trk-s m"><span id="t-where"></span><br><span id="t-geo"></span></div>
-          <canvas id="t-spark" aria-label="Trapped flux along the orbit over time"></canvas>
-          <div class="trk-n" id="t-note"></div>
-        </div>
-        <div class="olab" style="margin-top:8px">Orbit-averaged spectra</div>`;
+      const o = ORBIT_BY_KEY[this.orbit];
+      return ['Earth orbit', o.name, o.label];
+    }
+    if (this.loc === 'pin')
+      return ['Pinned point', this.pin && this.pin.kind === 'near' ? 'Near Earth' : 'Free space', ''];
+    if (this.loc === 'sun') return ['Free space', `${this.r.toFixed(2)} AU from the Sun`, ''];
+    const info = this.place(this.loc, this.get().ms);
+    return ['At', info.name.replace(/^the /, 'The '), ''];
+  }
+  placeLine() {
+    const [eyebrow, name, detail] = this.placeName();
+    this.onPlace && this.onPlace({ eyebrow, name, detail });
+  }
+
+  /** The place block in the drawer's head, and the orbit tracker on the Spectra tab. */
+  where() {
+    const w = this.whereEl;
+    const slot = this.el.querySelector('#p-trk-slot');
+    slot.innerHTML = '';
+    w.onclick = null;
+    this.trkChart?.destroy?.();
+    this.trkChart = null;
+    if (this.loc === 'earth') {
+      w.innerHTML = `<div class="ochips" id="p-orbs" role="group" aria-label="Spacecraft orbit">${ORBIT_DEFS.map((o) => `<button type="button" class="chip oc" data-k="${o.key}" aria-pressed="${o.key === this.orbit}" data-tip="<b>${o.label}</b><br>${o.info}">${o.name}</button>`).join('')}</div>
+        <div class="p-follow"><span class="m">Hover a name to find its ring.</span><button type="button" class="btn sm" id="t-follow" aria-pressed="${!!this.following}" data-tip="Chase camera on the spacecraft; the clock slows to about one to two minutes per orbit <kbd>F</kbd>">${this.following ? 'Stop following' : 'Follow'}</button></div>`;
       w.querySelector('#p-orbs').onclick = (e) => {
         const b = e.target.closest('.oc');
         if (b) {
@@ -198,41 +305,53 @@ export class Probe {
       };
       w.querySelector('#p-orbs').onpointerleave = () => this.onOrbitHover && this.onOrbitHover(null);
       w.querySelector('#t-follow').onclick = () => this.onFollow && this.onFollow(this.orbit);
-      const sp = w.querySelector('#t-spark');
-      sp.onpointermove = (e) => {
-        this.sparkHover = e.offsetX;
-        this.drawSpark();
-      };
-      sp.onpointerleave = () => {
-        this.sparkHover = null;
-        hideTip();
-        this.drawSpark();
-      };
+      slot.innerHTML = `<div class="trk" id="p-trk">
+          <div class="trk-h"><span class="live" aria-hidden="true"></span><b>On this orbit, at the clock's time</b></div>
+          <div class="trk-v">
+            <span data-tip="Trapped protons above 10 MeV (AP8) at the spacecraft at the clock's time"><i style="background:${P_COL}"></i>p &gt; 10 MeV <b id="t-p"></b></span>
+            <span data-tip="Trapped electrons above 0.5 MeV (AE8) at the spacecraft at the clock's time"><i style="background:${E_COL}"></i>e⁻ &gt; 0.5 MeV <b id="t-e"></b></span>
+            <span class="m">cm⁻² s⁻¹</span></div>
+          <div class="trk-s m"><span id="t-where"></span><br><span id="t-geo"></span></div>
+          <div class="trk-c" id="t-chart"></div>
+          <div class="trk-n" id="t-note"></div>
+        </div>`;
+      this.trkChart = createChart(slot.querySelector('#t-chart'), {
+        x: { type: 'time' },
+        y: { type: 'log' },
+        legend: 'none',
+        readout: (hit) => this.trkReadout(hit),
+        zoom: false,
+        menu: false,
+        label: 'Trapped flux along the orbit over time',
+        height: 92,
+      });
       this.prof = null;
       this.lastTrack = 0;
     } else if (this.loc === 'pin') {
-      w.innerHTML = `<div class="olab">Pinned point <span class="m">click elsewhere in space to move it</span></div>
-        <div class="pinbox"><span class="pinico"></span><span id="p-pin"></span><button class="btn sm" id="p-unpin" data-tip="Remove the pin and go back to the focused body <kbd>Esc</kbd>">Clear</button></div>`;
+      w.innerHTML = `<div class="pinbox"><span class="pinico" aria-hidden="true"></span><span id="p-pin"></span><button type="button" class="btn sm" id="p-unpin" data-tip="Remove the pin and go back to the focused body <kbd>Esc</kbd>">Clear</button></div>
+        <p class="m p-hint">Click elsewhere in space to move it.</p>`;
       w.querySelector('#p-unpin').onclick = () => this.onUnpin && this.onUnpin();
     } else if (this.loc === 'sun') {
-      w.innerHTML = `<label>Free space at heliocentric distance <span id="p-rv">${this.r.toFixed(2)} AU</span>
+      w.innerHTML = `<label class="p-r">Distance from the Sun <span class="val" id="p-rv">${this.r.toFixed(2)} AU</span>
         <input type="range" id="p-r" min="-0.6" max="1.6" step="0.01" value="${Math.log10(this.r)}"></label>`;
       w.querySelector('#p-r').oninput = (e) => {
         this.r = Math.pow(10, +e.target.value);
         w.querySelector('#p-rv').textContent = this.r.toFixed(2) + ' AU';
+        this.placeLine();
         this.dirty = true;
       };
     } else {
       const info = this.place(this.loc, this.get().ms);
       w.innerHTML =
         `<div id="p-live" class="plive"></div>` +
-        `<div class="hint">${info.note || `Free space at ${info.name}'s position. Its magnetosphere and atmosphere are not modeled.`}</div>`;
+        `<p class="hint">${info.note || `Free space at ${esc(info.name)}'s position. Its magnetosphere and atmosphere are not modeled.`}</p>`;
       w.onclick = (e) => {
         const b = e.target.closest('[data-act]');
         if (b && this.onAct) this.onAct(b.dataset.act, this.loc);
       };
       this.lastLive = 0;
     }
+    this.placeLine();
   }
   /** A body or spacecraft other than Earth, the Sun and a pin: {name, pos, note?, live?(st)}. */
   place(key, ms) {
@@ -249,110 +368,102 @@ export class Probe {
     if (!['earth', 'pin', 'sun'].includes(this.loc) && now - (this.lastLive || 0) > 250) {
       this.lastLive = now;
       const info = this.place(this.loc, st.ms),
-        el = this.el.querySelector('#p-live');
+        el = this.whereEl.querySelector('#p-live');
       if (el) {
         const html = info.live ? info.live(st) : '';
         if (el.innerHTML !== html) el.innerHTML = html;
       }
     }
     if (Math.abs(st.ms - this.lastMs) > 86400e3 && now - this.lastCalc > 1500) this.dirty = true;
-    if (!this.dirty || now - this.lastCalc < 250) return;
+    // one evaluation at a time: a newer request waits for the one in flight (architecture 5.3)
+    if (!this.dirty || this.busy || now - this.lastCalc < 250) return;
     this.dirty = false;
     this.lastCalc = now;
     this.lastMs = st.ms;
     this.compute(st);
   }
 
-  compute(st) {
-    const ev = st.event,
-      sc = {
-        phi: st.phi,
-        kp: 2,
-        solar: st.solar,
-        sep: ev.on ? ev.key : null,
-        sepMode: 'peak',
-        sepHours: 48,
-        flare: ev.on ? ev.flare : null,
-        solarNeutrons: ev.on && ev.neutrons ? '2003oct28' : null,
-        openL5: true,
-        acr: true,
-        trappedCorr: true,
-        neutronModel: 'ogo6',
-        jovian: true,
-        dateMs: st.ms,
-        EP: ORBITS.EP,
-        EE: ORBITS.EE,
-      };
-    if (sc.sep && !SR.EVENTS[sc.sep].peak) {
-      sc.sepMode = 'average';
-    }
-    let label;
+  /** The scenario of the place now, and the label of the place, or null when there is no place yet. */
+  scenario(st) {
+    const kp = this.kp();
+    const cond = { phi: st.phi, solar: st.solar, kp: kp.value, event: st.event, ms: st.ms };
+    let place, label;
     if (this.loc === 'earth') {
-      sc.where = 'orbit';
-      sc.orbit = ORBITS.orbits.find((o) => o.key === this.orbit);
-      label = sc.orbit.label;
+      place = { kind: 'orbit', key: this.orbit };
+      label = ORBIT_BY_KEY[this.orbit].label;
     } else if (this.loc === 'pin' && this.pin.kind === 'near') {
       const g = this.pin.g,
         s = stateAtMag(TRAPPED, geoToMag(g), g, st.solar),
         rg = Math.hypot(...g);
-      sc.where = 'orbit';
-      sc.orbit = pointEntry(TRAPPED, s, st.solar, ORBITS.EP, ORBITS.EE);
-      sc.trappedCorr = false;
+      place = { kind: 'point', entry: pointEntry(TRAPPED, s, st.solar, ORBITS.EP, ORBITS.EE) };
       const lat = Math.abs(s.glat).toFixed(0) + '°' + (s.glat >= 0 ? 'N' : 'S'),
         lon = Math.abs(s.glon).toFixed(0) + '°' + (s.glon >= 0 ? 'E' : 'W');
       label = `point ${rg < 2.5 ? Math.round(s.alt).toLocaleString('en-US') + ' km up' : rg.toFixed(1) + ' R_E out'}, over ${lat} ${lon}`;
-      const pe = this.el.querySelector('#p-pin');
+      const pe = this.whereEl.querySelector('#p-pin');
       if (pe)
         pe.innerHTML = `${rg < 2.5 ? Math.round(s.alt).toLocaleString('en-US') + ' km altitude' : rg.toFixed(2) + ' R_E from Earth'} over ${lat} ${lon}<br><span class="m">L ${s.L < 50 ? s.L.toFixed(2) : '> 50'} · B/B₀ ${s.bb0 < 100 ? s.bb0.toFixed(1) : '> 100'} · cutoff ${s.Rc.toFixed(2)} GV · fixed to Earth's surface below</span>`;
     } else if (this.loc === 'pin') {
       const p = this.pin.p;
-      sc.where = 'ip';
-      sc.r_AU = Math.hypot(...p);
-      sc.hlon = lonDeg(p);
-      label = `point in free space, r = ${sc.r_AU.toFixed(2)} AU`;
-      const pe = this.el.querySelector('#p-pin');
+      place = { kind: 'ip', r_AU: Math.hypot(...p), hlon: lonDeg(p) };
+      label = `point in free space, r = ${place.r_AU.toFixed(2)} AU`;
+      const pe = this.whereEl.querySelector('#p-pin');
       if (pe)
-        pe.innerHTML = `${sc.r_AU.toFixed(3)} AU from the Sun, ecliptic longitude ${sc.hlon.toFixed(0)}°<br><span class="m">interplanetary: GCR, ACR, Jovian electrons, solar wind${st.event.on ? ', SEP' : ''}</span>`;
+        pe.innerHTML = `${place.r_AU.toFixed(3)} AU from the Sun, ecliptic longitude ${place.hlon.toFixed(0)}°<br><span class="m">interplanetary: GCR, ACR, Jovian electrons, solar wind${st.event.on ? ', SEP' : ''}</span>`;
+    } else if (this.loc === 'sun') {
+      place = { kind: 'ip', r_AU: this.r };
+      label = `free space, r = ${this.r.toFixed(2)} AU`;
     } else {
-      sc.where = 'ip';
-      if (this.loc === 'sun') {
-        sc.r_AU = this.r;
-        label = `free space, r = ${this.r.toFixed(2)} AU`;
-      } else {
-        const info = this.place(this.loc, st.ms),
-          p = info.pos;
-        sc.r_AU = Math.hypot(...p);
-        sc.hlon = lonDeg(p);
-        label = `free space at ${info.name}, r = ${sc.r_AU.toFixed(2)} AU`;
-      }
+      const info = this.place(this.loc, st.ms),
+        p = info.pos;
+      place = { kind: 'ip', r_AU: Math.hypot(...p), hlon: lonDeg(p) };
+      label = `free space at ${info.name}, r = ${place.r_AU.toFixed(2)} AU`;
     }
-    let res = SR.evaluate(sc),
-      dose = null;
-    this.raw = res;
-    // whole-event dose: the same place with the SEP and solar-neutron fluences only (event-integrated spectra)
-    let evRaw = null;
-    if (ev.on && sc.sep) {
-      const f = SR.evaluate({ ...sc, sepMode: 'fluence' }),
-        data = {};
-      for (const sp in f.data)
-        for (const c of ['sep', 'solar_n']) if (f.data[sp][c]) (data[sp] = data[sp] || {})[c] = f.data[sp][c];
-      evRaw = { E: f.E, data, flags: [], meta: f.meta };
+    return { sc: probeScenario(cond, place, ORBITS), label, kp };
+  }
+
+  async compute(st) {
+    const gen = this.gen;
+    const { sc, label, kp } = this.scenario(st);
+    const ev = st.event;
+    const inside = this.loc === 'earth' || (this.loc === 'pin' && this.pin.kind === 'near');
+    const stripWall = this.stripWall ? this.stripWall(this) : null;
+    this.busy = true;
+    let out;
+    try {
+      out = await this.engine.call('probe', { sc, shield: this.shield, fluence: !!ev.on, stripWall });
+    } catch (e) {
+      console.error(e);
+      return;
+    } finally {
+      this.busy = false;
     }
+    // a result for a place the visitor already left is dropped (architecture 5.3)
+    if (!out || gen !== this.gen) {
+      this.dirty = true;
+      return;
+    }
+    this.raw = out.raw;
+    this.res = out.res;
+    this.dose = out.dose;
+    this.result = out;
+    const evOn = ev.on && !!sc.sep;
     if (this.onResult)
-      this.onResult(res, label + (ev.on ? ' · event peak' : ''), res.flags, {
-        on: ev.on,
-        label: ev.on ? SR.EVENTS[ev.key].label : '',
-        raw: evRaw,
-        inside: this.loc === 'earth' || (this.loc === 'pin' && this.pin.kind === 'near'),
+      this.onResult(out, label + (evOn ? ' · event peak' : ''), out.raw.flags, {
+        on: evOn,
+        label: evOn ? SR.EVENTS[ev.key].label : '',
+        rid: out.rid,
+        evRid: out.evRid ?? null,
+        inside,
+        kp,
+        strip: out.strip || null,
       });
-    if (this.shield > 0) {
-      res = SR.shield(res, this.shield, SHIELD);
-      dose = SR.dose(res, SHIELD, ['sep', 'solar_n'], false);
-    }
-    this.res = res;
-    this.dose = dose;
-    this.el.querySelector('#p-loc').textContent =
-      label + (this.shield ? ` · inside ${this.shield} g/cm² Al` : '') + (ev.on ? ' · event peak' : '');
+    this.el.querySelector('#p-what').textContent = this.shield
+      ? `Inside ${this.shield} g/cm² Al${evOn ? ' · event peak' : ''}`
+      : `${this.loc === 'earth' ? 'Orbit-averaged spectra' : 'Spectra'}${evOn ? ' · event peak' : ''}`;
+    this.el.querySelector('#p-kp').textContent = inside
+      ? `Kp ${kpText(kp.value)}${kp.measured ? ', measured' : ', assumed'}`
+      : '';
+    this.el.querySelector('#p-kp').title = inside ? `Kp sets the cosmic-ray cutoff: ${kp.basis}` : '';
     const I = (sp, a, b) => this.integ(sp, a, b);
     const tiles = [
       [
@@ -375,17 +486,17 @@ export class Probe {
         'Fast neutrons: albedo near planets, solar-flare neutrons, or made in the wall when shielded',
       ],
     ];
-    if (dose)
+    if (out.dose)
       tiles.push(
         [
           'Dose (water)',
-          dose.mGy_day,
+          out.dose.mGy_day,
           'mGy/day',
           'Charged-particle point dose plus neutron/γ dose in a 15 cm water sphere, behind the chosen wall',
         ],
         [
           'Dose equivalent',
-          dose.mSv_day,
+          out.dose.mSv_day,
           'mSv/day',
           'ICRP 60 quality factor Q(L) applied to the LET in water',
         ],
@@ -396,9 +507,9 @@ export class Probe {
           `<div class="pt" data-tip="${t}"><div class="k">${k}</div><div class="v">${fmt(v)}</div><div class="u">${u}</div></div>`,
       )
       .join('');
-    this.el.querySelector('#p-flags').innerHTML = res.flags
+    this.el.querySelector('#p-flags').innerHTML = out.res.flags
       .slice(0, 3)
-      .map((f) => `<div>${f}</div>`)
+      .map((f) => `<div>${esc(f)}</div>`)
       .join('');
     this.draw();
   }
@@ -425,9 +536,10 @@ export class Probe {
     return (this.norms[id] = { p: lp > 0 ? ip / lp : 1, e: le > 0 ? ie / le : 1, ip, ie });
   }
 
+  /** The orbit tracker: where the spacecraft is at the clock's time and the trapped flux there. */
   track(st, force = false) {
     const trk = this.el.querySelector('#p-trk');
-    if (!trk || this.el.classList.contains('collapsed')) return;
+    if (!trk || !this.visible()) return;
     this.lastTrack = performance.now();
     const o = ORBIT_BY_KEY[this.orbit],
       nz = this.norm(o, st.solar),
@@ -454,149 +566,75 @@ export class Probe {
         : P < 3 * 3600
           ? 'The spikes are passes through the South Atlantic Anomaly (protons) and the outer-belt horns at high latitude (electrons).'
           : 'Each pass through the belts shows as a peak.';
-    this.el.querySelector('#t-note').innerHTML =
-      sim +
-      `${why} <span class="m">Instantaneous AP8/AE8 ${st.solar.toUpperCase()} in an eccentric dipole, scaled so the daily mean matches the IRBEM orbit average (p ×${nz.p.toPrecision(2)}, e ×${nz.e.toPrecision(2)}).</span>`;
-    const sl = this.el.querySelector('#t-slow');
-    if (sl)
-      sl.onclick = (ev) => {
-        ev.preventDefault();
-        this.onSlow && this.onSlow(o.key);
-      };
-    // profile: a fixed window that pages forward when "now" nears its right edge (or the orbit changes)
+    const note = `${sim}${why} <span class="m">Instantaneous AP8/AE8 ${st.solar.toUpperCase()} in an eccentric dipole, scaled so the daily mean matches the IRBEM orbit average (p ×${nz.p.toPrecision(2)}, e ×${nz.e.toPrecision(2)}).</span>`;
+    const nEl = this.el.querySelector('#t-note');
+    if (nEl.innerHTML !== note) {
+      nEl.innerHTML = note;
+      const sl = this.el.querySelector('#t-slow');
+      if (sl)
+        sl.onclick = (ev) => {
+          ev.preventDefault();
+          this.onSlow && this.onSlow(o.key);
+        };
+    }
+    // profile: a fixed window that pages forward when the clock nears its right edge (or the orbit changes)
     const Wn = windowSec(o) * 1000,
       pr0 = this.prof;
+    let fresh = false;
     if (force || !pr0 || pr0.key !== o.key + st.solar || st.ms > pr0.t0 + 0.9 * Wn || st.ms < pr0.t0) {
       const pr = profile(TRAPPED, o, st.ms - 0.3 * Wn, st.solar, 240);
       pr.p = pr.p.map((v) => v * nz.p);
       pr.e = pr.e.map((v) => v * nz.e);
       this.prof = Object.assign(pr, { key: o.key + st.solar });
+      fresh = true;
     }
     this.nowMs = st.ms;
-    this.drawSpark();
+    this.drawTrack(fresh);
   }
 
-  drawSpark() {
-    const cv = this.el.querySelector('#t-spark'),
-      pr = this.prof;
-    if (!cv || !pr) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2),
-      cw = cv.clientWidth || 330,
-      ch = 74;
-    if (cv.width !== Math.round(cw * dpr)) {
-      cv.width = Math.round(cw * dpr);
-      cv.height = Math.round(ch * dpr);
-    }
-    const g = cv.getContext('2d');
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, cw, ch);
-    const L = 34,
-      R = 6,
-      T = 6,
-      B = 16,
-      n = pr.t.length;
+  /** The tracker's chart: the trapped flux along the orbit, the part after the clock faint. */
+  drawTrack() {
+    const pr = this.prof;
+    if (!this.trkChart || !pr) return;
     const mx = Math.max(...pr.p, ...pr.e);
-    if (!(mx > 0)) {
-      g.fillStyle = '#7d7b75';
-      g.font = '11px "IBM Plex Sans", system-ui, sans-serif';
-      g.fillText('No trapped flux along this orbit', L, ch / 2);
-      return;
-    }
-    const y1 = Math.ceil(Math.log10(mx)),
-      y0 = y1 - 6;
-    const X = (k) => L + ((cw - L - R) * k) / (n - 1),
-      Y = (v) => T + ((y1 - Math.log10(v)) / (y1 - y0)) * (ch - T - B);
-    g.font = '10px "IBM Plex Sans", system-ui, sans-serif';
-    g.strokeStyle = '#26292f';
-    g.lineWidth = 1;
-    g.fillStyle = '#7d7b75';
-    for (let k = y0; k <= y1; k += 2) {
-      const y = Y(10 ** k);
-      g.beginPath();
-      g.moveTo(L, y);
-      g.lineTo(cw - R, y);
-      g.stroke();
-      g.fillText('10' + sup(k), 4, y + 3);
-    }
-    const nowF = Math.max(0, Math.min(1, (this.nowMs - pr.t0) / (pr.W * 1000)));
-    const Wh = pr.W / 3600,
-      step = (Wh <= 3 ? 0.5 : Wh <= 8 ? 1 : Wh <= 16 ? 2 : 4) * 3600e3;
-    for (let t = Math.ceil(pr.t0 / step) * step; t <= pr.t0 + pr.W * 1000; t += step) {
-      const x = L + ((cw - L - R) * (t - pr.t0)) / (pr.W * 1000),
-        lab = new Date(t).toISOString().slice(11, 16);
-      if (x > L + 10 && x < cw - R - 10) g.fillText(lab, x - 13, ch - 3);
-    }
-    const xn = L + (cw - L - R) * nowF,
-      kn = nowF * (n - 1);
-    const line = (arr, col) => {
-      g.strokeStyle = col;
-      g.lineWidth = 1.6;
-      g.lineJoin = 'round';
-      for (const [k0, k1, a] of [
-        [0, Math.ceil(kn), 1],
-        [Math.floor(kn), n - 1, 0.35],
-      ]) {
-        // past solid, ahead faded
-        g.globalAlpha = a;
-        g.beginPath();
-        let pen = false;
-        for (let k = k0; k <= k1; k++) {
-          const v = arr[k];
-          if (!(v > 10 ** y0)) {
-            pen = false;
-            continue;
-          }
-          const x = X(k),
-            y = Y(v);
-          if (!pen) {
-            g.moveTo(x, y);
-            pen = true;
-          } else g.lineTo(x, y);
-        }
-        g.stroke();
-      }
-      g.globalAlpha = 1;
-    };
-    line(pr.e, E_COL);
-    line(pr.p, P_COL);
-    g.strokeStyle = '#e9e8e4';
-    g.globalAlpha = 0.7;
-    g.beginPath();
-    g.moveTo(xn, T);
-    g.lineTo(xn, ch - B);
-    g.stroke();
-    g.globalAlpha = 1;
-    g.fillStyle = '#e9e8e4';
-    g.fillText('now', Math.min(xn + 3, cw - R - 20), T + 8);
-    if (this.sparkHover != null && this.sparkHover >= L) {
-      const k = Math.max(0, Math.min(n - 1, Math.round(((this.sparkHover - L) / (cw - L - R)) * (n - 1))));
-      g.strokeStyle = '#b9b7b0';
-      g.setLineDash([2, 3]);
-      g.beginPath();
-      g.moveTo(X(k), T);
-      g.lineTo(X(k), ch - B);
-      g.stroke();
-      g.setLineDash([]);
-      for (const [arr, col] of [
-        [pr.p, P_COL],
-        [pr.e, E_COL],
-      ])
-        if (arr[k] > 10 ** y0) {
-          g.fillStyle = col;
-          g.beginPath();
-          g.arc(X(k), Y(arr[k]), 3, 0, 7);
-          g.fill();
-        }
-      const r = this.el.querySelector('#t-spark').getBoundingClientRect(),
-        dt = (pr.t[k] - this.nowMs) / 1000,
-        utc = new Date(pr.t[k]).toISOString().slice(11, 16) + ' UTC';
-      showTipAt(
-        `<b>${utc}</b> <span class="m">${Math.abs(dt) < 60 ? 'now' : hms(Math.abs(dt)) + (dt > 0 ? ' from now (predicted)' : ' ago')}</span><br>` +
-          `<span class="k">p &gt; 10 MeV ${fmt(pr.p[k])}</span><br><span class="k">e⁻ &gt; 0.5 MeV ${fmt(pr.e[k])}</span> <span class="m">cm⁻² s⁻¹</span>`,
-        r.left + X(k),
-        r.top + ch,
-      );
-    }
+    const y1 = mx > 0 ? 10 ** Math.ceil(Math.log10(mx)) : 1;
+    const y = (a) => a.map((v) => (v > y1 * 1e-6 ? v : NaN));
+    this.trkChart.update({
+      x: { domain: [pr.t0, pr.t0 + pr.W * 1000] },
+      y: { domain: [y1 * 1e-6, y1] },
+      series: [
+        {
+          id: 'e',
+          label: 'e⁻ > 0.5 MeV',
+          x: pr.t,
+          y: y(pr.e),
+          color: E_COL,
+          width: 1.5,
+          fadeAfter: this.nowMs,
+        },
+        {
+          id: 'p',
+          label: 'p > 10 MeV',
+          x: pr.t,
+          y: y(pr.p),
+          color: P_COL,
+          width: 1.5,
+          fadeAfter: this.nowMs,
+        },
+      ],
+      now: this.nowMs,
+      empty: 'No trapped flux along this orbit',
+    });
+  }
+  trkReadout(hit) {
+    if (!hit || !this.prof) return '';
+    const dt = (hit.x - this.nowMs) / 1000;
+    const utc = new Date(hit.x).toISOString().slice(11, 16) + ' UTC';
+    const v = (id) => hit.values.find((q) => q.id === id)?.y;
+    return (
+      `<b>${utc}</b> <span class="m">${Math.abs(dt) < 60 ? 'at the clock' : hms(Math.abs(dt)) + (dt > 0 ? ' later (predicted)' : ' earlier')}</span><br>` +
+      `p &gt; 10 MeV ${fmt(v('p') || 0)}<br>e⁻ &gt; 0.5 MeV ${fmt(v('e') || 0)} <span class="m">cm⁻² s⁻¹</span>`
+    );
   }
 
   integ(sp, a, b) {
@@ -605,136 +643,24 @@ export class Probe {
     return SR.integrate(this.res.E, SR.total(this.res, sp), a, b);
   }
 
+  /** Whether the Spectra tab is on screen (hud/panels.js sets it). */
+  visible() {
+    return this.isVisible ? this.isVisible() : true;
+  }
+
   draw() {
     this.el
       .querySelectorAll('#p-tabs button')
-      .forEach((b) => b.setAttribute('aria-selected', b.dataset.k === this.sp));
-    if (this.el.classList.contains('collapsed')) return;
-    const cv = this.el.querySelector('#p-chart'),
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const cw = cv.clientWidth || 350,
-      chh = Math.round(cw * 0.62);
-    if (cv.width !== Math.round(cw * dpr)) {
-      cv.width = Math.round(cw * dpr);
-      cv.height = Math.round(chh * dpr);
-    }
-    const g = cv.getContext('2d');
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const W = cw,
-      H = chh;
-    g.clearRect(0, 0, W, H);
-    if (!this.res) return;
-    const E = this.res.E,
-      d = this.res.data[this.sp] || {},
-      comps = Object.keys(d).filter((c) => COMP[c]);
-    const XR = {
-      H: [0.1, 1e5],
-      He: [1, 1e5],
-      O: [1, 1e5],
-      Fe: [1, 1e5],
-      'e-': [0.01, 1e5],
-      n: [1e-8, 1e4],
-      gamma: [1e-3, 1e4],
-      pi: [1, 1e5],
-    }[this.sp];
-    const lo = XR[0],
-      hi = XR[1];
-    const tot = new Float64Array(E.length);
-    comps.forEach((c) =>
-      d[c].forEach((v, i) => {
-        tot[i] += v;
-      }),
-    );
-    let ymax = 0,
-      xmin = Infinity,
-      xmax = 0;
-    const inX = (i) => E[i] >= lo && E[i] <= hi;
-    for (let i = 0; i < E.length; i++)
-      if (inX(i) && tot[i] > 0) {
-        ymax = Math.max(ymax, tot[i]);
-      }
-    const floor = ymax * 1e-10;
-    for (let i = 0; i < E.length; i++)
-      if (inX(i) && tot[i] > floor) {
-        xmin = Math.min(xmin, E[i]);
-        xmax = Math.max(xmax, E[i]);
-      }
-    const L = 50,
-      R = 10,
-      T = 10,
-      B = 34;
-    const ink2 = '#b9b7b0',
-      muted = '#7d7b75',
-      grid = '#26292f';
-    g.font = '11px "IBM Plex Sans", system-ui, sans-serif';
-    g.fillStyle = muted;
-    if (!(ymax > 0)) {
-      g.fillText('None at this location', W / 2 - 50, H / 2);
-      this.el.querySelector('#p-leg').innerHTML = '';
-      return;
-    }
-    const lx0 = Math.floor(Math.log10(xmin)),
-      lx1 = Math.ceil(Math.log10(xmax)),
-      ly1 = Math.ceil(Math.log10(ymax)),
-      ly0 = ly1 - 10;
-    const X = (e) => L + ((Math.log10(e) - lx0) / (lx1 - lx0)) * (W - L - R),
-      Y = (v) => T + ((ly1 - Math.log10(v)) / (ly1 - ly0)) * (H - T - B);
-    g.strokeStyle = grid;
-    g.lineWidth = 1;
-    for (let k = lx0; k <= lx1; k++) {
-      g.beginPath();
-      g.moveTo(X(10 ** k), T);
-      g.lineTo(X(10 ** k), H - B);
-      g.stroke();
-      g.fillText('10' + sup(k), X(10 ** k) - 10, H - B + 15);
-    }
-    for (let k = ly0; k <= ly1; k += 2) {
-      g.beginPath();
-      g.moveTo(L, Y(10 ** k));
-      g.lineTo(W - R, Y(10 ** k));
-      g.stroke();
-      g.fillText('10' + sup(k), 20, Y(10 ** k) + 4);
-    }
-    g.fillStyle = ink2;
-    const unit = ['H', 'e-', 'n', 'gamma', 'pi'].includes(this.sp) ? 'MeV' : 'MeV/n';
-    g.fillText('kinetic energy (' + unit + ')', W / 2 - 40, H - 6);
-    g.save();
-    g.translate(11, H / 2 + 60);
-    g.rotate(-Math.PI / 2);
-    g.fillText('flux, cm⁻² s⁻¹ ' + unit + '⁻¹', 0, 0);
-    g.restore();
-    const line = (arr, color, w) => {
-      g.strokeStyle = color;
-      g.lineWidth = w;
-      g.beginPath();
-      let pen = false;
-      for (let i = 0; i < E.length; i++) {
-        const v = arr[i];
-        if (!inX(i) || !(v > floor * 0.1)) {
-          pen = false;
-          continue;
-        }
-        const x = X(E[i]),
-          y = Math.max(T, Math.min(H - B, Y(Math.max(v, 10 ** ly0))));
-        if (!pen) {
-          g.moveTo(x, y);
-          pen = true;
-        } else g.lineTo(x, y);
-      }
-      g.stroke();
-    };
-    g.lineCap = 'round';
-    g.lineJoin = 'round';
-    comps.forEach((c) => line(d[c], COMP[c][1], 2));
-    if (comps.length > 1) line(tot, '#f0efec', 1);
-    const shown = comps.filter((c) => d[c].some((v, i) => inX(i) && v > floor));
-    this.el.querySelector('#p-leg').innerHTML =
-      shown.map((c) => `<span><i style="background:${COMP[c][1]}"></i>${COMP[c][0]}</span>`).join('') +
-      (shown.length > 1 ? '<span><i style="background:#f0efec"></i>Total</span>' : '');
+      .forEach((b) => b.setAttribute('aria-selected', String(b.dataset.k === this.sp)));
+    if (!this.res || !this.visible()) return;
+    const spec = spectrumSpec(this.res, this.sp);
+    const name = SPECIES.find((s) => s[0] === this.sp)[2];
+    this.chart.update({
+      ...spec,
+      title: `${name}, differential spectrum`,
+      summary: `${name} at ${this.placeName()[1]}${this.shield ? `, inside ${this.shield} g/cm² Al` : ''}: ${
+        spec.series.length ? spec.series.map((s) => s.label).join(', ') : 'none'
+      }.`,
+    });
   }
 }
-const sup = (k) =>
-  String(k)
-    .split('')
-    .map((c) => '⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(c)])
-    .join('');

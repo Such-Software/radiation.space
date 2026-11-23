@@ -8,15 +8,22 @@ import { offerHook } from './testhook.js';
 import { createStore } from './state/store.js';
 import { createApp, expose } from './app.js';
 import { installTime } from './time.js';
+import { installTimeline } from './now/timeline.js';
+import { installTimePanel } from './now/timepanel.js';
 import { installControls } from './hud/controls.js';
 import { installScale } from './hud/scale.js';
 import { installPanels } from './hud/panels.js';
 import { installSheets } from './hud/sheets.js';
+import { installPlaces } from './now/places.js';
+import { installShare } from './now/share.js';
 import { decode, encode, toShareState } from './state/url.js';
 import { installHistory } from './state/history.js';
 import { runBoot, applyShare } from './boot.js';
 import { shareUrl } from '../../shared/share.js';
 import { installLive } from './live/conditions.js';
+import { installAdjust } from './live/adjust.js';
+import { rsApp } from './now/rsapp.js';
+import { createChart } from '../../shared/chart/chart.js';
 import { installRenderer } from './scene/renderer.js';
 import { installWorld } from './scene/world.js';
 import { installEmphasis } from './scene/emphasis.js';
@@ -30,7 +37,9 @@ import { installCards } from './story/cards.js';
 import { installTour } from './story/tour.js';
 import { installHighlights } from './story/highlights.js';
 import { installIntro } from './story/intro.js';
+import { installCoach } from './story/coach.js';
 import { createLoop } from './loop.js';
+import { deviceTier } from './scene/tier.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -43,6 +52,9 @@ const st = store.state;
 // The context the modules share (app.js): the store, the state, and the entry points each module
 // publishes.
 const app = createApp({ store });
+// A slow touch device draws half the tracers and starts without the glow (scene/tier.js).
+app.tier = deviceTier();
+if (app.tier === 'low') st.glow = false;
 expose(app, {
   link: () => link,
   canvas: () => canvas,
@@ -59,15 +71,17 @@ const earthsats = installEarthSats(app);
 
 // ------------------------------------------------------------------ panels, pointer, cards, clock, controls
 const panels = installPanels(app);
-const { dose } = panels;
 const pointer = installPointer(app);
 installCards(app);
 installTour(app);
 const time = installTime(app);
 const hud = installControls(app);
+const timeline = installTimeline(app);
+installTimePanel(app);
 const loop = createLoop(app);
 installHighlights(app);
 installIntro(app);
+installCoach(app);
 const scale = installScale(app);
 installKeys(app);
 
@@ -76,18 +90,29 @@ if (link.dev.debug)
     document.body.dataset.err = (e.message || '') + ' @' + (e.lineno || '') + ':' + (e.colno || '');
   });
 
-// ------------------------------------------------------------------ small screens, live conditions
+// ------------------------------------------------------------------ small screens, live conditions, model inputs
 installSheets(app);
-installLive(app);
+installPlaces(app);
+const liveCond = installLive(app);
+installAdjust(app);
+// The Now card (the page's first script) draws its Details charts with the chart component, which
+// is too large for that script: the scene hands it over.
+rsApp().provide('createChart', createChart);
 
 // ------------------------------------------------------------------ boot
-const smallScreen = matchMedia('(max-width: 760px)');
-/** The panel a link reopens: the shortcuts, the dose panel, or a sheet on a small screen. */
+/**
+ * The panel a link reopens: the shortcuts, the time panel, the Dose and spectra drawer on its tab,
+ * the Now card's Details (the Now sheet on a phone), Places or Layers.
+ */
 function openPanel() {
+  const body = document.body;
   if ($('help').classList.contains('open')) return 'help';
-  if (dose.isOpen) return 'dose';
-  const sheet = smallScreen.matches ? document.body.dataset.sheet : '';
-  return sheet === 'left' ? 'layers' : sheet === 'probe' ? 'spectra' : null;
+  if (app.timePanelOpen?.()) return 'time';
+  const right = body.dataset.right;
+  if (right === 'dose' || right === 'spectra') return right;
+  if (body.classList.contains('now-open') || body.classList.contains('now-sheet')) return 'now';
+  if (body.dataset.left === 'places') return 'places';
+  return body.dataset.left ? 'layers' : null;
 }
 /** The share state of the view now (state/url.js): the state, the settled camera, the panel, the tour and card. */
 const shareState = () =>
@@ -98,6 +123,7 @@ const shareState = () =>
     spot: app.spotId,
   });
 Object.assign(app, { shareState, applyShare: (share, opts) => applyShare(app, share, opts) });
+installShare(app);
 // The address bar follows the view from here on (state/history.js); a legacy address is rewritten
 // once as the v2 link of what it opened, after its boot actions settle.
 const hist = installHistory(app);
@@ -114,7 +140,14 @@ loop.start({
   populations,
   earthsats,
   pointer,
-  scale,
+  // frame step 18: the scale line, the timeline's clock and the conditions at the clock's time
+  scale: {
+    update(F) {
+      scale.update(F);
+      timeline.update(F);
+      liveCond.update(F);
+    },
+  },
   hud,
   panels,
 });
@@ -136,4 +169,5 @@ offerHook(st, () => ({
   card: app.card.classList.contains('open') ? app.card.querySelector('.ct')?.textContent || '' : null,
   intro: !!app.intro,
   flight: !!app.flight,
+  tier: app.tier,
 }));

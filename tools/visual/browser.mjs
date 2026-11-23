@@ -27,6 +27,31 @@ const ROOT = repoRoot(import.meta.url);
 /** The frozen live directory the harness and the card renderer serve at /live/. */
 export const FIXTURE_LIVE = path.join(ROOT, 'tools/visual/fixtures/live');
 
+/** The temporary copies liveDir made. */
+const tempDirs = new Set();
+
+/**
+ * The live directory a view reads: the frozen fixture, or with `variant` ('s1') the files of
+ * tools/visual/fixtures/live-<variant> laid over it, in a temporary copy that is deleted when
+ * the process exits. Both are made by tools/visual/live-fixture.mjs.
+ */
+export function liveDir(variant) {
+  if (!variant) return FIXTURE_LIVE;
+  const over = path.join(ROOT, 'tools/visual/fixtures', `live-${variant}`);
+  if (!fs.existsSync(over)) throw new Error(`no live fixture variant ${over}`);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `rs-live-${variant}-`));
+  if (!tempDirs.size) process.once('exit', removeLiveDirs);
+  tempDirs.add(dir);
+  fs.cpSync(FIXTURE_LIVE, dir, { recursive: true });
+  fs.cpSync(over, dir, { recursive: true });
+  return dir;
+}
+/** Delete the temporary copies liveDir made (also done when the process exits). */
+export function removeLiveDirs() {
+  for (const d of tempDirs) fs.rmSync(d, { recursive: true, force: true });
+  tempDirs.clear();
+}
+
 export const SETUP_HELP = `Set PLAYWRIGHT_CORE to a playwright-core folder and CHROME to a Chromium binary, for example:
 
   npm install --prefix ~/.cache/rs-playwright playwright-core@1.56.1
@@ -183,24 +208,32 @@ const INIT = `(() => {
 
 const HIDE_UI = 'body > *:not(canvas) { display: none !important; } #labels { display: none !important; }';
 
-/** Run one step of a view's `actions` in the page. */
+/**
+ * Run one step of a view's `actions` in the page. Returns the selector when the page has no such
+ * element (a build older than the view), else null.
+ */
 async function act(page, a) {
   if (a.click)
-    await page.evaluate((sel) => {
+    return page.evaluate((sel) => {
       const el = document.querySelector(sel);
-      if (!el) throw new Error(`no element ${sel}`);
+      if (!el) return sel;
       el.click();
+      return null;
     }, a.click);
-  else if (a.select)
-    await page.evaluate(([sel, value]) => {
+  if (a.select)
+    return page.evaluate(([sel, value]) => {
       const el = document.querySelector(sel);
-      if (!el) throw new Error(`no element ${sel}`);
+      if (!el) return sel;
       el.value = value;
       el.dispatchEvent(new Event('input', { bubbles: true }));
       el.dispatchEvent(new Event('change', { bubbles: true }));
+      return null;
     }, a.select);
-  else if (a.wait) await page.clock.runFor(a.wait);
-  else throw new Error(`unknown action ${JSON.stringify(a)}`);
+  if (a.wait) {
+    await page.clock.runFor(a.wait);
+    return null;
+  }
+  throw new Error(`unknown action ${JSON.stringify(a)}`);
 }
 
 /**
@@ -209,10 +242,17 @@ async function act(page, a) {
  * in 16 ms frames, the view's actions run, and the clock runs `settleMs` more. Every run sees the
  * same frames, so two builds that draw the same thing give the same pixels.
  *
- * Returns { page, context, hook, errors }: `hook` tells whether the page offered the state hook,
- * `errors` collects uncaught page errors.
+ * Returns { page, context, hook, errors, missing }: `hook` tells whether the page offered the state
+ * hook, `errors` collects uncaught page errors, `missing` the selectors of actions the page had no
+ * element for. With `missing: 'throw'` (the default) such an action throws instead; the visual
+ * check passes 'record', so a base built before a view's elements existed counts as a difference.
  */
-export async function openView(browser, baseUrl, view, { scale = 1, deviceScaleFactor = 1 } = {}) {
+export async function openView(
+  browser,
+  baseUrl,
+  view,
+  { scale = 1, deviceScaleFactor = 1, missing: onMissing = 'throw' } = {},
+) {
   const viewport = {
     width: Math.round(view.viewport.width * scale),
     height: Math.round(view.viewport.height * scale),
@@ -224,6 +264,8 @@ export async function openView(browser, baseUrl, view, { scale = 1, deviceScaleF
     hasTouch: !!view.touch,
     reducedMotion: 'no-preference',
     colorScheme: 'dark',
+    // the site's service worker would download the whole precache during a capture
+    serviceWorkers: 'block',
   });
   const page = await context.newPage();
   const errors = [];
@@ -243,7 +285,15 @@ export async function openView(browser, baseUrl, view, { scale = 1, deviceScaleF
   });
   await page.evaluate(() => document.fonts.ready);
   await page.clock.runFor(500);
-  for (const a of view.actions || []) await act(page, a);
+  const missing = [];
+  for (const a of view.actions || []) {
+    const sel = await act(page, a);
+    if (sel && onMissing === 'throw') {
+      await context.close();
+      throw new Error(`no element ${sel}`);
+    }
+    if (sel) missing.push(sel);
+  }
   await page.clock.runFor(view.settleMs ?? 3000);
   const hooked = await page.evaluate(async () => {
     const h = globalThis.__RS_HOOKED__;
@@ -264,5 +314,5 @@ export async function openView(browser, baseUrl, view, { scale = 1, deviceScaleF
   });
   // One more frame so the canvas and the style changes are all on screen.
   await page.clock.runFor(32);
-  return { page, context, hook: hooked, errors };
+  return { page, context, hook: hooked, errors, missing };
 }

@@ -146,17 +146,21 @@ them in order and boots:
   spiral, Earth and station (`world.js`); the probes' positions and panel text (`probes3d.js`,
   free of three.js so node tests load it) and their drawn tracks (`probetracks.js`); the particle
   populations (`populations.js`) and emphasis (`emphasis.js`); the focus, flights, following and
-  chase camera around a floating origin (`flight.js`); the spacecraft orbit rings (`earthsats.js`).
+  chase camera around a floating origin (`flight.js`); the spacecraft orbit rings (`earthsats.js`);
+  the device tier (`tier.js`: a slow touch device draws half the tracers, without the glow).
 - `hud/`: labels (`labels.js`), the controls and legend, the scale line, the probe and dose
   panels, the small-screen sheets.
 - `input/`: the pointer, picking and pins (`pointer.js`), the keyboard (`keys.js`).
-- `story/`: population cards, the tour and welcome, the idle highlights, the opening flight.
-- `time.js` (the simulated clock), `live/conditions.js` (going live, the measured magnetopause,
-  the space weather strip), `format.js`.
+- `story/`: population cards, the tour (it starts with the present), the coach line of a first
+  visit (`coach.js`), the idle highlights, the opening (`intro.js`: the flight in on a first
+  visit, a short move in at Earth on a later one).
+- `time.js` (the simulated clock), `live/conditions.js` (going live, the measured magnetopause),
+  `live/adjust.js` (the model inputs a visitor sets, and who set each), `format.js`.
+- `now/`: the page's first script and the Now card (below).
 - `state/`: the state store (`store.js`); the address, decoded by `url.js` (codec v2 in
   `codec.js`, older links in `legacy.js`), and kept in step with the view by `history.js`
   (see [State and links](state-and-links.md)); nothing else reads or writes the query.
-- `boot.js`: what the address asks for at load (a view, the tour, a panel), or the opening flight.
+- `boot.js`: what the address asks for at load (a view, the tour, a panel), or the opening.
 - `loop.js`: the frame loop. Each frame builds a frame context `F` and runs the modules' frame
   steps in a fixed order (`FRAME_STEPS`, held by `test/loop.test.js`): positions first, then the
   camera, magnification, populations, labels and picking targets, rings, pointer, interface, draw.
@@ -166,6 +170,162 @@ context (`app.js`), through which modules call one another at call time; values 
 and others read are published as getters. The next step replaces the context with plain ES module
 imports. `testhook.js` gives regression tooling a state snapshot, without a query parameter, when
 the harness asks for one.
+
+Styles are split the same way: `apps/viz3d/css/base.css` holds what predates the split, and each
+newer part of the interface owns one file beside it (`now.css` for the Now card, `phone.css` for
+the phone layout, `share.css`, `coach.css`). The build
+concatenates `base.css` first, then the others in name order.
+
+### The page's two scripts
+
+The 3D page loads two scripts, in order. The first, `now` (`src/now/entry.js`), holds the one
+live poll, the Now card, the toolbar and More; the build fails if it grows past 20 kB gzip (18.3 kB
+today), so the
+measured space weather is on screen while the scene's 2.5 MB script still downloads. It creates
+`globalThis.RS_APP` (`src/now/rsapp.js`), the handoff to the second script, the scene: IIFE
+bundles cannot share modules, so the scene takes the poll from there instead of starting another,
+and hands back what the card needs from it. `RS_APP` carries:
+
+- `live`, the poll (`live.js`): the summary, its changes, and whether the last poll reached the
+  server;
+- `actions`, named entry points that the keyboard and the toolbar call: `goLive` (`L`), `now`
+  (`N`, the card's Details), `setNow` (a link's `u=now`), `closeNow` (Esc), and from the scene
+  `layers`, `places`, `dose`, `share` (`S`, and the toolbar's and Now header's Share),
+  `shareOptions`, `tour`, `help`, and `more` from the first script. An action that has not
+  landed does nothing;
+- events: `sheet` (one phone sheet at a time, the Now sheet included), `now-open` (Details took the
+  left column), `panels` (which drawer is open on each side), `more` and `mode` (Live, Recorded or
+  Modeled) and `inputs` (the model inputs the scene uses, and who set each);
+- `pop`, the one open popover (`src/now/pop.js`; both scripts open popovers, so its state lives
+  here);
+- provided values: the scene provides `share` (the Share buttons appear then) and
+  `createChart`, the chart component, too large for the
+  first script, with which Details draws its charts.
+
+The one-file offline copy inlines both scripts in the same order. The coach line's mount point
+(`#coach`) is in `index.html`, hidden until it lands.
+
+### The Now card
+
+The card (`src/now/card.js`; its words and rules are pure functions in `model.js` and
+`derived.js`, tested by `test/now.test.js`) shows, from the live summary alone:
+
+- the headline: the highest NOAA scale level now as a sentence ("S1 minor solar radiation
+  storm"), ties going S, then G, then R, or "Quiet"; under it the measured quantity that sets the
+  level and its threshold ("≥10 MeV protons 41 pfu · S1 from 10 pfu"). NOAA's published levels
+  rule; a level is computed from the measured channel only while the scales feed is stale. An R
+  level that outlasts its flare names the six-hour peak that set it;
+- the R, S and G chips, each with its word;
+- five rows, protons first: value, and the last 24 hours as a sparkline from `summary.spark`
+  (`apps/shared/chart/spark.js`), drawn on fixed spans that keep the first storm level in view so
+  a quiet day reads as quiet. A value past its feed's `valid_until` is dimmed with its age;
+- the model's dose, labeled "Dose, model", in mSv/day for the ISS crew and for deep space, from
+  the server's derived product (`summary.derived`; [Live data](live-data.md), "Dose now"). The
+  page never computes this number. Missing or past its `valid_until`, the line reads "Dose model
+  unavailable". During a solar radiation storm it adds the storm's own dose rate where the model
+  has the event, or "Does not include this storm's protons yet." where it does not. µSv/h appears
+  in that storm line only.
+
+The whole card body opens Details (`details.js`): NOAA's scales and forecast; the measured last
+24 hours with five charts (chart.md T8: protons with the S lines on the ≥10 MeV series, X-rays
+with the R lines and flare classes, Kp bars by G level, the solar-wind speed and Bz at L1, each
+broken at gaps longer than its feed's cadence allows), read through the series client the scene
+provides (`RS_APP` `series`); "What the model uses now", each input marked
+measured, published, assumed or not modeled yet with its basis as the derived product states it
+(`latest/derived.json`, fetched when Details opens; from the summary's compact entry, the same
+words are rebuilt from each input's source); the dose behind the line with its likely range and
+flags; Adjust inputs; SWPC's messages; the sources. Adjust inputs (`live/adjust.js`) sets the
+model of the 3D view and of Dose and spectra, never the card's dose: each input says
+whether it is the default, measured, set by a link or set by you, with "Use default" or "Use
+measured" to undo.
+
+Off live (live-ux 7.6) the card describes the clock's time, from the conditions the scene hands it
+(`RS_APP` `conditions`, below). Recorded: the title is the time ("Space weather at 22 Nov 2026,
+22:25 UTC · ◐ Recorded"), the headline and chips follow SWPC's levels recorded then (or the
+measured channels), each row shows its feed at that time, or "No record at this time" in a gap,
+or "Not recorded before 22 Nov" before the feed's first day; a value never stands in for a
+missing one. The sparklines are the 24 hours up to that time, built by the ingest job's own
+`spark.mjs` from the series. The server's dose is for the present only, so it leaves the card;
+while S is 1 or more, one line says "Measured values. The 3D view does not draw measured solar
+protons." The source line reads "Recorded by this site", or "NOAA archival data" for the
+historical library. Modeled: the card collapses to "No measurements for this time", why (before
+the record, a gap of every feed, the future) and Go live. Details follows: the scales and
+messages as they read then, its five charts over the 24 hours up to the clock, and the page's own
+model inputs.
+
+On a desktop the card is the top of the left column and Details expands it in place; under
+640 px of height it shows as a one-line pill. On a phone it is a two-line header (in a storm, the
+short headline: "S1 radiation storm · 41 pfu"), and the card with its Details opens as one sheet
+under it. A scale change makes one polite announcement and its chip glows for two seconds; a
+changed value fades in over 150 ms. The offline copy says that live data are not part of it.
+
+### The timeline, the toolbar and the drawers
+
+One home per thing (live-ux, section 2). Time lives in the timeline (`src/now/timeline.js`, at the
+bottom): the mode, the date, play and pause, the speed menu. The mode is derived, never stored:
+Live while the clock is the present; Recorded where one measured feed (protons, X-rays, Kp, wind,
+field) has a sample within its `staleMin` at the clock's time (Replay, below); Modeled elsewhere. A pause is a viewing action (`time.js`): the clock
+stops, the view and its link stay live for `LIVE_WINDOW_MS` (10 minutes, DECISIONS D12), play
+inside that window returns to the present, and a longer pause leaves live. A running event shows a
+chip above the timeline; its popover names the recorded flare and labels the drawn one "as
+recorded" or "illustrative".
+
+The date opens the time panel (`src/now/timepanel.js`, `css/timepanel.css`; a 720 px popover, the
+full-height sheet on a phone). Four tracks, protons, X-rays, Kp and the solar wind, over 24 h,
+7 d, 30 d or all of the record, read through the series client from the latest windows, the
+hourly or the daily rollups as the span asks. A track is drawn only where its feed has rows:
+outages and the time before a feed's first day are hatched, and each track says since when it is
+recorded, so no single "record starts" date appears. Storm markers and the list below come from
+`latest/storms.json`, at S1, G2 or R3 and above (a display filter); the library's curated storms
+(`archive/events.json`, the index's `catalog`) list beside them once the archive holds them. A
+drag on the tracks (a sideways one on touch; vertical swipes scroll the sheet) leaves live and
+pauses at that moment, and the right end is live again; the plot is a slider for the keyboard.
+Replay sets the clock an hour before the storm at 5 min/s and flies to Earth unless a drawer is
+open. The panel says once that replays show measured values and the magnetopause, and that the
+3D view does not draw measured solar protons. Below: the simulated storms, each started at its
+flare's recorded time (`data/sep_event_flares.json`, read by `src/flares.js`) with the camera
+kept, and any date from 1800 to 2050.
+
+**Replay** (`src/live/conditions.js`, architecture 6.8). `conditionsAt` gives the conditions at the
+clock's time: live, the newest summary; otherwise `series.summaryAt(t)`, the summary as it read
+then (each feed's `valid_until` its row time plus `staleMin`, so the live rules apply unchanged),
+with a reason for each feed without a value (`gap`, `before_first`). The mode is Recorded when one
+of protons, X-rays, Kp, wind or field has a value, else Modeled; the timeline reads it, falling
+back to the archive index's days while the files load. The frame loop never waits: the conditions
+are recomputed from memory four times a second while the clock moves, and a miss starts
+`series.prefetch(t, rate)` (day files up to 1 h/s, then the hourly and daily rollups). The
+magnetopause follows the wind and field recorded then when both have a value (its label says "·
+recorded"), else the defaults. The series client is created by the scene with no poll of its own:
+the page's one poll of `summary.json` tells it to look again. It is published on `RS_APP` as
+`series` for the card's Details. Until lane S's `apps/shared/series/client.js` is on the
+integration branch, `src/live/series.js` stands in for it with the same interface over the same
+files; it is the one import to change.
+
+The toolbar (`src/now/toolbar.js`) opens the two drawers and More (`src/now/more.js`: the tour,
+the game, the explorer, the wiki, the shortcuts, the version). On the left, Layers
+(`src/hud/controls.js`: Views, the populations, Display) opens under the Now card, which shrinks
+to its one-line pill; on the right, Dose and spectra (`src/hud/panels.js`) names the place and
+holds the Dose tab (`src/dose.js`) and the Spectra tab (`src/probe.js`). The open drawers are on
+the body (`data-left`, `data-right`), which the styles and the address read (`u=layers`,
+`u=dose`, `u=spectra`). On a phone (`src/now/media.js`: narrow or short windows) each drawer is
+a sheet over a tab bar of four (`src/hud/sheets.js`), half or full height by its handle, and the
+navigation bar moves into Places (`src/now/places.js`, `data-left="places"`, `u=places`); on its
+side the sheets are a panel on the right. Share (`src/now/share.js`) builds the link and its
+words (`apps/shared/share.js`); the system share sheet, the shell's bridge or the share popover
+send it.
+The legend is a row of names at the bottom left, with the scale line; "Legend" opens the full one.
+
+Dose and spectra reads the model through an engine interface (`src/engine.js`): `call(op, args)`,
+latest wins per channel, protocol 1's `probe` and `doses` ops, results kept by id so another wall
+does not resend the spectra. On this branch it runs the model on the page, one task later; the
+shared engine client (`apps/shared/engine`, a Web Worker with its fallbacks) replaces it without
+other changes. The scenario (`probeScenario`) takes Kp as NOAA measures it while the clock is live
+(the value of the Now card's dose input when the derived product is valid, else SWPC's newest
+3-hour Kp), and 2 otherwise. The spectrum and the orbit tracker are drawn by the shared chart. At
+the ISS orbit the Dose tab sets the model's absorbed dose inside the station beside the DOSIS
+range, and says in one line why its numbers are not the Now card's when its inputs differ (a
+simulated event, the clock not live, φ or the belts set by hand or different from the card's, a
+different wall).
 
 ## The build
 

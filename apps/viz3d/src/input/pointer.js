@@ -2,7 +2,9 @@
  * The pointer on the 3D view: hover tips and picking (bodies, labels' targets, orbit rings), a
  * click to fly or to choose an orbit, a double-click to approach or follow, a click in empty space
  * to pin a point and show the dose there, and the readout of the field and belts at a point near
- * Earth. Frame steps 16 (the pin's marker) and 17 (hover picking and tips).
+ * Earth: on hover with a mouse, on a long press on a touch screen (live-ux 12.8), where it stays a
+ * few seconds after the finger lifts and the lift drops no pin. Frame steps 16 (the pin's marker)
+ * and 17 (hover picking and tips).
  */
 import * as THREE from 'three';
 import { R_E_AU } from '../astro.js';
@@ -11,17 +13,23 @@ import { expose } from '../app.js';
 import * as SR from '../../../../model/index.js';
 
 const D2R = Math.PI / 180;
+/** A touch held this long without moving is a long press (ms). */
+export const LONG_PRESS_MS = 500;
+/** How long a long press's readout stays after the finger lifts (ms). */
+const READOUT_HOLD_MS = 4000;
 
 /**
- * Install the pointer on the app: publishes dropPin, clearPin, placePin, dismissHint, and the
- * pointer and the hint's timer (boot.js sets both).
+ * Install the pointer on the app: publishes dropPin, clearPin, placePin, and the pointer (boot.js
+ * sets it for a developer's hover=x,y).
  */
 export function installPointer(app) {
   const { st, $ } = app;
   const { camera, canvas } = app.three;
   let pointer = null,
     down = null,
-    hovered = null;
+    hovered = null,
+    press = null, // the long-press timer while a finger rests
+    held = 0; // until when a long press's readout stays (performance.now ms)
   canvas.addEventListener('pointermove', (e) => {
     pointer = { x: e.clientX, y: e.clientY, still: 0 };
     if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) down.drag = true;
@@ -29,16 +37,28 @@ export function installPointer(app) {
   canvas.addEventListener('pointerleave', () => {
     pointer = null;
     hovered = null;
-    hideTip();
+    if (performance.now() > held) hideTip();
     canvas.classList.remove('pick');
   });
   canvas.addEventListener('pointerdown', (e) => {
-    down = { x: e.clientX, y: e.clientY, drag: false };
+    down = { x: e.clientX, y: e.clientY, drag: false, touch: e.pointerType !== 'mouse', long: false };
     if (e.pointerType !== 'mouse') pointer = { x: e.clientX, y: e.clientY, still: 0 };
-    $('datepop').classList.remove('open');
-    dismissHint();
+    held = 0;
+    clearTimeout(press);
+    if (down.touch && e.isPrimary)
+      press = setTimeout(() => {
+        // a finger resting in empty space near Earth: the readout a mouse gets on hover
+        if (!down || down.drag || hovered || app.flight) return;
+        const here = nearEarth() ? spaceReadout() : null;
+        if (!here) return;
+        down.long = true;
+        showTipAt(here, down.x, down.y - 40);
+      }, LONG_PRESS_MS);
   });
-  canvas.addEventListener('wheel', dismissHint, { passive: true });
+  // a long press is not a request for the page's menu
+  canvas.addEventListener('contextmenu', (e) => {
+    if (down && down.touch) e.preventDefault();
+  });
   canvas.addEventListener('dblclick', () => {
     // move closer to the focus (or fly to the body under the cursor)
     if (hovered && hovered.ring) {
@@ -52,16 +72,20 @@ export function installPointer(app) {
     const d = camera.position.length();
     app.flyTo(st.focus, { dist: Math.max(d * 0.35, app.bodyRadiusAU(st.focus) * 1.3) });
   });
-  let hintTimer = null;
-  function dismissHint() {
-    $('hint').classList.add('gone');
-    clearTimeout(hintTimer);
-  }
   canvas.addEventListener('pointerup', (e) => {
-    if (down && !down.drag) {
+    clearTimeout(press);
+    if (down && down.long) {
+      held = performance.now() + READOUT_HOLD_MS;
+      const until = held;
+      setTimeout(() => held === until && hideTip(), READOUT_HOLD_MS);
+    } else if (down && !down.drag) {
       if (hovered) activate(hovered);
       else dropPin(e.clientX, e.clientY);
     }
+    down = null;
+  });
+  canvas.addEventListener('pointercancel', () => {
+    clearTimeout(press);
     down = null;
   });
   function activate(h) {
@@ -69,8 +93,11 @@ export function installPointer(app) {
       app.selectOrbit(h.key);
       return;
     }
+    app.bodyTapped?.();
     app.flyTo(h.key);
   }
+  let near = { sE: Infinity, camDist: Infinity }; // the last frame's scale and camera distance
+  const nearEarth = () => st.focus === 'earth' && near.sE < 1.5 && near.camDist < 120 * R_E_AU;
   function hoverText(h, pos) {
     if (h.ring) return app.ringText(h.key);
     const p = pos[h.key],
@@ -133,14 +160,11 @@ export function installPointer(app) {
     st.pin = pin;
     app.store.touch('pin');
     app.probe.setPin(pin);
-    app.probe.open();
     placePin();
-    if (!app.dose.isOpen) {
-      app.closeCard();
-      app.dose.open();
-    }
+    // the numbers about the point: the Dose tab (live-ux 5.5)
+    app.closeCard();
+    app.drawer.open('dose');
     hideTip();
-    dismissHint();
   }
   function clearPin() {
     if (!st.pin) return;
@@ -219,6 +243,7 @@ export function installPointer(app) {
   /** Frame step 17: what is under the pointer, its tip, and the readout in empty space near Earth. */
   function hover(F) {
     const { tick, pos, camDist, sE, orbOn, pickables } = F;
+    near = { sE, camDist };
     if (!pointer || (down && down.drag)) app.ringHover = null;
     if (pointer && !(down && down.drag) && !app.flight) {
       let best = null,
@@ -240,19 +265,23 @@ export function installPointer(app) {
       if (ring) best = { ring: true, key: ring };
       hovered = best;
       canvas.classList.toggle('pick', !!best);
+      // with a finger the readout waits for a long press (pointerdown above)
+      const touching = down ? down.touch : performance.now() < held;
       const here =
-        !best && st.focus === 'earth' && sE < 1.5 && camDist < 120 * R_E_AU ? spaceReadout() : null;
-      if (best) showTipAt(best.ring ? app.ringText(best.key) : hoverText(best, pos), pointer.x, pointer.y);
+        !best && !touching && st.focus === 'earth' && sE < 1.5 && camDist < 120 * R_E_AU
+          ? spaceReadout()
+          : null;
+      if (best && !(down && down.long))
+        showTipAt(best.ring ? app.ringText(best.key) : hoverText(best, pos), pointer.x, pointer.y);
       else if (here && pointer.still > 6) showTipAt(here, pointer.x, pointer.y);
-      else if (tick % 2 === 0) hideTip();
+      else if (tick % 2 === 0 && !(down && down.long) && performance.now() > held) hideTip();
       pointer.still = (pointer.still || 0) + 1;
     }
   }
-  const api = { dropPin, clearPin, placePin, dismissHint };
+  const api = { dropPin, clearPin, placePin };
   Object.assign(app, api);
   expose(app, {
     pointer: { get: () => pointer, set: (v) => (pointer = v) },
-    hintTimer: { get: () => hintTimer, set: (v) => (hintTimer = v) },
   });
   return { ...api, pin, hover };
 }

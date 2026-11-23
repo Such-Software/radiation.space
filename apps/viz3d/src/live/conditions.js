@@ -1,30 +1,134 @@
 /**
- * Live conditions in the 3D view: going live, leaving live, the magnetopause following the solar
- * wind measured at L1, and the space weather strip under the clock with its details panel. The
- * data come from this site's own /live/ directory (live.js).
+ * Live conditions in the 3D view, and replay: going live, leaving live, the conditions at the
+ * clock's time, and the magnetopause following the solar wind measured at L1 (architecture 6.8).
+ *
+ * "Live is replay at t = now." Live, the card reads the page's one poll (RS_APP.live,
+ * now/entry.js). Off live, this module asks the series client (series.js) for the summary as it
+ * read at the clock's time and hands it to the Now card on RS_APP ('conditions'), so the card
+ * shows each feed at that time with the same rules it uses live. The mode is derived here:
+ *
+ *   live      the clock is the present (or paused inside the live window, time.js)
+ *   recorded  at the clock's time one of protons, X-rays, Kp, wind or field has a sample within
+ *             its staleMin in this site's archive (our record or the historical library)
+ *   modeled   anything else: before the record, in a gap of every feed, in the future
+ *
+ * The frame loop never waits: conditions are recomputed from memory a few times a second while
+ * the clock moves, and a miss starts a prefetch that recomputes when it lands.
  */
-import { createLive, fresh, ago } from '../live.js';
-import { esc, wikiLink } from '../ui.js';
-import { fmtFlux, signed, hhmm } from '../format.js';
-import { kpText } from '../../../shared/kp.js';
+import { createLive, fresh } from '../live.js';
+import { rsApp } from '../now/rsapp.js';
+import { createSeries } from './series.js';
+import { spark as sparkOf } from '../../../../services/ingest/spark.mjs';
 
-const SCALE_TXT = {
-  R: ['none', 'minor', 'moderate', 'strong', 'severe', 'extreme'],
-  S: ['none', 'minor', 'moderate', 'strong', 'severe', 'extreme'],
-  G: ['none', 'minor', 'moderate', 'strong', 'severe', 'extreme'],
-};
-const SCALE_WHAT = {
-  R: 'radio blackout (X-rays)',
-  S: 'solar radiation storm (protons)',
-  G: 'geomagnetic storm',
-};
+/** The feeds whose record makes a time Recorded (live-ux 7.1), in the card's order. */
+export const RECORD_FEEDS = Object.freeze(['protons', 'xrays', 'kp', 'wind', 'mag']);
+const DAY = 86400e3;
+const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 
-/** Install live conditions on the app: publishes goLive, setLive, liveConditions, renderWx. */
+/**
+ * Why a feed has no current value at t: 'before_first' (before the feed's first archived day),
+ * 'gap' (no sample within its staleMin), or null when it has one. Pure.
+ */
+export function reasonAt(summary, feed, t, first) {
+  const e = summary && summary.feeds && summary.feeds[feed];
+  if (first && t < Date.parse(`${first}T00:00:00Z`)) return 'before_first';
+  if (!e || !e.newest || e.loading) return e && e.loading ? 'loading' : 'gap';
+  if (e.valid_until && t > Date.parse(e.valid_until)) return 'gap';
+  return null;
+}
+
+/**
+ * The conditions at time t (architecture 6.8): { mode, t, summary, reasons, first, archival,
+ * loading }. `st` is the app state (live, userCond), `series` the series client, `now` the wall
+ * clock. Live: the newest summary. Off live: series.summaryAt(t), each RECORD_FEEDS feed with its
+ * reason when it has no value, and the mode Recorded when at least one has. A time in the future
+ * is Modeled, from the first millisecond past the wall clock. `archival` is true when the feeds with values come from the historical library.
+ * Pure, given the series' memory.
+ */
+export function conditionsAt({ st, series, now }, t) {
+  if (st.live) return { mode: 'live', t, summary: series ? series.summary : null, reasons: {}, first: {} };
+  const out = { mode: 'modeled', t, summary: null, reasons: {}, first: {}, archival: false, loading: false };
+  if (!series || t > now) return out;
+  const s = series.summaryAt(t);
+  if (!s) return out;
+  let any = false;
+  let backfill = 0;
+  for (const id of RECORD_FEEDS) {
+    const m = series.meta(id);
+    const first = m && m.first;
+    out.first[id] = first || null;
+    const why = reasonAt(s, id, t, first);
+    out.reasons[id] = why;
+    if (why === 'loading') out.loading = true;
+    if (why) continue;
+    any = true;
+    const cov = series.coverage(id);
+    const day = isoDay(t);
+    if (cov && cov.src && cov.src.backfill.some(([a, z]) => day >= a && day <= z)) backfill++;
+  }
+  out.summary = s;
+  out.mode = any ? 'recorded' : 'modeled';
+  out.archival = any && backfill > 0;
+  return out;
+}
+
+/** The magnetopause's inputs from a summary at t: { dp, bz, wind, mag } with defaults where absent. Pure. */
+export function windInputs(summary, t, { dp0 = 2.0, bz0 = 0.0 } = {}) {
+  const w = fresh(summary, 'wind', t);
+  const m = fresh(summary, 'mag', t);
+  const dp = w && w.pressure > 0 ? Math.min(20, Math.max(0.5, Math.round(w.pressure * 10) / 10)) : dp0;
+  const bz = m && m.bz != null ? Math.min(10, Math.max(-20, Math.round(m.bz * 10) / 10)) : bz0;
+  return { dp, bz, wind: !!w, mag: !!m };
+}
+
+/**
+ * The card's 24-hour sparklines ending at t, built from the series the way the ingest job builds
+ * the summary's (services/ingest/spark.mjs), so a replayed card draws what the live one drew.
+ */
+async function sparkAt(series, t, now = Date.now()) {
+  const docs = {};
+  const want = { protons: 'protons', xrays: 'xrays', kp: 'kp', wind: 'wind', mag: 'mag' };
+  const t0 = t - DAY - 3 * 3600e3;
+  // inside the feeds' latest windows, their rows; further back, the hourly rollups (two files a
+  // feed instead of two day files of a few hundred kB: a sparkline is a shape)
+  const opts = t0 > now - 23.5 * 3600e3 ? { maxPoints: 4000 } : { maxPoints: 4000, tier: '1h' };
+  await Promise.all(
+    Object.entries(want).map(async ([k, feed]) => {
+      const r = await series.range(feed, t0, t, opts);
+      const rows = [];
+      // an hourly row is stamped at the end of its hour and stands for both half-hour buckets in it
+      const at = r.bucketMs ? [r.bucketMs - 1e3, r.bucketMs / 2 - 1e3] : [0];
+      for (let i = 0; i < r.t.length; i++)
+        for (const back of at)
+          rows.push([
+            new Date(r.t[i] - back).toISOString(),
+            ...r.cols.map((c) => (Number.isFinite(c[i]) ? c[i] : null)),
+          ]);
+      docs[k] = { fields: r.fields.map((name) => ({ name })), rows };
+    }),
+  );
+  return sparkOf(docs, t);
+}
+
+/** Install live conditions and replay on the app: publishes goLive, setLive, liveConditions, conditions. */
 export function installLive(app) {
   const { st, $ } = app;
   const DP_DEFAULT = 2.0;
   const BZ_DEFAULT = 0.0;
-  const live = createLive();
+  const rs = rsApp();
+  // The first script's poll; a page without it (a test, an old cached first script) makes its own.
+  const live = (rs.live ||= createLive());
+  // The replay client reads the same directory and takes each summary from the page's one poll.
+  const series = createSeries({ poll: 0, live });
+  rs.provide('series', series);
+
+  let cond = conditionsAt({ st, series, now: Date.now() }, st.ms);
+  let sent = '';
+  let sparkKey = '';
+  let sparkTimer = 0;
+  let pending = null;
+  let coverageAsked = false;
+
   function goLive() {
     st.ms = Date.now();
     st.playing = true;
@@ -34,153 +138,124 @@ export function installLive(app) {
     app.buildOrbits();
     app.probe.dirty = true;
     app.syncBar();
-    liveConditions();
-    renderWx();
+    refresh();
   }
   function setLive(on) {
     if (st.live === on) return;
     st.live = on;
     app.store.touch('live');
-    liveConditions();
-    renderWx();
+    refresh();
   }
-  /** Live, the magnetopause follows the solar wind measured at L1; otherwise the sliders rule. */
+
+  /**
+   * The magnetopause: live, the solar wind measured at L1; recorded, the wind and field recorded
+   * at the clock's time when both have a sample; otherwise the defaults. Inputs set by hand rule.
+   */
   function liveConditions() {
     if (st.userCond) return;
-    const s = live.summary;
-    const w = st.live && fresh(s, 'wind');
-    const m = st.live && fresh(s, 'mag');
-    const dp =
-      w && w.pressure > 0 ? Math.min(20, Math.max(0.5, Math.round(w.pressure * 10) / 10)) : DP_DEFAULT;
-    const bz = m && m.bz != null ? Math.min(10, Math.max(-20, Math.round(m.bz * 10) / 10)) : BZ_DEFAULT;
-    if (dp === st.Dp && bz === st.Bz && !!w === !!$('dpv').dataset.live) return;
-    st.Dp = dp;
-    st.Bz = bz;
-    $('dp').value = dp;
-    $('bz').value = bz;
-    $('dpv').textContent = dp.toFixed(1) + ' nPa' + (w ? ' · live' : '');
-    $('bzv').textContent = (bz > 0 ? '+' : '') + bz.toFixed(1) + ' nT' + (m ? ' · live' : '');
-    $('dpv').dataset.live = w ? '1' : '';
+    let how = '';
+    let v = { dp: DP_DEFAULT, bz: BZ_DEFAULT, wind: false, mag: false };
+    if (st.live) {
+      v = windInputs(live.summary, Date.now(), { dp0: DP_DEFAULT, bz0: BZ_DEFAULT });
+      if (v.wind) how = 'live';
+    } else if (cond.mode === 'recorded') {
+      const w = windInputs(cond.summary, cond.t, { dp0: DP_DEFAULT, bz0: BZ_DEFAULT });
+      if (w.wind && w.mag) {
+        v = w;
+        how = 'recorded';
+      }
+    }
+    if (v.dp === st.Dp && v.bz === st.Bz && how === ($('dpv').dataset.live || '')) return;
+    st.Dp = v.dp;
+    st.Bz = v.bz;
+    $('dp').value = v.dp;
+    $('bz').value = v.bz;
+    $('dpv').textContent = v.dp.toFixed(1) + ' nPa' + (how && v.wind ? ` · ${how}` : '');
+    $('bzv').textContent =
+      (v.bz > 0 ? '+' : '') + v.bz.toFixed(1) + ' nT' + (how && v.mag ? ` · ${how}` : '');
+    $('dpv').dataset.live = how;
     app.earth._magnetopause(st.Dp, st.Bz);
+    app.publishInputs?.();
   }
-  /** The strip under the clock, and its details panel. Stale values are shown as such, never as now. */
-  function renderWx() {
-    const s = live.summary;
-    $('wx').hidden = !s;
-    if (!s) return;
-    const now = Date.now();
-    const f = (id) => fresh(s, id, now);
-    const sc = f('scales');
-    const lvl = (k) => (sc && sc[k] != null ? sc[k] : null);
-    const scaleChip = (k) => {
-      const v = lvl(k);
-      return `<b class="sc l${v == null ? 'x' : Math.min(v, 3)}">${k}${v == null ? '?' : v}</b>`;
-    };
-    const xr = f('xrays');
-    const pr = f('protons');
-    const kp = f('kp');
-    const wi = f('wind');
-    const mg = f('mag');
-    const al = s.feeds.alerts && s.feeds.alerts.recent ? s.feeds.alerts.recent : [];
-    const item = (ok, html) => `<span class="${ok ? '' : 'stale'}">${html}</span>`;
-    $('wx').innerHTML =
-      `<span class="dot${st.live ? ' on' : ''}"></span><span class="wxl">${st.live ? 'Live' : 'Now'}</span>` +
-      `<span>${scaleChip('R')}${scaleChip('S')}${scaleChip('G')}</span>` +
-      item(xr, `X-ray <b>${xr ? xr.class : '–'}</b>`) +
-      item(pr, `p ≥10 MeV <b>${pr ? fmtFlux(pr.ge10) : '–'}</b> pfu`) +
-      item(kp, `Kp <b>${kp ? kpText(kp.kp) : '–'}</b>`) +
-      item(wi, `<b>${wi ? Math.round(wi.speed) : '–'}</b> km/s`) +
-      item(mg, `Bz <b>${mg ? signed(mg.bz) : '–'}</b> nT`) +
-      (al.length ? `<span class="al">${al.length} alert${al.length > 1 ? 's' : ''}</span>` : '');
-    $('wx').dataset.tip = st.live
-      ? 'NOAA SWPC data, every 5 min. Click for details.'
-      : 'NOAA SWPC data now; not applied, the clock is not live. Click for details.';
-    const row = (k, v, t, ok = true) =>
-      `<tr class="${ok ? '' : 'stale'}"><th>${k}</th><td>${v}</td><td class="t">${t}</td></tr>`;
-    const stale = (id) => {
-      const e = s.feeds[id];
-      return e && e.newest ? `stale, ${ago(e.newest, now)}` : 'no data';
-    };
-    const scaleRows = ['R', 'S', 'G']
-      .map((k) => {
-        const v = lvl(k);
-        return row(
-          `${k} · ${SCALE_WHAT[k]}`,
-          v == null ? '–' : `<b class="sc l${Math.min(v, 3)}">${k}${v}</b> ${SCALE_TXT[k][v] || ''}`,
-          sc ? hhmm(sc.t) : stale('scales'),
-          !!sc,
-        );
-      })
-      .join('');
-    const fc =
-      sc && sc.forecast && sc.forecast.length
-        ? `<p class="fc">NOAA forecast: ${sc.forecast
-            .map((d) => `${d.date.slice(5)}: R1+ ${d.r_minor ?? '–'}%, S1+ ${d.s ?? '–'}%, G${d.g ?? '–'}`)
-            .join(' · ')}</p>`
-        : '';
-    const lead = wi && wi.speed > 0 ? Math.round(1.5e6 / wi.speed / 60) : null;
-    $('wxpop').innerHTML =
-      `<div class="hd"><b>Space weather now</b>${
-        st.live ? '<span class="lv">Live</span>' : '<button class="btn sm acc" id="wxlive">Go live</button>'
-      }<button class="x" id="wxclose" aria-label="Close">×</button></div>` +
-      `<table>${scaleRows}` +
-      row(
-        'Solar X-rays, 0.1–0.8 nm',
-        xr ? `<b>${xr.class}</b>${xr.peak6h ? `, peak ${xr.peak6h.class} in 6 h` : ''}` : '–',
-        xr ? hhmm(xr.t) : stale('xrays'),
-        !!xr,
-      ) +
-      row(
-        'Protons ≥10 / ≥100 MeV',
-        pr ? `<b>${fmtFlux(pr.ge10)}</b> / ${fmtFlux(pr.ge100)} pfu` : '–',
-        pr ? hhmm(pr.t) : stale('protons'),
-        !!pr,
-      ) +
-      row(
-        'Planetary Kp',
-        kp ? `<b>${kpText(kp.kp)}</b>` : '–',
-        kp
-          ? kp.t.slice(11, 13) + '–' + String((+kp.t.slice(11, 13) + 3) % 24).padStart(2, '0') + ' UTC'
-          : stale('kp'),
-        !!kp,
-      ) +
-      row(
-        'Solar wind at L1',
-        wi
-          ? `<b>${Math.round(wi.speed)}</b> km/s, ${wi.density.toFixed(1)} cm⁻³, ${wi.pressure.toFixed(1)} nPa`
-          : '–',
-        wi ? hhmm(wi.t) : stale('wind'),
-        !!wi,
-      ) +
-      row(
-        'Magnetic field at L1',
-        mg ? `B ${mg.bt.toFixed(1)} nT, Bz <b>${signed(mg.bz)}</b> nT` : '–',
-        mg ? hhmm(mg.t) : stale('mag'),
-        !!mg,
-      ) +
-      `</table>${fc}` +
-      (lead
-        ? `<p class="nt">The solar wind measured at L1${wi.spacecraft ? ` (${esc(wi.spacecraft)})` : ''} reaches Earth in about ${lead} min.</p>`
-        : '') +
-      (al.length
-        ? `<div class="als"><b>SWPC messages, last 48 h</b>${al
-            .map(
-              (a) =>
-                `<div><span class="t">${a.t.slice(5, 16).replace('T', ' ')}</span> ${esc(a.headline || a.code || '')}</div>`,
-            )
-            .join('')}</div>`
-        : '') +
-      `<p class="src">Data: NOAA SWPC, fetched by this site every 5 min; updated ${hhmm(s.generated)}. pfu = protons cm⁻² s⁻¹ sr⁻¹. ${wikiLink('live-space-weather', 'How this works')}</p>`;
-  }
-  live.subscribe(() => {
+
+  /** Recompute the conditions at the clock's time; tell the card when they change. */
+  function refresh() {
+    // off live for the first time: read which days each feed holds, and from where
+    if (!st.live && !coverageAsked) {
+      coverageAsked = true;
+      Promise.all(RECORD_FEEDS.map((f) => series.loadCoverage(f)))
+        .catch(() => {})
+        .then(() => refresh());
+    }
+    cond = conditionsAt({ st, series, now: Date.now() }, st.ms);
+    if (cond.loading && !pending) {
+      pending = series
+        .prefetch(st.ms, st.playing ? st.rate : 0)
+        .catch(() => {})
+        .then(() => {
+          pending = null;
+          refresh();
+        });
+    }
     liveConditions();
-    renderWx();
+    publish();
+  }
+
+  /** Send the conditions to the card (RS_APP 'conditions') when what it shows would change. */
+  function publish() {
+    const s = cond.summary;
+    const key =
+      cond.mode === 'live'
+        ? 'live'
+        : `${cond.mode}|${Math.floor(cond.t / 60e3)}|${cond.loading}|${s ? RECORD_FEEDS.map((f) => s.feeds[f]?.newest).join() : ''}`;
+    if (key !== sent) {
+      sent = key;
+      rs.emit('conditions', { ...cond, spark: cond.mode === 'recorded' ? spark.doc : null });
+    }
+    scheduleSpark();
+  }
+
+  // Sparklines off live: built when the clock rests, or every half hour of clock time while it runs.
+  const spark = { doc: null };
+  function scheduleSpark() {
+    if (cond.mode !== 'recorded') return;
+    const key = String(Math.floor(cond.t / 1800e3));
+    if (key === sparkKey) return;
+    clearTimeout(sparkTimer);
+    sparkTimer = setTimeout(async () => {
+      const t = cond.t;
+      const doc = await sparkAt(series, t).catch(() => null);
+      if (cond.mode !== 'recorded' || Math.floor(cond.t / 1800e3) !== Math.floor(t / 1800e3)) return;
+      sparkKey = key;
+      spark.doc = doc;
+      sent = '';
+      publish();
+    }, 250);
+  }
+
+  // The clock moves every frame; the conditions follow it a few times a second, from memory.
+  let last = 0;
+  function update() {
+    const now = performance.now();
+    if (st.live || now - last < 250) return;
+    last = now;
+    refresh();
+  }
+
+  live.subscribe(() => refresh());
+  series.subscribe((ev) => {
+    if (ev.kind === 'index' || ev.kind === 'summary') refresh();
   });
-  setInterval(() => {
-    liveConditions();
-    renderWx();
-  }, 30e3);
-  const api = { goLive, setLive, liveConditions, renderWx };
+  setInterval(refresh, 30e3);
+  rs.actions.goLive = goLive;
+  const api = {
+    goLive,
+    setLive,
+    liveConditions,
+    series,
+    /** The conditions at the clock's time, as the card shows them. */
+    conditions: () => cond,
+  };
   Object.assign(app, api);
-  return api;
+  return { ...api, update };
 }

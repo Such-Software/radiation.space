@@ -19,7 +19,7 @@
  *   s     open population card
  *
  * Live is the absence of all of t, r, p, e and tour (today's rule for legacy links, with the v2
- * names). Defaults are left out, so the live default view is the empty query. Values never need
+ * names); a key whose value does not read counts as absent. Defaults are left out, so the live default view is the empty query. Values never need
  * percent-encoding. Pure: no DOM, no clock except the `now` a decode is given.
  */
 import { num, parseNum, tuple, parseTuple, tokens, parseTokens, writeQuery } from '../../../shared/url.js';
@@ -329,13 +329,18 @@ export function decodeV2(params, now) {
   const r = g('r') !== null && parseNum(g('r')) !== null ? qRate(parseNum(g('r'))) : null;
   const paused = g('p') === '1';
   const tour = parseNum(g('tour'));
-  s.live = !LIVE_BREAKERS_V2.some((k) => params.has(k));
+  const tourOk = Number.isInteger(tour) && !!TOUR[tour - 1];
+  const event = g('e') ? parseEvent(g('e')) : null;
+  // Live unless one of t, r, p, e and tour says otherwise, and a key says so only when its value
+  // reads: a damaged t or r (a messaging app cut the link short) is ignored and the view opens live.
+  const breaks = { t: t !== null, r: r !== null, p: paused, e: event !== null, tour: tourOk };
+  s.live = !LIVE_BREAKERS_V2.some((k) => breaks[k]);
   if (!s.live) {
     s.ms = t ?? now;
     s.rate = r ?? OFF_LIVE_RATE;
     s.playing = t !== null ? r !== null && !paused : !paused;
   }
-  if (Number.isInteger(tour) && TOUR[tour - 1]) {
+  if (tourOk) {
     s.tour = tour - 1;
     return { share: s, named };
   }
@@ -359,7 +364,7 @@ export function decodeV2(params, now) {
   if (params.has('d')) s.ctx = parseCtx(g('d'));
   if (params.has('k')) parseConditions(g('k'), s);
   if (!s.userCond) Object.assign(s, { Dp: DEFAULT_DP, Bz: DEFAULT_BZ });
-  if (g('e')) s.event = parseEvent(g('e'));
+  s.event = event;
   if (g('pin')) s.pin = parsePin(g('pin'));
   if (PANELS.includes(g('u'))) s.panel = g('u');
   if (ROW_BY_SLUG[g('s')]) s.spot = ROW_BY_SLUG[g('s')];

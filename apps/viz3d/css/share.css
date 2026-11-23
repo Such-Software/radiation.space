@@ -1,0 +1,184 @@
+/*
+ * Share (src/now/share.js): the popover from the toolbar (a sheet on a phone, from More › Share
+ * options or where the system has no share sheet), and the toast a copied link shows.
+ */
+#sharepop {
+  width: 360px;
+  padding: 12px 14px 12px;
+}
+.sp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -2px -6px 8px 0;
+}
+.sp-head h2 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.sp-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -6px;
+}
+.sp-opt {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.sp-opt:hover {
+  background: #1b2029;
+}
+.sp-opt:has(input:checked) {
+  background: #1a2230;
+}
+.sp-opt input,
+.sp-check input {
+  flex: none;
+  margin: 2px 0 0;
+  accent-color: var(--acc-ink);
+}
+.sp-opt > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 13px;
+}
+.sp-opt b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.sp-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+.sp-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 10px;
+  padding: 0 2px;
+  font-size: 13px;
+  color: var(--ink2);
+  cursor: pointer;
+}
+.sp-check input {
+  margin: 0;
+}
+.sp-url {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid #343944;
+  border-radius: 8px;
+  background: #0b0d11;
+  color: var(--ink2);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+}
+.sp-url:focus {
+  outline: 2px solid var(--acc);
+  outline-offset: -1px;
+  color: var(--ink);
+}
+.sp-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.sp-acts .btn {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.sp-acts .btn[hidden] {
+  display: none;
+}
+.sp-msg {
+  min-height: 16px;
+  margin: 8px 2px 0;
+  font-size: 12px;
+  color: var(--acc-ink);
+}
+.sp-msg:empty {
+  display: none;
+}
+
+/* a phone: a sheet above the tab bar, like More */
+@media (max-width: 760px), (max-height: 500px) {
+  #sharepop.as-sheet {
+    left: calc(8px + env(safe-area-inset-left));
+    right: calc(8px + env(safe-area-inset-right));
+    top: auto;
+    bottom: calc(var(--dock-top, 126px) + 8px);
+    width: auto;
+    padding: 14px 16px 16px;
+    border-radius: 16px;
+  }
+  .sp-opt {
+    min-height: var(--touch-min);
+    align-items: center;
+  }
+  .sp-check {
+    min-height: var(--touch-min);
+    margin: 4px 0 8px;
+  }
+  .sp-url {
+    height: 40px;
+  }
+  .sp-acts .btn {
+    flex: 1 1 auto;
+    min-height: var(--touch-min);
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  :root #sharepop.as-sheet {
+    left: auto;
+    right: calc(8px + env(safe-area-inset-right));
+    top: calc(8px + env(safe-area-inset-top));
+    bottom: calc(56px + env(safe-area-inset-bottom));
+    width: min(360px, calc(100vw - 24px));
+  }
+}
+
+/* "Link copied" */
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--dock-top, 70px) + 16px);
+  z-index: 60;
+  padding: 8px 14px;
+  border: 1px solid #3d6da6;
+  border-radius: 999px;
+  background: rgba(20, 34, 54, 0.96);
+  color: var(--ink);
+  font-size: 13px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition:
+    opacity 0.18s,
+    transform 0.18s;
+  pointer-events: none;
+}
+#toast.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  #toast {
+    transition: none;
+  }
+}

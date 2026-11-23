@@ -44,20 +44,18 @@ export function installLabels(app) {
   // than left poking out at a panel's edge. Rects are re-read a few times a second, not per label.
   const HUD_IDS = [
     'nav',
-    'bar',
-    'wx',
-    'wxpop',
-    'scale',
-    'legend',
+    'toolbar',
+    'timeline',
+    'evchip',
+    'nowcard',
+    'legrow',
     'left',
-    'probe',
-    'dstrip',
-    'evctl',
-    'mtabs',
+    'places',
+    'drawer',
+    'tabbar',
     'card',
-    'hint',
+    'coach',
     'probemenu',
-    'datepop',
   ];
   let hudRects = [],
     hudAt = -1e9;
@@ -167,7 +165,41 @@ export function installLabels(app) {
         } else if (labelEls[key]) labelEls[key].style.display = 'none';
       });
     }
+    placeMagnetopause(camDist);
     Object.assign(F, { pickables });
+  }
+
+  // The magnetopause's nose, with its standoff distance and, live, that the measured solar wind
+  // sets it (live-ux 11): "Magnetopause 9.1 Rₑ · live". Defaults and hand-set inputs get no
+  // suffix. Not a place to fly to: the label explains itself instead.
+  const mpV = new THREE.Vector3();
+  function placeMagnetopause(camDist) {
+    const mp = app.earth.mp;
+    const group = app.earth.context.mp;
+    const show = !!(mp && group && group.visible && st.focus === 'earth' && camDist < 0.02);
+    if (!show) {
+      if (labelEls.mp) labelEls.mp.style.display = 'none';
+      return;
+    }
+    // 'live' or 'recorded' (live/conditions.js) when a measurement sets it, empty otherwise
+    const how = st.userCond ? '' : $('dpv')?.dataset.live || '';
+    const text = `Magnetopause ${mp.r0.toFixed(1)} Rₑ${how === 'live' || how === 'recorded' ? ` · ${how}` : ''}`;
+    const el = label('mp', text);
+    if (el.textContent !== text) {
+      el.textContent = text;
+      el._w = 0;
+    }
+    if (!el.classList.contains('mpl')) {
+      el.classList.add('mpl');
+      el.onclick = null;
+      el.dataset.tip =
+        '<b>Magnetopause</b><br>Where the solar wind holds Earth’s field back, at its nose toward the Sun (Shue et al. 1997). ' +
+        '<span class="m">Live, it follows the solar wind measured at L1, and in a replay the wind recorded then; Adjust inputs in the Now card sets it by hand.</span>';
+    }
+    app.earth.gse.updateMatrixWorld(true);
+    mpV.set(mp.r0, 0, 0);
+    app.earth.gse.localToWorld(mpV);
+    placeLabel('mp', text, [mpV.x, mpV.y, mpV.z]);
   }
   const api = { labelBox, labelEls, label, project, hudCovers, labelRects, labelHits, placeLabel, tmpV };
   Object.assign(app, api);

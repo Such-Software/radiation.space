@@ -190,8 +190,12 @@ export class EarthSystem {
     if (this.context.mp) this.gse.remove(this.context.mp);
     const s = shue(Dp, Bz),
       grp = new THREE.Group();
-    const mk = (rf, color, opacity) => {
-      // outline: meridians + a few rings, faint
+    // thMax: how far around from the nose the outline goes. Both stop a little past the dawn-dusk
+    // plane, about 17 and 22 Earth radii out, so the camera of the default view at Earth (30 Earth
+    // radii, where the magnetopause is on) looks at a cap facing the Sun from outside it, instead
+    // of sitting inside the far flanks with their arcs across the screen.
+    const mk = (rf, color, opacity, thMax, rings) => {
+      // outline: meridians + a few rings, faint (it is on by default, so it stays in the background)
       const g = new THREE.Group(),
         mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
       const P = (th, p) => {
@@ -202,15 +206,15 @@ export class EarthSystem {
           rr * Math.sin(th) * Math.sin(p),
         );
       };
-      for (let j = 0; j < 12; j++) {
-        const p = (2 * Math.PI * j) / 12,
+      for (let j = 0; j < 8; j++) {
+        const p = (2 * Math.PI * j) / 8,
           pts = [];
-        for (let i = 0; i <= 80; i++) pts.push(P((2.3 * i) / 80, p));
+        for (let i = 0; i <= 80; i++) pts.push(P((thMax * i) / 80, p));
         const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat);
         l.frustumCulled = false;
         g.add(l);
       }
-      for (const th of [0.6, 1.2, 1.57, 2.0, 2.3]) {
+      for (const th of rings) {
         const pts = [];
         for (let j = 0; j <= 96; j++) pts.push(P(th, (2 * Math.PI * j) / 96));
         const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat);
@@ -219,10 +223,11 @@ export class EarthSystem {
       }
       return g;
     };
-    grp.add(mk(s.r, 0x7aa3d6, 0.28));
+    grp.add(mk(s.r, 0x7aa3d6, 0.24, 1.75, [0.7, 1.2, 1.75]));
     const rbs = 1.3 * s.r0,
       eps = 0.81; // bow shock: conic, standoff ~1.3 x magnetopause (approx.)
-    grp.add(mk((th) => Math.min((rbs * (1 + eps)) / (1 + eps * Math.cos(th)), 60), 0xd6a37a, 0.16));
+    const bsMax = Math.acos(Math.max(-1, Math.min(1, ((rbs * (1 + eps)) / 22 - 1) / eps)));
+    grp.add(mk((th) => (rbs * (1 + eps)) / (1 + eps * Math.cos(th)), 0xd6a37a, 0.1, bsMax, [bsMax]));
     this.gse.add(grp);
     this.context.mp = grp;
     this.mp = s;

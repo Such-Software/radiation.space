@@ -64,6 +64,91 @@ services/ingest/backfill.mjs` fills a local live directory at once.
   `history.mjs --sep-extract`; the wiki's Validation page).
 - `services/ingest/run.mjs --fixtures services/ingest/test/fixtures` runs the whole job offline on
   the recorded upstream files: a fixture is read by its upstream name, else by its feed's id.
+- 3D explorer: storm replays. The date in the timeline opens the time panel: protons, X-rays, Kp
+  and the solar wind as recorded by this site over 24 hours, 7 days, 30 days or the whole record,
+  hatched where a feed has no record and each saying since when it is recorded, with a marker at
+  every storm of S1, G2 or R3 and above. Drag along the tracks to set the clock (the right end is
+  live), or Replay a storm from the list (an hour before it, at 5 min/s). The library's curated
+  storms list there too once the archive holds them. The panel says that replays show measured
+  values and the magnetopause, and that the 3D view does not draw measured solar protons.
+- 3D explorer: the Now card off live. At a recorded time it is titled with that time and shows
+  each feed as recorded then, or "No record at this time", or "Not recorded before" the feed's
+  first day, never an older value as current; its sparklines are the 24 hours up to that time,
+  and during a recorded radiation storm one line says the 3D view does not draw measured solar
+  protons. Before the record and in the future it says "No measurements for this time", why, and
+  Go live. Details describes the same time. The magnetopause follows the wind recorded then
+  ("· recorded"). Recorded and Modeled in the timeline now follow each feed's samples, gaps
+  included, not the days of the archive index.
+- 3D explorer: Details charts the solar-wind speed and Bz at L1 beside the protons, X-rays and
+  Kp, each broken at the gaps its feed's cadence allows.
+- The site works offline once visited: a service worker, generated with each build, keeps the 3D
+  page, its scripts and fonts, and opens a shared link without a network. It never answers for the
+  live data, which always come from the network. Not in the one-file copies or a native shell.
+- Visual checks: the frozen live data are the ingest job's own output for one snapshot of NOAA's
+  files (`tools/visual/live-fixture.mjs`), now with the archive index, the rollups and the storm
+  episodes, plus an S1 variant (a synthetic storm in progress and a GOES outage) laid over it.
+  New views: the live card during S1, a replay inside the storm, the plain phone screen and the
+  time panel on a phone; the desktop time panel shows the storm and the outage.
+- 3D explorer: Share. One button (at the top right, and in the Now header on a phone) and `S`. On
+  a touch screen with a system share sheet it opens at once; elsewhere, and from More › Share
+  options on a phone, a popover offers Live (the link opens on whatever is happening) or This
+  moment (paused at the clock's time), with or without the camera, place and layers, the link,
+  Copy link and Save image. Links are always on radiation.space, and the words that go with them
+  carry their time and say "model" for a model number ("Space weather at 18:31 UTC, 22 Nov 2026:
+  quiet. ISS crew dose 0.61 mSv/day (model)."). A native shell's share bridge is used when
+  present.
+- 3D explorer on phones: Places, a fourth tab, with the bodies as a grid of named buttons, the
+  deep-space probes with their distance in light hours, the reference orbits with Follow, and Fly
+  to Mars ("Play the trip"). The navigation bar moves there. Sheets open at half height above the
+  timeline and their head is a handle: drag up for the full height, down to close. Back closes a
+  sheet, and closing one from the page goes back rather than adding a step.
+- 3D explorer: a phone on its side, or any window under 501 px tall, gets the phone layout with a
+  one-line Now header, the timeline and the tabs in one bottom row, and the sheets as a panel on
+  the right.
+- 3D explorer: on a touch screen a long press near Earth shows the readout of the field, belts and
+  cutoff that a mouse gets on hover, and the dose ladders' references show their tip on a tap.
+- 3D explorer: the coach line. A first visit ends its flight with one line above the timeline on
+  how to move around, with Take the tour and ×; it goes after 12 seconds or at the first input,
+  and does not come back once dismissed, once the tour starts, or after its third showing. A
+  later visit opens at Earth with a short move in instead of the flight from the Sun.
+- 3D explorer: the magnetopause is on by default, drawn with the bow shock on the side facing the
+  Sun, and labeled at its nose with its distance: "Magnetopause 9.1 Rₑ · live" while the solar
+  wind measured at L1 sets it.
+- 3D explorer: a device tier. A touch device with four cores or fewer, or 4 GB of memory or less,
+  draws half the tracers and starts without the glow.
+- Visual checks: views for Share, Places, the Now sheet, the landscape phone, the tour's first
+  stop on a phone, and Fly to Mars (its title, a plan and a result link).
+
+- 3D explorer: the timeline, one row at the bottom of the view for the clock: the mode, always a
+  word (Live, or Go live and Recorded where this site has measurements for the time, or Modeled),
+  the date, play and pause, and a speed menu from real time (1×) to five days per second. The date
+  opens the time panel: any date from 1800 to 2050, and the simulated storms, each started at its
+  flare's recorded time with the camera kept where it is. A running simulated event shows a chip
+  above the timeline with its T+ clock; it opens the flare NOAA recorded and the one the view
+  draws, labeled "as recorded" or "illustrative", Watch from the Sun and Stop.
+- 3D explorer: a toolbar at the top right (Layers, Dose and spectra, More). More holds the tour,
+  the Mars game, the spectrum explorer, how it works, the sources, the shortcuts and the version.
+  On a phone a tab bar (Layers, Dose, More) opens them as sheets above the timeline.
+- 3D explorer: Dose and spectra, one drawer for the numbers about a place, with a Dose tab and a
+  Spectra tab under a head that names the place and holds its controls (the reference orbits and
+  Follow, the pin, the distance from the Sun). On the Space Station orbit the Dose tab sets the
+  model's absorbed dose inside the station beside the DOSIS measurements, and it says in one line
+  when its numbers are not the Now card's and why. "Simulate a solar event here" starts the chosen
+  event at the clock's time without moving the camera. The spectrum and the orbit tracker are
+  drawn by the shared chart, with a readout on hover, the components' shared colors and ion
+  spectra per (MeV/n). Near Earth the spectra use the Kp NOAA measures while the view is live.
+
+- 3D explorer: the Now card. The measured space weather now is the first thing on the page: NOAA's
+  storm level as a sentence ("Quiet", "S1 minor solar radiation storm") with the value that sets
+  it, the R, S and G chips, protons, X-rays, Kp, the solar wind and Bz with their last 24 hours as
+  sparklines, and the model's dose for the ISS crew and deep space from the server's derived
+  product ("Dose model unavailable" until it arrives). Clicking it opens Details in place: NOAA's
+  forecast, charts of the last 24 hours, what the model uses now with each input's basis, the
+  model inputs to adjust, SWPC's messages. On a phone it is a header that opens one sheet. `N`
+  opens Details, `L` goes live. It replaces the strip under the clock and its popover.
+- 3D explorer: the page loads a small first script (15.5 kB gzip, the build fails above 20 kB)
+  with the live poll and the Now card, so live data are on screen before the 3D scene downloads;
+  the scene takes the same poll from `globalThis.RS_APP`. The one-file copy inlines both.
 
 - A purpose-built chart in `apps/shared/chart/` to replace Plotly: log, linear and UTC time axes,
   series grouped by unit (event fluence gets its own legend group, readout group, right-hand axis
@@ -110,7 +195,7 @@ services/ingest/backfill.mjs` fills a local live directory at once.
   summary, an hourly-or-on-change history under `derived/`, and the model and code revisions.
   It is wired in as a post step and switched off until the live-model physics lands.
   `status.json` records the code revision of each run.
-- 3D explorer: short, readable links to a view (version 2: `?v=2&t=20031028T1110Z&r=600&l=storm`).
+- 3D explorer: short, readable links to a view (version 2: `?v=2&t=20031028T1110Z&r=600&l=storm&e=2003oct28_X17_W60_0`).
   The address bar follows the view, so copying it shares what is on screen; going somewhere new,
   following an orbit, going live or setting the time adds a history step that Back returns from,
   and on touch screens Back also closes the dose panel and the sheets. A link without a time opens
@@ -267,6 +352,37 @@ services/ingest/backfill.mjs` fills a local live directory at once.
   instead of `archive/catalog.json`, which nothing wrote; the storm list stays `latest/storms.json`.
 - The storm list's backfilled-day levels import `apps/shared/swpc-scales.js` directly; the
   comments and tests that waited for it are gone.
+- 3D explorer: the tour starts with the present: its first stop is today's space weather, the Now
+  card and then the timeline. Its stops are worded for the toolbar and the tab bar, point at the
+  phone's tabs on a phone, and the old "Space radiation" opening is the second stop, so a
+  `tour=N` link now opens what was stop N − 1 (`tour=1` is the present).
+- 3D explorer: the coach line replaces the hint line under the view and the welcome card;
+  `welcome=1` and `hint=1` (developer) show the coach line.
+- 3D explorer: Save image moved from Display to the share popover; it reads a frame as it draws
+  it, so the renderer keeps no drawing buffer (a frame-rate cost on phones). The file is
+  `radiation-space-<UTC time>.png`, shared on a phone that takes files.
+- 3D explorer: More names the game "Fly to Mars".
+- 3D explorer: a link may open the Now card's Details (`u=now`) or Places on a phone
+  (`u=places`), and the address bar records them.
+- 3D explorer: pausing keeps the view live for ten minutes (and its link a live link); play
+  returns to the present. A longer pause leaves live, as setting a date or a speed does.
+- 3D explorer: the left panel is now the Layers drawer, closed by default: Views (Everything,
+  Radiation belts, Inner heliosphere, Jovian electrons, Cosmic rays near Earth, Solar storm,
+  simulated; links naming Overview still work), the populations with Clear all and Every band, and
+  Display, folded. While it is open the Now card shows as its one-line pill. The site links, the
+  tour and help buttons and the footer moved to More; Save PNG is Save image, under Display.
+- 3D explorer: the legend is a row of names at the bottom left with the scale line; "Legend" opens
+  the bands and fluxes. The probe and the dose panel are one drawer; the dose strip under the view
+  is gone (its comparison with DOSIS is in the Dose tab). The transport bar, its slider and arrows,
+  the date popover, the event badge and the event controls under Solar event are gone.
+- 3D explorer: the probe and the dose panel call the model through an engine interface
+  (`src/engine.js`, the shared engine's protocol 1), still on the page until the Web Worker engine
+  lands.
+
+- 3D explorer: the Conditions sliders (φ, trapped belts, solar-wind pressure, IMF Bz) moved from
+  the left panel to the Now card's Details, under "What the model uses now" › Adjust inputs, where
+  each says whether it is the default, measured, set by a link or set by you, with "Use default"
+  or "Use measured" to undo. The left panel, below the card, is titled Layers.
 - Fly to Mars shares through the site's shared helpers (`apps/shared/share.js`, `save.js`): result
   links are always on the public site, also from the one-file copy or a native shell, and the card
   is saved as the chart's exports are (the share sheet on phones). `share()` takes files for that.
@@ -384,6 +500,34 @@ services/ingest/backfill.mjs` fills a local live directory at once.
   each name on one line, so no tile is taller than its neighbors, and all seven fit one row on a
   1440 px screen.
 
+- 3D explorer: in a page left open, the time panel's 7-day and 30-day tracks and a fast replay
+  stopped at the hour the page first read them, and the newest stretch was hatched as "no record".
+  Each new summary now reads again every day file, monthly and yearly rollup whose period was
+  still open.
+- 3D explorer: on a phone the Back gesture left the site from the time panel, More, the speed menu
+  and Share options; it now closes them, as it closes the other sheets. A link with `u=time` opens
+  the time panel, and opening it writes `u=time` to the address.
+- 3D explorer: without the server's dose, Details listed "Kp 2 assumed" while the Dose and spectra
+  drawer used the measured Kp; it now lists the Kp the drawer uses, measured or assumed.
+- 3D explorer: the summary is fetched once per change, by the page's one poll; the replay client
+  no longer fetches it again. The storm library's catalog is asked for once a session.
+- 3D explorer: off live, a time before every feed's record no longer names one start date for the
+  whole record; times ahead of the clock are Modeled from the first second, not after 5 minutes.
+  Any date is typed as 24-hour UTC (2003-10-29 06:00) instead of the browser's local 12-hour
+  control. The time panel's "Live" tag no longer covers the last date on its axis, and the Now
+  card's title is in sentence case live and off live alike.
+- Visual checks: a base build without an element a view acts on counts as a difference instead of
+  stopping the run, and the temporary copies of the S1 fixture are deleted.
+- 3D explorer: a version 2 link whose time or rate does not read (`t=2024`, `r=fast`, often a
+  link cut short in a message) opened on a guessed moment at a minute per second. The damaged key
+  is ignored and the view opens live; a key counts only when its value reads.
+- 3D explorer: the tour left its stops' display switches (the field lines, the magnetopause, the
+  orbits) on after it ended, and the address bar and the links made afterwards carried them. They
+  go back to the visitor's own when the tour ends.
+- 3D explorer: on a phone the tour showed its stops without their text when it was started from
+  the welcome card.
+- 3D explorer: in a narrow window the Dose and spectra drawer could cover the Now card's Details;
+  the card now stays above it.
 - 3D explorer: the tour's solar storm stops open on the event their text describes (an X17 flare
   at W60 with the spectrum of 28 October 2003), not on the last event chosen in the controls.
 - Fly to Mars: the saved card's right column and footer were drawn with the chart's leftover text

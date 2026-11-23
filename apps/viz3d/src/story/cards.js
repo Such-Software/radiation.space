@@ -1,7 +1,7 @@
 /**
  * The card over the 3D view: a population's card (spotlight) with its numbers, its wiki page and
- * the view that shows it best, and the flash that points at a part of the interface. The tour and
- * the welcome use the same card (story/tour.js).
+ * the view that shows it best, and the flash that points at a part of the interface. The tour uses
+ * the same card (story/tour.js).
  */
 import { bandIntensity } from '../helio.js';
 import { remember, fmt, esc, wikiLink } from '../ui.js';
@@ -20,14 +20,9 @@ export function installCards(app) {
   function closeCard() {
     if (spotId) app.store.touch('spot');
     spotId = null;
-    card.classList.remove('welcome');
     card.classList.remove('open');
     card.innerHTML = '';
   }
-  const cardObserver = new MutationObserver(() => {
-    $('hint').style.visibility = card.classList.contains('open') ? 'hidden' : 'visible';
-  });
-  cardObserver.observe(card, { attributes: true, attributeFilter: ['class'] });
   function flash(el) {
     el.classList.remove('pulse');
     void el.offsetWidth;

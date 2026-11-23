@@ -1,0 +1,1013 @@
+/*
+ * The Now card (src/now/card.js, details.js): the measured space weather at the top of the left
+ * column on a desktop, expanding in place into Details; on a phone a two-line header whose card
+ * and Details open as one sheet under it. Scale levels are colored with apps/shared/palette.js
+ * LEVEL through --lv, always next to their label (S1, G2), never by color alone.
+ */
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- the left column (desktop) */
+#leftcol {
+  position: fixed;
+  left: 10px;
+  top: 10px;
+  bottom: 10px;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+  /* above the Dose and spectra drawer (6): where a narrow window makes them meet, the Now card
+     and its Details stay whole (live-ux 12.9) */
+  z-index: 7;
+}
+#leftcol > * {
+  pointer-events: auto;
+}
+body.now-open {
+  --lw: 400px;
+}
+body.now-open #leftcol {
+  width: 380px;
+}
+body.hide-panels #nowcard {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- the card */
+.now {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  backdrop-filter: blur(8px);
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+.now:not(.open):hover {
+  border-color: #3a404c;
+}
+.nc-bar,
+.nc-grab {
+  display: none;
+}
+.nc-sheet {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #2e333d transparent;
+}
+.nc-main {
+  position: relative;
+  padding: 13px 16px 10px;
+  cursor: pointer;
+}
+.nc-brand {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+.nc-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+/* the card's title, in sentence case live and off live alike ("Space weather now", "Space
+   weather at 22 Nov 2026, 22:25 UTC") */
+.nc-top h2 {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.nc-age {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+}
+.nc-age[data-tone='late'],
+.nc-age[data-tone='offline'] {
+  color: var(--warn);
+}
+.nc-head {
+  margin: 5px 0 2px;
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.now:not([data-level='0']):not([data-level='']) .nc-head {
+  color: var(--lvink, var(--ink));
+}
+.now[data-level='1'] {
+  --lvink: #f2df4a;
+}
+.now[data-level='2'] {
+  --lvink: #ffb340;
+}
+.now[data-level='3'] {
+  --lvink: #ff8a33;
+}
+.now[data-level='4'] {
+  --lvink: #f05252;
+}
+.now[data-level='5'] {
+  --lvink: #b779ff;
+}
+.nc-line {
+  margin: 0 0 11px;
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.now[data-state='loading'] .nc-line {
+  color: var(--muted);
+}
+
+/* NOAA scale chips: a level dot, the letter and number, the word */
+.nc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.sc {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #151920;
+  color: var(--ink2);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.sc::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4caf7a;
+}
+.sc b {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.sc.lx::before {
+  background: var(--muted);
+}
+.sc.l1,
+.sc.l2,
+.sc.l3,
+.sc.l4,
+.sc.l5 {
+  border-color: color-mix(in srgb, var(--lv) 60%, transparent);
+  background: color-mix(in srgb, var(--lv) 16%, #0e1015);
+  color: var(--ink);
+}
+.sc.l1::before,
+.sc.l2::before,
+.sc.l3::before,
+.sc.l4::before,
+.sc.l5::before {
+  background: var(--lv);
+}
+.sc.glow {
+  animation: scglow 2s ease-out;
+}
+@keyframes scglow {
+  0%,
+  40% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--lv, #4caf7a) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+/* the five conditions, each with its last 24 hours */
+.nc-rows {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.nc-row {
+  display: grid;
+  grid-template-columns: 1fr auto 84px;
+  align-items: center;
+  column-gap: 12px;
+  min-height: 25px;
+}
+.nc-row dt {
+  overflow: hidden;
+  color: var(--ink2);
+  font-size: 12.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.nc-row dd {
+  margin: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.nc-row dd .v {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.nc-row dd .u {
+  margin-left: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.nc-row dd .u:empty {
+  display: none;
+}
+.nc-row canvas {
+  display: block;
+  width: 84px;
+  height: 22px;
+}
+.nc-row.stale dd,
+.nc-row.stale canvas {
+  opacity: 0.42;
+}
+.nc-late {
+  color: var(--warn);
+  font-size: 11px;
+}
+.v.chg {
+  animation: ncfade 0.15s ease-out;
+}
+@keyframes ncfade {
+  from {
+    opacity: 0.25;
+  }
+}
+
+/* the model's dose: a labeled second tier, never the biggest number */
+.nc-dose {
+  padding: 9px 0 8px;
+}
+.nc-dose-hd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 2px;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+}
+.nc-why,
+.nc-open {
+  position: relative;
+  z-index: 1;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--acc-ink);
+  font: inherit;
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.nc-why:hover,
+.nc-open:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.nc-why:focus-visible,
+.nc-open:focus-visible,
+.nc-bar:focus-visible,
+.nd-adjust:focus-visible,
+.org .lnk:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.nc-drow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  min-height: 22px;
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.nc-dv {
+  font-size: 11px;
+  color: var(--muted);
+}
+.nc-dv b {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.nc-na {
+  margin: 3px 0 1px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.nc-dose.off .nc-why {
+  color: var(--ink2);
+}
+.nc-storm {
+  margin: 5px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink2);
+}
+.nc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.now[data-state='offline-copy'] .nc-rows,
+.now[data-state='offline-copy'] .nc-dose,
+.now[data-state='offline-copy'] .nc-chips,
+.now[data-state='offline-copy'] .nc-foot,
+.now[data-state='unavailable'] .nc-dose,
+.now[data-state='unavailable'] .nc-foot .nc-open {
+  display: none;
+}
+.now[data-state='offline-copy'] .nc-main {
+  cursor: default;
+}
+
+/* ---------------------------------------------------------------- off live (live-ux 7.6) */
+/* Recorded: the card describes the clock's time, its title the date; the server's dose is for
+   the present, so it leaves the card. Modeled: one line and Go live. */
+.nc-age[data-tone='recorded'] {
+  color: var(--warn);
+}
+.nc-age[data-tone='modeled'] {
+  color: var(--ink2);
+}
+.now[data-state='recorded'] .nc-top h2,
+.now[data-state='modeled'] .nc-top h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink2);
+}
+.now[data-state='recorded'] {
+  border-color: rgba(255, 207, 122, 0.22);
+}
+.now[data-state='recorded'] .nc-dose,
+.now[data-state='modeled'] .nc-head,
+.now[data-state='modeled'] .nc-line,
+.now[data-state='modeled'] .nc-chips,
+.now[data-state='modeled'] .nc-rows,
+.now[data-state='modeled'] .nc-dose,
+.now[data-state='modeled'] .nc-replay,
+.now[data-state='modeled'] .nc-foot .nc-src {
+  display: none;
+}
+.nc-row.norec {
+  grid-template-columns: 1fr auto;
+}
+.nc-row.norec canvas {
+  display: none;
+}
+.nc-row.norec dd,
+:root .nc-row.norec dd .v {
+  opacity: 1;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.nc-replay {
+  margin: 9px 0 1px;
+  padding: 6px 9px;
+  border-left: 2px solid rgba(255, 207, 122, 0.55);
+  border-radius: 0 6px 6px 0;
+  background: rgba(255, 207, 122, 0.06);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink2);
+}
+.nc-replay[hidden],
+.nc-off[hidden] {
+  display: none;
+}
+.nc-off {
+  margin: 8px 0 10px;
+}
+.nc-off p {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink2);
+}
+.now[data-state='modeled'] .nc-foot {
+  justify-content: flex-end;
+}
+
+/* ---------------------------------------------------------------- Details, in place (desktop) */
+.now.open {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.now.open .nc-sheet {
+  flex: 1 1 auto;
+}
+.now.open .nc-main {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  background: rgb(14, 16, 21);
+  cursor: default;
+}
+.now.open .nc-brand,
+.now.open .nc-chips,
+.now.open .nc-rows,
+.now.open .nc-dose,
+.now.open .nc-foot {
+  display: none;
+}
+.now.open .nc-line {
+  margin-bottom: 0;
+}
+.nc-details {
+  padding: 0 16px 14px;
+}
+.nc-details[hidden] {
+  display: none;
+}
+.nd-sec {
+  padding: 13px 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.nd-sec h3 {
+  margin: 0 0 8px;
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+}
+.nd-tab {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.nd-tab th {
+  width: 1%;
+  padding: 3px 10px 3px 0;
+  text-align: left;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.nd-tab td {
+  padding: 3px 0;
+  color: var(--ink2);
+}
+.nd-tab td.t {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.nd-tab tr.stale {
+  opacity: 0.5;
+}
+.nd-tab .sc {
+  padding: 1px 7px 1px 6px;
+}
+.nd-fct {
+  margin-top: 10px;
+  font-size: 11.5px;
+}
+.nd-fct caption {
+  padding-bottom: 3px;
+  text-align: left;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.nd-fct th {
+  color: var(--ink2);
+  font-size: 11px;
+}
+.nd-fct tr:first-child th {
+  color: var(--muted);
+  font-weight: 400;
+}
+.nd-fct td {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.nd-m {
+  margin: 0 0 12px;
+}
+.nd-m.stale {
+  opacity: 0.5;
+}
+.nd-mh {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink2);
+}
+.nd-mh .t {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.nd-mv {
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.nd-mv b {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--ink);
+}
+.nd-chart {
+  min-height: 112px;
+  margin-top: 4px;
+}
+.nd-chart .rsc {
+  margin: 0;
+}
+/* the chart's text alternative stays, quietly: the panel's group style is not for it */
+.nd-chart .rsc-table {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.nd-chart .rsc-table summary {
+  font-size: 10.5px;
+}
+.nd-note {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.nd-inputs {
+  display: grid;
+  gap: 7px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.nd-inputs li {
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.nd-inputs .k {
+  color: var(--ink);
+}
+.nd-inputs .v {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink);
+}
+.nd-inputs .b {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.st {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  vertical-align: 1px;
+  color: var(--muted);
+}
+.st-measured {
+  border-color: rgba(76, 175, 122, 0.5);
+  color: #7fd1a6;
+}
+.st-assumed {
+  border-color: rgba(255, 207, 122, 0.4);
+  color: var(--warn);
+}
+.st-published {
+  border-color: rgba(143, 208, 255, 0.35);
+  color: var(--acc-ink);
+}
+.st-set-by-you,
+.st-set-by-the-link {
+  border-color: rgba(201, 184, 255, 0.45);
+  color: #c9b8ff;
+}
+.nd-dose p {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink2);
+}
+.nd-dose p b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.nd-dose .nd-acc {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.nd-acc .wikilink {
+  margin: 0;
+  font-size: inherit;
+}
+.nd-flags {
+  margin: 4px 0 8px;
+  padding-left: 16px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.nd-adjust {
+  margin-top: 2px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #1a1e26;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.nd-adjust:hover {
+  border-color: #4a4f5a;
+}
+.nd-adjust span {
+  display: inline-block;
+  transition: transform 0.15s;
+}
+.nd-adjust[aria-expanded='true'] span {
+  transform: rotate(90deg);
+}
+.nd-adj {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 10px;
+}
+.nd-adj[hidden] {
+  display: none;
+}
+.nd-adj .nd-note {
+  margin: 0;
+}
+.nd-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+}
+.org {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+}
+.org .who {
+  color: var(--muted);
+}
+.org .lnk {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--acc-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.org .lnk:hover {
+  text-decoration: underline;
+}
+.nd-msgs ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--ink2);
+}
+.nd-msgs .t {
+  margin-right: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.nd-none {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.nd-src {
+  margin: 12px 0 8px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.nd-src .wikilink {
+  margin: 0;
+  font-size: inherit;
+}
+.nd-close {
+  text-align: right;
+}
+
+/* ---------------------------------------------------------------- short desktop windows */
+/* Under 640 px of height the card would leave the panel below no room: it shows as a one-line
+   pill, the same bar a phone shows, and opens into Details. */
+@media (min-width: 761px) and (min-height: 501px) and (max-height: 640px) {
+  .now:not(.open) .nc-sheet {
+    display: none;
+  }
+  .now:not(.open) .nc-bar {
+    display: flex;
+  }
+  .now .nc-bar {
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 12px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .nc-bar-top {
+    display: none;
+  }
+  .nc-bar-main {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .nc-bar-head {
+    overflow: hidden;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .nc-bar-chips {
+    display: flex;
+    gap: 4px;
+  }
+  .nc-bar-chips .sc {
+    padding: 0 6px 0 5px;
+    font-size: 11px;
+  }
+  .nc-bar-kp {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink2);
+    white-space: nowrap;
+  }
+  .nc-bar-go {
+    color: var(--muted);
+    font-size: 18px;
+  }
+}
+
+/* ---------------------------------------------------------------- phones: header and sheet */
+@media (max-width: 760px), (max-height: 500px) {
+  #leftcol {
+    display: contents;
+  }
+  #nowcard {
+    position: fixed;
+    top: calc(8px + env(safe-area-inset-top));
+    left: calc(8px + env(safe-area-inset-left));
+    right: calc(8px + env(safe-area-inset-right));
+    z-index: 8;
+    max-height: none;
+    overflow: visible;
+    border: 0;
+    background: none;
+    backdrop-filter: none;
+  }
+  .now .nc-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px;
+    width: 100%;
+    min-height: 62px;
+    padding: 8px 10px 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel);
+    backdrop-filter: blur(8px);
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nc-bar-top {
+    display: flex;
+    gap: 6px;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .nc-bar-age {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 11px;
+  }
+  .nc-bar-age:not(:empty)::before {
+    content: '· ';
+  }
+  .nc-bar-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    margin-top: 1px;
+  }
+  .nc-bar-head {
+    overflow: hidden;
+    font-size: 17px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .now:not([data-level='0']):not([data-level='']) .nc-bar-head {
+    color: var(--lvink, var(--ink));
+  }
+  .nc-bar-chips {
+    display: flex;
+    flex: none;
+    gap: 4px;
+  }
+  .nc-bar-chips .sc {
+    gap: 4px;
+    padding: 0 6px 0 5px;
+    font-size: 11px;
+  }
+  .nc-bar-chips .sc::before {
+    width: 5px;
+    height: 5px;
+  }
+  .nc-bar-kp {
+    flex: none;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink2);
+    white-space: nowrap;
+  }
+  .nc-bar-go {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    font-size: 22px;
+    color: var(--muted);
+    transition: transform 0.2s;
+  }
+  .now.sheet .nc-bar-go {
+    transform: rotate(90deg);
+  }
+
+  /* the Now sheet: the card and Details in one scroll, under the header */
+  .nc-sheet {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 76px);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border-top: 1px solid var(--line);
+    border-radius: 18px 18px 0 0;
+    background: rgb(14, 16, 21);
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.55);
+    transform: translateY(104%);
+    visibility: hidden;
+    transition:
+      transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+      visibility 0s linear 0.28s;
+  }
+  .now.sheet .nc-sheet {
+    transform: none;
+    visibility: visible;
+    transition:
+      transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+      visibility 0s;
+  }
+  .nc-grab {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    display: flex;
+    justify-content: center;
+    padding: 9px 0 7px;
+    background: rgb(14, 16, 21);
+    touch-action: none;
+    cursor: grab;
+  }
+  .nc-grab span {
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background: #3a3f49;
+  }
+  .nc-main {
+    padding: 2px 18px 10px;
+    cursor: default;
+  }
+  .nc-brand,
+  .nc-top,
+  .nc-foot .nc-open,
+  .nc-why {
+    display: none;
+  }
+  .nc-head {
+    margin-top: 0;
+  }
+  .nc-row {
+    min-height: 30px;
+    grid-template-columns: 1fr auto 96px;
+  }
+  .nc-row canvas {
+    width: 96px;
+  }
+  .nc-details {
+    padding: 0 18px 18px;
+  }
+  .nc-sheet .nd-close .btn {
+    min-height: var(--touch-min);
+    padding: 0 16px;
+  }
+  .nd-adjust,
+  .org .lnk {
+    min-height: var(--touch-min);
+  }
+
+  /* everything that sat at the top makes room for the header */
+  #nav {
+    top: calc(78px + env(safe-area-inset-top));
+  }
+  #probemenu {
+    top: calc(134px + env(safe-area-inset-top));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nc-sheet,
+  .now.sheet .nc-sheet,
+  .sc.glow,
+  .v.chg,
+  .nc-bar-go {
+    animation: none;
+    transition: none;
+  }
+}

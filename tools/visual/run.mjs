@@ -26,7 +26,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { repoRoot } from '../lib/files.mjs';
-import { launch, openView, serveSite, defaultProfile } from './browser.mjs';
+import { launch, openView, serveSite, defaultProfile, liveDir, removeLiveDirs } from './browser.mjs';
 import { compareRGBA, diffLines } from './diff.mjs';
 import { VIEWS, resolveView, viewHref } from './views.mjs';
 
@@ -143,8 +143,9 @@ const revisionOf = (site) => {
 
 /** Render one view from one server: screenshot, state snapshot and interface text. */
 async function capture(browser, server, view, sceneScale) {
-  const { page, context, hook, errors } = await openView(browser, server.url, view, {
+  const { page, context, hook, errors, missing } = await openView(browser, server.url, view, {
     scale: view.hideUi ? sceneScale : 1,
+    missing: 'record',
   });
   try {
     // The footer names the build's revision in parentheses ("dev" for the exported base); write
@@ -175,7 +176,7 @@ async function capture(browser, server, view, sceneScale) {
           );
         }, view.hud)
       ).join('\n') + '\n';
-    return { png, state, hud, errors };
+    return { png, state, hud, errors, missing };
   } finally {
     await context.close();
   }
@@ -312,16 +313,30 @@ try {
   log(`working tree: built in ${build(ROOT, headSite)} s`);
   const baseSite = baseSha ? buildBase() : null;
 
-  const head = { ...(await serveSite(headSite)), revision: revisionOf(headSite) };
+  const head = { ...(await serveSite(headSite)), revision: revisionOf(headSite), site: headSite };
   servers.push(head);
-  const base = baseSite ? { ...(await serveSite(baseSite)), revision: revisionOf(baseSite) } : null;
+  const base = baseSite
+    ? { ...(await serveSite(baseSite)), revision: revisionOf(baseSite), site: baseSite }
+    : null;
   if (base) servers.push(base);
+  // A view of a live fixture variant (`live: 's1'`) is served by a second server of the same site.
+  const variants = new Map();
+  const on = async (srv, v) => {
+    if (!v.live) return srv;
+    const k = `${srv.site}|${v.live}`;
+    if (!variants.has(k)) {
+      const s = { ...(await serveSite(srv.site, { live: liveDir(v.live) })), revision: srv.revision };
+      servers.push(s);
+      variants.set(k, s);
+    }
+    return variants.get(k);
+  };
   log(`profile ${profileName}, ${views.length} view(s)`);
 
   if (update) {
     fs.mkdirSync(goldDir, { recursive: true });
     for (const v of views) {
-      const h = await capture(browser, head, v, sceneScale);
+      const h = await capture(browser, await on(head, v), v, sceneScale);
       fs.writeFileSync(path.join(goldDir, `${v.name}.png`), h.png);
       fs.writeFileSync(path.join(goldDir, `${v.name}.hud.txt`), h.hud);
       if (h.state) fs.writeFileSync(path.join(goldDir, `${v.name}.state.json`), h.state);
@@ -335,9 +350,9 @@ try {
     for (const v of views) {
       const dir = path.join(runDir, v.name);
       fs.mkdirSync(dir, { recursive: true });
-      const h = await capture(browser, head, v, sceneScale);
+      const h = await capture(browser, await on(head, v), v, sceneScale);
       let b;
-      if (base) b = await capture(browser, base, v, sceneScale);
+      if (base) b = await capture(browser, await on(base, v), v, sceneScale);
       else {
         const g = (ext) => {
           const f = path.join(goldDir, `${v.name}${ext}`);
@@ -354,6 +369,7 @@ try {
           hud: String(g('.hud.txt') || ''),
           state: g('.state.json') && String(g('.state.json')),
           errors: [],
+          missing: [],
         };
       }
       for (const [side, r] of [
@@ -376,7 +392,12 @@ try {
             : b.state
               ? 'state hook only in the base'
               : 'no state hook';
-      const errors = h.errors.filter((e) => !b.errors.includes(e)).map((e) => 'new page error: ' + e);
+      const errors = [
+        ...h.errors.filter((e) => !b.errors.includes(e)).map((e) => 'new page error: ' + e),
+        // a build without an element the view acts on did not show the view: a difference
+        ...b.missing.map((s) => `the base has no element ${s}`),
+        ...h.missing.map((s) => `the working tree has no element ${s}`),
+      ];
       const pass = px.pass && !hud.length && !state.length && !errors.length;
       const vp = `${v.viewport.width}x${v.viewport.height}${v.touch ? ' touch' : ''}`;
       rows.push({
@@ -395,7 +416,7 @@ try {
         `${pass ? 'same   ' : 'DIFFERS'} ${v.name.padEnd(18)} pixels ${(px.ratio * 100).toFixed(3)} %` +
           (hud.length ? `, text ${hud.length / 2} line(s)` : '') +
           (state.length ? ', state' : '') +
-          (errors.length ? `, ${errors.length} new error(s)` : ''),
+          (errors.length ? `, ${errors.length} error(s) or missing element(s)` : ''),
       );
     }
     const title = base ? `${baseRev} → working tree` : `goldens (${profileName}) → working tree`;
@@ -410,5 +431,6 @@ try {
 } finally {
   await browser.close();
   for (const s of servers) s.close();
+  removeLiveDirs();
 }
 process.exit(exitCode);

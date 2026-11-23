@@ -8,8 +8,12 @@ updated: 2026-11-22
 
 ## What the explorer shows
 
-The [3D explorer](../) opens live: the clock at the present, running in real time. Under the
-clock a strip shows the conditions measured now; clicking it opens the details.
+The [3D explorer](../) opens live: the clock at the present, running in real time. The card at
+the top left (the header on a phone) shows the space weather now: NOAA's storm level as a
+sentence, or "Quiet", with the measured value that sets it; the R, S and G scales; protons,
+X-rays, Kp, the solar wind and Bz, each with its last 24 hours; and the model's dose for the ISS
+crew and for deep space. Clicking the card opens the details: NOAA's forecast, charts of the last
+24 hours, what the model uses, and SWPC's messages. `N` opens and closes them.
 
 | Quantity                                  | Instrument and place                   | Cadence      | Shown as stale after |
 | ----------------------------------------- | -------------------------------------- | ------------ | -------------------- |
@@ -23,6 +27,10 @@ clock a strip shows the conditions measured now; clicking it opens the details.
 
 Proton flux is in pfu, particles cm⁻² s⁻¹ sr⁻¹. A value older than its limit is dimmed and its
 age is given; it is never presented as current.
+
+The headline is measured. NOAA's published scale levels rule; while that product is late, a level
+is computed from the channel it is defined on (protons for S, X-rays for R, Kp for G
+[@swpc_scales]). When levels on two scales are equal the headline names S first, then G, then R.
 
 Three more series are recorded already, though not shown yet, because NOAA keeps them for a week
 at most (the 1-minute Kp for 6 hours) and a day not recorded is lost [@swpc_data]: the GOES
@@ -38,11 +46,22 @@ While the explorer is live, the magnetopause follows the measured solar wind: dy
 m_p n v² and IMF Bz replace the slider values [@shue_1997] (see
 [geomagnetic shielding](geomagnetic-shielding.md)). The values are those measured at L1, about
 1.5 million km upstream; the wind reaches Earth 40 to 80 minutes later, and no propagation is
-applied. Setting a time, changing the clock speed or pausing leaves live, and the sliders return
-to their defaults. Moving a slider by hand overrides the measurement until the page is reloaded.
+applied. At a time this site recorded, it follows the wind and field recorded then, and its label
+says "recorded"; with no record at that time, and in the future, it takes the defaults. Moving a
+slider by hand overrides the measurement until the page is reloaded.
 
-The dose the model gives for the present is computed on the server, not in the page: see
-[dose now](#dose-now). The explorer's own dose panel still shows the scenario selected in it.
+The dose on the card is the model's, labeled so, computed on the server from the measured
+conditions with the same code the page runs, never in the browser (see [dose now](#dose-now)): dose equivalent to the organs
+in mSv per day, for the ISS crew inside the station and for deep space near Earth behind
+10 g/cm² of aluminum. The details list each input the model uses, marked measured, published,
+assumed or not modeled yet, with its source. Until the server's dose is available the card says
+"Dose model unavailable". During a solar radiation storm the card adds the storm's own dose rate
+where the model has the event's measured spectrum, and says "Does not include this storm's
+protons yet." where it does not.
+
+"Adjust inputs" in the details sets φ, the belt model, the solar-wind pressure and Bz for the
+3D view and Dose and spectra; each says who set it, with a way back to the default or
+the measurement. The card's dose does not move with them.
 
 | Input                   | Taken from                                                               | Measured                         |
 | ----------------------- | ------------------------------------------------------------------------ | -------------------------------- |
@@ -55,6 +74,28 @@ The dose the model gives for the present is computed on the server, not in the p
 SWPC's Kp is preliminary; GFZ Potsdam publishes the definitive index later [@matzka_2021]. In low
 orbit the solar-minimum map holds more trapped protons than the solar-maximum one, so the assumed
 epoch errs high for the ISS.
+
+## Replays
+
+The clock can be set to any past moment, and where this site recorded the feeds the card shows
+them as they were: the bar under the view says "Recorded", the card's title gives the time, and
+each condition is the value recorded at or just before it. Where a feed has no record at that
+time (an outage, or before the day this site started recording it) the card says so, and never
+shows an older value as if it were current. Each feed's record starts on its own day: the GOES
+channels, Kp and the solar wind were not all recorded from the same date. Before the record and
+in the future the bar says "Modeled" and the card "No measurements for this time".
+
+The date in the bar opens the time panel. Its four tracks show the protons, the X-rays, Kp and
+the solar wind over a day, a week, a month or the whole record, hatched where there is none, with
+a marker at each storm (S1, G2 or R3 and above: the record keeps every level). Dragging along the
+tracks sets the clock to that moment; the right end is live. Each storm in the list below them has
+a Replay, which starts the clock an hour before it at five minutes a second. Any date, at the
+foot of the panel, takes a time in UTC, typed as 2003-10-29 06:00 (24-hour).
+
+A replay shows measured values and the magnetopause they set. The 3D view does not draw measured
+solar protons: its solar-storm particles are the model's reference events, started from the
+simulated storms. While a recorded radiation storm is under way the card says so. The server's
+dose on the card is for the present only, so it is not shown for past times.
 
 ## Dose now
 
@@ -133,9 +174,9 @@ it was measured or assumed, and what it rests on.
 The browser does not contact NOAA. A job on the server that hosts this site fetches each source
 every five minutes, checks and converts it to one documented format, and writes it under
 `/live/` on this site; the page reads the summary from there once a minute while it is visible.
-The job also appends every new value to a dated archive, the record from which past conditions
-will be replayed. Upstream revisions of values already recorded are not applied. An offline copy
-of the explorer has no live data and shows no strip.
+The job also appends every new value to a dated archive, the record past conditions are replayed
+from, with hourly and daily summaries of it for long spans and fast clocks. Upstream revisions of values already recorded are not applied. An offline copy
+of the explorer has no live data, and its card says so.
 
 The job also writes the dose now, `latest/derived.json` with every input, place, range and flag,
 and a compact copy in the summary that the page reads first. A history row is added each time an

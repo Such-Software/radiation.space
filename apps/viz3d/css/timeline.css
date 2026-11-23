@@ -1,0 +1,382 @@
+/*
+ * The timeline (src/now/timeline.js) and the simulated event's chip above it, in the dock at the
+ * bottom of the view between the side panels; the speed menu, the event's popover and the time
+ * panel (src/now/timepanel.js) are popovers (css/pop.css).
+ *
+ * The mode is always a word; its mark is a second cue: a red dot for Live (still when paused or
+ * under reduced motion), a half disc for Recorded, a ring for Modeled.
+ */
+#dock {
+  position: fixed;
+  left: var(--dock-l, 10px);
+  right: var(--dock-r, 10px);
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+#dock > * {
+  pointer-events: auto;
+}
+body.hide-panels #dock {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- the row */
+#timeline {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  height: 46px;
+  padding: 0 5px 0 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+#timeline button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ink2);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#timeline button:hover {
+  background: #1b2029;
+  color: var(--ink);
+}
+#timeline button:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+#timeline button[aria-expanded='true'] {
+  background: #1f2632;
+  color: var(--ink);
+}
+
+/* the mode: a status, and Go live when the clock is elsewhere */
+.tl-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px 0 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.tl-mode i {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+[data-mode='live'] .tl-mode i {
+  background: #ff5a4f;
+  box-shadow: 0 0 8px rgba(255, 90, 79, 0.8);
+  animation: tl-live 2.4s ease-in-out infinite;
+}
+[data-mode='live'][data-paused='true'] .tl-mode i {
+  animation: none;
+  box-shadow: none;
+  opacity: 0.75;
+}
+[data-mode='recorded'] .tl-mode i {
+  background: linear-gradient(90deg, var(--warn) 50%, transparent 50%);
+  box-shadow: inset 0 0 0 1.5px var(--warn);
+}
+[data-mode='modeled'] .tl-mode i {
+  box-shadow: inset 0 0 0 1.5px var(--ink2);
+}
+[data-mode='recorded'] .tl-mode,
+[data-mode='modeled'] .tl-mode {
+  color: var(--ink2);
+  font-weight: 400;
+  padding-left: 4px;
+}
+@keyframes tl-live {
+  50% {
+    opacity: 0.4;
+    box-shadow: 0 0 2px rgba(255, 90, 79, 0.4);
+  }
+}
+#timeline .tl-go {
+  margin-left: 2px;
+  padding: 0 11px;
+  height: 30px;
+  border: 1px solid #6b2b2b;
+  border-radius: 8px;
+  background: rgba(255, 90, 79, 0.08);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+#timeline .tl-go:hover {
+  border-color: #a23b36;
+  background: rgba(255, 90, 79, 0.16);
+}
+#timeline .tl-go[hidden] {
+  display: none;
+}
+
+/* the date: it opens the time panel */
+#timeline .tl-date {
+  position: relative;
+  padding: 0 12px;
+  margin: 0 2px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+#timeline .tl-date::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 1px;
+  background: var(--line);
+}
+#timeline .tl-btn {
+  width: 36px;
+  flex: none;
+}
+#timeline .tl-btn svg {
+  fill: currentColor;
+}
+#timeline #tl-play {
+  color: var(--ink);
+}
+#timeline .tl-speed {
+  min-width: 66px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#timeline .tl-up {
+  width: 30px;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- the simulated event's chip */
+#evchip {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  border: 1px solid rgba(255, 138, 51, 0.45);
+  border-radius: 999px;
+  background: rgba(58, 30, 12, 0.86);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+  color: #ffc49a;
+  font-size: 12.5px;
+  overflow: hidden;
+}
+#evchip[hidden] {
+  display: none;
+}
+#evchip button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#ev-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 6px 6px 6px 12px;
+  white-space: nowrap;
+}
+#ev-open span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+#ev-open svg {
+  flex: none;
+  color: #ff8a33;
+}
+#ev-x {
+  padding: 0 12px 0 8px;
+  font-size: 16px;
+  line-height: 1;
+}
+#evchip button:hover {
+  color: #fff1e6;
+  background: rgba(255, 138, 51, 0.12);
+}
+#evchip button:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+
+/* ---------------------------------------------------------------- the event's popover */
+#evpop {
+  width: 340px;
+  padding: 12px;
+}
+.ev-name {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ev-what {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink2);
+}
+.ev-flare {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #11141a;
+}
+.ev-own {
+  margin-bottom: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink2);
+}
+.ev-own b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.ev-ctl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: end;
+}
+.ev-ctl select {
+  min-width: 76px;
+}
+.ev-site .val {
+  margin-left: 4px;
+}
+.ev-note {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.ev-note .tag {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 0 6px;
+  border: 1px solid rgba(255, 207, 122, 0.4);
+  border-radius: 999px;
+  color: var(--warn);
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+.ev-note .tag.ok {
+  border-color: rgba(76, 175, 122, 0.5);
+  color: #7fd1a6;
+}
+
+/* ---------------------------------------------------------------- phones */
+@media (max-width: 760px), (max-height: 500px) {
+  #dock {
+    left: calc(8px + env(safe-area-inset-left));
+    right: calc(8px + env(safe-area-inset-right));
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  #timeline {
+    width: 100%;
+    height: 48px;
+    justify-content: space-between;
+    padding: 0 4px 0 2px;
+  }
+  #timeline .tl-date {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 6px;
+    font-size: 12.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #timeline .tl-date::before,
+  #timeline .tl-up {
+    display: none;
+  }
+  .tl-mode {
+    padding: 0 6px 0 8px;
+  }
+  /* off live the mode word moves onto the date as a small line above it; the status element
+     stays for assistive technology */
+  [data-mode='recorded'] .tl-mode,
+  [data-mode='modeled'] .tl-mode {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-mode='recorded'] .tl-date,
+  [data-mode='modeled'] .tl-date {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    line-height: 1.15;
+  }
+  [data-mode='recorded'] .tl-date::after,
+  [data-mode='modeled'] .tl-date::after {
+    order: -1;
+    font-family: var(--font-sans);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  [data-mode='recorded'] .tl-date::after {
+    content: '◐ Recorded';
+    color: var(--warn);
+  }
+  [data-mode='modeled'] .tl-date::after {
+    content: '○ Modeled';
+  }
+  #timeline .tl-speed {
+    min-width: 54px;
+    padding: 0 6px;
+  }
+  #timeline button {
+    height: 40px;
+  }
+  #timeline .tl-btn {
+    width: 44px;
+  }
+}
+@media (pointer: coarse) {
+  #ev-open,
+  #ev-x {
+    min-height: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-mode='live'] .tl-mode i {
+    animation: none;
+  }
+}

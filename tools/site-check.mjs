@@ -13,6 +13,8 @@
  *   - An app that can start the model engine ships it: its hosted page names the engine script
  *     in a meta element that points at a file in the output, and its one-file copy carries
  *     exactly one inert engine block (apps/shared/engine).
+ *   - The service worker sw.js exists, leaves live/ to the network (no handler answers for it),
+ *     names no other origin, and precaches only files of this build.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -102,6 +104,22 @@ for (const rel of files.filter((f) => f.endsWith('.css'))) {
     errors.push(`${rel}: stylesheet loads a resource from another origin`);
   for (const m of css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g))
     if (!m[1].startsWith('data:')) local(rel, m[1]);
+}
+
+// The service worker (tools/lib/sw.mjs): there, served from this origin only, never answering
+// for the live data, and precaching only files of this build.
+const swFile = path.join(OUT, 'sw.js');
+if (!fs.existsSync(swFile)) errors.push('sw.js: the service worker is missing');
+else {
+  const sw = fs.readFileSync(swFile, 'utf8');
+  if (/importScripts|https?:\/\//.test(sw)) errors.push('sw.js: loads or names another origin');
+  const skip = sw.match(/^const SKIP = (\[.*\]);$/m);
+  if (!skip || !JSON.parse(skip[1]).includes('live/'))
+    errors.push('sw.js: does not leave live/ to the network (SKIP)');
+  if (sw.split('live/').length - 1 !== 1) errors.push('sw.js: names live/ outside its SKIP list');
+  const pre = sw.match(/^const PRECACHE = (\[.*\]);$/m);
+  for (const f of pre ? JSON.parse(pre[1]) : []) if (f !== './') local('sw.js', f);
+  if (!pre) errors.push('sw.js: no precache list');
 }
 
 function local(from, url) {

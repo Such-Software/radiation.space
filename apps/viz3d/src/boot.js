@@ -1,17 +1,22 @@
 /**
- * Boot: what the address asks for once the interface exists (a view, the tour or the welcome,
- * open panels, a pin), or else the opening flight. The actions come decoded from state/url.js.
+ * Boot: what the address asks for once the interface exists (a view, the tour, open panels, a
+ * pin), or else the opening: a first visit's flight in from the Sun, a return visit's short dolly
+ * at Earth, then the coach line until it is dismissed (story/intro.js, story/coach.js). The
+ * actions come decoded from state/url.js.
  *
- * A legacy link runs today's boot exactly (any parameter makes a scripted view: no opening
- * flight, welcome or hint). A v2 link opens its view with applyShare(), the same function Back
- * and Forward use; the opening flight is skipped when the link names a view, the welcome and
- * the hint behave as on the bare address, and shot=1 turns all three off (architecture 4.6).
+ * A legacy link runs the old boot (any parameter makes a scripted view: no opening and no coach
+ * line). A v2 link opens its view with applyShare(), the same function Back and Forward use; the
+ * opening is skipped when the link names a view, the coach line behaves as on the bare address,
+ * and shot=1 turns both off (architecture 4.6). `welcome=1` and `hint=1` (developer) show the
+ * coach line whatever the rest says.
  */
 import { R_E_AU } from './astro.js';
 import { ORBIT_DEFS } from './orbits.js';
 import { ROWS } from './layers.js';
 import { remember } from './ui.js';
 import { HOME_CAM, sameCam, sameLayers, layersOf } from './state/schema.js';
+import { rsApp } from './now/rsapp.js';
+import { PHONE } from './now/media.js';
 
 /** Legacy boot actions that act after a delay (the dose panel at 300 ms, the pin at 400 ms) are done by then. */
 export const LEGACY_SETTLE_MS = 450;
@@ -55,7 +60,7 @@ function bootLegacy(app, link) {
   } else if (!boot.preset) {
     if (st.scripted || app.reducedMotion)
       app.flyTo(st.focus, { dist: 30 * R_E_AU, az: 215, el: 22, instant: true });
-    else app.startIntro(!remember.get('welcomed'));
+    else app.opening({ coach: !remember.get('welcomed') });
   }
   if (boot.event) {
     st.event.key = boot.event;
@@ -68,16 +73,15 @@ function bootLegacy(app, link) {
     st.playing = false;
     app.syncBar();
   }
-  if (st.scripted && !boot.hint) $('hint').classList.add('gone');
-  else app.hintTimer = setTimeout(app.dismissHint, 14000);
   if (boot.tour) app.tourStep(+boot.tour);
-  else if (boot.welcome || (!st.scripted && !remember.get('welcomed') && !app.intro)) app.welcome();
+  else if (boot.welcome || boot.hint || (!st.scripted && !remember.get('welcomed') && !app.intro))
+    app.coach.show();
   if (boot.follow) app.follow(boot.follow, { instant: true });
   if (boot.group) boot.group.split(',').forEach((g) => app.openGroup(g));
   if (boot.dose)
     setTimeout(() => {
       app.closeCard();
-      app.dose.open();
+      app.drawer.open('dose');
     }, 300);
   if (boot.pin)
     setTimeout(() => {
@@ -98,22 +102,21 @@ function bootLegacy(app, link) {
 }
 
 function bootV2(app, link) {
-  const { st, $ } = app;
+  const { st } = app;
   const { boot, share, named, shot } = link;
   app.buildUI();
   // The share state, with the camera placed at once. A link that names no view (a bare v=2) opens
   // as the bare address does: the opening flight, unless shot=1 or reduced motion.
   applyShare(app, share, { instant: true, place: named });
+  // The coach line waits while the link shows a card, the tour or a panel of its own.
+  const busy = share.tour !== null || share.spot || share.panel;
+  const coach = !shot && !busy && !remember.get('welcomed');
   if (!named) {
     if (shot || app.reducedMotion) app.flyTo('earth', { ...HOME_CAM, instant: true });
-    else app.startIntro(!remember.get('welcomed'));
+    else app.opening({ coach });
   }
   if (boot.flow) st.flow = +boot.flow;
-  if (shot && !boot.hint) $('hint').classList.add('gone');
-  else app.hintTimer = setTimeout(app.dismissHint, 14000);
-  // The welcome waits while the link shows a card, the tour or a panel of its own.
-  const busy = share.tour !== null || share.spot || share.panel;
-  if (boot.welcome || (!shot && !busy && !remember.get('welcomed') && !app.intro)) app.welcome();
+  if (boot.welcome || boot.hint || (coach && !app.intro)) app.coach.show();
   if (boot.group) boot.group.split(',').forEach((g) => app.openGroup(g));
   if (boot.hover) {
     const [x, y] = boot.hover.split(',').map(Number);
@@ -184,20 +187,24 @@ export function applyShare(app, share, { instant = false, place = true } = {}) {
   if (share.pin) {
     st.pin = share.pin;
     app.probe.setPin(share.pin);
-    app.probe.open();
   } else if (st.pin) app.clearPin();
-  // Panels.
-  if (share.panel === 'dose' && !app.dose.isOpen) {
+  // Panels: the Dose and spectra drawer on its tab, Layers or Places (a phone's), the Now card's
+  // Details, the help, the time panel.
+  if (share.panel === 'dose' || share.panel === 'spectra') {
     app.closeCard();
-    app.dose.open();
-  } else if (share.panel !== 'dose' && app.dose.isOpen) app.dose.close();
+    app.drawer.open(share.panel);
+  } else app.drawer.close();
+  const phone = typeof matchMedia === 'function' && matchMedia(PHONE).matches;
+  app.setLeft(share.panel === 'layers' ? 'layers' : share.panel === 'places' && phone ? 'places' : false);
+  rsApp().actions.setNow?.(share.panel === 'now');
   $('help').classList.toggle('open', share.panel === 'help');
-  const sheet = share.panel === 'layers' ? 'left' : share.panel === 'spectra' ? 'probe' : '';
-  if ((document.body.dataset.sheet || '') !== sheet) app.setSheet(sheet);
+  // the time panel, a popover (the full-height sheet on a phone)
+  if (share.panel === 'time') app.timePanelOpen?.() || app.openTimePanel?.();
+  else app.closeTimePanel?.();
   // The tour stop, or a population card.
   if (share.tour !== null) app.tourStep(share.tour);
   else {
-    if (app.tour) app.endTour();
+    if (app.tour) app.endTour({ restore: false });
     if (share.spot && app.spotId !== share.spot)
       app.spotlight(
         ROWS.find((r) => r.id === share.spot),

@@ -30,113 +30,357 @@
       </svg>
     </div>
 
-    <!-- the column between the side panels: navigation, clock, scale line, legend, stacked -->
+    <!-- the top center, between the side panels: the places to fly to -->
     <div id="hud">
       <nav id="nav" aria-label="Fly to"></nav>
       <div class="panel" id="probemenu" role="menu" aria-label="Deep-space probes"></div>
-      <div id="bar">
-        <button class="btn" id="now" aria-pressed="false"><span class="ld"></span>Live</button>
-        <button class="btn" id="slower" data-tip="Slower <kbd>,</kbd>">«</button>
-        <button class="btn" id="play" data-tip="Play / pause the clock <kbd>Space</kbd>">❚❚</button>
-        <input
-          type="range"
-          id="rate"
-          min="0"
-          max="8"
-          step="1"
-          aria-label="Clock speed"
-          data-tip="<b>Clock speed</b><br>From real time (1 s/s) to five days per second. Steady populations move at display speed regardless; this sets the motion of the planets, Earth's rotation, the spacecraft and solar-event particles."
-        />
-        <button class="btn" id="faster" data-tip="Faster <kbd>.</kbd>">»</button>
-        <span id="speed"></span>
-        <span id="clock" data-tip="Click to set the date (1800–2050)"></span>
-        <span id="evbadge"
-          ><span id="evtxt"></span
-          ><button id="evx" aria-label="Stop event" data-tip="Stop the event">✕</button></span
-        >
-      </div>
-      <button id="wx" hidden aria-expanded="false" aria-controls="wxpop"></button>
-      <div class="panel" id="wxpop" role="dialog" aria-label="Space weather now"></div>
-      <div class="panel" id="datepop">
-        <input type="datetime-local" id="date" /><button class="btn sm" id="dateok">Set</button>
-      </div>
-      <div id="scale"></div>
-      <div id="legend"></div>
     </div>
 
-    <div class="panel" id="left">
-      <div class="head">
-        <h1>Space radiation in 3D</h1>
+    <!-- the top right: the panels, share and everything else (src/now/toolbar.js) -->
+    <div id="toolbar" role="toolbar" aria-label="Panels">
+      <button
+        type="button"
+        class="tb"
+        id="tb-layers"
+        aria-label="Layers"
+        aria-pressed="false"
+        aria-controls="left"
+        data-tip="Views, populations and display"
+      >
+        <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
+          <path d="M9 2.2 16 6 9 9.8 2 6z" />
+          <path d="m2 9.4 7 3.8 7-3.8" />
+          <path d="m2 12.6 7 3.8 7-3.8" />
+        </svg>
+        <span>Layers</span>
+      </button>
+      <button
+        type="button"
+        class="tb"
+        id="tb-dose"
+        aria-label="Dose and spectra"
+        aria-pressed="false"
+        aria-controls="drawer"
+        data-tip="Dose to a person and a chip, and the spectra, where you are <kbd>D</kbd>"
+      >
+        <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
+          <path d="M2.5 15.5h13" />
+          <path d="M3 13.5c1.6-6.5 3.2-9 5-9s2.4 4.2 3.6 6.4 2.2 3.1 3.9 3.1" />
+        </svg>
+        <span>Dose &amp; spectra</span>
+      </button>
+      <button type="button" class="tb tb-i" id="tb-share" aria-label="Share" data-tip="Share" hidden>
+        <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
+          <path d="M9 2.5v9" />
+          <path d="M5.8 5.6 9 2.5l3.2 3.1" />
+          <path d="M4.5 8.5v7h9v-7" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="tb tb-i"
+        id="tb-more"
+        aria-label="More"
+        aria-haspopup="menu"
+        aria-expanded="false"
+        aria-controls="moremenu"
+        data-tip="Tour, the game, the spectrum explorer, how it works"
+      >
+        <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
+          <circle cx="4" cy="9" r="1.5" />
+          <circle cx="9" cy="9" r="1.5" />
+          <circle cx="14" cy="9" r="1.5" />
+        </svg>
+      </button>
+    </div>
+    <!-- the bottom of the view: the timeline, and above it a running simulated event's chip -->
+    <div id="dock">
+      <div id="legrow">
+        <div id="legend" aria-label="Populations shown"></div>
         <button
-          class="btn sm acc"
-          id="tourbtn"
-          data-tip="<b>Guided tour</b><br>About two minutes, with camera moves. <kbd>T</kbd>"
+          type="button"
+          id="legbtn"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="legpop"
+          data-tip="Each population's bands and fluxes"
         >
-          Tour
+          Legend <span aria-hidden="true">▾</span>
         </button>
-        <button class="btn icon" id="helpbtn" data-tip="Controls and keyboard shortcuts <kbd>?</kbd>">
-          ?
+        <div id="scale"></div>
+      </div>
+      <div id="evchip" hidden>
+        <button type="button" id="ev-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="evpop">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M9.2 1.5 3.5 9h4l-1 5.5L12.5 7h-4z" fill="currentColor" /></svg
+          ><span id="ev-txt">Simulated</span></button
+        ><button
+          type="button"
+          id="ev-x"
+          aria-label="Stop the simulated event"
+          data-tip="Stop the simulated event"
+        >
+          ×
         </button>
       </div>
-      <p class="sub">
-        Select an energy band to show a population. Click a planet to fly to it, or empty space for the dose
-        at that point.
-      </p>
-      <!--online-->
-      <nav class="sitelinks" aria-label="Site">
-        <a
-          href="{{root}}explorer/"
-          data-tip="Spectra for any orbit or heliocentric distance, with configurable energy bins and CSV export"
-          >Spectra</a
+      <div id="timeline" role="group" aria-label="Clock" data-mode="live">
+        <button type="button" class="tl-go" id="tl-go" hidden data-tip="Back to the present <kbd>L</kbd>">
+          Go live
+        </button>
+        <span class="tl-mode" id="tl-mode" role="status"><i aria-hidden="true"></i>Live</span>
+        <button
+          type="button"
+          class="tl-date"
+          id="tl-date"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="timepanel"
         >
-        <a href="{{root}}wiki/" data-tip="Methods, sources and accuracy of each model">How it works</a>
-        <a href="{{root}}wiki/references.html" data-tip="Bibliography">Sources</a>
-      </nav>
-      <!--/online-->
+          –
+        </button>
+        <button type="button" class="tl-btn" id="tl-play" aria-label="Pause"></button>
+        <button
+          type="button"
+          class="tl-speed"
+          id="tl-speed"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="speedmenu"
+          data-tip="Clock speed <kbd>,</kbd> <kbd>.</kbd>"
+        >
+          1×
+        </button>
+        <button
+          type="button"
+          class="tl-btn tl-up"
+          id="tl-up"
+          aria-label="Time panel: simulated storms and any date"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="timepanel"
+          data-tip="Simulated storms and any date"
+        >
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path
+              d="M3.5 10 8 5.5l4.5 4.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
+    </div>
 
-      <details open id="d-pop">
-        <summary>Populations <span class="badge" id="popcount"></span></summary>
-        <div class="sec">
-          <div id="presets"></div>
-          <div id="matrix"></div>
-          <div class="row" style="margin-top: 4px">
-            <button class="btn sm" id="alloff" data-tip="Switch every population off">Clear all</button
-            ><span></span>
+    <!-- popovers: one open at a time (src/now/pop.js) -->
+    <div id="popover-root">
+      <div class="pop" id="speedmenu" role="menu" aria-label="Clock speed" hidden></div>
+      <div class="pop" id="evpop" role="dialog" aria-label="Simulated solar event" hidden></div>
+      <div class="pop pop-wide" id="timepanel" role="dialog" hidden></div>
+      <div class="pop" id="legpop" role="dialog" aria-label="Legend" hidden></div>
+      <div class="pop" id="sharepop" role="dialog" aria-labelledby="sp-title" hidden></div>
+      <div class="pop" id="moremenu" role="menu" aria-label="More" hidden>
+        <button type="button" role="menuitem" data-act="tour">Take the tour<kbd>T</kbd></button>
+        <!--online-->
+        <a role="menuitem" href="{{root}}mission/">Fly to Mars <span class="mm-sub">the game</span></a>
+        <a role="menuitem" href="{{root}}explorer/"
+          >Spectrum explorer<span class="mm-go" aria-hidden="true">↗</span></a
+        >
+        <a role="menuitem" href="{{root}}wiki/"
+          >How it works<span class="mm-go" aria-hidden="true">↗</span></a
+        >
+        <a role="menuitem" href="{{root}}wiki/references.html"
+          >Sources<span class="mm-go" aria-hidden="true">↗</span></a
+        >
+        <!--/online-->
+        <button type="button" role="menuitem" data-act="help">Keyboard and mouse<kbd>?</kbd></button>
+        <button type="button" role="menuitem" class="mm-phone" data-act="shareOptions">Share options</button>
+        <p class="mm-foot">
+          radiation.space {{version}} <span class="rev">({{revision}})</span>. Estimates for learning and
+          early trade studies, good to a factor of a few. Not for mission design or medical decisions. By
+          <a href="https://such.software/radiationspace">Such Software</a>.
+        </p>
+      </div>
+    </div>
+    <div id="coach" hidden></div>
+
+    <div id="leftcol">
+      <section id="nowcard" class="now" aria-labelledby="now-title" data-state="loading">
+        <button class="nc-bar" id="now-bar" aria-expanded="false" aria-controls="now-sheet">
+          <span class="nc-bar-top"
+            ><span class="nc-bar-title" id="now-bar-title">Space weather now</span
+            ><span class="nc-bar-age" id="now-bar-age"></span></span
+          ><span class="nc-bar-main"
+            ><span class="nc-bar-head" id="now-bar-head">–</span
+            ><span class="nc-bar-chips" id="now-bar-chips"></span
+            ><span class="nc-bar-kp" id="now-bar-kp"></span></span
+          ><span class="nc-bar-go" aria-hidden="true">›</span>
+        </button>
+        <button type="button" class="nc-share" id="now-share" aria-label="Share" hidden>
+          <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
+            <path d="M9 2.5v9" />
+            <path d="M5.8 5.6 9 2.5l3.2 3.1" />
+            <path d="M4.5 8.5v7h9v-7" />
+          </svg>
+        </button>
+        <div class="nc-sheet" id="now-sheet">
+          <div class="nc-grab" id="now-grab" aria-hidden="true"><span></span></div>
+          <div class="nc-main">
+            <h1 class="nc-brand">radiation.space</h1>
+            <div class="nc-top">
+              <h2 id="now-title">Space weather now</h2>
+              <span class="nc-age" id="now-age"></span>
+            </div>
+            <p class="nc-head" id="now-head">–</p>
+            <p class="nc-line" id="now-line">Loading NOAA space weather</p>
+            <div class="nc-off" id="now-off" hidden>
+              <p id="now-off-text"></p>
+              <button type="button" class="btn sm nc-golive" id="now-golive">Go live</button>
+            </div>
+            <ul class="nc-chips" id="now-chips" aria-label="NOAA scales">
+              <li class="sc lx"><b>R–</b></li>
+              <li class="sc lx"><b>S–</b></li>
+              <li class="sc lx"><b>G–</b></li>
+            </ul>
+            <dl class="nc-rows" id="now-rows">
+              <div class="nc-row">
+                <dt>Protons ≥10 MeV</dt>
+                <dd>–</dd>
+              </div>
+              <div class="nc-row">
+                <dt>X-rays</dt>
+                <dd>–</dd>
+              </div>
+              <div class="nc-row">
+                <dt>Kp</dt>
+                <dd>–</dd>
+              </div>
+              <div class="nc-row">
+                <dt>Solar wind</dt>
+                <dd>–</dd>
+              </div>
+              <div class="nc-row">
+                <dt>Bz</dt>
+                <dd>–</dd>
+              </div>
+            </dl>
+            <div class="nc-dose" id="now-dose">
+              <div class="nc-dose-hd">
+                <span>Dose, model</span><button class="nc-why" id="now-why" type="button">Why ›</button>
+              </div>
+              <div class="nc-dose-body" id="now-dose-body"></div>
+            </div>
+            <p class="nc-replay" id="now-replay" hidden></p>
+            <div class="nc-foot">
+              <span class="nc-src" id="now-src">Last 24 h · NOAA SWPC</span>
+              <button
+                class="nc-open"
+                id="now-open"
+                type="button"
+                aria-expanded="false"
+                aria-controls="now-details"
+              >
+                Details ›
+              </button>
+            </div>
+          </div>
+          <div class="nc-details" id="now-details" hidden>
+            <section class="nd-sec">
+              <h3>NOAA scales</h3>
+              <table class="nd-tab" id="nd-scales"></table>
+              <div class="nd-fc" id="nd-forecast"></div>
+            </section>
+            <section class="nd-sec">
+              <h3 id="nd-meas-h">Measured, last 24 h</h3>
+              <div id="nd-measured"></div>
+            </section>
+            <section class="nd-sec" id="nd-model-sec">
+              <h3 id="nd-model">What the model uses now</h3>
+              <ul class="nd-inputs" id="nd-inputs"></ul>
+              <div class="nd-dose" id="nd-dose"></div>
+              <button
+                class="nd-adjust"
+                id="nd-adjust-btn"
+                type="button"
+                aria-expanded="false"
+                aria-controls="nd-adjust"
+              >
+                Adjust inputs <span aria-hidden="true">▸</span>
+              </button>
+              <div class="nd-adj" id="nd-adjust" hidden>
+                <p class="nd-note">
+                  These set the model of the 3D view, the probe and the dose panel. The dose on this card is
+                  computed on the server from the inputs above.
+                </p>
+                <label
+                  data-tip="<b>Solar modulation potential φ</b><br>Parameterizes solar modulation of galactic cosmic rays. ~300–450 MV at solar minimum (higher flux), 900–1300 MV at maximum."
+                  ><span class="nd-in"
+                    >Solar modulation φ <span class="val" id="phiv"></span
+                    ><span class="org" id="org-phi"></span></span
+                  ><input type="range" id="phi" min="300" max="1300" step="10" value="600"
+                /></label>
+                <label
+                  data-tip="AP8/AE8 come in solar-minimum and solar-maximum versions. At solar maximum the heated upper atmosphere depletes the inner proton belt."
+                  ><span class="nd-in">Trapped belts<span class="org" id="org-solar"></span></span
+                  ><select id="solar">
+                    <option value="min">AP8/AE8 MIN</option>
+                    <option value="max">AP8/AE8 MAX</option>
+                  </select></label
+                >
+                <label
+                  data-tip="<b>Solar-wind dynamic pressure</b><br>Higher pressure (e.g. a CME) compresses the magnetopause from ~10 toward ~6 Earth radii (Shue et al. 1997)."
+                  ><span class="nd-in"
+                    >Solar-wind pressure <span class="val" id="dpv">2.0 nPa</span
+                    ><span class="org" id="org-wind"></span></span
+                  ><input type="range" id="dp" min="0.5" max="20" step="0.5" value="2"
+                /></label>
+                <label
+                  data-tip="<b>Interplanetary field Bz</b><br>Southward (negative) Bz increases solar-wind coupling and erodes the dayside magnetopause."
+                  ><span class="nd-in">IMF Bz <span class="val" id="bzv">0 nT</span></span
+                  ><input type="range" id="bz" min="-20" max="10" step="1" value="0"
+                /></label>
+              </div>
+            </section>
+            <section class="nd-sec">
+              <h3>SWPC messages, last 48 h</h3>
+              <div class="nd-msgs" id="nd-msgs"></div>
+            </section>
+            <p class="nd-src" id="nd-src">Data: NOAA SWPC, fetched by this site every 5 min.</p>
+            <div class="nd-close"><button class="btn sm" id="now-close" type="button">Close ▴</button></div>
           </div>
         </div>
-      </details>
-
-      <details id="d-cond">
-        <summary>Conditions</summary>
-        <div class="sec">
-          <label
-            data-tip="<b>Solar modulation potential φ</b><br>Parameterizes solar modulation of galactic cosmic rays. ~300–450 MV at solar minimum (higher flux), 900–1300 MV at maximum."
-            >Solar modulation φ <span class="val" id="phiv"></span
-            ><input type="range" id="phi" min="300" max="1300" step="10" value="600"
-          /></label>
-          <label
-            data-tip="AP8/AE8 come in solar-minimum and solar-maximum versions. At solar maximum the heated upper atmosphere depletes the inner proton belt."
-            >Trapped belts<select id="solar">
-              <option value="min">AP8/AE8 MIN</option>
-              <option value="max">AP8/AE8 MAX</option>
-            </select></label
-          >
-          <label
-            data-tip="<b>Solar-wind dynamic pressure</b><br>Higher pressure (e.g. a CME) compresses the magnetopause from ~10 toward ~6 Earth radii (Shue et al. 1997)."
-            >Solar-wind pressure <span class="val" id="dpv">2.0 nPa</span
-            ><input type="range" id="dp" min="0.5" max="20" step="0.5" value="2"
-          /></label>
-          <label
-            data-tip="<b>Interplanetary field Bz</b><br>Southward (negative) Bz increases solar-wind coupling and erodes the dayside magnetopause."
-            >IMF Bz <span class="val" id="bzv">0 nT</span
-            ><input type="range" id="bz" min="-20" max="10" step="1" value="0"
-          /></label>
+        <p class="vh" id="now-announce" aria-live="polite"></p>
+      </section>
+      <div class="panel drawer" id="left" role="region" aria-labelledby="left-title">
+        <div class="dr-top">
+          <h2 id="left-title">Layers</h2>
+          <button type="button" class="x" id="left-x" aria-label="Close Layers">×</button>
         </div>
-      </details>
-
-      <details id="d-disp">
-        <summary>Display</summary>
-        <div class="sec">
+        <section class="ly-sec">
+          <h3>Views</h3>
+          <div id="presets" class="views"></div>
+        </section>
+        <section class="ly-sec" id="d-pop">
+          <h3>Populations <span class="badge" id="popcount"></span></h3>
+          <div id="matrix"></div>
+          <div class="ly-acts">
+            <button type="button" class="btn sm" id="alloff" data-tip="Switch every population off">
+              Clear all
+            </button>
+            <button
+              type="button"
+              class="btn sm"
+              id="allbands"
+              data-tip="Every band of every population, and a simulated solar event"
+            >
+              Every band
+            </button>
+          </div>
+        </section>
+        <details id="d-disp">
+          <summary>Display</summary>
           <div class="checks">
             <label
               data-tip="Interplanetary magnetic field lines for a 400 km/s wind, co-rotating with the Sun"
@@ -149,7 +393,7 @@
               ><input type="checkbox" data-ctx="field" /> Earth's field</label
             >
             <label
-              data-tip="Magnetopause (Shue 1997) and bow shock outlines; they respond to the Conditions sliders"
+              data-tip="Magnetopause (Shue 1997) and bow shock outlines. Live, they follow the solar wind measured at L1; Adjust inputs in the Now card sets them by hand"
               ><input type="checkbox" data-ctx="mp" /> Magnetopause</label
             >
             <label data-tip="The probe's seven reference spacecraft orbits, from the ISS orbit to GTO"
@@ -174,68 +418,97 @@
               ><input type="checkbox" id="highlights" checked /> Highlights</label
             >
             <label
-              data-tip="Enlarges the Sun, planets and Earth system to a minimum apparent size; the factor is shown below the navigation bar. True scale at close range."
+              data-tip="Enlarges the Sun, planets and Earth system to a minimum apparent size; the factor is shown at the end of the legend row. True scale at close range."
               ><input type="checkbox" id="magnify" checked /> Magnify bodies</label
             >
           </div>
-          <button class="btn sm" id="shot" data-tip="Save the current view as PNG">Save PNG</button>
+        </details>
+      </div>
+    </div>
+
+    <!-- phones: where the navigation bar goes (src/now/places.js) -->
+    <section class="panel drawer" id="places" aria-labelledby="places-title" hidden>
+      <div class="dr-top">
+        <h2 id="places-title">Places</h2>
+        <button type="button" class="x" id="places-x" aria-label="Close Places">×</button>
+      </div>
+      <div id="pl-body"></div>
+      <!--online-->
+      <a class="pl-mars" href="{{root}}mission/">
+        <span class="pl-mars-i" aria-hidden="true"></span>
+        <span class="pl-mars-t"
+          ><b>Fly to Mars</b><span>The game: get a crew there with as little dose as you can</span></span
+        >
+        <span class="pl-mars-go">Play the trip <span aria-hidden="true">›</span></span>
+      </a>
+      <!--/online-->
+    </section>
+
+    <!-- the right side: the numbers about a place (src/hud/panels.js) -->
+    <aside class="panel drawer" id="drawer" aria-labelledby="dr-name" hidden>
+      <div class="dr-top">
+        <div class="dr-place">
+          <span class="dr-eyebrow" id="dr-eyebrow">Earth orbit</span>
+          <h2 id="dr-name">ISS</h2>
+          <span class="dr-detail" id="dr-detail"></span>
         </div>
-      </details>
-      <p class="foot">
-        radiation.space {{version}} <span class="rev">({{revision}})</span>. Estimates for learning and early
-        trade studies, good to a factor of a few. Not for mission design or medical decisions. Developed and
-        hosted by <a href="https://such.software/radiationspace">Such Software</a>.
-      </p>
-    </div>
-
-    <div class="panel" id="probe"></div>
-    <div class="panel" id="dose" role="dialog" aria-label="Dose here"></div>
-    <div id="dstrip" hidden></div>
-    <div id="evctl" class="evctl">
-      <label
-        data-tip="Measured event whose proton spectrum (peak or fluence) the probe uses. Band fits to GOES data."
-        >Reference SEP event<select id="event"></select
-      ></label>
-      <div class="row">
-        <label
-          data-tip="GOES soft X-ray class. It sets the thermal soft X-rays, the hard X-ray power law (Battaglia 2005) and the γ-line fluxes."
-          >Flare class<select id="flare">
-            <option>M1</option>
-            <option>X1</option>
-            <option>X5</option>
-            <option>X10</option>
-            <option selected>X17</option>
-            <option>X28</option>
-          </select></label
-        >
-        <label
-          data-tip="Flare longitude as seen from Earth. Near W60 the Parker field line connects to Earth; protons from east-limb flares are directed elsewhere."
-          >Flare site <span class="val" id="westv">W60</span
-          ><input type="range" id="west" min="-90" max="90" step="5" value="60"
-        /></label>
+        <button type="button" class="x" id="dr-x" aria-label="Close Dose and spectra">×</button>
       </div>
-      <div class="row">
-        <button
-          class="btn acc"
-          id="go"
-          data-tip="Starts the event. Photons, neutrons and protons propagate from the Sun at physical speeds on the simulation clock."
-        >
-          Start event</button
-        ><button class="btn" id="stop">Stop</button>
+      <div class="dr-where" id="dr-where"></div>
+      <div class="segc" id="dr-tabs" role="tablist" aria-label="Dose or spectra">
+        <button type="button" role="tab" id="dr-t-dose" aria-selected="true" aria-controls="dose">
+          Dose
+        </button>
+        <button type="button" role="tab" id="dr-t-spectra" aria-selected="false" aria-controls="probe">
+          Spectra
+        </button>
       </div>
-    </div>
+      <div class="dr-tab" id="dose" role="tabpanel" aria-labelledby="dr-t-dose"></div>
+      <div class="dr-tab" id="probe" role="tabpanel" aria-labelledby="dr-t-spectra" hidden></div>
+    </aside>
 
-    <div id="mtabs" role="toolbar" aria-label="Panels">
-      <button class="btn" id="m-layers" aria-pressed="false">Layers</button>
-      <button class="btn" id="m-probe" aria-pressed="false">Probe</button>
-      <button class="btn" id="m-dose" aria-pressed="false">Dose</button>
-    </div>
+    <!-- phones: the panels as sheets, one at a time -->
+    <nav id="tabbar" aria-label="Panels">
+      <button type="button" id="tab-layers" data-tab="layers" aria-pressed="false" aria-controls="left">
+        <svg viewBox="0 0 18 18" width="20" height="20" aria-hidden="true">
+          <path d="M9 2.2 16 6 9 9.8 2 6z" />
+          <path d="m2 9.4 7 3.8 7-3.8" />
+          <path d="m2 12.6 7 3.8 7-3.8" />
+        </svg>
+        <span>Layers</span>
+      </button>
+      <button type="button" id="tab-places" data-tab="places" aria-pressed="false" aria-controls="places">
+        <svg viewBox="0 0 18 18" width="20" height="20" aria-hidden="true">
+          <circle cx="9" cy="9" r="3.3" />
+          <ellipse cx="9" cy="9" rx="7.6" ry="2.9" transform="rotate(-24 9 9)" />
+        </svg>
+        <span>Places</span>
+      </button>
+      <button type="button" id="tab-dose" data-tab="dose" aria-pressed="false" aria-controls="drawer">
+        <svg viewBox="0 0 18 18" width="20" height="20" aria-hidden="true">
+          <path d="M2.5 15.5h13" />
+          <path d="M3 13.5c1.6-6.5 3.2-9 5-9s2.4 4.2 3.6 6.4 2.2 3.1 3.9 3.1" />
+        </svg>
+        <span>Dose</span>
+      </button>
+      <button
+        type="button"
+        id="tab-more"
+        data-tab="more"
+        aria-pressed="false"
+        aria-haspopup="menu"
+        aria-controls="moremenu"
+      >
+        <svg viewBox="0 0 18 18" width="20" height="20" aria-hidden="true">
+          <circle cx="4" cy="9" r="1.5" />
+          <circle cx="9" cy="9" r="1.5" />
+          <circle cx="14" cy="9" r="1.5" />
+        </svg>
+        <span>More</span>
+      </button>
+    </nav>
 
     <div class="panel" id="card" role="dialog" aria-live="polite"></div>
-    <div id="hint">
-      Drag: orbit · scroll: zoom · double-click: approach · click a planet: fly to it · Esc: free view · click
-      empty space: dose at that point · <kbd>?</kbd> help
-    </div>
     <div id="spotcap" aria-live="polite"></div>
     <div id="tip" role="tooltip"></div>
 
@@ -285,8 +558,16 @@
             </td>
           </tr>
           <tr>
+            <td><kbd>N</kbd></td>
+            <td>space weather now: open or close the details of the card</td>
+          </tr>
+          <tr>
+            <td><kbd>L</kbd></td>
+            <td>go live: the clock back to the present, at real time</td>
+          </tr>
+          <tr>
             <td><kbd>Space</kbd></td>
-            <td>play / pause</td>
+            <td>play / pause; a pause keeps the view live for 10 minutes, and play returns to the present</td>
           </tr>
           <tr>
             <td><kbd>,</kbd> <kbd>.</kbd></td>
@@ -294,7 +575,7 @@
           </tr>
           <tr>
             <td>click empty space</td>
-            <td>place a pin: the probe and dose panel evaluate a person and a silicon chip at that point</td>
+            <td>place a pin: Dose and spectra evaluates a person and a silicon chip at that point</td>
           </tr>
           <tr>
             <td><kbd>Esc</kbd>, or click the body in focus</td>
@@ -306,8 +587,8 @@
           <tr>
             <td><kbd>D</kbd></td>
             <td>
-              dose panel: person and silicon chip, bare and inside a spacecraft, by particle type, on a log
-              ladder of reference doses
+              Dose and spectra: a person and a silicon chip, bare and inside a spacecraft, by particle type,
+              on log ladders of reference doses; and the spectra at the place
             </td>
           </tr>
           <tr>
@@ -335,6 +616,7 @@
         <div style="text-align: right; margin-top: 10px"><button class="btn" id="helpx">Close</button></div>
       </div>
     </div>
+    <script src="{{now_js}}"></script>
     <script src="{{js}}"></script>
   </body>
 </html>

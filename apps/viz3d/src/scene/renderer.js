@@ -7,6 +7,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { PHONE } from '../now/media.js';
 
 // Glow: the particle populations and the Sun (render layer GLOW) are drawn a second time into a
 // half-resolution target, blurred by a bloom pass, and added over the normal frame. The normal
@@ -24,7 +25,8 @@ export function installRenderer(app) {
     canvas,
     antialias: true,
     logarithmicDepthBuffer: true,
-    preserveDrawingBuffer: true,
+    // no preserveDrawingBuffer (a frame-rate cost on phones): Save image draws a frame and reads
+    // it in the same task (now/share.js)
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x05070b);
@@ -55,7 +57,7 @@ export function installRenderer(app) {
 
   // Bloom strength, threshold and source opacity (URL gS, gT, gK override them for tuning). A small
   // screen packs the same particles into fewer pixels, so it gets a gentler glow.
-  const SMALL = matchMedia('(max-width: 760px)').matches;
+  const SMALL = matchMedia(PHONE).matches;
   const GLOW_TUNE = {
     s: +(app.link.dev.gS || (SMALL ? 1.0 : 1.4)),
     t: +(app.link.dev.gT || 0.05),

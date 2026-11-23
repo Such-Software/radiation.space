@@ -123,32 +123,62 @@ const fmtBananas = (sv) => {
       : `${n / 1e6 >= 1 ? (n / 1e6).toPrecision(2) + ' million' : Math.round(n / 1e3).toLocaleString('en-US') + ' thousand'} bananas`;
 };
 
+/** A small log bar from a third of the measured low to three times its high, the range shaded and the model marked. */
+function checkBar(v, m) {
+  const lo = Math.log10(m.lo / 3),
+    hi = Math.log10(m.hi * 3);
+  const x = (q) => ((Math.log10(Math.min(Math.max(q, 10 ** lo), 10 ** hi)) - lo) / (hi - lo)) * 100;
+  return `<span class="r" style="left:${x(m.lo).toFixed(1)}%;width:${(x(m.hi) - x(m.lo)).toFixed(1)}%"></span><span class="k" style="left:${x(v).toFixed(1)}%"></span>`;
+}
+
 // ------------------------------------------------------------------ panel
+/** Measured doses beside the model, by orbit key. Values and sources: data/provenance.json. */
+export const MEASURED = {
+  'c_400_51.6': {
+    lo: 0.2,
+    hi: 0.36,
+    name: 'DOSIS',
+    tip: '<b>Measured: 0.20 to 0.36 mGy/day</b><br>Passive dosimeters at 11 places in the Columbus module, absorbed dose (Berger et al. 2016, DOSIS).',
+  },
+};
+
+/**
+ * The Dose tab of the Dose and spectra drawer: four targets (a person on a spacewalk and inside,
+ * a silicon chip exposed and inside) behind the chosen wall over the chosen duration, on log
+ * ladders of reference doses, with the check against measurement where one exists. The rows come
+ * from the engine's `doses` op on the probe's last result (engine.js).
+ */
 export class DosePanel {
-  constructor(el) {
+  /**
+   * @param {HTMLElement} el  the tab's body
+   * @param {{ call: Function }} engine
+   */
+  constructor(el, engine) {
     this.el = el;
+    this.engine = engine;
     this.wall = 10;
     this.dur = 1;
-    this.raw = null;
     this.where = '';
+    this.gen = 0;
     el.innerHTML = `
-      <div class="dh"><b>Dose here</b><span class="dw" id="d-where"></span>
+      <div class="dctl">
         <label class="dsel" data-tip="How long the exposure lasts at a constant rate. During a solar event, 'Whole event' gives the event-integrated dose instead.">For<select id="d-dur"></select></label>
-        <label class="dsel" data-tip="Aluminum wall of the spacecraft, as a spherical shell (Geant4 responses from 0.3 to 100 g/cm²). ISS interior: the as-built shielding distribution at a typical point inside the station, median 55 g/cm² (Koontz et al. 2005), folded direction by direction.">Spacecraft wall<select id="d-wall">${WALLS.map((t) => `<option value="${t}"${t === 10 ? ' selected' : ''}>${HABITATS[t] ? wallText(t) : `${t} g/cm² Al · ${mm(t)} mm`}</option>`).join('')}</select></label>
-        <button class="x" id="d-x" aria-label="Close">×</button></div>
-      <div class="dctx" id="d-ctx"></div>
+        <label class="dsel" data-tip="Aluminum wall of the spacecraft, as a spherical shell (Geant4 responses from 0.3 to 100 g/cm²). ISS interior: the as-built shielding distribution at a typical point inside the station, median 55 g/cm² (Koontz et al. 2005), folded direction by direction.">Wall<select id="d-wall">${WALLS.map((t) => `<option value="${t}"${t === 10 ? ' selected' : ''}>${HABITATS[t] ? wallText(t) : `${t} g/cm² Al · ${mm(t)} mm`}</option>`).join('')}</select></label>
+      </div>
       <div class="dleg" id="d-leg"></div>
       <div class="drows" id="d-rows"></div>
-      <div class="dlad"><div class="dlt">People <span class="m">dose equivalent, next to everyday and regulatory references</span></div><svg id="d-hum"></svg></div>
-      <div class="dlad"><div class="dlt">Chips <span class="m">total ionizing dose in silicon, next to MIL-PRF-38535 hardness levels</span></div><svg id="d-chip"></svg></div>
+      <div class="dlad"><div class="dlt">People <span class="m">dose equivalent, beside everyday and regulatory references</span></div><svg id="d-hum"></svg></div>
+      <div class="dlad"><div class="dlt">Chips <span class="m">total ionizing dose in silicon, beside MIL-PRF-38535 hardness levels</span></div><svg id="d-chip"></svg></div>
+      <div class="dcheck" id="d-check" hidden></div>
+      <div class="dctx" id="d-ctx"></div>
+      <p class="drec" id="d-rec" hidden></p>
       <div class="dnote" id="d-note"></div>`;
-    el.querySelector('#d-x').onclick = () => this.close();
     el.querySelector('#d-dur').onchange = (e) => {
       this.dur = e.target.value === 'event' ? 'event' : +e.target.value;
       this.render();
     };
     el.querySelector('#d-ctx').onclick = (e) => {
-      if (e.target.id === 'd-start' && this.onStartEvent) this.onStartEvent();
+      if (e.target.closest('#d-start') && this.onStartEvent) this.onStartEvent();
     };
     this.durOptions();
     el.querySelector('#d-wall').onchange = (e) => {
@@ -159,20 +189,9 @@ export class DosePanel {
     el.addEventListener('pointermove', (e) => this.hover(e));
     el.addEventListener('pointerleave', () => hideTip());
   }
+  /** Whether the tab is on screen (hud/panels.js sets it). */
   get isOpen() {
-    return this.el.classList.contains('open');
-  }
-  open() {
-    this.el.classList.add('open');
-    this.recompute();
-  }
-  close() {
-    this.el.classList.remove('open');
-    hideTip();
-  }
-  toggle() {
-    if (this.isOpen) this.close();
-    else this.open();
+    return this.isVisible ? this.isVisible() : true;
   }
   /**
    * The wall that fits the probe's location (the ISS interior on the ISS orbit). A choice made in
@@ -188,34 +207,51 @@ export class DosePanel {
       this.el.querySelector('#d-wall').value = String(w);
     }
   }
-  update(raw, where, flags, evi) {
+  /** The probe's new result ({ rid }), where it is, its flags and the event's state ({ on, evRid, ... }). */
+  update(out, where, flags, evi) {
     const was = this.evi && this.evi.on;
-    this.raw = raw;
+    this.rid = out.rid;
     this.where = where;
     this.flags = flags || [];
     this.evi = evi || { on: false };
     if (!!was !== !!this.evi.on) {
-      if (this.evi.on && this.evi.raw) this.dur = 'event';
+      if (this.evi.on && this.evi.evRid != null) this.dur = 'event';
       else if (this.dur === 'event') this.dur = 1;
       this.durOptions();
     }
+    this.stale = true;
     if (this.isOpen) this.recompute();
   }
   durOptions() {
-    const ev = this.evi && this.evi.on && this.evi.raw,
+    const ev = this.evi && this.evi.on && this.evi.evRid != null,
       sel = this.el.querySelector('#d-dur');
     sel.innerHTML =
       (ev ? `<option value="event">Whole event</option>` : '') +
       DUR.map(([l, d]) => `<option value="${d}">${l}</option>`).join('');
     sel.value = String(this.dur);
   }
-  recompute() {
-    if (!this.raw) return;
-    const t0 = performance.now();
-    this.T = computeDoses(this.raw, this.wall);
-    this.TE = this.evi && this.evi.raw ? computeDoses(this.evi.raw, this.wall) : null;
-    this.ms = performance.now() - t0;
+  /** Ask the engine for the rows behind the wall; a newer request supersedes this one. */
+  async recompute() {
+    if (this.rid == null) return;
+    const gen = ++this.gen;
+    const evRid = this.evi && this.evi.evRid != null ? this.evi.evRid : null;
+    let out;
+    try {
+      out = await this.engine.call('doses', { rid: this.rid, wall: this.wall, evRid });
+    } catch (e) {
+      console.error(e);
+      return;
+    }
+    if (!out || gen !== this.gen) return;
+    this.T = out.rate;
+    this.TE = out.event || null;
+    this.stale = false;
     this.render();
+  }
+  /** The tab came on screen: bring it up to date. */
+  shown() {
+    if (this.stale || !this.T) this.recompute();
+    else this.render();
   }
 
   render() {
@@ -225,13 +261,12 @@ export class DosePanel {
     const T = whole ? this.TE : this.T,
       d = whole ? 1 / 86400 : this.dur === 'event' ? 1 : this.dur; // fluence spectra: "per day" x 86400
     this.cur = { T, d };
-    el.querySelector('#d-where').textContent = this.where;
     const ev = this.evi || {};
     el.querySelector('#d-ctx').innerHTML = whole
       ? `<b>Whole event:</b> ${esc(ev.label)}, solar protons and neutrons integrated over the event (fluence). It excludes the cosmic-ray background. Inside 1 AU the fluence scales as r⁻²; beyond 1 AU the model keeps the 1 AU value (conservative).`
       : ev.on
         ? `<b>Solar event running:</b> the solar-proton part uses the event's <i>peak</i> rate, which lasts hours, not days. Pick "Whole event" for the event total. Peak rates scale as r<sup>−2.7</sup> inside 1 AU.`
-        : `<b>Quiet conditions.</b> Sunlight and the ~1 keV solar wind are stopped within micrometers of a suit or hull; the dose here is from galactic cosmic rays, which increase slowly with heliocentric distance. Solar particle events, which scale as r⁻² or steeper inside 1 AU: <button class="btn sm" id="d-start">Start a solar event</button>`;
+        : `<b>Quiet conditions.</b> Sunlight and the ~1 keV solar wind are stopped within micrometers of a suit or hull; the dose here is from galactic cosmic rays${ev.inside ? ' and the trapped belts' : ''}. Solar particle events scale as r⁻² or steeper inside 1 AU. <button type="button" class="btn sm acc" id="d-start" data-tip="Starts the chosen reference event at the clock's time; the camera and the date stay where they are">Simulate a solar event here</button>`;
     const present = CATS.filter((c) => T.some((x) => x.cats[c.k] > 1e-3 * x.perDay));
     el.querySelector('#d-leg').innerHTML = present
       .map((c) => `<span><i style="background:${c.color}"></i>${c.name}</span>`)
@@ -307,8 +342,33 @@ export class DosePanel {
         ][e + 4];
       },
     );
+    // the check against measurement (the ISS: DOSIS, absorbed dose inside the station)
+    const chk = el.querySelector('#d-check');
+    const m = ev.place && MEASURED[ev.place];
+    chk.hidden = !(m && ev.strip);
+    if (m && ev.strip) {
+      const v = ev.strip.mGy;
+      const f = (x) => (x >= 10 ? x.toFixed(0) : x >= 1 ? x.toFixed(1) : x.toFixed(2));
+      const verdict =
+        v >= m.lo && v <= m.hi
+          ? 'Inside the measured range.'
+          : v > m.hi
+            ? `Above the measured range, by a factor of ${(v / m.hi).toFixed(1)}.`
+            : `Below the measured range, by a factor of ${(m.lo / v).toFixed(1)}.`;
+      chk.innerHTML =
+        `<div class="dck-h">Check against measurement</div>` +
+        `<div class="dck-v"><span class="dck-m" data-tip="<b>Model: absorbed dose inside the station</b><br>Orbit average${ev.on ? ' at the event peak' : ''}, in water, behind the ISS interior shielding. Expected accuracy: a factor of 2 to 3."><b>${f(v)}</b> mGy/day <span class="m">model</span></span>` +
+        `<span class="dck-x" data-tip="${esc(m.tip)}"><b>${m.lo.toFixed(2)} to ${m.hi.toFixed(2)}</b> <span class="m">measured (${m.name})</span></span></div>` +
+        `<div class="dck-bar" aria-hidden="true">${checkBar(v, m)}</div>` +
+        `<p class="m">${verdict} Absorbed dose inside the station; the people rows above are dose equivalent, in mSv.</p>`;
+    }
+    // where the drawer's inputs differ from those of the Now card's dose (live-ux 3.4)
+    const rec = el.querySelector('#d-rec');
+    const why = this.reconcile ? this.reconcile({ wall: this.wall }) : null;
+    rec.hidden = !why;
+    rec.textContent = why ? `Not the Now value: ${why}.` : '';
     el.querySelector('#d-note').innerHTML =
-      `Estimated accuracy: a factor of 2–3. <span class="meth" data-tip="${esc(METHODS)}">Method</span> · hover a bar segment or a reference for details. ${wikiLink('dose', 'Method and sources')}`;
+      `Accuracy: a factor of 2 to 3. <span class="meth" data-tip="${esc(METHODS)}">Method</span> · hover a bar segment or a reference for details. ${wikiLink('dose', 'Method and sources')}`;
   }
 
   // Log ladder: references as icons (or short letters) above the axis, hover for name, value and source;
@@ -351,12 +411,15 @@ export class DosePanel {
       );
     }
     parts.push(`<line x1="${padL}" y1="${axY}" x2="${W - padR}" y2="${axY}" class="ax"/>`);
+    // a label every decade where there is room, else every second or third
+    const every = Math.max(1, Math.ceil(54 / ((W - padL - padR) / (e1 - e0))));
     for (let e = e0; e <= e1; e++) {
       const x = X(10 ** e);
-      parts.push(
-        `<line x1="${x}" y1="${axY - 3}" x2="${x}" y2="${axY + 3}" class="ax"/>`,
-        `<text x="${x}" y="${axY + 14}" class="tl" text-anchor="middle">${tickLab(10 ** e)}</text>`,
-      );
+      parts.push(`<line x1="${x}" y1="${axY - 3}" x2="${x}" y2="${axY + 3}" class="ax"/>`);
+      if ((e - e0) % every === 0)
+        parts.push(
+          `<text x="${x}" y="${axY + 14}" class="tl" text-anchor="middle">${tickLab(10 ** e)}</text>`,
+        );
     }
     const clampX = (v) => X(Math.min(Math.max(v, 10 ** e0), 10 ** e1));
     const short = { eva: 'Spacewalk', crew: 'Inside', chip: 'Exposed', chipin: 'Inside' };

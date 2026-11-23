@@ -231,6 +231,20 @@ export const EVERYTHING = {
   alb: [0],
 };
 
+/**
+ * The Views of the Layers drawer (live-ux 13), in order: presets by name, with the label shown.
+ * Overview is left out (Everything covers it; links that name it still work) and All bands is the
+ * drawer's Every band button.
+ */
+export const VIEWS = [
+  { preset: 'Everything', label: 'Everything' },
+  { preset: 'Radiation belts', label: 'Radiation belts' },
+  { preset: 'Inner heliosphere', label: 'Inner heliosphere' },
+  { preset: 'Jovian electrons', label: 'Jovian electrons' },
+  { preset: 'Cosmic rays near Earth', label: 'Cosmic rays near Earth' },
+  { preset: 'Solar storm', label: 'Solar storm, simulated' },
+];
+
 export const PRESETS = {
   Overview: {
     focus: 'earth',
@@ -307,17 +321,40 @@ export const PRESETS = {
   },
 };
 
-// Guided tour: each step sets layers, context, camera, speed and (optionally) an event.
+// Guided tour: it starts with the present; each later stop sets layers, display, camera, speed and
+// (optionally) an event.
 /**
  * The simulated event of the tour's storm stops, whatever was chosen before: their text names the
  * X17 flare at W60 with the spectrum of 28 October 2003.
  */
 const TOUR_EVENT = { key: 'sep2003_oct28', flare: 'X17', west: 60 };
 
+/**
+ * Each stop: title, text (HTML), the view (focus, dist, az, el, rate, layers, ctx, event, live,
+ * shield), `highlight` (an element id, or a list: the first on screen pulses, so a desktop's
+ * toolbar button and a phone's tab can share a stop), `then` (a second highlight a moment later),
+ * `drawer` (the Dose and spectra tab a desktop opens beside the card), `requires` (an element the
+ * stop needs, else it is skipped) and `keep` (the view stays as it is).
+ */
 export const TOUR = [
   {
+    title: 'Space weather now',
+    text: "The tour starts with the present. The card at the top is today's space weather from NOAA, fetched by this site every five minutes: the storm scales, solar protons, flare X-rays, the Kp index and the solar wind at L1, each with its last 24 hours, and the model's dose for the ISS crew and for deep space. Open it for the details, the charts and NOAA's three-day forecast. The timeline at the bottom is the clock: Live is the present, and its date opens any other time and the simulated solar storms. The tour takes about two minutes; use → or Next.",
+    focus: 'earth',
+    dist: 30 * RE,
+    az: 215,
+    el: 22,
+    rate: 1,
+    live: true,
+    requires: 'nowcard',
+    highlight: 'nowcard',
+    then: 'timeline',
+    layers: { tp: [1], te: [1] },
+    ctx: ['field', 'mp', 'sats', 'labels', 'stars'],
+  },
+  {
     title: 'Space radiation, from interstellar space to low Earth orbit',
-    text: 'Particle and photon populations from beyond the heliopause to low Earth orbit, on a live clock. Drag to orbit, scroll to zoom, click a planet to fly to it. The tour takes about two minutes; use → or Next.',
+    text: 'Particle and photon populations from beyond the heliopause to low Earth orbit, on a live clock, a day per second here. Drag to look around, scroll or pinch to zoom, and click or tap a planet to fly to it.',
     focus: 'sun',
     dist: 3.4,
     az: 235,
@@ -350,13 +387,14 @@ export const TOUR = [
   },
   {
     title: 'Voyager 1, a light-day out',
-    text: 'Voyager 1 crossed the heliopause on August 25, 2012, at 121.6 AU, and is now more than a light-day from Earth. Out there the cosmic rays are the interstellar spectrum, no longer held back by the solar wind. Labels on its track mark where it crossed the termination shock in 2004 and the heliopause in 2012; the right panel gives the free-space flux where it is now.',
+    text: 'Voyager 1 crossed the heliopause on August 25, 2012, at 121.6 AU, and is now more than a light-day from Earth. Out there the cosmic rays are the interstellar spectrum, no longer held back by the solar wind. Labels on its track mark where it crossed the termination shock in 2004 and the heliopause in 2012; Dose and spectra gives the free-space flux where it is now.',
     focus: 'voyager1',
     dist: 400,
     az: 160,
     el: 30,
     rate: 86400,
-    highlight: 'probe',
+    drawer: 'spectra',
+    highlight: ['drawer', 'tab-dose'],
     layers: { gcr_p: [1] },
     ctx: ['probes', 'labels', 'stars'],
   },
@@ -373,7 +411,7 @@ export const TOUR = [
   },
   {
     title: "Earth's radiation belts",
-    text: 'Trapped protons (green, inner belt) and electrons (pink, two belts separated by a slot) bounce between hemispheres and drift azimuthally, protons westward and electrons eastward. Rings mark spacecraft orbits: hover for details, click to set the probe orbit, double-click to follow.',
+    text: 'Trapped protons (green, inner belt) and electrons (pink, two belts separated by a slot) bounce between hemispheres and drift around Earth, protons westward and electrons eastward. The outline facing the Sun is the magnetopause, which the measured solar wind pushes in and lets out. Rings mark spacecraft orbits: point at one for its name, click or tap it to put Dose and spectra on it, double-click to follow.',
     focus: 'earth',
     dist: 26 * RE,
     az: 205,
@@ -406,8 +444,8 @@ export const TOUR = [
     ctx: ['spiral', 'orbits', 'labels', 'stars'],
   },
   {
-    title: 'Spectra and dose: the probe',
-    text: 'The right panel shows spectra at the focused body, here an ISS orbit during the event. Selecting a wall thickness folds the spectra through Geant4 aluminum-shell responses and gives the internal dose. Tabs select the species.',
+    title: 'Dose and spectra',
+    text: 'Dose and spectra (the Dose tab on a phone) gives the numbers about a place, here the ISS orbit during the event. Its Dose tab puts a person and a silicon chip, bare and behind a wall, on log ladders of familiar doses; a wall thickness folds the spectra through Geant4 aluminum-shell responses. Its Spectra tab shows the fluxes by species. Click or tap empty space to ask the same anywhere.',
     focus: 'earth',
     dist: 30 * RE,
     az: 205,
@@ -415,28 +453,15 @@ export const TOUR = [
     rate: 600,
     event: TOUR_EVENT,
     shield: 10,
-    highlight: 'probe',
+    drawer: 'dose',
+    highlight: ['drawer', 'tab-dose'],
     layers: { tp: [1], te: [1], sep: [1] },
     ctx: ['field', 'mp', 'sats', 'labels', 'stars'],
   },
   {
-    title: 'Space weather now',
-    text: "The strip under the clock is today's space weather from NOAA, fetched by this site every five minutes: flare X-rays, solar protons, the Kp index and the solar wind at L1. Click it for the details and NOAA's three-day forecast. The explorer opens on the present; Live returns to it from any date.",
-    focus: 'earth',
-    dist: 30 * RE,
-    az: 215,
-    el: 22,
-    rate: 1,
-    live: true,
-    requires: 'wx',
-    highlight: 'wx',
-    layers: { tp: [1], te: [1] },
-    ctx: ['field', 'sats', 'labels', 'stars'],
-  },
-  {
     title: 'Your turn',
-    text: 'Populations are toggled individually in the left panel; each has an introductory card on first use. Tooltips explain each control; planets and satellites are selectable; ? lists the shortcuts.',
+    text: 'Layers picks a view or switches each population, and each population has a short card the first time you show it. The planets in the view and the bar of bodies at the top (Places on a phone) fly you anywhere; the date on the timeline goes to any other time; Share sends this view, live or as it is now. Every control explains itself on hover, and ? lists the shortcuts.',
     keep: true,
-    highlight: 'left',
+    highlight: ['tb-layers', 'tab-layers'],
   },
 ];
