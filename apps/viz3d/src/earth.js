@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { feature } from 'topojson-client';
 import land from 'world-atlas/land-110m.json' with { type: 'json' };
 import { makePoints, f32 } from './tracers.js';
+import { disposeTree } from './scene/dispose.js';
 import { rng, gauss, isoDir, sph, GEOMAG, OBLIQ, gmst, shue, R_E_KM } from './astro.js';
 import TRAPPED from '../../../data/trapped.json' with { type: 'json' };
 import * as SR from '../../../model/index.js';
@@ -187,7 +188,11 @@ export class EarthSystem {
   }
 
   _magnetopause(Dp, Bz) {
-    if (this.context.mp) this.gse.remove(this.context.mp);
+    // Rebuilt on every slider input and recorded wind change: free the old outline's buffers.
+    if (this.context.mp) {
+      this.gse.remove(this.context.mp);
+      disposeTree(this.context.mp);
+    }
     const s = shue(Dp, Bz),
       grp = new THREE.Group();
     // thMax: how far around from the nose the outline goes. Both stop a little past the dawn-dusk

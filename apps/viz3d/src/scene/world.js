@@ -5,6 +5,7 @@
  * 10, 11 (the probes) and 12.
  */
 import * as THREE from 'three';
+import { disposeTree } from './dispose.js';
 import {
   PLANETS,
   helio,
@@ -111,6 +112,8 @@ void main(){
   const orbitLines = new THREE.Group();
   world.add(orbitLines);
   function buildOrbits() {
+    // Rebuilt every 30 simulated days and on each time jump: free the old lines' buffers.
+    disposeTree(orbitLines);
     orbitLines.clear();
     for (const p of PLANETS) {
       const pts = orbitPath(p.key, st.ms, 512).map((v) => new THREE.Vector3(...v));
