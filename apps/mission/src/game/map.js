@@ -28,6 +28,23 @@ function orbit(fn, startMs, days) {
   return pts;
 }
 
+/** Words of `text` in lines no wider than `maxW` at `size` px. */
+function fitLines(ctx, text, maxW, size, family) {
+  ctx.font = `${size}px ${family}`;
+  if (ctx.measureText(text).width <= maxW) return [text];
+  const lines = [];
+  let cur = '';
+  for (const w of text.split(' ')) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (cur && ctx.measureText(next).width > maxW) {
+      lines.push(cur);
+      cur = w;
+    } else cur = next;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
 export function createMap(C) {
   let cache = null;
   const streams = Array.from({ length: 90 }, (_, i) => ({ f: (i * 0.618) % 1, off: ((i * 0.37) % 1) - 0.5 }));
@@ -145,22 +162,16 @@ export function createMap(C) {
     }
 
     // planets and the ship
-    const dot = (p, col, rad, label) => {
+    const dot = (p, col, rad) => {
       const [X, Y] = P(p[0], p[1]);
       ctx.fillStyle = col;
       ctx.beginPath();
       ctx.arc(X, Y, rad, 0, TAU);
       ctx.fill();
-      if (label && s.big) {
-        ctx.fillStyle = C.ink2;
-        ctx.font = `${12 * u}px ${C.sans}`;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(label, X + rad + 5, Y);
-      }
+      return [X, Y, rad];
     };
-    dot(e, '#7fb2ff', s.big ? 5 : 3.5, 'Earth');
-    dot(m, '#e08a5f', s.big ? 4.5 : 3, 'Mars');
+    const de = dot(e, '#7fb2ff', s.big ? 5 : 3.5);
+    const dm = dot(m, '#e08a5f', s.big ? 4.5 : 3);
     const [X, Y] = P(ship[0], ship[1]);
     const glow = ctx.createRadialGradient(X, Y, 0, X, Y, s.big ? 14 : 9);
     glow.addColorStop(0, rgba(C.accInk, 0.9));
@@ -173,22 +184,64 @@ export function createMap(C) {
     ctx.beginPath();
     ctx.arc(X, Y, s.big ? 2.6 : 2, 0, TAU);
     ctx.fill();
-    if (s.big) {
-      ctx.fillStyle = C.accInk;
-      ctx.font = `${12 * u}px ${C.sans}`;
+    if (!s.big) return;
+
+    // Labels only on the big map, each kept inside the box and clear of the others: tried right of
+    // its dot, then left, then above and below; the caption shrinks or wraps to the box's width.
+    const pad = 8;
+    const fs = 12 * u;
+    const capFs = 11 * u;
+    const capLines = fitLines(
+      ctx,
+      storms.length
+        ? 'Solar protons stream out along the magnetic field line'
+        : 'Magnetic field line through the ship',
+      box.w - 2 * pad,
+      capFs,
+      C.sans,
+    );
+    const capTop = box.h - pad - capLines.length * capFs * 1.25;
+    const taken = [[0, capTop - 4, box.w, box.h]];
+    const overlaps = (r) => taken.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
+    const label = (text, [x, y, rad], col, weight = 400) => {
+      ctx.font = `${weight} ${fs}px ${C.sans}`;
+      const w = ctx.measureText(text).width,
+        h = fs * 1.2,
+        g = rad + 5;
+      const tries = [
+        [x + g, y - h / 2],
+        [x - g - w, y - h / 2],
+        [x - w / 2, y - g - h],
+        [x - w / 2, y + g],
+        [x + g, y - h - 2],
+        [x + g, y + 2],
+        [x - g - w, y - h - 2],
+        [x - g - w, y + 2],
+      ];
+      let pick = null;
+      for (const [lx, ly] of tries) {
+        const r = [lx, ly, lx + w, ly + h];
+        if (lx < pad || ly < pad || lx + w > box.w - pad || ly + h > capTop - 2 || overlaps(r)) continue;
+        pick = r;
+        break;
+      }
+      if (!pick) return;
+      taken.push(pick);
+      ctx.fillStyle = col;
       ctx.textAlign = 'left';
-      ctx.fillText('Your ship', X + 10, Y - 10);
-      ctx.fillStyle = C.muted;
-      ctx.font = `${11 * u}px ${C.sans}`;
-      ctx.textAlign = 'center';
-      ctx.fillText(
-        storms.length
-          ? 'Solar protons stream out along the magnetic field line'
-          : 'Magnetic field line through the ship',
-        cx,
-        box.h - 12,
-      );
-    }
+      ctx.textBaseline = 'top';
+      ctx.fillText(text, pick[0], pick[1] + fs * 0.1);
+    };
+    // the dots themselves are kept clear too
+    for (const [x, y, r] of [de, dm, [X, Y, 6]]) taken.push([x - r, y - r, x + r, y + r]);
+    label('Your ship', [X, Y, 8], C.accInk, 500);
+    label('Earth', de, C.ink2);
+    label('Mars', dm, C.ink2);
+    ctx.fillStyle = C.muted;
+    ctx.font = `${capFs}px ${C.sans}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    capLines.forEach((l, i) => ctx.fillText(l, cx, capTop + i * capFs * 1.25));
   }
 
   return { draw };

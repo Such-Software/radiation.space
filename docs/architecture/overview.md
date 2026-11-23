@@ -89,8 +89,10 @@ All three apps are plain browser code bundled by esbuild.
   the model's dose to targets (`model/src/targets.js`), and `apps/mission/test/data.test.js` keeps
   the file from drifting. Its sim (`src/sim/`) has no DOM and runs in the Node tests; the scenes
   (`src/game/`) and screens (`src/ui/`) read it. See the wiki page "Fly to Mars: what is real".
-  The script bundles `data/mission.json` (about 110 kB), so it is about 163 kB minified, above
-  the 120 kB the design aimed for; loading the table as its own file would bring it under.
+  The page loads `data/mission.json` as its own hashed file (about 76 kB minified, 24 kB gzip),
+  preloaded next to the script, so the script is about 107 kB, under the 120 kB the design aimed
+  for. The one-file copy carries the table inline (`tools/lib/table-slot.mjs`); a hosted page
+  opened from disk cannot fetch it and says so, pointing at the one-file copy.
 
 ### The model engine
 

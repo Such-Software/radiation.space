@@ -14,6 +14,8 @@ export const RING = { x: 610, y: 280, ro: 104, ri: 80, gap: 0.34 }; // hatch hal
 export const RACK = { x: 74, y: 280, w: 44, h: 200 };
 export const BULKHEAD = { x: 318, door: [205, 355] };
 export const PERSON_R = 15;
+/** Seconds after leaving a rail in which a push-off still works. */
+const PUSH_GRACE_SEC = 0.12;
 
 /** Science stations: where tasks appear. `far` stations are worth more. */
 export const STATIONS = [
@@ -143,7 +145,19 @@ function closest(px, py, s) {
 
 /** A body: position, velocity, and contact state. */
 export function body(x, y) {
-  return { x, y, vx: 0, vy: 0, touching: false, nx: 0, ny: 0, pushCd: 0, speed: 0 };
+  return {
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    touching: false,
+    nx: 0,
+    ny: 0,
+    pushCd: 0,
+    speed: 0,
+    offWall: 9,
+    pushedOff: false,
+  };
 }
 
 /**
@@ -162,31 +176,33 @@ export function move(b, u, dt, o = {}) {
   let pushed = false,
     bumped = 0;
   b.pushCd = Math.max(0, b.pushCd - dt);
-  if (b.touching && !o.auto) {
-    const away = (u.x * b.nx + u.y * b.ny) / (mag || 1);
-    if (mag > 0.25 && away > 0.25 && b.pushCd <= 0) {
-      // push off the rail
-      const s = (m.push / mass) * Math.max(0.55, mag);
-      b.vx = (u.x / mag) * s;
-      b.vy = (u.y / mag) * s;
-      b.pushCd = 0.22;
-      pushed = true;
-    } else {
-      // hold the rail: the motion into or off the wall stops at once
-      const tx = -b.ny,
-        ty = b.nx;
-      let vn = b.vx * b.nx + b.vy * b.ny,
-        vt = b.vx * tx + b.vy * ty;
-      vn *= Math.exp(-m.grabDamp * 2 * dt);
-      // hand over hand along the rail toward where the stick points, else hold still
-      const ut = u.x * tx + u.y * ty;
-      if (Math.abs(ut) > 0.15) {
-        const want = (Math.sign(ut) * Math.min(1, Math.abs(ut) * 1.6) * m.push * 0.6) / mass;
-        vt += (want - vt) * Math.min(1, 6 * dt);
-      } else vt *= Math.exp(-m.grabDamp * dt);
-      b.vx = vn * b.nx + vt * tx;
-      b.vy = vn * b.ny + vt * ty;
-    }
+  // A push asked for just after the hand left the rail still counts (a short grace, so a bounce off
+  // a wall can be turned into a push without frame-perfect timing).
+  const grace = !b.touching && b.offWall < PUSH_GRACE_SEC && !b.pushedOff;
+  const away = (u.x * b.nx + u.y * b.ny) / (mag || 1);
+  if ((b.touching || grace) && !o.auto && mag > 0.25 && away > 0.25 && b.pushCd <= 0) {
+    // push off the rail
+    const s = (m.push / mass) * Math.max(0.55, mag);
+    b.vx = (u.x / mag) * s;
+    b.vy = (u.y / mag) * s;
+    b.pushCd = 0.22;
+    b.pushedOff = true;
+    pushed = true;
+  } else if (b.touching && !o.auto) {
+    // hold the rail: the motion into or off the wall stops at once
+    const tx = -b.ny,
+      ty = b.nx;
+    let vn = b.vx * b.nx + b.vy * b.ny,
+      vt = b.vx * tx + b.vy * ty;
+    vn *= Math.exp(-m.grabDamp * 2 * dt);
+    // hand over hand along the rail toward where the stick points, else hold still
+    const ut = u.x * tx + u.y * ty;
+    if (Math.abs(ut) > 0.15) {
+      const want = (Math.sign(ut) * Math.min(1, Math.abs(ut) * 1.6) * m.push * 0.6) / mass;
+      vt += (want - vt) * Math.min(1, 6 * dt);
+    } else vt *= Math.exp(-m.grabDamp * dt);
+    b.vx = vn * b.nx + vt * tx;
+    b.vy = vn * b.ny + vt * ty;
   } else {
     const nudge = (o.nudge ?? m.nudge) / mass;
     b.vx += u.x * nudge * dt;
@@ -232,6 +248,10 @@ export function move(b, u, dt, o = {}) {
     }
   const nl = Math.hypot(nx, ny);
   if (nl > 0) ((b.nx = nx / nl), (b.ny = ny / nl));
+  if (b.touching) {
+    if (b.offWall > 0.05) b.pushedOff = false;
+    b.offWall = 0;
+  } else b.offWall += dt;
   b.speed = Math.hypot(b.vx, b.vy);
   return { pushed, bumped };
 }

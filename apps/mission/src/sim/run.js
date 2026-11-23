@@ -92,6 +92,10 @@ export class Run {
       else x = (st.clearMs - st.maxMs) / HOUR_MS / cfg.decaySec;
       r = Math.min(r, x);
     }
+    // A beat that has run long (overlapping storms, many trips to the rack) speeds up, so a
+    // cruise is never held for minutes; the storm clock on screen still shows true storm time.
+    const over = this.episode ? this.episode.play - cfg.longBeatSec : 0;
+    if (over > 0) r *= 1 + over / cfg.longBeatRampSec;
     return this.reduced ? r / 1.5 : r;
   }
 
@@ -132,6 +136,7 @@ export class Run {
     const ev = [];
     if (ctx.ff && this.episode && !this.ff && this.fastForward()) ev.push({ type: 'ff' });
     const t0 = this.t;
+    if (this.episode) this.episode.play += dt;
     let t1 = t0 + this.rate() * dt * HOUR_MS;
     const nb = this.nextBoundary();
     if (t1 > nb) t1 = nb;
@@ -209,6 +214,7 @@ export class Run {
   openEpisode() {
     this.episode = {
       startMs: this.t,
+      play: 0, // seconds of play the beat has taken
       storms: [],
       start: this.persons.map((p) => p.storm),
     };

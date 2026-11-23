@@ -7,7 +7,7 @@
  * nearest task.
  */
 import { setting } from '../settings.js';
-import { bestPanels } from '../sim/dose.js';
+import { bestPanels, sectorDepths, thinnest } from '../sim/dose.js';
 import {
   RING,
   RACK,
@@ -164,7 +164,17 @@ export class Cabin {
       x: RING.x + Math.cos(a) * RING.ri,
       y: RING.y + Math.sin(a) * RING.ri,
       t: 0,
-      life: 0.6,
+      life: 0.7,
+    });
+    // the wall's new depth rises off it
+    const d = sectorDepths(this.plan.wall, this.plan.shelter, this.run.panels)[k];
+    this.fx.push({
+      kind: 'text',
+      x: RING.x + Math.cos(a) * (RING.ro + 58),
+      y: RING.y + Math.sin(a) * (RING.ro + 58),
+      text: `${d} g/cm²`,
+      t: 0,
+      life: 1.4,
     });
     return true;
   }
@@ -194,7 +204,23 @@ export class Cabin {
   ready(assisting) {
     if (!this.storm || !inShelter(this.me) || this.carrying) return false;
     if (this.run.rack === 0 || this.inside >= setting('autoFastForward')) return true;
-    return assisting && this.wanted().every((x) => x <= 0);
+    return assisting && (!this.fetching() || this.wanted().every((x) => x <= 0));
+  }
+
+  /** The shelter's thinnest wall is still under NASA's guideline. */
+  short() {
+    return thinnest(sectorDepths(this.plan.wall, this.plan.shelter, this.run.panels)) < this.plan.guideline;
+  }
+
+  /**
+   * Is a trip to the rack still on Assist's list? Only in a big storm. There Assist always brings
+   * the shelter up to NASA's guideline, however high the flux; past that it fetches more only
+   * while the flux is low, since late in a big storm a trip costs the commander more than the
+   * panel saves the crew. A small storm is over before the panels would matter.
+   */
+  fetching() {
+    if (!this.focusStorm?.full) return false;
+    return this.short() || this.run.fluxNow() < setting('assist').stopPfu;
   }
 
   /** Assist's push vector. */
@@ -203,10 +229,13 @@ export class Cabin {
     let goal;
     if (this.storm) {
       const need = this.wanted();
-      // the thinnest sector that still wants a panel, else any with room
-      const depth = (i) => this.plan.shelter[i].structure + this.run.panels[i] * 10;
-      const order = need.map((_, i) => i).sort((a, b) => depth(a) - depth(b));
-      let k = order.find((i) => need[i] > 0);
+      // under the guideline, the thinnest sector with room; then the thinnest that still wants a
+      // panel; when carrying and nothing is wanted, any with room
+      const depth = sectorDepths(this.plan.wall, this.plan.shelter, this.run.panels);
+      const order = need.map((_, i) => i).sort((a, b) => depth[a] - depth[b]);
+      let k = this.short()
+        ? order.find((i) => this.room(i) > 0 && depth[i] < this.plan.guideline)
+        : order.find((i) => need[i] > 0);
       if (k == null) k = -1;
       if (this.carrying) {
         const kk = k >= 0 ? k : (order.find((i) => this.room(i) > 0) ?? 0);
@@ -216,7 +245,8 @@ export class Cabin {
           x: RING.x + Math.cos(a) * (RING.ri - PERSON_R),
           y: RING.y + Math.sin(a) * (RING.ri - PERSON_R),
         };
-      } else if (k >= 0 && this.run.rack > 0) goal = { x: RACK.x + RACK.w / 2 + PERSON_R + 4, y: RACK.y };
+      } else if (k >= 0 && this.run.rack > 0 && this.fetching())
+        goal = { x: RACK.x + RACK.w / 2 + PERSON_R + 4, y: RACK.y };
       else goal = { x: RING.x + 8, y: RING.y - 6 };
     } else {
       const t = this.tasks.slice().sort((a, b) => dist(a.station, this.me) - dist(b.station, this.me))[0];
@@ -243,6 +273,27 @@ export class Cabin {
     });
     out.pushed = r.pushed;
     out.bumped = r.bumped;
+    // a puff where a hand or a foot left the rail, a ring where you hit one
+    const me = this.me;
+    if (r.pushed)
+      this.fx.push({
+        kind: 'push',
+        x: me.x - me.nx * PERSON_R,
+        y: me.y - me.ny * PERSON_R,
+        nx: me.nx,
+        ny: me.ny,
+        t: 0,
+        life: 0.5,
+      });
+    else if (r.bumped > 220)
+      this.fx.push({
+        kind: 'bump',
+        x: me.x - me.nx * PERSON_R,
+        y: me.y - me.ny * PERSON_R,
+        t: 0,
+        life: 0.35,
+        a: Math.min(1, r.bumped / 500),
+      });
     // rack
     const nearRack =
       Math.abs(this.me.x - RACK.x) < RACK.w / 2 + PERSON_R + 8 &&
@@ -278,6 +329,7 @@ export class Cabin {
         this.science += t.value;
         this.tasksDone++;
         out.task = t;
+        this.fx.push({ kind: 'done', x: t.station.x, y: t.station.y, t: 0, life: 0.8 });
         this.fx.push({
           kind: 'text',
           x: t.station.x,

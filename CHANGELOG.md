@@ -270,6 +270,21 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 - Fly to Mars shares through the site's shared helpers (`apps/shared/share.js`, `save.js`): result
   links are always on the public site, also from the one-file copy or a native shell, and the card
   is saved as the chart's exports are (the share sheet on phones). `share()` takes files for that.
+- Fly to Mars loads its table (`data/mission.json`) as its own hashed file, preloaded beside the
+  script, instead of bundling it: the script is about 107 kB instead of 164 kB. The one-file copy
+  carries the table inline; a hosted page opened from disk says it cannot read the table, points
+  at the one-file copy and turns its controls off.
+- Fly to Mars plays better. Course corrections: a cue under the ship says what to do now, the
+  cone lights while the nose is in it, the engine lights with one soft flash and the stars stream
+  past during the burn, and rings on the scope answer it beside the verdict's card. A key pressed
+  or a touch made once a scene's opening card has been up a second closes it (a held key does
+  not). In the cabin, a push-off leaves a puff on the rail, a placed panel flashes its wall and
+  shows its new depth, and a push asked for just after leaving a rail still counts. Storm beats
+  that run long (overlapping storms, many trips to the rack) speed up after 20 s. Assist only
+  shelters in a small storm; in a big one it brings the shelter up to NASA's guideline first,
+  thinnest wall first, however high the flux, and carries more only while the flux is under
+  300 pfu. On large screens the expanded map and the ships in the flight scenes grow with the
+  type.
 - Number format (the shared `fmt` in `apps/shared/format.js`): 1000 to 9999 print as `1.23e3`,
   like every other exponent, instead of `1.23e+3`, and a missing value prints `–` instead of `0`.
   The spectrum explorer's tiles and tables use it; the 3D view's probe changes as it adopts it.
@@ -371,6 +386,15 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 
 - 3D explorer: the tour's solar storm stops open on the event their text describes (an X17 flare
   at W60 with the spectrum of 28 October 2003), not on the last event chosen in the controls.
+- Fly to Mars: the saved card's right column and footer were drawn with the chart's leftover text
+  alignment (centered and clipped); the chart now restores the canvas state it changes. A storm's
+  all-clear debrief no longer stays up over the next course correction or the arrival, nor is it
+  cut short by them (they wait until it has been read, and each flight scene clears the cabin's
+  banners). The map's labels stay inside their box and clear of each other, and its caption wraps
+  on a phone. The aerocapture's bars sit on a plate of their own, at the bottom on a phone,
+  instead of under the ship, the corridor's names sit clear of its curved edges, and the map is
+  hidden in the flight scenes, where it covered their gauges. The dose chart groups storms a few
+  days apart under one label, as it did storms on the same day.
 - 3D explorer: the "A solar storm" tour stop and the Solar storm preset called the simulated X17
   flare at W60 "the October 2003 event". That flare is illustrative, placed where the Parker
   spiral connects to Earth; the 28 October 2003 flare was near disk center. Both now say so, and

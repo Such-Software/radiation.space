@@ -1,6 +1,7 @@
 /**
  * The mission sim: plans, the storm profile, dose lookups, the shelter's sector sum and the run.
  */
+import './data-load.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DATA, DAY_MS, gcrRate, windowById, launchSample } from '../src/data.js';

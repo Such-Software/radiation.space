@@ -19,6 +19,8 @@ import { gzipSync } from 'node:zlib';
 import { buildWiki } from './lib/wiki.mjs';
 import { repoRoot } from './lib/files.mjs';
 import { loadAnalytics, sharedHead as buildHead, SITE_URL } from './lib/site.mjs';
+import { minify, hostedTable, inlineTable, putTable } from './lib/table-slot.mjs';
+import { DATA_ELEMENT as MISSION_DATA } from '../apps/mission/src/data.js';
 
 const ROOT = repoRoot(import.meta.url);
 const args = process.argv.slice(2);
@@ -255,6 +257,20 @@ apps.push(
     imageAlt: 'Fly to Mars: a transfer orbit from Earth to Mars around the Sun, and the game title',
   }),
 );
+addTable(apps.at(-1), 'mission', { id: MISSION_DATA, file: 'data/mission.json' });
+
+/**
+ * Give a built app the JSON table it loads at run time instead of bundling (tools/lib/table-slot.mjs):
+ * a preload link to the hashed file on its hosted page, the table inline in its one-file copy,
+ * both under element `id`, which the app names itself (so the two cannot drift apart).
+ */
+function addTable(app, outDir, { id, file }) {
+  const json = minify(read(file));
+  const href = `${outDir ? '../' : ''}${emitHashed(id, 'json', json)}`;
+  const put = (rel, element) => emit(rel, putTable(fs.readFileSync(path.join(OUT, rel), 'utf8'), element));
+  app.bytes = put(path.join(outDir, 'index.html'), hostedTable(id, href));
+  app.offlineBytes = put(`download/radiation-space-${app.id}.html`, inlineTable(id, json));
+}
 
 // Self-hosted fonts: the files named in site/styles/tokens.css, copied next to the stylesheets.
 const fontFiles = [

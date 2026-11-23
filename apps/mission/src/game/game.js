@@ -25,6 +25,24 @@ import { palette, fit, worldView } from './view.js';
 
 const $ = (id) => document.getElementById(id);
 const STEP = 1 / 120;
+/** Seconds an all-clear debrief stays up before a course correction may take the screen. */
+const DEBRIEF_SEC = 4.5;
+/** A scene's opening card: how long it stays, and how soon a key or a touch may close it. */
+const INTRO_SEC = 3.6;
+const INTRO_MIN_SEC = 1.1;
+/** The last pointer pressed anywhere on the page was a finger (the Launch button counts). */
+let touchSeen = false;
+window.addEventListener('pointerdown', (e) => (touchSeen = e.pointerType === 'touch'), {
+  capture: true,
+  passive: true,
+});
+const coarse = () => touchSeen || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+/** How to steer up and down, for the controls this device has. */
+const HOW_UP_DOWN = () =>
+  coarse()
+    ? 'with a drag up or down anywhere'
+    : 'with <kbd>↑</kbd> <kbd>↓</kbd> (or hold the mouse above or below the ship)';
+const SKIP_HINT = () => `<p class="skip">${coarse() ? 'Touch' : 'Press a key'} to start</p>`;
 
 /**
  * Play a plan.
@@ -65,6 +83,10 @@ export function play(plan, o) {
   let aero = null;
   let entryErr = 0;
   let overlayUntil = 0;
+  let pendingTcm = null; // a course correction waiting for the storm's debrief to be read
+  let pendingArrive = false; // the arrival, waiting the same way
+  let clearAt = -10; // play time of the last all clear
+  let skipAt = -Infinity; // play time of the last fresh key press or touch
   let hudT = 0;
   let raf = 0;
   let last = performance.now();
@@ -97,6 +119,7 @@ export function play(plan, o) {
   // ------------------------------------------------------------------ controls
 
   input.on.pause = () => setPaused(!paused);
+  input.on.any = () => (skipAt = time);
   input.on.key = (k) => {
     if (paused) return;
     if (k === 'drop') cabin.drop();
@@ -238,6 +261,7 @@ export function play(plan, o) {
       hud.narrate(`Peak of the storm, S${e.st.s}. Most of the dose is still to come.`);
     } else if (e.type === 'clear') {
       const d = e.debrief;
+      clearAt = time;
       cabin.clear();
       wantFF = false;
       $('ff').hidden = true;
@@ -254,19 +278,27 @@ export function play(plan, o) {
         `<b>NOAA S${a.s}</b> proton event, ${show(a.peak_pfu, 'pfu', '[ref:swpc_sep_list]')}, ${dateText(a.ms)}. Not counted: its dose is not in our sources.`,
       );
     } else if (e.type === 'tcm') {
-      startTcm(e.tcm);
+      // the clock is held from here; let a fresh debrief stay up long enough to read
+      if (time - clearAt < DEBRIEF_SEC) pendingTcm = e.tcm;
+      else startTcm(e.tcm);
     } else if (e.type === 'arrive') {
-      scene = 'arrive';
-      sceneT = 0;
-      overlay(
-        `<h3>Arriving at Mars</h3><p>${dateText(plan.arrMs)}. The dose counter stops: no radiation is at stake from here.</p>`,
-        2.4,
-      );
-      if (!mapBig) toggleMap();
+      if (time - clearAt < DEBRIEF_SEC) pendingArrive = true;
+      else startArrive();
     }
   }
 
   // ------------------------------------------------------------------ scenes
+
+  function startArrive() {
+    scene = 'arrive';
+    sceneT = 0;
+    hud.clear();
+    overlay(
+      `<h3>Arriving at Mars</h3><p>${dateText(plan.arrMs)}. The dose counter stops: no radiation is at stake from here.</p>`,
+      2.4,
+    );
+    if (!mapBig) toggleMap();
+  }
 
   function startTcm(t) {
     tcmN = t.n;
@@ -274,12 +306,13 @@ export function play(plan, o) {
     const spec = t.n === 2 && prev ? { ...t, miss: 0.45 + 0.3 * Math.min(3, prev.miss) } : t;
     tcm = { spec, sim: tcmStart(spec, fuel), burnAngle: t.n === 1 ? 0.32 : -0.28, phase: 'intro' };
     tcmR.reset();
+    hud.clear();
     scene = 'tcm';
     sceneT = 0;
     if (mapBig) toggleMap();
     overlay(
-      `<h3>Course correction ${t.n} of 2</h3><p>Day ${Math.floor(run.day)}. Turn the ship to the burn attitude with <kbd>↑</kbd> <kbd>↓</kbd> (or hold above or below the ship, or drag), and hold it there. The engine lights when you are steady, and its thrust twists the ship: keep the nose in the cone.</p>`,
-      opt.reduced ? 3.2 : 3.6,
+      `<h3>Course correction ${t.n} of 2</h3><p>Day ${Math.floor(run.day)}. Turn the nose into the cone ${HOW_UP_DOWN()} and hold it there. The engine lights once you are steady, and its thrust twists the ship: keep the nose in the cone until the burn ends.</p>${SKIP_HINT()}`,
+      INTRO_SEC,
     );
     hud.narrate(`Course correction ${t.n} of 2. Turn to the burn attitude and hold it through the burn.`);
   }
@@ -310,22 +343,25 @@ export function play(plan, o) {
             ? 'The entry at Mars will be steep: watch the heating.'
             : 'The entry at Mars will be shallow: watch for a skip.';
     tcm.phase = 'result';
+    tcm.doneAt = time;
     overlay(
-      `<h3>${verdict}</h3><p>${next} Fuel used: ${Math.round(used)}<sup class="gtag">game</sup>.</p>`,
+      `<h3 class="${miss < 1 ? 'hit' : 'miss'}">${verdict}</h3><p>${next} Fuel used: ${Math.round(used)}<sup class="gtag">game</sup>.</p>`,
       2.8,
     );
+    if (miss < 1) haptic(miss < 0.5 ? 40 : 25);
     hud.narrate(`${verdict} ${next}`);
   }
 
   function startAero() {
     aero = aeroStart(plan.vinfArr, entryErr);
     aeroR.reset();
+    hud.clear();
     scene = 'aero';
     sceneT = 0;
     if (mapBig) toggleMap();
     overlay(
-      `<h3>Aerocapture</h3><p>Arriving at ${show(plan.vinfArr, 'km/s', 'model')} over escape speed. One pass through the thin air brakes you into orbit. Steer the lift with <kbd>↑</kbd> <kbd>↓</kbd>: stay between the dashed lines until the capture bar is full.</p>`,
-      3.8,
+      `<h3>Aerocapture</h3><p>Arriving at ${show(plan.vinfArr, 'km/s', 'model')} over escape speed. One pass through the thin air brakes you into orbit. Steer the lift ${HOW_UP_DOWN()}: stay between the dashed lines until the capture bar is full.</p>${SKIP_HINT()}`,
+      INTRO_SEC,
     );
     hud.narrate(
       'Aerocapture. Steer the lift up or down to stay in the corridor until the capture bar is full.',
@@ -348,6 +384,23 @@ export function play(plan, o) {
 
   // ------------------------------------------------------------------ loop
 
+  /**
+   * Was a key pressed or the screen touched after play time t? A press made before a card was
+   * up a moment never closes it, nor does a key held from the scene before (its auto-repeat is
+   * not a press).
+   */
+  const skippedAfter = (t) => skipAt > t;
+
+  /** Is the scene's opening card done: its time is up, or a key or a touch closed it early? */
+  function introOver() {
+    if (sceneT < INTRO_SEC && !skippedAfter(time - sceneT + INTRO_MIN_SEC)) return false;
+    if (overlayUntil) {
+      overlayUntil = 0;
+      hideOverlay();
+    }
+    return true;
+  }
+
   function update(dt) {
     time += dt;
     sceneT += dt;
@@ -367,6 +420,17 @@ export function play(plan, o) {
       return;
     }
     if (scene === 'cruise') {
+      if (pendingTcm && time - clearAt >= DEBRIEF_SEC) {
+        const t = pendingTcm;
+        pendingTcm = null;
+        startTcm(t);
+        return;
+      }
+      if (pendingArrive && time - clearAt >= DEBRIEF_SEC) {
+        pendingArrive = false;
+        startArrive();
+        return;
+      }
       const u = cabinPush();
       const r = cabin.update(dt, u, { assisting: opt.assist });
       if (r.pushed) haptic(6);
@@ -392,7 +456,7 @@ export function play(plan, o) {
     }
     if (scene === 'tcm') {
       if (tcm.phase === 'intro') {
-        if (sceneT > (opt.reduced ? 3.2 : 3.6)) tcm.phase = 'fly';
+        if (introOver()) tcm.phase = 'fly';
         return;
       }
       if (tcm.phase === 'fly') {
@@ -402,7 +466,9 @@ export function play(plan, o) {
         if (tcm.sim.phase === 'done') endTcm();
         return;
       }
-      if (tcm.phase === 'result' && !overlayUntil) {
+      if (tcm.phase === 'result' && (!overlayUntil || skippedAfter(tcm.doneAt + 1.4))) {
+        hideOverlay();
+        overlayUntil = 0;
         scene = 'cruise';
         tcm = null;
         run.resume();
@@ -414,7 +480,10 @@ export function play(plan, o) {
       return;
     }
     if (scene === 'aero') {
-      if (sceneT < 3.8) return;
+      if (!aero.started) {
+        if (!introOver()) return;
+        aero.started = true;
+      }
       const L = aeroR.layout(box);
       const y = L.mid - aero.h * L.k;
       const u = opt.assist ? aeroAssist(aero) : axis(y);
@@ -444,7 +513,7 @@ export function play(plan, o) {
     if (scene === 'tcm')
       tcmR.draw(ctx, box, { sim: tcm.sim, burnAngle: tcm.burnAngle, time, still: opt.reduced });
     else if (scene === 'aero' || (scene === 'done' && aero))
-      aeroR.draw(ctx, box, { sim: aero, time, still: opt.reduced });
+      aeroR.draw(ctx, box, { sim: aero, time, still: opt.reduced, hudH });
     else {
       view = worldView(box, W, H, { pad: 10, top: hudH + 6, bottom: bottomClear() });
       const stick = input.pointer.active && input.pointer.touch && !opt.assist ? input.pointer : null;

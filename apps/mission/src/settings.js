@@ -18,11 +18,21 @@ export const SETTINGS = {
     reason: 'A cruise of about 300 days plays in under two minutes.',
   },
   stormClock: {
-    value: { flareMaxSec: 8, flareMinPerSec: 5, riseMaxSec: 15, riseMinHPerSec: 1, ffSec: 4, decaySec: 14 },
+    value: {
+      flareMaxSec: 8,
+      flareMinPerSec: 5,
+      riseMaxSec: 15,
+      riseMinHPerSec: 1,
+      ffSec: 4,
+      decaySec: 14,
+      longBeatSec: 20,
+      longBeatRampSec: 8,
+    },
     label: 'Storm clock',
-    shown: 'flare to first protons in at most 8 s, the rise in at most 15 s, the rest in about 4 s',
+    shown:
+      'flare to first protons in at most 8 s, the rise in at most 15 s, the rest in about 4 s; after 20 s a beat speeds up',
     reason:
-      'Storms last days; a beat lasts seconds. The storm clock on screen always shows the true storm time.',
+      'Storms last days; a beat lasts seconds, and storms that overlap should not hold the cruise for a minute. The storm clock on screen always shows the true storm time.',
   },
   shortStorm: {
     value: { flareMaxSec: 3, riseMaxSec: 5 },
@@ -75,6 +85,14 @@ export const SETTINGS = {
     shown: 'push off walls; a small mid-air nudge',
     reason:
       'You move by pushing off rails, which is real. The mid-air nudge is ours, so nobody gets stuck floating.',
+  },
+  assist: {
+    value: { stopPfu: 300 },
+    label: 'Assist in a storm',
+    shown:
+      'in a big storm, fetches water panels until the shelter meets NASA’s guideline, then more only while the >10 MeV flux is under 300 pfu',
+    reason:
+      'Assist always aims for the guideline the shelter star is built on. Past it, played through the cycle-23 windows, extra trips late in a big storm cost the commander more than the panels saved the crew.',
   },
   tcm: {
     value: {

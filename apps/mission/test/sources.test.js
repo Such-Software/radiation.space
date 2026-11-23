@@ -3,6 +3,7 @@
  * catalog, every game setting is in settings.js, and every block of data/mission.json the game
  * reads carries a source.
  */
+import './data-load.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

@@ -54,6 +54,11 @@ platform's share sheet where the browser accepts files.
 shell solves that (an absolute base with the matching `connect-src`, or a proxy) applies to both
 apps, and the one-file copies show no live data.
 
+**The game's table.** Fly to Mars fetches its table (`assets/mission-data-<hash>.json`, named by a
+preload link in the page) from its own origin, so a shell that serves the web root from a bundled
+origin serves it like the scripts. Browsers refuse that fetch from a `file:` page; the one-file
+copy carries the table inline instead.
+
 ## What is not done
 
 - **Native shells.** No iOS or Android project exists yet. The web root for either is the

@@ -2,9 +2,9 @@
  * Solar modulation for a cruise: the monthly series for a past window, and "now" for Launch now.
  *
  * phi is the force-field modulation potential of Usoskin et al. [ref:usoskin_2017], monthly: their
- * Table 2 to 2016 and the Oulu updated series after (bundled in data/mission.json). For Launch now
+ * Table 2 to 2016 and the Oulu updated series after (in data/mission.json). For Launch now
  * the newest value wins: a `phi` entry in the live summary when the server publishes one, else the
- * last month of the bundled series. It is held through the cruise (the future is unknown).
+ * last month of the series in the table. It is held through the cruise (the future is unknown).
  */
 import { phiAt, phiLatest } from '../data.js';
 
