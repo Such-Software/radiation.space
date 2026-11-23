@@ -59,9 +59,15 @@ export function decodeLegacy(params, now = Date.now()) {
   // The explorer opens on the present, in real time, with measured conditions: live. Setting a time,
   // changing the speed or pausing leaves live; the Live button returns to it.
   const LIVE_DEFAULT = !LIVE_BREAKERS.some((k) => params.has(k));
+  // A damaged value falls back to its default, as codec v2 does: the link still opens.
+  const t = params.get('t') ? Date.parse(params.get('t')) : NaN;
+  const pos = (k, d) => {
+    const v = +params.get(k);
+    return params.get(k) && Number.isFinite(v) && v > 0 ? v : d;
+  };
   const state = {
-    ms: params.get('t') ? Date.parse(params.get('t')) : now,
-    rate: +(params.get('rate') || (LIVE_DEFAULT ? 1 : 60)),
+    ms: Number.isFinite(t) ? t : now,
+    rate: pos('rate', LIVE_DEFAULT ? 1 : 60),
     live: LIVE_DEFAULT,
     highlights: !params.get('nohl'),
     glow: params.get('glow') !== '0',
@@ -75,7 +81,7 @@ export function decodeLegacy(params, now = Date.now()) {
     follow: null,
     pin: null,
     magnify: true,
-    phi: +(params.get('phi') || 600),
+    phi: pos('phi', 600),
     solar: 'min',
     Dp: 2.0,
     Bz: 0.0,

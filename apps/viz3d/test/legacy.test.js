@@ -130,3 +130,14 @@ test('an old tour=N opens the stop it named then, though Space weather now moved
   assert.equal(LEGACY_TOUR.length, TOUR.length);
   assert.equal(legacyTourStop('x'), 0);
 });
+
+test('damaged legacy values fall back to their defaults: the link still opens', () => {
+  const NOW = Date.parse('2026-11-22T12:00:00Z');
+  const d = (q) => decodeLegacy(new URLSearchParams(q), NOW).state;
+  assert.equal(d('t=garbage').ms, NOW);
+  assert.equal(d('t=2025-13-45').ms, NOW);
+  assert.equal(d('rate=abc').rate, 60);
+  assert.equal(d('rate=-5').rate, 60);
+  assert.equal(d('phi=x').phi, 600);
+  assert.equal(d('t=2025-03-20').ms, Date.parse('2025-03-20'));
+});

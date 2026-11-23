@@ -11,6 +11,7 @@
  * coach line whatever the rest says.
  */
 import { legacyTourStop } from './state/legacy.js';
+import { EVENT_SLUGS } from './state/registry.js';
 import { R_E_AU } from './astro.js';
 import { ORBIT_DEFS } from './orbits.js';
 import { ROWS } from './layers.js';
@@ -63,13 +64,13 @@ function bootLegacy(app, link) {
       app.flyTo(st.focus, { dist: 30 * R_E_AU, az: 215, el: 22, instant: true });
     else app.opening({ coach: !remember.get('welcomed') });
   }
-  if (boot.event) {
+  if (boot.event && EVENT_SLUGS[boot.event]) {
     st.event.key = boot.event;
     app.startEvent();
-    if (boot.tau) st.event.t0 = st.ms - +boot.tau * 1000;
+    if (boot.tau && Number.isFinite(+boot.tau)) st.event.t0 = st.ms - +boot.tau * 1000;
   }
   if (boot.flow) st.flow = +boot.flow;
-  if (boot.rate) app.setRate(+boot.rate);
+  if (boot.rate && +boot.rate > 0) app.setRate(+boot.rate);
   if (boot.pause) {
     st.playing = false;
     app.syncBar();
@@ -89,11 +90,8 @@ function bootLegacy(app, link) {
       const [x, y] = boot.pin.split(',').map(Number);
       app.dropPin(x, y);
     }, 400);
-  if (boot.spot)
-    app.spotlight(
-      ROWS.find((r) => r.id === boot.spot),
-      { auto: false },
-    );
+  const spotRow = boot.spot && ROWS.find((r) => r.id === boot.spot);
+  if (spotRow) app.spotlight(spotRow, { auto: false });
   if (boot.help) $('help').classList.add('open');
   if (boot.hover) {
     const [x, y] = boot.hover.split(',').map(Number);
