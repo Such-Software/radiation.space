@@ -8,6 +8,18 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- 3D explorer: the Now card. The measured space weather now is the first thing on the page: NOAA's
+  storm level as a sentence ("Quiet", "S1 minor solar radiation storm") with the value that sets
+  it, the R, S and G chips, protons, X-rays, Kp, the solar wind and Bz with their last 24 hours as
+  sparklines, and the model's dose for the ISS crew and deep space from the server's derived
+  product ("Dose model unavailable" until it arrives). Clicking it opens Details in place: NOAA's
+  forecast, charts of the last 24 hours, what the model uses now with each input's basis, the
+  model inputs to adjust, SWPC's messages. On a phone it is a header that opens one sheet. `N`
+  opens Details, `L` goes live. It replaces the strip under the clock and its popover.
+- 3D explorer: the page loads a small first script (15.5 kB gzip, the build fails above 20 kB)
+  with the live poll and the Now card, so live data are on screen before the 3D scene downloads;
+  the scene takes the same poll from `globalThis.RS_APP`. The one-file copy inlines both.
+
 - A purpose-built chart in `apps/shared/chart/` to replace Plotly: log, linear and UTC time axes,
   series grouped by unit (event fluence gets its own legend group, readout group, right-hand axis
   title and CSV unit), reference lines from the NOAA scales, step and bar marks, gaps at outages,
@@ -197,6 +209,10 @@ Notable changes to radiation.space. The format follows
 
 ### Changed
 
+- 3D explorer: the Conditions sliders (φ, trapped belts, solar-wind pressure, IMF Bz) moved from
+  the left panel to the Now card's Details, under "What the model uses now" › Adjust inputs, where
+  each says whether it is the default, measured, set by a link or set by you, with "Use default"
+  or "Use measured" to undo. The left panel, below the card, is titled Layers.
 - Fly to Mars shares through the site's shared helpers (`apps/shared/share.js`, `save.js`): result
   links are always on the public site, also from the one-file copy or a native shell, and the card
   is saved as the chart's exports are (the share sheet on phones). `share()` takes files for that.

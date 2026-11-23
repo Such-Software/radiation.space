@@ -115,8 +115,9 @@ them in order and boots:
   panels, the small-screen sheets.
 - `input/`: the pointer, picking and pins (`pointer.js`), the keyboard (`keys.js`).
 - `story/`: population cards, the tour and welcome, the idle highlights, the opening flight.
-- `time.js` (the simulated clock), `live/conditions.js` (going live, the measured magnetopause,
-  the space weather strip), `format.js`.
+- `time.js` (the simulated clock), `live/conditions.js` (going live, the measured magnetopause),
+  `live/adjust.js` (the model inputs a visitor sets, and who set each), `format.js`.
+- `now/`: the page's first script and the Now card (below).
 - `state/`: the state store (`store.js`); the address, decoded by `url.js` (codec v2 in
   `codec.js`, older links in `legacy.js`), and kept in step with the view by `history.js`
   (see [State and links](state-and-links.md)); nothing else reads or writes the query.
@@ -130,6 +131,71 @@ context (`app.js`), through which modules call one another at call time; values 
 and others read are published as getters. The next step replaces the context with plain ES module
 imports. `testhook.js` gives regression tooling a state snapshot, without a query parameter, when
 the harness asks for one.
+
+Styles are split the same way: `apps/viz3d/css/base.css` holds what predates the split, and each
+newer part of the interface owns one file beside it (`now.css` for the Now card). The build
+concatenates `base.css` first, then the others in name order.
+
+### The page's two scripts
+
+The 3D page loads two scripts, in order. The first, `now` (`src/now/entry.js`), holds the one
+live poll and the Now card; the build fails if it grows past 20 kB gzip (15.5 kB today), so the
+measured space weather is on screen while the scene's 2.5 MB script still downloads. It creates
+`globalThis.RS_APP` (`src/now/rsapp.js`), the handoff to the second script, the scene: IIFE
+bundles cannot share modules, so the scene takes the poll from there instead of starting another,
+and hands back what the card needs from it. `RS_APP` carries:
+
+- `live`, the poll (`live.js`): the summary, its changes, and whether the last poll reached the
+  server;
+- `actions`, named entry points that the keyboard calls: `goLive` (`L`), `now` (`N`, the card's
+  Details), `share` (`S`, still to come) and `closeNow` (Esc). A key whose action has not landed
+  does nothing;
+- events: `sheet` (one phone sheet at a time, the Now sheet included) and `inputs` (the model
+  inputs the scene uses, and who set each);
+- provided values: the scene provides `createChart`, the chart component, too large for the
+  first script, with which Details draws its charts.
+
+The one-file offline copy inlines both scripts in the same order. The page's mount points for
+the parts still to come (`#toolbar`, `#timeline`, `#drawer-right`, `#tabbar`, `#sheet`,
+`#popover-root`, `#coach`) are in `index.html`, hidden until filled.
+
+### The Now card
+
+The card (`src/now/card.js`; its words and rules are pure functions in `model.js` and
+`derived.js`, tested by `test/now.test.js`) shows, from the live summary alone:
+
+- the headline: the highest NOAA scale level now as a sentence ("S1 minor solar radiation
+  storm"), ties going S, then G, then R, or "Quiet"; under it the measured quantity that sets the
+  level and its threshold ("≥10 MeV protons 41 pfu · S1 from 10 pfu"). NOAA's published levels
+  rule; a level is computed from the measured channel only while the scales feed is stale. An R
+  level that outlasts its flare names the six-hour peak that set it;
+- the R, S and G chips, each with its word;
+- five rows, protons first: value, and the last 24 hours as a sparkline from `summary.spark`
+  (`apps/shared/chart/spark.js`), drawn on fixed spans that keep the first storm level in view so
+  a quiet day reads as quiet. A value past its feed's `valid_until` is dimmed with its age;
+- the model's dose, labeled "Dose, model", in mSv/day for the ISS crew and for deep space, from
+  the server's derived product (`summary.derived`; [Live data](live-data.md), "Dose now"). The
+  page never computes this number. Missing or past its `valid_until`, the line reads "Dose model
+  unavailable". During a solar radiation storm it adds the storm's own dose rate where the model
+  has the event, or "Does not include this storm's protons yet." where it does not. µSv/h appears
+  in that storm line only.
+
+The whole card body opens Details (`details.js`): NOAA's scales and forecast; the measured last
+24 hours with charts (protons with the S lines, X-rays with the R lines and flare classes, Kp bars
+by G level), the solar wind and field at L1; "What the model uses now", each input marked
+measured, published, assumed or not modeled yet with its basis as the derived product states it
+(`latest/derived.json`, fetched when Details opens; from the summary's compact entry, the same
+words are rebuilt from each input's source); the dose behind the line with its likely range and
+flags; Adjust inputs; SWPC's messages; the sources. Adjust inputs (`live/adjust.js`) sets the
+model of the 3D view, the probe and the dose panel, never the card's dose: each input says
+whether it is the default, measured, set by a link or set by you, with "Use default" or "Use
+measured" to undo.
+
+On a desktop the card is the top of the left column and Details expands it in place; under
+640 px of height it shows as a one-line pill. On a phone it is a two-line header (in a storm, the
+short headline: "S1 radiation storm · 41 pfu"), and the card with its Details opens as one sheet
+under it. A scale change makes one polite announcement and its chip glows for two seconds; a
+changed value fades in over 150 ms. The offline copy says that live data are not part of it.
 
 ## The build
 

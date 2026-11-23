@@ -8,8 +8,12 @@ updated: 2026-11-22
 
 ## What the explorer shows
 
-The [3D explorer](../) opens live: the clock at the present, running in real time. Under the
-clock a strip shows the conditions measured now; clicking it opens the details.
+The [3D explorer](../) opens live: the clock at the present, running in real time. The card at
+the top left (the header on a phone) shows the space weather now: NOAA's storm level as a
+sentence, or "Quiet", with the measured value that sets it; the R, S and G scales; protons,
+X-rays, Kp, the solar wind and Bz, each with its last 24 hours; and the model's dose for the ISS
+crew and for deep space. Clicking the card opens the details: NOAA's forecast, charts of the last
+24 hours, what the model uses, and SWPC's messages. `N` opens and closes them.
 
 | Quantity                                  | Instrument and place                   | Cadence      | Shown as stale after |
 | ----------------------------------------- | -------------------------------------- | ------------ | -------------------- |
@@ -23,6 +27,10 @@ clock a strip shows the conditions measured now; clicking it opens the details.
 
 Proton flux is in pfu, particles cm⁻² s⁻¹ sr⁻¹. A value older than its limit is dimmed and its
 age is given; it is never presented as current.
+
+The headline is measured. NOAA's published scale levels rule; while that product is late, a level
+is computed from the channel it is defined on (protons for S, X-rays for R, Kp for G
+[@swpc_scales]). When levels on two scales are equal the headline names S first, then G, then R.
 
 Three more series are recorded already, though not shown yet, because NOAA keeps them for a week
 at most (the 1-minute Kp for 6 hours) and a day not recorded is lost [@swpc_data]: the GOES
@@ -40,9 +48,18 @@ m_p n v² and IMF Bz replace the slider values [@shue_1997] (see
 applied. Setting a time, changing the clock speed or pausing leaves live, and the sliders return
 to their defaults. Moving a slider by hand overrides the measurement until the page is reloaded.
 
-Nothing else in the model uses the measurements yet. In particular, the galactic cosmic-ray
-modulation φ is not derived from current neutron-monitor rates, and a solar particle event in
-progress does not change the dose panel, which shows the selected scenario.
+The dose on the card is the model's, labeled so, computed on the server from the measured
+conditions with the same code the page runs, never in the browser: dose equivalent to the organs
+in mSv per day, for the ISS crew inside the station and for deep space near Earth behind
+10 g/cm² of aluminum. The details list each input the model uses, marked measured, published,
+assumed or not modeled yet, with its source. Until the server's dose is available the card says
+"Dose model unavailable". During a solar radiation storm the card adds the storm's own dose rate
+where the model has the event's measured spectrum, and says "Does not include this storm's
+protons yet." where it does not.
+
+"Adjust inputs" in the details sets φ, the belt model, the solar-wind pressure and Bz for the
+3D view, the probe and the dose panel; each says who set it, with a way back to the default or
+the measurement. The card's dose does not move with them.
 
 ## How the data reach the page
 
@@ -51,7 +68,7 @@ every five minutes, checks and converts it to one documented format, and writes 
 `/live/` on this site; the page reads the summary from there once a minute while it is visible.
 The job also appends every new value to a dated archive, the record from which past conditions
 will be replayed. Upstream revisions of values already recorded are not applied. An offline copy
-of the explorer has no live data and shows no strip.
+of the explorer has no live data, and its card says so.
 
 The job keeps an index of what the archive holds, day by day and feed by feed, with hourly and
 daily summaries (minimum, maximum, mean and last value) for long charts and fast replay. It also
