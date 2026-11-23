@@ -565,9 +565,12 @@ export function installTimePanel(app) {
               )
               .join('');
             const at = libraryStart(s);
+            const first = libraryFirst(s);
+            const early = first && at && Date.parse(first) < Date.parse(at) - 6 * HOUR;
             return (
               `<li><span class="tp-lv">${lv}</span><span class="tp-ew"><span class="tp-et">${esc(s.title)}</span>` +
-              `<span class="tp-es">${esc(day(s.from, year))} to ${esc(day(s.to, year))}${s.status === 'importing' ? ' · still importing' : ''}</span></span>` +
+              `<span class="tp-es">${esc(day(s.from, year))} to ${esc(day(s.to, year))}${s.status === 'importing' ? ' · still importing' : ''}` +
+              `${early ? ` · <button type="button" class="lnk" data-replay="${esc(first)}" data-tip="Replay the build-up from ${esc(when(Date.parse(first), year))}">from the start</button>` : ''}</span></span>` +
               (at ? `<button type="button" class="btn sm" data-replay="${esc(at)}">Replay</button>` : '') +
               `</li>`
             );
@@ -579,10 +582,30 @@ export function installTimePanel(app) {
     reflowPop();
   }
 
-  /** Where a library storm's replay starts: its first episode at the display levels, else its share time. */
+  /**
+   * Where a library storm's replay starts, so the storm itself arrives within minutes of pressing
+   * Replay: its strongest episode (the one nearest its headline moment, share_t, when levels tie),
+   * or 2 h before share_t when that is earlier; replayAt then backs off another hour. A storm's
+   * first episode is often a minor one days before (Halloween 2003 starts with an R3 on 19 Oct,
+   * nine days before the X17), which the "from the start" link still offers.
+   */
   function libraryStart(s) {
+    const eps = shownEpisodes({ episodes: s.episodes || [] });
+    const share = s.share_t ? Date.parse(s.share_t) : NaN;
+    const top = Math.max(-1, ...eps.map((e) => e.peak.level));
+    const near = (e) =>
+      Number.isFinite(share) ? Math.abs(Date.parse(e.start) - share) : -Date.parse(e.start);
+    const best = eps.filter((e) => e.peak.level === top).sort((a, b) => near(a) - near(b))[0];
+    const t = Math.min(
+      best ? Date.parse(best.start) : Infinity,
+      Number.isFinite(share) ? share - 2 * HOUR : Infinity,
+    );
+    return Number.isFinite(t) ? new Date(t).toISOString() : null;
+  }
+  /** A library storm's first episode at the display levels, for the "from the start" link. */
+  function libraryFirst(s) {
     const first = shownEpisodes({ episodes: s.episodes || [] }).at(-1);
-    return first ? first.start : s.share_t ? new Date(Date.parse(s.share_t)).toISOString() : null;
+    return first ? first.start : null;
   }
 
   /**
