@@ -309,8 +309,10 @@ Notable changes to radiation.space. The format follows
 - Spectrum explorer: with a mouse the legend flows at the width of its names, so "Secondary
   (splash/re-entrant)" stays on one line, and the event group follows on the same line, marked
   "right axis". On a phone with a pinned readout the chart shows one Reset, not two.
-- Spectrum explorer: on a screen wider than 1680 px the page keeps that width, centered, and the
-  chart is taller on a large screen; the result tiles fill their row.
+- Spectrum explorer: on a screen wider than 1680 px the page keeps that width, centered and
+  framed by a line on both sides, and the chart is taller on a large screen. The result tiles keep
+  each name on one line, so no tile is taller than its neighbors, and all seven fit one row on a
+  1440 px screen.
 
 - 3D explorer: the tour's solar storm stops open on the event their text describes (an X17 flare
   at W60 with the spectrum of 28 October 2003), not on the last event chosen in the controls.

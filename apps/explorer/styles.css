@@ -41,16 +41,13 @@ body {
   gap: 0;
   min-height: 100%;
 }
-/* A very wide screen keeps the console at a readable width, centered, the rail still a panel, and
-   gives the chart more height. */
+/* A very wide screen keeps the console at a readable width, centered and framed by a line on both
+   sides, and gives the chart more height. */
 @media (min-width: 1680px) {
   .app {
     max-width: 1680px;
     margin: 0 auto;
-  }
-  .head,
-  aside {
-    border-left: 1px solid var(--line);
+    border-inline: 1px solid var(--line);
   }
 }
 @media (min-width: 1600px) and (min-height: 1000px) {
@@ -210,20 +207,26 @@ input:focus-visible {
   font-size: 11.5px;
   color: var(--muted);
 }
+/* Columns as wide as the longest label on one line ("Photons 10 keV–10 MeV"), so no tile is taller
+   than the rest, and seven fit one row beside the rail on a 1440 px screen. */
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 8px;
 }
 .tile {
+  min-width: 0;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 8px;
-  padding: 10px 12px;
+  padding: 10px;
 }
 .tile .k {
   font-size: 11.5px;
   color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tile .v {
   font: 500 19px/1.2 var(--font-mono);
@@ -431,7 +434,6 @@ td.zero {
   /* three compact tiles a row, so the chart is near the top of the page */
   .tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
   }
   .tile {
     padding: 8px 9px;
@@ -439,6 +441,7 @@ td.zero {
   .tile .k {
     font-size: 11px;
     line-height: 1.3;
+    white-space: normal;
   }
   .tile .v {
     font-size: 16px;
