@@ -421,14 +421,20 @@ October 1989, October 2003, September 2017 and May 2024, about 17 MB of day file
 **How it fills.** A request expands to jobs: one per importer and month for the monthly archives
 (NCEI, OMNI), one per storm for GFZ Kp and for the seed. Each run works through the jobs not done,
 in request order, starting jobs until 30 s have passed (our choice, a tenth of the five-minute
-cadence), and always at least one. The budget is checked before each job: a job already started
-finishes, and each of its files (an NCEI month is an EPS file and a HEPAD file) has a time limit
-of at least 10 s, so a run can end 20 to 60 s past its budget. A job fetches its upstream files with the job's User-Agent, time limit and
+cadence, and less when the run has under a minute left after it), and always at least one. The
+budget is checked before each job: a job already started finishes, and each of its files (an NCEI
+month is an EPS file and a HEPAD file) has a time limit of at least 10 s, so a run can end 20 to
+60 s past its budget. A run of the job starts at most one job that fetches (`NETWORK_JOBS`), and
+none once the process's resident set is past 150 MB (`RSS_LIMIT`): parsing a 1 to 17 MB file costs
+far more than its size in native buffers, and the first run after a deploy was killed at the
+unit's 256 MB `MemoryMax` when it fetched several. A fetched file is held for its own job only.
+Seed jobs read local files and are not limited; `backfill.mjs` lifts both limits. A job fetches its upstream files with the job's User-Agent, time limit and
 32 MB size limit, normalizes them to the feeds' rows, checks them like any feed's
 (`checkRows`), and writes the days of the storm window that do not exist yet, each by rename.
 `library/state.json` records each job: done, with the days and rows written, or failed, with its
-error and the time of the next try (5 minutes, doubling to 6 hours). A job that has failed three
-times in a row fails the step, which alerts the operator under `radiation-space:live:library`.
+error and the time of the next try (5 minutes, doubling to 6 hours), saved after each job. While
+any job has failed three times in a row and not yet succeeded, also while it waits out its next
+try, the step fails, which alerts the operator under `radiation-space:live:library`.
 The step runs first among the post steps and reports what it wrote in `touched`, so the index,
 rollups, storm episodes and `archive/events.json` follow in the same run.
 
@@ -735,9 +741,21 @@ every stale day without a budget.
 - **Serving.** The site's static server maps `/live/` to the live directory, revalidated on every
   request. Clients parse `.ndjson` as text whatever its content type; `tools/serve.mjs` sends
   `application/x-ndjson`.
+- **Time.** The unit kills a run at `TimeoutStartSec` (240 s). A run keeps to one deadline, 180 s
+  from its start (`RUN_MS`): feeds are fetched four at a time, each request limited to 20 s, so
+  every upstream hanging costs about a minute; the library and the history are skipped (recorded
+  as `skipped` in `status.json`, not as failures) when less than a minute is left, and their
+  budgets shrink to what is left. Normal runs take 30 to 35 s, nearly all of it the history.
+- **Kills.** `status.json` is written after each feed's append and after each alert sent, so a run
+  killed in the post steps (out of memory, out of time) keeps every feed's archive mark and the
+  record of each alert. `appendArchive` also skips rows a day file already holds, so a lost mark
+  does not double a day, and a day file whose last line was cut off gets a newline first.
 - **Alerts.** A feed past its stale limit raises a `warn` alert with key
   `radiation-space:live:<feed>` through such-hq, repeated hourly while it lasts, and resolved
-  when the feed is fresh again. A failing post step does the same under
+  when the feed is fresh again. Three or more stale feeds from the same upstream host are an
+  outage of that host: one alert, `radiation-space:live:upstream`, lists them, and their own
+  alerts are held. Alerts are sent at once, each with a 5 s limit, feed alerts before the post
+  steps. A failing post step does the same under
   `radiation-space:live:<step>` (`library`, `index`, `storms`, `events`, `derive`, `history`).
   such-hq delivers to Telegram.
 - **Upstream load.** Requests carry the previous ETag, so an unchanged file costs a 304; normal
