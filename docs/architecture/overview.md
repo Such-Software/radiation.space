@@ -131,13 +131,13 @@ and is described in [Live data](live-data.md#the-series-client).
 ### Charts
 
 The spectrum explorer draws with the site's own chart in `apps/shared/chart/`, not a general
-library; the 3D view's probe and the live space weather charts are to move onto it. The marks
+library; the 3D view's probe and the Now card's Details charts use it too. The marks
 are on a canvas; the legend, readout, menu and text alternative are HTML. It groups series by
 unit (event fluence has its own legend group and axis title), leaves vertical scroll and pinch to
 the page on touch (a tap reads values, buttons zoom), and exports a titled PNG and a CSV with a
 unit per column. The build prints its size with every run and warns above the budgets: 45 kB
-minified for the chart in an app script (41 kB today), and 5 kB gzip for the sparkline entry that
-the live Now card will use (4.6 kB gzip). [Charts](charts.md) has the API and the touch plan.
+minified for the chart in an app script (43 kB in the 3D page's script), and 5 kB gzip for the
+sparkline entry the Now card uses (4.6 kB gzip). [Charts](charts.md) has the API and the touch plan.
 
 The 3D explorer is a set of modules, each owning one part of the page; `main.js` only installs
 them in order and boots:
@@ -179,8 +179,8 @@ concatenates `base.css` first, then the others in name order.
 ### The page's two scripts
 
 The 3D page loads two scripts, in order. The first, `now` (`src/now/entry.js`), holds the one
-live poll, the Now card, the toolbar and More; the build fails if it grows past 20 kB gzip (18.3 kB
-today), so the
+live poll, the Now card, the toolbar and More; the build fails if it grows past 20 kB gzip (about 19 kB
+on 2026-11-22; the flags' words come with the scene, `rs.provide('flags')`), so the
 measured space weather is on screen while the scene's 2.5 MB script still downloads. It creates
 `globalThis.RS_APP` (`src/now/rsapp.js`), the handoff to the second script, the scene: IIFE
 bundles cannot share modules, so the scene takes the poll from there instead of starting another,

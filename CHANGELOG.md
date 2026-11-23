@@ -148,7 +148,7 @@ services/ingest/backfill.mjs` fills a local live directory at once.
   forecast, charts of the last 24 hours, what the model uses now with each input's basis, the
   model inputs to adjust, SWPC's messages. On a phone it is a header that opens one sheet. `N`
   opens Details, `L` goes live. It replaces the strip under the clock and its popover.
-- 3D explorer: the page loads a small first script (15.5 kB gzip, the build fails above 20 kB)
+- 3D explorer: the page loads a small first script (about 19 kB gzip, the build fails above 20 kB)
   with the live poll and the Now card, so live data are on screen before the 3D scene downloads;
   the scene takes the same poll from `globalThis.RS_APP`. The one-file copy inlines both.
 

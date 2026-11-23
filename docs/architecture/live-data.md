@@ -57,7 +57,12 @@ points at is already current.
 5. **Live data live outside releases.** The directory is not part of a site build, survives
    release swaps and pruning, and is the part to back up. The indexes and rollups are
    recomputed from the day files (`--rebuild`); so are the storm episodes, but their stored ids
-   are kept, so back up `latest/storms.json` and `archive/storms/` with the archive.
+   are kept, so back up `latest/storms.json` and `archive/storms/` with the archive. The
+   nightly backup today tars `archive/` only (Fleet's office-backup-pull): the library's day
+   files, provenance and `archive/events.json` are in it, `library/state.json` rebuilds itself
+   (jobs find their days present), but `latest/storms.json` and `derived/` (the dose history,
+   rebuilt over about 50 runs, and an event's running dose in `derived/state.json`) are not.
+   Adding them to the backup is a Fleet follow-up.
 6. **Adding a feed is a change to this repository only.** Write its entry in `feeds.mjs`, a
    fixture under `services/ingest/test/fixtures/`, its reference and its provenance row. No
    server configuration changes.

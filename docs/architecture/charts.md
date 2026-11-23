@@ -157,11 +157,11 @@ does not fail on them.
 
 | What                                                      | Measured 2026-11-22         | Warns above |
 | --------------------------------------------------------- | --------------------------- | ----------- |
-| The chart's share of an app script (`apps/shared/chart/`) | 42 kB minified (17 kB gzip) | 45 kB       |
+| The chart's share of an app script (`apps/shared/chart/`) | 43 kB minified (17 kB gzip) | 45 kB       |
 | The sparkline entry `chart/spark.js`, bundled on its own  | 11 kB minified, 4.6 kB gzip | 5 kB gzip   |
 
 The chart came out above the design's estimate of 20 to 28 kB; the budget holds it near its size
 when the spectrum explorer adopted it, and trimming it is open work. The sparkline budget is in
-gzip because the live Now card's first script, which will import it, has a gzip budget. For the
-spectrum explorer the switch from Plotly took its script from 5.71 MB to 1.03 MB, almost all of
-which is now the orbit and shielding tables.
+gzip because the live Now card's first script, which imports it, has a gzip budget. For the
+spectrum explorer the switch from Plotly took its script from 5.71 MB to 1.03 MB; with the model
+and the shielding table moved into the engine worker it is now about 530 kB.
