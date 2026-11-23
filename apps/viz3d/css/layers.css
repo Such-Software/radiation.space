@@ -44,6 +44,21 @@
   background: #19212d;
   box-shadow: inset 0 0 0 1px rgba(143, 180, 234, 0.35);
 }
+.viewplay {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  color: var(--ink2);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.viewplay[hidden] {
+  display: none;
+}
+.viewplay .btn {
+  flex: none;
+}
 .vd {
   display: flex;
   gap: 3px;

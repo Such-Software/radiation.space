@@ -287,7 +287,7 @@ export const PRESETS = {
   },
   'Cosmic rays near Earth': {
     focus: 'earth',
-    rate: 600,
+    rate: 60,
     dist: 14 * RE,
     el: 20,
     layers: { gcre: [0, 1, 2], alb: [0] },

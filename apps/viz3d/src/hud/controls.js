@@ -12,6 +12,7 @@ import { initTips, hideTip, fmt, esc } from '../ui.js';
 import { bodyIcon } from '../icons.js';
 import { bandIntensity } from '../helio.js';
 import { hms } from '../format.js';
+import { rateLabel } from '../time.js';
 
 const GROUP_TIP = {
   Heliosphere:
@@ -202,6 +203,7 @@ export function installControls(app) {
       .querySelectorAll('#presets .view')
       .forEach((b) => b.setAttribute('aria-pressed', String(sameLayers(now, PRESETS[b.dataset.p].layers))));
     $('evsum').hidden = !st.event.on;
+    if (!st.live && $('viewplay')) $('viewplay').hidden = true;
     document.querySelectorAll('#matrix .grp').forEach((g) => {
       const rows = ROWS.filter((r) => r.section === g.dataset.sect && app.rowOn(r));
       g.querySelector('.gdots').innerHTML = rows.map((r) => `<i style="background:${r.color}"></i>`).join('');
@@ -211,13 +213,38 @@ export function installControls(app) {
     syncNav();
     legend();
   }
+  /**
+   * Offer a view's clock rate as one button instead of taking it: a live visitor stays live until
+   * they choose time to move. rate null hides the offer.
+   */
+  function offerRate(rate) {
+    const box = $('viewplay');
+    if (!box) return;
+    box.hidden = !rate;
+    if (!rate) return;
+    const go = $('vp-go');
+    go.textContent = `Play at ${rateLabel(rate)}`;
+    go.onclick = () => {
+      box.hidden = true;
+      app.setRate(rate);
+    };
+  }
   function applyPreset(name, fly = true) {
     const p = PRESETS[name];
     app.setLayers(p.layers);
-    // A preset's slow clock would only end live; a fast one is the point of the preset.
-    if (p.rate && !(st.live && p.rate <= 60)) app.setRate(p.rate);
-    if (p.event) app.startEvent();
-    else app.stopEvent();
+    offerRate(null);
+    if (p.event) {
+      // The simulated storm is its own clock: it runs at the view's rate, live or not.
+      if (p.rate) app.setRate(p.rate);
+      app.startEvent();
+    } else {
+      app.stopEvent();
+      // Live, a view sets its populations and camera only: a fast clock would quietly leave the
+      // present for a modeled future. A view that moves with time offers its rate instead.
+      if (!st.live) {
+        if (p.rate) app.setRate(p.rate);
+      } else if (p.rate > 60) offerRate(p.rate);
+    }
     if (p.focus)
       app.flyTo(p.focus, {
         dist: p.dist,
