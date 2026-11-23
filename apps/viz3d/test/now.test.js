@@ -18,7 +18,15 @@ import {
   barLine,
   pfu,
 } from '../src/now/model.js';
-import { doseNow, stormText, inputRows, pageInputRows, dose2, rangeText } from '../src/now/derived.js';
+import {
+  doseNow,
+  stormText,
+  inputRows,
+  pageInputRows,
+  dose2,
+  rangeText,
+  kpForProbe,
+} from '../src/now/derived.js';
 import { createRsApp } from '../src/now/rsapp.js';
 import { ACTION_KEYS } from '../src/input/keys.js';
 
@@ -147,6 +155,17 @@ test('no derived product: "Dose model unavailable", and the inputs are the page\
   const mine = pageInputRows({ phi: 900, solar: 'max', origin: { phi: 'you', solar: 'link' } }, null);
   assert.equal(mine[1].state, 'set by you');
   assert.equal(mine[2].state, 'set by the link');
+});
+
+test('no derived product: Details lists the Kp the probe uses, measured while live', () => {
+  const feeds = {
+    kp: { newest: '2026-11-22T15:00:00Z', valid_until: new Date(NOW + 3600e3).toISOString(), kp: 6.67 },
+  };
+  const live = pageInputRows(null, null, kpForProbe({ live: true, summary: { feeds }, now: NOW }));
+  assert.deepEqual([live[0].value, live[0].state, live[0].basis], ['7-', 'measured', 'SWPC 3-hour']);
+  const off = pageInputRows(null, null, kpForProbe({ live: false, summary: { feeds }, now: NOW }));
+  assert.deepEqual([off[0].value, off[0].state], ['2', 'assumed']);
+  assert.match(off[0].basis, /the clock is not live/);
 });
 
 test('a derived entry past its valid_until is unavailable, not stale-but-shown', () => {

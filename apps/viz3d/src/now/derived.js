@@ -60,6 +60,30 @@ export function isValid(doc, now) {
   return !!(doc && doc.valid_until && Date.parse(doc.valid_until) > now);
 }
 
+/** Kp the probe assumes without a measurement: the value it always used. */
+export const KP_DEFAULT = 2;
+
+/**
+ * Kp for the probe's cutoffs (the Dose and spectra drawer), and so for the inputs Details lists
+ * when there is no server dose: the server's (the Now card's dose input) while the clock is live
+ * and the derived product is valid, else SWPC's newest 3-hour value while it is current, else the
+ * default. Off live it is the default until replay gives the value at the clock's time.
+ * { value, measured, basis }. Pure.
+ */
+export function kpForProbe({ live, summary, now }) {
+  const none = (why) => ({ value: KP_DEFAULT, measured: false, basis: `assumed, Kp ${KP_DEFAULT}: ${why}` });
+  if (!live) return none('the clock is not live');
+  const d = summary && summary.derived;
+  const k = d && isValid(d, now) && d.inputs && d.inputs.kp;
+  if (k && Number.isFinite(k[0]) && k[1] !== 'default')
+    return { value: k[0], measured: true, basis: `Kp ${kpText(k[0])}, the value the Now card's dose uses` };
+  const f = summary && summary.feeds && summary.feeds.kp;
+  const current = f && f.newest && !(f.valid_until && now > Date.parse(f.valid_until));
+  if (current && Number.isFinite(f.kp))
+    return { value: f.kp, measured: true, basis: `Kp ${kpText(f.kp)}, SWPC 3-hour` };
+  return none('no current measurement');
+}
+
 /** A place from the compact array [mGy_day, mSv_day, sep_uSv_h, sep_event_mSv]. */
 function fromCompact(a) {
   if (!Array.isArray(a)) return null;
@@ -210,15 +234,30 @@ function windRow(wind, fw) {
 /**
  * The inputs the page's own model uses when there is no derived product: the explorer's
  * defaults or the values set on the page, each marked for what it is. `page` is the scene's
- * conditions ({ phi, solar, origin: { phi, solar } }) or null before the scene has loaded.
+ * conditions ({ phi, solar, origin: { phi, solar } }) or null before the scene has loaded; `kp`
+ * is what the probe uses (kpForProbe), so a measured Kp is listed as measured.
  */
-export function pageInputRows(page, wind) {
+export function pageInputRows(page, wind, kp = null) {
   const phi = page ? page.phi : 600;
   const solar = page ? page.solar : 'min';
   const o = (page && page.origin) || {};
   const by = (k, dflt) => (o[k] === 'you' ? 'set by you' : o[k] === 'link' ? 'set by the link' : dflt);
   const rows = [
-    { key: 'kp', label: 'Kp', value: '2', state: 'assumed', basis: "assumed, the probe's default" },
+    kp && kp.measured
+      ? {
+          key: 'kp',
+          label: 'Kp',
+          value: kpText(kp.value),
+          state: 'measured',
+          basis: kp.basis.replace(/^Kp [^,]*, /, ''),
+        }
+      : {
+          key: 'kp',
+          label: 'Kp',
+          value: String(KP_DEFAULT),
+          state: 'assumed',
+          basis: `assumed, the probe's default${kp ? kp.basis.replace(/^assumed, Kp [\d.]+/, '') : ''}`,
+        },
     {
       key: 'phi',
       label: 'φ',

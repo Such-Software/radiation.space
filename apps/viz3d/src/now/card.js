@@ -20,7 +20,6 @@ import {
   utcTime,
   barLine,
   whenText,
-  dayText,
   offRows,
   REPLAY_NOTE,
 } from './model.js';
@@ -113,7 +112,8 @@ export function mountNow(rs) {
       $('now-title').textContent = 'No measurements for this time';
       $('now-age').textContent = '○ Modeled';
       $('now-age').dataset.tone = 'modeled';
-      // why: before the record (it starts on the first feed's first day), in the future, or a gap
+      // why: before every feed's record (each starts on its own day, so no date is named here;
+      // the time panel shows them), in the future, or a gap
       const first = Object.values(c.first || {})
         .filter(Boolean)
         .sort()[0];
@@ -121,7 +121,7 @@ export function mountNow(rs) {
         c.t > Date.now()
           ? 'is in the future'
           : first && c.t < Date.parse(`${first}T00:00:00Z`)
-            ? `is before this site's record, which starts ${dayText(first)}`
+            ? 'is before this site recorded any feed'
             : first
               ? 'falls in a gap of every feed this site records'
               : 'has no record on this site';

@@ -13,7 +13,7 @@
  * it has loaded (RS_APP 'series' and 'createChart'), and until then their boxes wait empty.
  */
 import { freshEntry, headline, utcTime, pfu, signed, whenText } from './model.js';
-import { doseNow, dose2, inputRows, pageInputRows, rangeText } from './derived.js';
+import { doseNow, dose2, inputRows, pageInputRows, rangeText, kpForProbe } from './derived.js';
 import { S, R, G, refLines, classLabels, gLevel } from '../../../shared/swpc-scales.js';
 import { kpText } from '../../../shared/kp.js';
 import { levelColor, COMPONENTS } from '../../../shared/palette.js';
@@ -368,7 +368,7 @@ export function mountDetails(rs, state) {
           wind,
           sLevel,
         })
-      : pageInputRows(inputs, wind);
+      : pageInputRows(inputs, wind, kpForProbe({ live: !off, summary: s, now }));
     // a basis that only repeats the state or the value is left out
     const basisOf = (r) => {
       const b = r.state === 'assumed' ? r.basis.replace(/^assumed, /, '') : r.basis;

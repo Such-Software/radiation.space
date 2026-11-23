@@ -11,34 +11,14 @@ import { Probe } from '../probe.js';
 import { DosePanel, MEASURED } from '../dose.js';
 import { createPageEngine } from '../engine.js';
 import { locate } from '../scene/probes3d.js';
-import { fresh } from '../live.js';
-import { isValid } from '../now/derived.js';
-import { kpText } from '../../../shared/kp.js';
+import { isValid, kpForProbe, KP_DEFAULT } from '../now/derived.js';
 import { rsApp } from '../now/rsapp.js';
 import { tapTips } from '../ui.js';
 import * as SR from '../../../../model/index.js';
 
 const ISS = 'c_400_51.6';
-/** Kp the probe assumes without a measurement: the value it always used. */
-export const KP_DEFAULT = 2;
-
-/**
- * Kp for the probe's cutoffs: the server's (the Now card's dose input) while the clock is live and
- * the derived product is valid, else SWPC's newest 3-hour value while it is current, else the
- * default. Off live it is the default until replay gives the value at the clock's time. Pure.
- */
-export function kpForProbe({ live, summary, now }) {
-  const none = (why) => ({ value: KP_DEFAULT, measured: false, basis: `assumed, Kp ${KP_DEFAULT}: ${why}` });
-  if (!live) return none('the clock is not live');
-  const d = summary && summary.derived;
-  const k = d && isValid(d, now) && d.inputs && d.inputs.kp;
-  if (k && Number.isFinite(k[0]) && k[1] !== 'default')
-    return { value: k[0], measured: true, basis: `Kp ${kpText(k[0])}, the value the Now card's dose uses` };
-  const f = fresh(summary, 'kp', now);
-  if (f && Number.isFinite(f.kp))
-    return { value: f.kp, measured: true, basis: `Kp ${kpText(f.kp)}, SWPC 3-hour` };
-  return none('no current measurement');
-}
+// Kp for the probe lives beside the Now card's inputs, which list the same value (now/derived.js).
+export { kpForProbe, KP_DEFAULT };
 
 /**
  * Why the dose tab's numbers are not the Now card's ISS dose, or null when they are (live-ux 3.4
