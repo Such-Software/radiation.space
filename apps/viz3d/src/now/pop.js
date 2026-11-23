@@ -33,14 +33,12 @@ function place(el, anchor, opts) {
   el.style.left = '0px';
   el.style.top = '0px';
   const r = (opts.near || anchor).getBoundingClientRect();
-  const { x, y } = placePop(
-    r,
-    { w: el.offsetWidth, h: el.offsetHeight },
-    { W: innerWidth, H: innerHeight },
-    opts,
-  );
-  el.style.left = x + 'px';
-  el.style.top = y + 'px';
+  // A zoomed popover (css/zoom.css, large screens): its left and top are in its own zoomed pixels.
+  const b = el.getBoundingClientRect();
+  const z = el.offsetWidth ? b.width / el.offsetWidth : 1;
+  const { x, y } = placePop(r, { w: b.width, h: b.height }, { W: innerWidth, H: innerHeight }, opts);
+  el.style.left = x / z + 'px';
+  el.style.top = y / z + 'px';
 }
 
 /** Open `el` beside `anchor`; a popover that is already open there closes instead (a toggle). */

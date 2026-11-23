@@ -1,0 +1,50 @@
+/*
+ * Large screens at scale 1 (a 4K monitor), last of the 3D page's styles so it overrides them. The
+ * panels keep their 1x sizes otherwise, a drawer a tenth of the width. The HUD is zoomed as the Fly to Mars page's is (apps/mission/styles.css).
+ * --z is the zoom, for the few lengths that come from outside the zoomed boxes: the viewport
+ * heights and --dock-top (measured on screen by now/timeline.js). Popovers place themselves by
+ * their zoom (now/pop.js); scene labels read the boxes' screen rectangles (hud/labels.js).
+ */
+@media (min-width: 2400px) and (min-height: 1300px) {
+  :root {
+    --z: 1.5;
+  }
+}
+@media (min-width: 3000px) and (min-height: 1600px) {
+  :root {
+    --z: 2;
+  }
+}
+@media (min-width: 2400px) and (min-height: 1300px) {
+  #hud,
+  #toolbar,
+  #dock,
+  #leftcol,
+  #drawer,
+  #places,
+  #card,
+  #spotcap,
+  #coach,
+  #help,
+  #tip,
+  #popover-root > .pop {
+    zoom: var(--z);
+  }
+  #hud {
+    max-height: calc(100vh / var(--z) - 20px);
+  }
+  #drawer {
+    max-height: calc(100vh / var(--z) - 68px);
+  }
+  .pop {
+    max-height: calc(100dvh / var(--z) - 16px);
+    max-width: calc(100vw / var(--z) - 16px);
+  }
+  #card,
+  #spotcap {
+    bottom: calc(var(--dock-top, 60px) / var(--z) + 10px);
+  }
+  #coach {
+    bottom: calc(var(--dock-top, 60px) / var(--z) + 12px);
+  }
+}
