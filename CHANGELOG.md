@@ -8,12 +8,27 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- The model engine, `apps/shared/engine/`: the model and the shielding table in one script that
+  runs in a Web Worker, so an orbit average (0.1 to 0.5 s on a desktop, longer on a phone) never
+  stalls the page. The spectrum explorer computes there: a slider drag keeps the page responsive,
+  only the newest scenario waits behind the one computing, and results that take a while dim
+  while they are replaced. The one-file offline copy runs the same script as a `blob:` worker; a
+  browser that refuses workers runs it on the page. The explorer's script drops from about 1 MB
+  to 530 kB; the engine is 515 kB (235 kB gzip), loaded by the worker. `site-check` holds every
+  app that can start the engine to shipping it. See `docs/architecture/overview.md`.
+- The series client, `apps/shared/series/`: a live feed's value at any time and its rows over any
+  span, from the latest window, the day files or the rollups as the clock's rate or the chart's
+  span needs, with outages reported as outages, closed files kept in Cache Storage, at most three
+  files a feed for a replay clock at any rate, and the summary and model inputs as they read at a
+  past time. No page uses it yet; it is written for the 3D view's replay clock and live strip,
+  which adopt it in their own change. See "The series client" in
+  `docs/architecture/live-data.md`.
 - A purpose-built chart in `apps/shared/chart/` to replace Plotly: log, linear and UTC time axes,
   series grouped by unit (event fluence gets its own legend group, readout group, right-hand axis
   title and CSV unit), reference lines from the NOAA scales, step and bar marks, gaps at outages,
   hover, box zoom, touch readout and zoom buttons that leave page scroll and pinch alone, keyboard
   reading, a text alternative with a data table, "Save image" as a titled PNG and "Download data"
-  as a CSV with a unit per column, and a 4.2 kB (gzip) sparkline entry for live cards. The
+  as a CSV with a unit per column, and a 4.6 kB (gzip) sparkline entry for live cards. The
   spectrum explorer uses it; the 3D view's probe and the live charts follow in their own changes.
   See `docs/architecture/charts.md`.
 - Spectrum explorer: "Save image" (a titled PNG with the scenario, legend and date) and "Download
@@ -282,6 +297,22 @@ Notable changes to radiation.space. The format follows
   engine.
 
 ### Fixed
+
+- Spectrum explorer, "Event fluence" mode: the event lines have their own range on the right
+  axis, so the fluence (up to 10¹⁰ cm⁻² MeV⁻¹) no longer sets the range of the rates and cuts
+  GCR, the Total and the secondaries off the chart. The right range is the left one moved by
+  whole decades, so one grid serves both axes; a box zoom zooms both. The nuclei table names its
+  SEP column as fluence and its Total as rates, as the bin table does.
+- Spectrum explorer: "Peak flux" can no longer be chosen for an event with no peak on record
+  (GLE42 and GLE43, 1989), where it left the event out of the spectrum; the option says so and a
+  note under it names the two spectra the event has.
+- Spectrum explorer: with a mouse the legend flows at the width of its names, so "Secondary
+  (splash/re-entrant)" stays on one line, and the event group follows on the same line, marked
+  "right axis". On a phone with a pinned readout the chart shows one Reset, not two.
+- Spectrum explorer: on a screen wider than 1680 px the page keeps that width, centered and
+  framed by a line on both sides, and the chart is taller on a large screen. The result tiles keep
+  each name on one line, so no tile is taller than its neighbors, and all seven fit one row on a
+  1440 px screen.
 
 - 3D explorer: the tour's solar storm stops open on the event their text describes (an X17 flare
   at W60 with the spectrum of 28 October 2003), not on the last event chosen in the controls.

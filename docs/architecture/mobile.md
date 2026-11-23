@@ -1,6 +1,6 @@
 # Packaging for phones and tablets
 
-> Status: draft · Updated 2026-11-22 · Applies to: site build, apps/viz3d, apps/explorer, apps/mission
+> Status: draft · Updated 2026-11-23 · Applies to: site build, apps/viz3d, apps/explorer, apps/mission, apps/shared/engine
 
 How the static site becomes something installable, and what is and is not done yet.
 
@@ -11,7 +11,14 @@ everything it needs, and it runs without a network. An app for iOS or Android is
 inside a thin native shell that shows it in a web view. There is one codebase and one build.
 
 The alternative, a native renderer, would buy performance we do not need: the per-frame work is
-already on the GPU, and the model answers in milliseconds.
+already on the GPU, and the model is fast where it is evaluated most. Not everywhere: a place in
+interplanetary space or at GEO takes a few milliseconds, but a low-Earth orbit average takes 0.1
+to 0.5 s on a desktop (measured in Node, 2026-11-22), and we expect two to four times that on a
+phone (an estimate from typical phone and desktop CPU speeds, not yet measured on one). That
+is why the spectrum explorer runs the model in a Web Worker (the model engine, `apps/shared/engine/`,
+[overview](overview.md#the-model-engine)), which a native shell's web view runs as a browser does
+when it serves the site from a real origin (Android `WebViewAssetLoader`, an iOS scheme handler);
+where workers are unavailable the engine runs on the page, unchanged.
 
 ## What is in place
 

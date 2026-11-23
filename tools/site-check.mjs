@@ -10,6 +10,9 @@
  *   - Every hosted page declares exactly the content security policy that enforces the same thing.
  *   - The one-file offline copies never carry analytics.
  *   - Every local link and resource in a page exists in the output.
+ *   - An app that can start the model engine ships it: its hosted page names the engine script
+ *     in a meta element that points at a file in the output, and its one-file copy carries
+ *     exactly one inert engine block (apps/shared/engine).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,9 +33,47 @@ const files = walk(OUT, '.', () => true).map((f) => f.replace(/^\.\//, ''));
 const RESOURCE =
   /<(script|link|img|iframe|source|video|audio|embed|object)\b[^>]*?\b(src|href|data)=["']([^"']+)["'][^>]*>/gi;
 
+// The engine client names these two; the engine script defines RSEngine (apps/shared/engine).
+const ENGINE_META = 'radiation-space-engine';
+const ENGINE_BLOCK = /<script type="text\/plain" id="rs-engine">([\s\S]*?)<\/script>/g;
+const isEngine = (js) => js.includes('RSEngine') && js.includes('WorkerGlobalScope');
+let engines = 0;
+
+function checkEngine(rel, html, offline) {
+  // The page's own scripts: inline in a one-file copy, by src on a hosted page.
+  const own = offline
+    ? [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1])
+    : [...html.matchAll(/<script src="([^"]+)"><\/script>/g)]
+        .map((m) => path.join(path.dirname(rel), m[1]))
+        .filter((f) => fs.existsSync(path.join(OUT, f)))
+        .map((f) => fs.readFileSync(path.join(OUT, f), 'utf8'));
+  const startsEngine = own.some((js) => js.includes(ENGINE_META));
+  if (offline) {
+    const blocks = [...html.matchAll(ENGINE_BLOCK)];
+    if (blocks.length > 1) errors.push(`${rel}: ${blocks.length} engine blocks, at most one is allowed`);
+    if (startsEngine && blocks.length !== 1)
+      errors.push(`${rel}: the app starts the engine but carries none`);
+    if (blocks.length && !startsEngine) errors.push(`${rel}: carries an engine its app never starts`);
+    for (const [, text] of blocks)
+      if (!isEngine(text)) errors.push(`${rel}: the engine block is not the engine`);
+    engines += blocks.length;
+    return;
+  }
+  const meta = html.match(new RegExp(`<meta name="${ENGINE_META}" content="([^"]+)">`));
+  if (startsEngine && !meta) errors.push(`${rel}: the app starts the engine but names none`);
+  if (!meta) return;
+  const file = path.normalize(path.join(path.dirname(rel), meta[1]));
+  if (!fs.existsSync(path.join(OUT, file)))
+    errors.push(`${rel}: the engine "${meta[1]}" points at ${file}, which is not in the built site`);
+  else if (!isEngine(fs.readFileSync(path.join(OUT, file), 'utf8')))
+    errors.push(`${rel}: "${meta[1]}" is not the engine script`);
+  else engines++;
+}
+
 for (const rel of files.filter((f) => f.endsWith('.html'))) {
   const html = fs.readFileSync(path.join(OUT, rel), 'utf8');
   const offline = rel.startsWith('download/');
+  checkEngine(rel, html, offline);
   if (!offline && !html.includes(`<meta http-equiv="Content-Security-Policy" content="${policy}"`))
     errors.push(`${rel}: does not declare the expected content security policy`);
   if (offline && analytics && html.includes(analytics.script_url))
@@ -86,5 +127,6 @@ const crossOrigin = analytics
   ? `one cross-origin resource (analytics at ${analytics.origin})`
   : 'no cross-origin resources';
 console.log(
-  `site-check: ${files.length} files, ${(bytes / 1e6).toFixed(1)} MB, ${crossOrigin}, all local links resolve`,
+  `site-check: ${files.length} files, ${(bytes / 1e6).toFixed(1)} MB, ${crossOrigin}, all local links resolve, ` +
+    `${engines} app page${engines === 1 ? '' : 's'} with the engine`,
 );

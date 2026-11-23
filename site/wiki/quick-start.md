@@ -94,8 +94,9 @@ nuclei above a threshold, and the caveats for the scenario. On a phone the resul
 On a keyboard, focus the chart and use the arrow keys (Shift for a decade), + and - to zoom, 0 to
 reset. A vertical swipe over the chart scrolls the page and a pinch zooms the page, as elsewhere.
 Hovering or focusing a row of the bin table shades its bin in the chart. In "Event fluence" mode
-the event lines have their own legend group and axis title on the right, because they are in
-cm⁻² MeV⁻¹, not per second.
+the event lines are read on the right axis, which has its own range and its own legend group,
+because they are in cm⁻² MeV⁻¹, not per second; the left axis keeps the rates. "Peak flux" is
+not offered for the two 1989 events, which have no peak on record.
 
 **Saving.** The download button beside the species tabs saves the chart as an image (title,
 scenario, legend and date) or the spectrum as CSV: every component on the model's energy grid,

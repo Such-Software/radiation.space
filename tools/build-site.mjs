@@ -145,49 +145,78 @@ function fill(html, values) {
   return out;
 }
 
+/** Script text that can sit inside a <script> element: no "</script" can end it early. */
+const scriptSafe = (js) => js.replace(/<\/(script)/gi, '<\\/$1');
+
 /**
  * Inline a stylesheet and a script into a page, for the one-file offline copies. Blocks marked
  * <!--online--> hold links to the rest of the site and are dropped; web fonts fall back to the
- * system's.
+ * system's. `engine`, when given, is the model engine's script, carried as an inert text block
+ * (id rs-engine) that apps/shared/engine/client.js starts as a blob: worker.
  */
-function singleFile(html, css, js) {
+function singleFile(html, css, js, engine = null) {
+  const engineBlock = engine
+    ? `<script type="text/plain" id="rs-engine">${scriptSafe(engine)}</script>\n`
+    : '';
   return html
     .replace(/<!--online-->[\s\S]*?<!--\/online-->\n?/g, '')
     .replace('{{head}}', '')
     .replace(/<link rel="stylesheet" href="\{\{css\}\}"\s*\/?>/, () => `<style>\n${css}</style>`)
-    .replace(
-      /<script src="\{\{js\}\}"><\/script>/,
-      () => `<script>${js.replace(/<\/script>/g, '<\\/script>')}</script>`,
-    );
+    .replace(/<script src="\{\{js\}\}"><\/script>/, () => `${engineBlock}<script>${scriptSafe(js)}</script>`);
 }
 
 /**
  * Build one app. Its stylesheet is the site tokens, then the shared stylesheets it lists in `css`
  * (site check rejects @import), then its own styles.css. `image` and `imageAlt` name its own link
- * preview card in place of the site's.
+ * preview card in place of the site's. `engine`: the app runs the model in the engine
+ * (apps/shared/engine), named on the hosted page by a meta element and carried whole by its
+ * one-file copy.
  */
-async function buildApp({ id, dir, outDir, title, description, css: shared = [], image, imageAlt }) {
+async function buildApp({
+  id,
+  dir,
+  outDir,
+  title,
+  description,
+  css: shared = [],
+  image,
+  imageAlt,
+  engine: usesEngine = false,
+}) {
   const root = outDir ? '../' : '';
   const tokens = read('site/styles/tokens.css');
   const css = [tokens, ...shared.map(read), read(`${dir}/styles.css`)].join('\n');
   const { text: js, parts } = await bundle(`${dir}/src/main.js`);
   const template = read(`${dir}/index.html`);
   const values = { root, version: site.version, revision: site.revision, title };
+  const engineMeta = usesEngine
+    ? `\n<meta name="radiation-space-engine" content="${root}${engine.path}">`
+    : '';
   const page = fill(template.replace(/<!--\/?online-->\n?/g, ''), {
     ...values,
-    head: sharedHead(root, { title, description, image, imageAlt }),
+    head: sharedHead(root, { title, description, image, imageAlt }) + engineMeta,
     css: root + emitHashed(id, 'css', css),
     js: root + emitHashed(id, 'js', js),
   });
   const bytes = emit(path.join(outDir, 'index.html'), page);
   const { root: _unused, ...offlineValues } = values;
-  const offline = fill(singleFile(template, css.replace(/@font-face[^}]*\}\n?/g, ''), js), offlineValues);
+  const offline = fill(
+    singleFile(template, css.replace(/@font-face[^}]*\}\n?/g, ''), js, usesEngine ? engine.text : null),
+    offlineValues,
+  );
   const offlineBytes = emit(`download/radiation-space-${id}.html`, offline);
-  return { id, bytes, js: Buffer.byteLength(js), offlineBytes, parts };
+  return { id, bytes, js: Buffer.byteLength(js), offlineBytes, parts, engine: usesEngine };
 }
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
+
+// The model engine (apps/shared/engine): the model and the shielding table in one script, run as
+// a Web Worker by the apps that use it, so the page stays responsive while an orbit is averaged.
+const engine = await (async () => {
+  const { text } = await bundle('apps/shared/engine/entry.js');
+  return { text, path: emitHashed('engine', 'js', text), gzip: gzipSync(text, { level: 9 }).length };
+})();
 
 const apps = [];
 apps.push(
@@ -210,6 +239,7 @@ apps.push(
       'Particle and photon spectra for any Earth orbit or heliocentric distance, outside or inside a spacecraft wall, ' +
       'with energy bins you choose and CSV export.',
     css: ['apps/shared/chart/chart.css'],
+    engine: true,
   }),
 );
 apps.push(
@@ -270,6 +300,12 @@ for (const a of apps) {
         `build: warning: ${a.id} carries ${kb(p.bytes)} of ${p.dir}, over the ${kb(p.warn)} budget`,
       );
 }
+console.log(
+  `  engine    script ${kb(Buffer.byteLength(engine.text)).padStart(8)}   ${kb(engine.gzip)} gzip, a worker for ${apps
+    .filter((a) => a.engine)
+    .map((a) => a.id)
+    .join(', ')}`,
+);
 const spark = await measure(SPARK.entry);
 const kb1 = (n) => `${(n / 1024).toFixed(1)} kB`;
 console.log(

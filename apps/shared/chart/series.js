@@ -2,10 +2,11 @@
 // min/max decimation. Pure; x and y may be plain arrays or typed arrays.
 
 /**
- * Unit groups of a spec's series, primary first: [{ key, label, csv, series: [...] }]. The primary
- * group is the Total's (role 'total'), else the first series'. A group's label and CSV unit come
- * from spec.units[key], a string (the label) or { label, csv }. With `hidden`, only visible series
- * are listed and groups left empty are dropped.
+ * Unit groups of a spec's series, primary first: [{ key, label, csv, domain, series }]. The
+ * primary group is the Total's (role 'total'), else the first series'. A group's label and CSV unit
+ * come from spec.units[key], a string (the label) or { label, csv, domain, floor }; a second group
+ * is drawn on its own y scale (the right axis), with that domain and floor when given. With
+ * `hidden`, only visible series are listed and groups left empty are dropped.
  */
 export function unitGroups(spec, hidden = null) {
   const all = spec.series ?? [];
@@ -21,11 +22,15 @@ export function unitGroups(spec, hidden = null) {
         primary: key === primary,
         label: typeof u === 'string' ? u : (u?.label ?? null),
         csv: typeof u === 'object' && u ? (u.csv ?? null) : null,
+        domain: typeof u === 'object' && u ? (u.domain ?? null) : null,
         series: all.filter((s) => (s.unit ?? null) === key && !hidden?.has(s.id)),
       };
     })
     .filter((g) => g.series.length || !hidden);
 }
+
+/** The floor of a series: its unit group's (spec.units[unit].floor), else the spec's. */
+export const floorOf = (spec, s) => spec.units?.[s.unit]?.floor ?? spec.floor ?? null;
 
 /** True when (x, y) can be drawn: finite, above the floor, positive on a log axis. */
 export function valid(x, y, { xType = 'linear', yType = 'linear', floor = null } = {}) {
@@ -89,14 +94,14 @@ export function nearestIndex(x, v, type = 'linear') {
 
 /**
  * [min, max] of the drawable y of the given series, optionally only where x is inside `xRange`;
- * null when there is none. Series in `hidden` are skipped.
+ * null when there is none. Series in `hidden` are skipped. `floor` may be a function of the series.
  */
 export function yExtent(series, { xType, yType, floor = null, hidden = null, xRange = null } = {}) {
   let lo = Infinity;
   let hi = -Infinity;
-  const o = { xType, yType, floor };
   for (const s of series) {
     if (hidden?.has(s.id)) continue;
+    const o = { xType, yType, floor: typeof floor === 'function' ? floor(s) : floor };
     const { x, y } = s;
     let i0 = 0;
     let i1 = Math.min(x.length, y.length) - 1;
@@ -113,13 +118,13 @@ export function yExtent(series, { xType, yType, floor = null, hidden = null, xRa
   return lo <= hi ? [lo, hi] : null;
 }
 
-/** [min, max] of the x of drawable points of the given series; null when there is none. */
+/** [min, max] of the x of drawable points of the given series (`floor` as in yExtent), or null. */
 export function xExtent(series, { xType, yType, floor = null, hidden = null } = {}) {
   let lo = Infinity;
   let hi = -Infinity;
-  const o = { xType, yType, floor };
   for (const s of series) {
     if (hidden?.has(s.id)) continue;
+    const o = { xType, yType, floor: typeof floor === 'function' ? floor(s) : floor };
     const n = Math.min(s.x.length, s.y.length);
     for (let i = 0; i < n; i++)
       if (valid(s.x[i], s.y[i], o)) {

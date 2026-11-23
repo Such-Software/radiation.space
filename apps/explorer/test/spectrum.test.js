@@ -93,9 +93,34 @@ test('spectrum CSV in fluence mode: a unit per column, the event marked outside 
     csv,
     /^# units: E MeV; gcr, trapped, secondary, total cm\^-2 s\^-1 MeV\^-1; sep cm\^-2 MeV\^-1 \(event fluence, not in total\)$/m,
   );
-  // every component, also GCR, which the chart leaves under its floor in this scenario
+  // every component, on the whole grid
   assert.match(csv, /^E,gcr,sep,trapped,secondary,total$/m);
-  assert.ok(!chartSpec(issFluence(), 'H', { fluence: true }).series.some((s) => s.id === 'gcr'));
+});
+
+test('fluence mode: each unit group has its own range, so the event never clips the rates', () => {
+  const res = issFluence();
+  const spec = chartSpec(res, 'H', { fluence: true });
+  const quiet = chartSpec(res, 'H', { fluence: false });
+  const rateMax = Math.max(...totalOf(res, 'H', true));
+  const sepMax = Math.max(...res.data.H.sep);
+  // the left axis is the rates' alone: GCR and the Total stay on the chart beside a 1e9 fluence
+  assert.ok(Math.abs(spec.y.domain[1] / rateMax - 10 ** 0.5) < 1e-9);
+  assert.ok(Math.abs(spec.floor / rateMax - 1e-12) < 1e-15);
+  for (const id of ['gcr', 'trapped', 'secondary', 'total', 'sep'])
+    assert.ok(
+      spec.series.some((s) => s.id === id),
+      `${id} is drawn`,
+    );
+  assert.ok(quiet.series.length <= spec.series.length);
+  // the right axis: the same span moved by whole decades, holding the largest fluence
+  const f = spec.units.fluence;
+  const shift = Math.log10(f.domain[0] / spec.y.domain[0]);
+  assert.ok(Math.abs(shift - Math.round(shift)) < 1e-9, 'whole decades, one grid');
+  assert.ok(Math.abs(Math.log10(f.domain[1] / f.domain[0]) - 12.5) < 1e-9);
+  assert.ok(f.domain[1] >= sepMax * 10 ** 0.5 && f.domain[1] < sepMax * 10 ** 1.5);
+  assert.equal(f.floor, f.domain[0]);
+  // in rate mode there is one group and no second range
+  assert.equal(quiet.units.fluence.domain, undefined);
 });
 
 test('bin table and its CSV name the event columns as fluence', () => {

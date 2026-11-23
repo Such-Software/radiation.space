@@ -20,6 +20,12 @@ test('a spectrum in fluence mode names both unit groups', () => {
       '(cm⁻² s⁻¹ MeV⁻¹) from 10⁻⁸ to 10¹⁰, log scale. Lines in omni flux (cm⁻² s⁻¹ MeV⁻¹): GCR, ' +
       'Trapped (AP8/AE8), Secondary and Total. Line in event fluence (cm⁻² MeV⁻¹): SEP.',
   );
+  // the event's own range, when the chart gives it a right axis
+  const y2 = { type: 'log', label: 'event fluence (cm⁻² MeV⁻¹)', domain: [1e-2, 1e10] };
+  assert.match(
+    describe(spec, { axes: { ...axes, y2 } }),
+    /log scale; on the right axis, event fluence \(cm⁻² MeV⁻¹\) from 0\.01 to 10¹⁰, log scale\./,
+  );
 });
 
 test('hidden series are named as hidden and their group drops out', () => {

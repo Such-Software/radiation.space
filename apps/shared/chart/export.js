@@ -115,7 +115,8 @@ function legendRows(ctx, spec, state, width, theme) {
   const rows = [];
   ctx.font = font(theme, 12);
   for (const g of groups) {
-    if (!g.primary && g.label) rows.push({ heading: g.label[0].toUpperCase() + g.label.slice(1) });
+    if (!g.primary && g.label)
+      rows.push({ heading: g.label[0].toUpperCase() + g.label.slice(1) + ', right axis' });
     const items = [
       ...g.series.filter((s) => s.role !== 'total'),
       ...g.series.filter((s) => s.role === 'total'),
