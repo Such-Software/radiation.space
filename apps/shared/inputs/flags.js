@@ -97,7 +97,7 @@ export const FLAGS = Object.freeze({
   },
   sep_event_gap: {
     about: 'dose',
-    text: 'The live job missed more than 15 minutes during this event; those minutes are not counted in the dose since the event began.',
+    text: 'For more than 15 minutes during this event the live job either did not run or could not fit a spectrum to the GOES channels; those minutes are not counted in the dose since the event began.',
     refs: [],
   },
 });

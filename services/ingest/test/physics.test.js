@@ -313,6 +313,79 @@ test('the dose since the event began: trapezoids over the runs, a gap left out a
   fs.rmSync(out, { recursive: true });
 });
 
+test('a run with the event on but no spectrum carries the count over; it does not restart it', () => {
+  const t0 = Date.parse('2003-10-29T06:15:00Z');
+  const snap = {
+    t: '2003-10-29T06:15:00Z',
+    feeds: {
+      protons: { fields: G2003.fields, rows: eventDocs(t0).protons.rows },
+      kp: { fields: ['kp'], rows: [['2003-10-29T06:00:00Z', 9]] },
+    },
+  };
+  const archive = {
+    rows: (feed, from, to) =>
+      G2003.rows.filter((r) => feed === 'protons' && Date.parse(r[0]) >= from && Date.parse(r[0]) <= to),
+  };
+  const inputs = physics.inputsAt(snap, { archive });
+  const res = physics.doseNow(inputs, { history: true });
+  // A modeled run, and the same run as one whose channels did not describe a spectrum.
+  const modeled = (since) => ({
+    inputs: { ...inputs, sep: { ...inputs.sep, since } },
+    places: res.places,
+    flags: res.flags,
+  });
+  const unmodeled = (since) => {
+    const places = structuredClone(res.places);
+    for (const p of Object.values(places)) p.sep = null;
+    return {
+      inputs: { ...inputs, sep: { ...inputs.sep, since, spectrum: null } },
+      places,
+      flags: [...res.flags, 'sep_not_modeled'],
+    };
+  };
+  const since = inputs.sep.since;
+  const deep = (c) => c.places.deep.sep;
+
+  const a = physics.carry(modeled(since), null, t0);
+  const b = physics.carry(modeled(since), a.carry, t0 + 5 * MIN);
+  assert.ok(deep(b).event_mSv > 0);
+  // Five minutes without a spectrum: no rate now, and the count is carried, not dropped.
+  const c = physics.carry(unmodeled(since), b.carry, t0 + 10 * MIN);
+  assert.equal(c.places.deep.sep, null);
+  assert.deepEqual(c.carry, b.carry);
+  // The next modeled run integrates across it from the last modeled run, ten minutes.
+  const d = physics.carry(modeled(since), c.carry, t0 + 15 * MIN);
+  const rate = deep(b).uSv_h;
+  const want = deep(b).event_mSv + (rate * (10 / 60)) / 1000;
+  assert.ok(Math.abs(deep(d).event_mSv / want - 1) < 0.01, `${deep(d).event_mSv} vs ${want}`);
+  assert.equal(deep(d).counted_from, '2003-10-29T06:15:00Z');
+  assert.ok(!d.flags.includes('sep_event_gap'));
+
+  // Half an hour without a spectrum is a gap: not counted, flagged, and still not a restart.
+  let carried = d.carry;
+  for (let m = 20; m <= 45; m += 5) carried = physics.carry(unmodeled(since), carried, t0 + m * MIN).carry;
+  const e = physics.carry(modeled(since), carried, t0 + 50 * MIN);
+  assert.equal(deep(e).event_mSv, deep(d).event_mSv);
+  assert.equal(deep(e).counted_from, '2003-10-29T06:15:00Z');
+  assert.ok(e.flags.includes('sep_event_gap'));
+
+  // An event first seen without a spectrum: the record starts at that run, so a spectrum that
+  // comes 35 minutes later is a gap in the count, not a record that began late.
+  const s2 = '2003-10-29T06:05:00Z';
+  const f = physics.carry(unmodeled(s2), null, t0);
+  assert.equal(f.carry.from, '2003-10-29T06:15:00Z');
+  const g = physics.carry(modeled(s2), f.carry, t0 + 35 * MIN);
+  assert.equal(deep(g).event_mSv, 0);
+  assert.equal(deep(g).counted_from, '2003-10-29T06:15:00Z');
+  assert.ok(!g.flags.includes('sep_event_partial'));
+  assert.ok(g.flags.includes('sep_event_gap'));
+  // The event over: nothing to carry.
+  assert.equal(
+    physics.carry({ ...modeled(since), inputs: { ...inputs, sep: null } }, e.carry, t0).carry,
+    null,
+  );
+});
+
 test('the memo key ignores the time of day, the wind and the proton reading; a new day evaluates again', () => {
   const base = {
     t: '2026-11-22T10:00:00Z',

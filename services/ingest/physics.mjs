@@ -400,27 +400,29 @@ export function createPhysics({ root = ROOT, tables } = {}) {
 
     /**
      * The dose since the event began, carried from run to run: the rate integrated over the runs
-     * (trapezoids), skipping gaps longer than eventGapMaxMin. Runs every run, memo hit or not.
-     * Returns the places and flags with the event terms, and what to carry to the next run.
+     * (trapezoids), skipping stretches longer than eventGapMaxMin without a modeled rate. Runs every
+     * run, memo hit or not. Returns the places and flags with the event terms, and what to carry to
+     * the next run.
+     *
+     * A run with the event on but its spectrum not modeled (sep_not_modeled) has no rate to add:
+     * it carries the count over unchanged, and the next modeled run integrates from the last
+     * modeled one (a stretch longer than eventGapMaxMin is a gap). The record starts at the first
+     * run that saw the event, modeled or not, so a late spectrum does not read as a late record.
      */
     carry(doc, prev, now) {
       const s = doc.inputs.sep;
       const places = structuredClone(doc.places);
       const flags = doc.flags.filter((f) => f !== 'sep_event_partial' && f !== 'sep_event_gap');
-      const onPlaces = Object.entries(places).filter(([, p]) => p.sep);
-      if (!s || !onPlaces.length) return { places, flags, carry: null };
+      if (!s) return { places, flags, carry: null };
+      const stamp = new Date(now).toISOString().replace('.000Z', 'Z');
       const same = prev && prev.since === s.since;
       const c = same
         ? structuredClone(prev)
-        : {
-            since: s.since,
-            from: new Date(now).toISOString().replace('.000Z', 'Z'),
-            last: null,
-            gaps: 0,
-            rate: {},
-            dose: {},
-          };
-      const dtH = c.last == null ? 0 : (now - Date.parse(c.last)) / HOUR;
+        : { since: s.since, from: stamp, last: null, gaps: 0, rate: {}, dose: {} };
+      const onPlaces = Object.entries(places).filter(([, p]) => p.sep);
+      if (!onPlaces.length) return { places, flags, carry: c };
+      // From the last modeled run, or from the first run that saw the event if none was modeled.
+      const dtH = (now - Date.parse(c.last ?? c.from)) / HOUR;
       const gap = dtH * 60 > C.eventGapMaxMin;
       if (gap) c.gaps++;
       for (const [id, p] of onPlaces) {
@@ -437,7 +439,7 @@ export function createPhysics({ root = ROOT, tables } = {}) {
         p.sep.since = s.since;
         p.sep.counted_from = c.from;
       }
-      c.last = new Date(now).toISOString().replace('.000Z', 'Z');
+      c.last = stamp;
       // The trigger needs `points` five-minute points, then a run may be up to eventGapMaxMin
       // late: later than that, the record began after the event did.
       const lateMs = (RULES.sepEvent.points - 1) * 5 * MIN + C.eventGapMaxMin * MIN;
