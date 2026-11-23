@@ -162,9 +162,57 @@ export function installRenderer(app) {
       }
     }
   }
+  /**
+   * On a phone a sheet, the Now sheet or the tour card covers half the screen, and the thing in
+   * focus, at the canvas center, ends up under it. The projection is shifted (setViewOffset) so
+   * the focus sits at the center of the part of the canvas left uncovered, and eases back when
+   * the sheet closes. Labels and picking use the same camera, so they follow.
+   */
+  const COVERS = ['#left', '#places', '#drawer', '#nowcard', '#popover-root > .pop.open', '#card.open'];
+  const phoneMq = matchMedia(PHONE);
+  const shift = { x: 0, y: 0, tx: 0, ty: 0, tick: 0 };
+  function uncovered(W, H) {
+    let top = 0,
+      bottom = H,
+      right = W;
+    for (const sel of COVERS)
+      for (const el of document.querySelectorAll(sel)) {
+        if (el.hidden || !el.getClientRects().length) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 40 || r.height < 40) continue;
+        if (r.width > W * 0.6 && r.top > H * 0.2 && r.bottom > H * 0.75) bottom = Math.min(bottom, r.top);
+        else if (r.width > W * 0.6 && r.top < H * 0.1 && r.bottom > H * 0.3 && r.bottom < H * 0.9)
+          top = Math.max(top, r.bottom);
+        else if (r.height > H * 0.6 && r.left > W * 0.3 && r.right > W * 0.85)
+          right = Math.min(right, r.left);
+      }
+    // a sliver left over is no place to look at: keep the plain center then
+    if (bottom - top < H * 0.2 || right < W * 0.3) return { cx: W / 2, cy: H / 2 };
+    return { cx: right / 2, cy: (top + bottom) / 2 };
+  }
+  function viewShift() {
+    const W = canvas.clientWidth,
+      H = canvas.clientHeight;
+    if (!W || !H) return;
+    if (shift.tick++ % 6 === 0) {
+      const { cx, cy } = phoneMq.matches ? uncovered(W, H) : { cx: W / 2, cy: H / 2 };
+      shift.tx = W / 2 - cx;
+      shift.ty = H / 2 - cy;
+    }
+    const k = app.reducedMotion ? 1 : 0.18;
+    shift.x += (shift.tx - shift.x) * k;
+    shift.y += (shift.ty - shift.y) * k;
+    if (Math.abs(shift.x - shift.tx) < 0.5) shift.x = shift.tx;
+    if (Math.abs(shift.y - shift.ty) < 0.5) shift.y = shift.ty;
+    if (shift.x || shift.y) camera.setViewOffset(W, H, shift.x, shift.y, W, H);
+    else if (camera.view && camera.view.enabled) camera.clearViewOffset();
+    else return;
+    camera.updateProjectionMatrix();
+  }
   /** Frame step 22: the controls' damping, then the frame. */
   function render() {
     controls.update();
+    viewShift();
     draw();
   }
   Object.assign(app, { draw, resize });

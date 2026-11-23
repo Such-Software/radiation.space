@@ -339,7 +339,7 @@ const TOUR_EVENT = { key: 'sep2003_oct28', flare: 'X17', west: 60 };
 export const TOUR = [
   {
     title: 'Space weather now',
-    text: "The tour starts with the present. The card at the top is today's space weather from NOAA, fetched by this site every five minutes: the storm scales, solar protons, flare X-rays, the Kp index and the solar wind at L1, each with its last 24 hours, and the model's dose for the ISS crew and for deep space. Open it for the details, the charts and NOAA's three-day forecast. The timeline at the bottom is the clock: Live is the present, and its date opens any other time and the simulated solar storms. The tour takes about two minutes; use → or Next.",
+    text: "The tour starts with the present. The card at the top is today's space weather from NOAA, fetched by this site every five minutes: the storm scales, solar protons, flare X-rays, the Kp index and the solar wind at L1, each with its last 24 hours, and the model's dose for the ISS crew and for deep space. Open it for the details, the charts and NOAA's three-day forecast. The timeline at the bottom is the clock: Live is the present, and its date opens any other time and the simulated solar storms. The tour takes about two minutes; Next moves on.",
     focus: 'earth',
     dist: 30 * RE,
     az: 215,
