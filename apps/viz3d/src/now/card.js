@@ -1,0 +1,357 @@
+/**
+ * The Now card: the measured space weather, the model's dose line and, one click away, Details.
+ * On a desktop it is the top of the left column; Details expands it in place. On a phone it is a
+ * two-line header, and the card with its Details opens as one scrolling sheet under it.
+ *
+ * Its words and rules are pure functions in model.js (conditions) and derived.js (dose); this file
+ * puts them on the page: the static skeleton in index.html is filled from the live summary, the
+ * sparklines are drawn by apps/shared/chart/spark.js, and Details charts use the chart component
+ * the 3D scene provides once it has loaded (RS_APP 'createChart'), so this first script stays
+ * small. docs/architecture/overview.md, "The Now card", has the honesty rules.
+ */
+import {
+  headline,
+  chips,
+  rows,
+  ageLine,
+  changes,
+  sparkSeries,
+  sparkAxis,
+  utcTime,
+  barLine,
+} from './model.js';
+import { doseNow, dose2, stormText } from './derived.js';
+import { gLevel } from '../../../shared/swpc-scales.js';
+import { drawSpark } from '../../../shared/chart/spark.js';
+import { levelColor, COMPONENTS } from '../../../shared/palette.js';
+import { mountDetails } from './details.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) =>
+  String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+/** Sparkline colors: each quantity in the color of the population it belongs to in the 3D view. */
+const SPARK_COLOR = {
+  protons: COMPONENTS.sep.color,
+  xrays: COMPONENTS.flare.color,
+  speed: COMPONENTS.solar_wind.color,
+  bz: '#8fd0ff',
+};
+const SPARK_W = 84;
+const SPARK_H = 22;
+/** A wider gap than two buckets is drawn as a gap. */
+const GAP_MS = 2 * 1800e3 + 1;
+
+const phoneQuery = matchMedia('(max-width: 760px)');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+/** Mount the card on the page and keep it current. */
+export function mountNow(rs) {
+  const card = $('nowcard');
+  if (!card) return null;
+  // The one-file offline copy has no wiki link in its head and no live directory beside it.
+  const offlineCopy = !document.querySelector('meta[name="radiation-space-wiki"]');
+  const state = { summary: null, status: 'pending', open: false, sheet: false, prevLv: null, values: {} };
+  const details = mountDetails(rs, state);
+
+  // ---------------------------------------------------------------- rendering
+  function render() {
+    const now = Date.now();
+    const s = state.summary;
+    if (offlineCopy && !s) {
+      card.dataset.state = 'offline-copy';
+      $('now-head').textContent = 'Offline copy';
+      $('now-line').textContent = 'Live data are not part of this offline copy.';
+      $('now-bar-head').textContent = 'Offline copy';
+      $('now-bar-age').textContent = '';
+      $('now-age').textContent = '';
+      return;
+    }
+    if (!s) {
+      const failed = state.status === 'offline' || state.status === 'absent';
+      card.dataset.state = failed ? 'unavailable' : 'loading';
+      if (failed) {
+        $('now-head').textContent = 'No live data';
+        $('now-line').textContent = 'The live feed did not answer. Trying again every minute.';
+        $('now-bar-head').textContent = 'No live data';
+      }
+      return;
+    }
+    card.dataset.state = 'live';
+    const hl = headline(s, now);
+    const age = ageLine(s, now, { offline: state.status === 'offline' });
+    card.dataset.level = String(hl.level);
+    card.dataset.scale = hl.scale || '';
+
+    // title line and headline
+    $('now-age').textContent = age.text;
+    $('now-age').dataset.tone = age.tone;
+    $('now-head').textContent = hl.title;
+    $('now-line').textContent = hl.line;
+    const cs = chips(hl.levels);
+    $('now-chips').innerHTML = cs
+      .map(
+        (c) =>
+          `<li class="sc l${c.level == null ? 'x' : c.level}" data-k="${c.k}" title="${esc(`${c.k}: ${c.long}`)}"` +
+          `${c.level > 0 ? ` style="--lv:${levelColor(c.level)}"` : ''}>` +
+          `<b>${c.k}${c.level == null ? '?' : c.level}</b> ${esc(c.word)}</li>`,
+      )
+      .join('');
+
+    // the phone header: the chips and Kp when quiet, the short headline in a storm
+    const rs5 = rows(s, now);
+    const bar = barLine(s, now);
+    const kpRow = rs5.find((r) => r.id === 'kp');
+    $('now-bar-age').textContent = age.text;
+    $('now-bar-head').textContent = bar ? bar.text : hl.title;
+    card.classList.toggle('storm', !!bar);
+    $('now-bar-chips').innerHTML = bar
+      ? ''
+      : cs
+          .map(
+            (c) =>
+              `<b class="sc l${c.level == null ? 'x' : c.level}"${c.level > 0 ? ` style="--lv:${levelColor(c.level)}"` : ''}>${c.k}${c.level == null ? '?' : c.level}</b>`,
+          )
+          .join('');
+    $('now-bar-kp').textContent = !bar && kpRow && !kpRow.missing ? `Kp ${kpRow.value}` : '';
+
+    renderRows(rs5, s);
+    renderDose(hl);
+    announce(hl.levels);
+    if (state.open || state.sheet) details.render();
+  }
+
+  function renderRows(list, s) {
+    const dl = $('now-rows');
+    if (dl.children.length !== list.length || !dl.querySelector('canvas')) {
+      dl.innerHTML = list
+        .map(
+          (r) =>
+            `<div class="nc-row" data-id="${r.id}"><dt>${esc(r.label)}<span class="nc-late"></span></dt>` +
+            `<dd><span class="v"></span><span class="u"></span></dd>` +
+            `<canvas width="${SPARK_W}" height="${SPARK_H}" aria-hidden="true"></canvas></div>`,
+        )
+        .join('');
+    }
+    for (const r of list) {
+      const row = dl.querySelector(`[data-id="${r.id}"]`);
+      row.classList.toggle('stale', r.stale);
+      row.querySelector('.nc-late').textContent = r.stale ? (r.missing ? ' · no data' : ` · ${r.age}`) : '';
+      const v = row.querySelector('.v');
+      if (v.textContent !== r.value) {
+        if (state.values[r.id] != null && !reduceMotion.matches) {
+          v.classList.remove('chg');
+          void v.offsetWidth;
+          v.classList.add('chg');
+        }
+        v.textContent = r.value;
+        state.values[r.id] = r.value;
+      }
+      row.querySelector('.u').textContent = r.unit;
+      row.title = r.t ? `${r.label}: ${r.value} ${r.unit}, ${utcTime(r.t)}` : '';
+      drawRowSpark(row.querySelector('canvas'), r, s.spark);
+    }
+  }
+
+  function drawRowSpark(canvas, r, spark) {
+    const ser = sparkSeries(spark, r.id);
+    const ctx = canvas.getContext && canvas.getContext('2d');
+    if (!ctx) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (canvas.width !== SPARK_W * dpr) {
+      canvas.width = SPARK_W * dpr;
+      canvas.height = SPARK_H * dpr;
+    }
+    if (!ser || !ser.y.some((v) => Number.isFinite(v))) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+    const ax = sparkAxis(r.id, ser.y);
+    const color = r.id === 'kp' ? null : r.level > 0 ? levelColor(r.level) : SPARK_COLOR[r.id];
+    drawSpark(ctx, {
+      width: SPARK_W,
+      height: SPARK_H,
+      dpr,
+      pad: 2,
+      x: { type: 'time', domain: [ser.t0, ser.t1] },
+      y: { type: ax.type, domain: ax.domain },
+      series: [
+        r.id === 'kp'
+          ? {
+              id: 'kp',
+              x: ser.x,
+              y: ser.y,
+              mark: 'bars',
+              barWidth: ser.step,
+              colorFor: (v) => levelColor(gLevel(v)),
+            }
+          : { id: r.id, x: ser.x, y: ser.y, color, width: 1.4 },
+      ],
+      refLines: ax.ref != null ? [{ y: ax.ref, series: r.id, color: '#7d7b75' }] : [],
+      gapMs: r.id === 'kp' ? null : GAP_MS,
+    });
+  }
+
+  function renderDose(hl) {
+    const d = doseNow({
+      summary: state.summary,
+      full: details.full,
+      now: Date.now(),
+      sLevel: hl.levels.S || 0,
+    });
+    state.dose = d;
+    const body = $('now-dose-body');
+    $('now-dose').classList.toggle('off', !d.ok);
+    if (!d.ok) {
+      body.innerHTML = `<p class="nc-na">Dose model unavailable</p>`;
+      return;
+    }
+    const storm = stormText(d.storm);
+    body.innerHTML =
+      d.places
+        .map(
+          (p) =>
+            `<div class="nc-drow"><span>${esc(p.name)}</span><span class="nc-dv"><b>${dose2(p.mSv_day)}</b> mSv/day</span></div>`,
+        )
+        .join('') + (storm ? `<p class="nc-storm">${esc(storm)}</p>` : '');
+  }
+
+  /** One polite announcement per scale change, and its chip glows for two seconds. */
+  function announce(lv) {
+    const list = changes(state.prevLv, lv);
+    state.prevLv = { S: lv.S, G: lv.G, R: lv.R };
+    if (!list.length) return;
+    $('now-announce').textContent = list.map((c) => c.text).join('. ') + '.';
+    for (const c of list) {
+      const el = $('now-chips').querySelector(`[data-k="${c.k}"]`);
+      if (!el) continue;
+      el.classList.add('glow');
+      setTimeout(() => el.classList.remove('glow'), 2000);
+    }
+  }
+
+  // ---------------------------------------------------------------- opening and closing
+  function setOpen(open, { focus = false, at = null } = {}) {
+    if (phoneQuery.matches) return setSheet(open, { at });
+    state.open = open;
+    card.classList.toggle('open', open);
+    document.body.classList.toggle('now-open', open);
+    $('now-details').hidden = !open;
+    $('now-open').setAttribute('aria-expanded', String(open));
+    if (open) {
+      details.open();
+      if (at) requestAnimationFrame(() => scrollToSection(at));
+      else $('now-sheet').scrollTop = 0;
+      if (focus) $('now-close').focus({ preventScroll: true });
+    } else if (focus) $('now-open').focus({ preventScroll: true });
+  }
+
+  function setSheet(open, { at = null } = {}) {
+    if (state.sheet === open) {
+      if (open && at) scrollToSection(at);
+      return;
+    }
+    state.sheet = open;
+    card.classList.toggle('sheet', open);
+    document.body.classList.toggle('now-sheet', open);
+    $('now-bar').setAttribute('aria-expanded', String(open));
+    $('now-details').hidden = !open;
+    if (open) {
+      rs.emit('sheet', 'now');
+      details.open();
+      $('now-sheet').scrollTop = 0;
+      if (at) requestAnimationFrame(() => scrollToSection(at));
+    }
+  }
+
+  function scrollToSection(id) {
+    const el = $(id);
+    const box = $('now-sheet');
+    if (!el || !box) return;
+    const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    const sticky = phoneQuery.matches ? 0 : $('now-details').offsetTop - 8;
+    box.scrollTo({ top: Math.max(0, top - Math.min(sticky, 120) - 8), behavior: 'auto' });
+  }
+
+  const isOpen = () => (phoneQuery.matches ? state.sheet : state.open);
+  /** Close what is open; true when something was. */
+  function close() {
+    if (!isOpen()) return false;
+    setOpen(false, { focus: !phoneQuery.matches });
+    return true;
+  }
+
+  $('now-open').addEventListener('click', (e) => {
+    e.stopPropagation();
+    setOpen(!isOpen());
+  });
+  $('now-why').addEventListener('click', (e) => {
+    e.stopPropagation();
+    setOpen(true, { at: 'nd-model' });
+  });
+  $('now-close').addEventListener('click', () => setOpen(false, { focus: true }));
+  // the phone's header, and the pill a short desktop window shows in place of the card
+  $('now-bar').addEventListener('click', () =>
+    phoneQuery.matches ? setSheet(!state.sheet) : setOpen(!state.open, { focus: true }),
+  );
+  $('nd-adjust-btn').addEventListener('click', () => {
+    const open = $('nd-adjust').hidden;
+    $('nd-adjust').hidden = !open;
+    $('nd-adjust-btn').setAttribute('aria-expanded', String(open));
+  });
+  // The card body is one target: a click anywhere on it, outside its own controls, opens Details.
+  card.querySelector('.nc-main').addEventListener('click', (e) => {
+    if (phoneQuery.matches || state.open) return;
+    if (e.target.closest('button, a, input, select')) return;
+    setOpen(true);
+  });
+  // A phone sheet closes with a swipe down on its handle or its top, or when another sheet opens.
+  swipeToClose($('now-grab'), () => setSheet(false));
+  rs.on('sheet', (name) => {
+    if (name !== 'now' && state.sheet) setSheet(false);
+  });
+  phoneQuery.addEventListener('change', () => {
+    if (state.sheet) setSheet(false);
+    if (state.open) setOpen(false);
+  });
+
+  Object.assign(rs.actions, {
+    now: () => setOpen(!isOpen(), { focus: true }),
+    closeNow: close,
+  });
+
+  // ---------------------------------------------------------------- data
+  rs.live.subscribe((s) => {
+    state.summary = s;
+    render();
+  });
+  rs.live.onStatus((st) => {
+    state.status = st;
+    render();
+  });
+  details.onFull(() => render());
+  rs.on('inputs', () => {
+    if (state.open || state.sheet) details.render();
+  });
+  setInterval(render, 30e3);
+  render();
+  return { render, setOpen, close, state };
+}
+
+/** Swipe down on `el` (a sheet's handle) calls done(). */
+function swipeToClose(el, done) {
+  if (!el) return;
+  let y0 = null;
+  el.addEventListener('pointerdown', (e) => {
+    y0 = e.clientY;
+    el.setPointerCapture?.(e.pointerId);
+  });
+  el.addEventListener('pointerup', (e) => {
+    if (y0 == null) return;
+    const dy = e.clientY - y0;
+    y0 = null;
+    if (dy > 40 || Math.abs(dy) < 6) done();
+  });
+  el.addEventListener('pointercancel', () => (y0 = null));
+}

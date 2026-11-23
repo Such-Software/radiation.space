@@ -1,7 +1,8 @@
 /**
  * The interface around the 3D view: the navigation bar, the population matrix and presets, the
- * transport bar, the conditions, event and display controls, and the legend; buildUI wires them
- * and the sync functions bring them in line with the state.
+ * transport bar, the event and display controls, and the legend (the model inputs are in the Now
+ * card's Details, live/adjust.js); buildUI wires them and the sync functions bring them in line
+ * with the state.
  */
 import { ROWS, PRESETS } from '../layers.js';
 import { initTips, hideTip, fmt, esc } from '../ui.js';
@@ -22,7 +23,7 @@ const GROUP_TIP = {
 
 /**
  * Install the controls on the app: publishes buildUI, syncNav, syncBar, syncUI, applyPreset, legend,
- * openGroup, and the setters a link uses (setConditions, setCtx, setEvent).
+ * openGroup, and the setters a link uses (setCtx, setEvent).
  */
 export function installControls(app) {
   const { st, $ } = app;
@@ -152,18 +153,6 @@ export function installControls(app) {
     $('faster').onclick = () => app.stepRate(1);
     $('rate').oninput = (e) => app.setRate(RATES[+e.target.value]);
     $('now').onclick = app.goLive;
-    $('wx').onclick = () => {
-      const open = !$('wxpop').classList.contains('open');
-      $('wxpop').classList.toggle('open', open);
-      $('wx').setAttribute('aria-expanded', open);
-    };
-    $('wxpop').onclick = (e) => {
-      if (e.target.closest('#wxlive')) app.goLive();
-      if (e.target.closest('#wxclose')) {
-        $('wxpop').classList.remove('open');
-        $('wx').setAttribute('aria-expanded', false);
-      }
-    };
     $('clock').onclick = () => {
       $('date').value = new Date(st.ms).toISOString().slice(0, 16);
       $('datepop').classList.toggle('open');
@@ -174,39 +163,6 @@ export function installControls(app) {
       $('datepop').classList.remove('open');
     };
     $('evx').onclick = app.stopEvent;
-    // conditions
-    $('phi').value = st.phi;
-    $('phi').oninput = (e) => {
-      st.phi = +e.target.value;
-      $('phiv').textContent = st.phi + ' MV';
-    };
-    $('phi').onchange = () => {
-      app.store.touch('phi');
-      app.rebuild((r) => ['iso', 'jov', 'albedo'].includes(r.kind));
-      app.probe.dirty = true;
-      legend();
-    };
-    $('solar').onchange = (e) => {
-      st.solar = e.target.value;
-      app.store.touch('solar');
-      app.rebuild((r) => r.kind === 'trapped');
-      app.probe.dirty = true;
-      legend();
-    };
-    $('dp').oninput = (e) => {
-      st.userCond = true;
-      st.Dp = +e.target.value;
-      app.store.touch('Dp');
-      $('dpv').textContent = st.Dp.toFixed(1) + ' nPa';
-      app.earth._magnetopause(st.Dp, st.Bz);
-    };
-    $('bz').oninput = (e) => {
-      st.userCond = true;
-      st.Bz = +e.target.value;
-      app.store.touch('Bz');
-      $('bzv').textContent = st.Bz.toFixed(0) + ' nT';
-      app.earth._magnetopause(st.Dp, st.Bz);
-    };
     $('magnify').onchange = (e) => {
       st.magnify = e.target.checked;
     };
@@ -330,7 +286,6 @@ export function installControls(app) {
       .querySelectorAll('#matrix .mrow')
       .forEach((r) => r.classList.toggle('on', app.rowOn(ROWS.find((x) => x.id === r.dataset.row))));
     $('popcount').textContent = st.on.size ? st.on.size + ' on' : '';
-    $('phiv').textContent = st.phi + ' MV';
     $('evsum').hidden = !st.event.on;
     document.querySelectorAll('#matrix .grp').forEach((g) => {
       const rows = ROWS.filter((r) => r.section === g.dataset.sect && app.rowOn(r));
@@ -359,38 +314,6 @@ export function installControls(app) {
       });
     app.probe.dirty = true;
     syncUI();
-  }
-  /**
-   * Set the conditions a link or a history entry names, as the controls would: phi and the belt
-   * model rebuild what depends on them; Dp and Bz set by hand hold the magnetopause, otherwise it
-   * follows the measured solar wind again.
-   */
-  function setConditions({ phi, solar, Dp, Bz, userCond }) {
-    const newPhi = phi !== st.phi,
-      newSolar = solar !== st.solar;
-    st.phi = phi;
-    st.solar = solar;
-    $('phi').value = phi;
-    $('phiv').textContent = phi + ' MV';
-    $('solar').value = solar;
-    if (newPhi) app.rebuild((r) => ['iso', 'jov', 'albedo'].includes(r.kind));
-    if (newSolar) app.rebuild((r) => r.kind === 'trapped');
-    if (userCond) {
-      Object.assign(st, { userCond: true, Dp, Bz });
-      $('dp').value = Dp;
-      $('bz').value = Bz;
-      $('dpv').textContent = Dp.toFixed(1) + ' nPa';
-      $('bzv').textContent = Bz.toFixed(0) + ' nT';
-      $('dpv').dataset.live = '';
-      app.earth._magnetopause(Dp, Bz);
-    } else if (st.userCond) {
-      st.userCond = false;
-      app.liveConditions();
-    }
-    if (newPhi || newSolar) {
-      app.probe.dirty = true;
-      legend();
-    }
   }
   /** Show exactly these display flags. */
   function setCtx(flags) {
@@ -477,7 +400,6 @@ export function installControls(app) {
     applyPreset,
     legend,
     openGroup,
-    setConditions,
     setCtx,
     setEvent,
   };

@@ -1,0 +1,65 @@
+{
+  "v": 1,
+  "generated": "2026-11-23T00:25:04Z",
+  "t": "2026-11-23T00:25:00Z",
+  "valid_until": "2026-11-23T00:55:00Z",
+  "computed": "2026-11-22T21:05:00Z",
+  "model": { "rev": "r-3f9c1a2b7e01", "revision": "ce5b60f6a1b2" },
+  "inputs": {
+    "phi": {
+      "value": 908,
+      "sigma": null,
+      "measured": false,
+      "src": "monthly",
+      "month": "2025-12",
+      "age_days": 356,
+      "license": "cite",
+      "basis": "newest published monthly value, Usoskin et al. (2017) series"
+    },
+    "kp": {
+      "value": 1.67,
+      "measured": true,
+      "src": "swpc_3h",
+      "t": "2026-11-22T21:00:00Z",
+      "basis": "SWPC preliminary Kp"
+    },
+    "sep": null,
+    "solar": { "value": "min", "measured": false, "basis": "assumed, AP8/AE8 MIN" },
+    "wind": {
+      "measured": true,
+      "t": "2026-11-23T00:20:00Z",
+      "basis": "shapes the magnetopause; does not change this dose"
+    }
+  },
+  "places": {
+    "iss": {
+      "label": "ISS crew, inside the station",
+      "mGy_day": 0.42,
+      "mSv_day": 0.61,
+      "range": { "mGy": [0.21, 0.5], "mSv": [0.61, 1.8] },
+      "bias": "low",
+      "sep": null,
+      "flags": ["range_from_uniform_wall", "trapped_static"]
+    },
+    "deep": {
+      "label": "Deep space near Earth, behind 10 g/cm² Al",
+      "mGy_day": 0.33,
+      "mSv_day": 0.98,
+      "range": { "mGy": [0.17, 0.4], "mSv": [0.98, 2.9] },
+      "bias": "low",
+      "sep": null,
+      "flags": []
+    },
+    "geo": {
+      "label": "Geostationary orbit, behind 10 g/cm² Al",
+      "mGy_day": 1.1,
+      "mSv_day": 1.5,
+      "range": { "mGy": [0.55, 1.3], "mSv": [1.5, 4.5] },
+      "bias": "low",
+      "sep": null,
+      "flags": ["electrons_static"]
+    }
+  },
+  "flags": ["phi_held"],
+  "history": { "path": "derived/YYYY/YYYY-MM-DD.ndjson", "fields": ["t", "rev"] }
+}

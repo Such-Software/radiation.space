@@ -45,8 +45,7 @@ export function installLabels(app) {
   const HUD_IDS = [
     'nav',
     'bar',
-    'wx',
-    'wxpop',
+    'nowcard',
     'scale',
     'legend',
     'left',

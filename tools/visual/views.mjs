@@ -41,8 +41,7 @@ const SHOT = { nohl: '1', shot: '1' };
 export const DEFAULT_HUD = {
   '': [
     '#bar',
-    '#wx',
-    '#wxpop',
+    '#nowcard',
     '#scale',
     '#legend',
     '#probe',
@@ -115,11 +114,11 @@ export const VIEWS = [
     viewport: DESKTOP,
   },
   {
-    name: 'wx-popover',
+    name: 'now-details',
     path: '',
     query: { ...V2, ...SHOT },
     viewport: DESKTOP,
-    actions: [{ click: '#wx' }],
+    actions: [{ click: '#now-open' }],
   },
   {
     name: 'dose-panel',

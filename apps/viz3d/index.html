@@ -55,8 +55,6 @@
           ><button id="evx" aria-label="Stop event" data-tip="Stop the event">✕</button></span
         >
       </div>
-      <button id="wx" hidden aria-expanded="false" aria-controls="wxpop"></button>
-      <div class="panel" id="wxpop" role="dialog" aria-label="Space weather now"></div>
       <div class="panel" id="datepop">
         <input type="datetime-local" id="date" /><button class="btn sm" id="dateok">Set</button>
       </div>
@@ -64,128 +62,250 @@
       <div id="legend"></div>
     </div>
 
-    <div class="panel" id="left">
-      <div class="head">
-        <h1>Space radiation in 3D</h1>
-        <button
-          class="btn sm acc"
-          id="tourbtn"
-          data-tip="<b>Guided tour</b><br>About two minutes, with camera moves. <kbd>T</kbd>"
-        >
-          Tour
-        </button>
-        <button class="btn icon" id="helpbtn" data-tip="Controls and keyboard shortcuts <kbd>?</kbd>">
-          ?
-        </button>
-      </div>
-      <p class="sub">
-        Select an energy band to show a population. Click a planet to fly to it, or empty space for the dose
-        at that point.
-      </p>
-      <!--online-->
-      <nav class="sitelinks" aria-label="Site">
-        <a
-          href="{{root}}explorer/"
-          data-tip="Spectra for any orbit or heliocentric distance, with configurable energy bins and CSV export"
-          >Spectra</a
-        >
-        <a href="{{root}}wiki/" data-tip="Methods, sources and accuracy of each model">How it works</a>
-        <a href="{{root}}wiki/references.html" data-tip="Bibliography">Sources</a>
-      </nav>
-      <!--/online-->
+    <!--
+      Mount points of the live-first interface (docs/architecture/overview.md, "The page's two
+      scripts"). The Now card is filled by the first script (src/now/entry.js) from the live
+      summary; the others are filled as their parts land and stay hidden until then.
+    -->
+    <div id="toolbar" hidden></div>
+    <div id="timeline" hidden></div>
+    <div id="drawer-right" hidden></div>
+    <div id="tabbar" hidden></div>
+    <div id="sheet" hidden></div>
+    <div id="popover-root"></div>
+    <div id="coach" hidden></div>
 
-      <details open id="d-pop">
-        <summary>Populations <span class="badge" id="popcount"></span></summary>
-        <div class="sec">
-          <div id="presets"></div>
-          <div id="matrix"></div>
-          <div class="row" style="margin-top: 4px">
-            <button class="btn sm" id="alloff" data-tip="Switch every population off">Clear all</button
-            ><span></span>
+    <div id="leftcol">
+      <section id="nowcard" class="now" aria-labelledby="now-title" data-state="loading">
+        <button class="nc-bar" id="now-bar" aria-expanded="false" aria-controls="now-sheet">
+          <span class="nc-bar-top"
+            ><span class="nc-bar-title">Space weather now</span
+            ><span class="nc-bar-age" id="now-bar-age"></span></span
+          ><span class="nc-bar-main"
+            ><span class="nc-bar-head" id="now-bar-head">–</span
+            ><span class="nc-bar-chips" id="now-bar-chips"></span
+            ><span class="nc-bar-kp" id="now-bar-kp"></span></span
+          ><span class="nc-bar-go" aria-hidden="true">›</span>
+        </button>
+        <div class="nc-sheet" id="now-sheet">
+          <div class="nc-grab" id="now-grab" aria-hidden="true"><span></span></div>
+          <div class="nc-main">
+            <h1 class="nc-brand">radiation.space</h1>
+            <div class="nc-top">
+              <h2 id="now-title">Space weather now</h2>
+              <span class="nc-age" id="now-age"></span>
+            </div>
+            <p class="nc-head" id="now-head">–</p>
+            <p class="nc-line" id="now-line">Loading NOAA space weather</p>
+            <ul class="nc-chips" id="now-chips" aria-label="NOAA scales">
+              <li class="sc lx"><b>R–</b></li>
+              <li class="sc lx"><b>S–</b></li>
+              <li class="sc lx"><b>G–</b></li>
+            </ul>
+            <dl class="nc-rows" id="now-rows">
+              <div class="nc-row">
+                <dt>Protons ≥10 MeV</dt>
+                <dd>–</dd>
+              </div>
+              <div class="nc-row">
+                <dt>X-rays</dt>
+                <dd>–</dd>
+              </div>
+              <div class="nc-row">
+                <dt>Kp</dt>
+                <dd>–</dd>
+              </div>
+              <div class="nc-row">
+                <dt>Solar wind</dt>
+                <dd>–</dd>
+              </div>
+              <div class="nc-row">
+                <dt>Bz</dt>
+                <dd>–</dd>
+              </div>
+            </dl>
+            <div class="nc-dose" id="now-dose">
+              <div class="nc-dose-hd">
+                <span>Dose, model</span><button class="nc-why" id="now-why" type="button">Why ›</button>
+              </div>
+              <div class="nc-dose-body" id="now-dose-body"></div>
+            </div>
+            <div class="nc-foot">
+              <span class="nc-src">Last 24 h · NOAA SWPC</span>
+              <button
+                class="nc-open"
+                id="now-open"
+                type="button"
+                aria-expanded="false"
+                aria-controls="now-details"
+              >
+                Details ›
+              </button>
+            </div>
+          </div>
+          <div class="nc-details" id="now-details" hidden>
+            <section class="nd-sec">
+              <h3>NOAA scales</h3>
+              <table class="nd-tab" id="nd-scales"></table>
+              <div class="nd-fc" id="nd-forecast"></div>
+            </section>
+            <section class="nd-sec">
+              <h3>Measured, last 24 h</h3>
+              <div id="nd-measured"></div>
+            </section>
+            <section class="nd-sec" id="nd-model-sec">
+              <h3 id="nd-model">What the model uses now</h3>
+              <ul class="nd-inputs" id="nd-inputs"></ul>
+              <div class="nd-dose" id="nd-dose"></div>
+              <button
+                class="nd-adjust"
+                id="nd-adjust-btn"
+                type="button"
+                aria-expanded="false"
+                aria-controls="nd-adjust"
+              >
+                Adjust inputs <span aria-hidden="true">▸</span>
+              </button>
+              <div class="nd-adj" id="nd-adjust" hidden>
+                <p class="nd-note">
+                  These set the model of the 3D view, the probe and the dose panel. The dose on this card is
+                  computed on the server from the inputs above.
+                </p>
+                <label
+                  data-tip="<b>Solar modulation potential φ</b><br>Parameterizes solar modulation of galactic cosmic rays. ~300–450 MV at solar minimum (higher flux), 900–1300 MV at maximum."
+                  ><span class="nd-in"
+                    >Solar modulation φ <span class="val" id="phiv"></span
+                    ><span class="org" id="org-phi"></span></span
+                  ><input type="range" id="phi" min="300" max="1300" step="10" value="600"
+                /></label>
+                <label
+                  data-tip="AP8/AE8 come in solar-minimum and solar-maximum versions. At solar maximum the heated upper atmosphere depletes the inner proton belt."
+                  ><span class="nd-in">Trapped belts<span class="org" id="org-solar"></span></span
+                  ><select id="solar">
+                    <option value="min">AP8/AE8 MIN</option>
+                    <option value="max">AP8/AE8 MAX</option>
+                  </select></label
+                >
+                <label
+                  data-tip="<b>Solar-wind dynamic pressure</b><br>Higher pressure (e.g. a CME) compresses the magnetopause from ~10 toward ~6 Earth radii (Shue et al. 1997)."
+                  ><span class="nd-in"
+                    >Solar-wind pressure <span class="val" id="dpv">2.0 nPa</span
+                    ><span class="org" id="org-wind"></span></span
+                  ><input type="range" id="dp" min="0.5" max="20" step="0.5" value="2"
+                /></label>
+                <label
+                  data-tip="<b>Interplanetary field Bz</b><br>Southward (negative) Bz increases solar-wind coupling and erodes the dayside magnetopause."
+                  ><span class="nd-in">IMF Bz <span class="val" id="bzv">0 nT</span></span
+                  ><input type="range" id="bz" min="-20" max="10" step="1" value="0"
+                /></label>
+              </div>
+            </section>
+            <section class="nd-sec">
+              <h3>SWPC messages, last 48 h</h3>
+              <div class="nd-msgs" id="nd-msgs"></div>
+            </section>
+            <p class="nd-src" id="nd-src">Data: NOAA SWPC, fetched by this site every 5 min.</p>
+            <div class="nd-close"><button class="btn sm" id="now-close" type="button">Close ▴</button></div>
           </div>
         </div>
-      </details>
-
-      <details id="d-cond">
-        <summary>Conditions</summary>
-        <div class="sec">
-          <label
-            data-tip="<b>Solar modulation potential φ</b><br>Parameterizes solar modulation of galactic cosmic rays. ~300–450 MV at solar minimum (higher flux), 900–1300 MV at maximum."
-            >Solar modulation φ <span class="val" id="phiv"></span
-            ><input type="range" id="phi" min="300" max="1300" step="10" value="600"
-          /></label>
-          <label
-            data-tip="AP8/AE8 come in solar-minimum and solar-maximum versions. At solar maximum the heated upper atmosphere depletes the inner proton belt."
-            >Trapped belts<select id="solar">
-              <option value="min">AP8/AE8 MIN</option>
-              <option value="max">AP8/AE8 MAX</option>
-            </select></label
+        <p class="vh" id="now-announce" aria-live="polite"></p>
+      </section>
+      <div class="panel" id="left">
+        <div class="head">
+          <h2>Layers</h2>
+          <button
+            class="btn sm acc"
+            id="tourbtn"
+            data-tip="<b>Guided tour</b><br>About two minutes, with camera moves. <kbd>T</kbd>"
           >
-          <label
-            data-tip="<b>Solar-wind dynamic pressure</b><br>Higher pressure (e.g. a CME) compresses the magnetopause from ~10 toward ~6 Earth radii (Shue et al. 1997)."
-            >Solar-wind pressure <span class="val" id="dpv">2.0 nPa</span
-            ><input type="range" id="dp" min="0.5" max="20" step="0.5" value="2"
-          /></label>
-          <label
-            data-tip="<b>Interplanetary field Bz</b><br>Southward (negative) Bz increases solar-wind coupling and erodes the dayside magnetopause."
-            >IMF Bz <span class="val" id="bzv">0 nT</span
-            ><input type="range" id="bz" min="-20" max="10" step="1" value="0"
-          /></label>
+            Tour
+          </button>
+          <button class="btn icon" id="helpbtn" data-tip="Controls and keyboard shortcuts <kbd>?</kbd>">
+            ?
+          </button>
         </div>
-      </details>
+        <p class="sub">
+          Select an energy band to show a population. Click a planet to fly to it, or empty space for the dose
+          at that point.
+        </p>
+        <!--online-->
+        <nav class="sitelinks" aria-label="Site">
+          <a
+            href="{{root}}explorer/"
+            data-tip="Spectra for any orbit or heliocentric distance, with configurable energy bins and CSV export"
+            >Spectra</a
+          >
+          <a href="{{root}}wiki/" data-tip="Methods, sources and accuracy of each model">How it works</a>
+          <a href="{{root}}wiki/references.html" data-tip="Bibliography">Sources</a>
+        </nav>
+        <!--/online-->
 
-      <details id="d-disp">
-        <summary>Display</summary>
-        <div class="sec">
-          <div class="checks">
-            <label
-              data-tip="Interplanetary magnetic field lines for a 400 km/s wind, co-rotating with the Sun"
-              ><input type="checkbox" data-ctx="spiral" /> Parker spiral</label
-            >
-            <label data-tip="Planet orbits (JPL Keplerian elements)"
-              ><input type="checkbox" data-ctx="orbits" /> Planet orbits</label
-            >
-            <label data-tip="Dipole field lines, L = 1.2–8, tilted and offset as Earth's dipole"
-              ><input type="checkbox" data-ctx="field" /> Earth's field</label
-            >
-            <label
-              data-tip="Magnetopause (Shue 1997) and bow shock outlines; they respond to the Conditions sliders"
-              ><input type="checkbox" data-ctx="mp" /> Magnetopause</label
-            >
-            <label data-tip="The probe's seven reference spacecraft orbits, from the ISS orbit to GTO"
-              ><input type="checkbox" data-ctx="sats" /> Spacecraft orbits</label
-            >
-            <label
-              data-tip="Voyager 1 and 2, New Horizons, Pioneer 10 and 11 on their JPL Horizons trajectories, and the heliosphere boundaries"
-              ><input type="checkbox" data-ctx="probes" /> Deep-space probes</label
-            >
-            <label data-tip="Body names. Click a name to fly there."
-              ><input type="checkbox" data-ctx="labels" /> Labels</label
-            >
-            <label><input type="checkbox" data-ctx="stars" /> Stars</label>
-            <label data-tip="Freeze the particle motion (the clock keeps running)"
-              ><input type="checkbox" id="anim" checked /> Animate</label
-            >
-            <label data-tip="A soft bloom around bright particles and the Sun. Turn it off on a slow device."
-              ><input type="checkbox" id="glow" checked /> Glow</label
-            >
-            <label
-              data-tip="Now and then, one population steps forward with its name; any click or key stops it"
-              ><input type="checkbox" id="highlights" checked /> Highlights</label
-            >
-            <label
-              data-tip="Enlarges the Sun, planets and Earth system to a minimum apparent size; the factor is shown below the navigation bar. True scale at close range."
-              ><input type="checkbox" id="magnify" checked /> Magnify bodies</label
-            >
+        <details open id="d-pop">
+          <summary>Populations <span class="badge" id="popcount"></span></summary>
+          <div class="sec">
+            <div id="presets"></div>
+            <div id="matrix"></div>
+            <div class="row" style="margin-top: 4px">
+              <button class="btn sm" id="alloff" data-tip="Switch every population off">Clear all</button
+              ><span></span>
+            </div>
           </div>
-          <button class="btn sm" id="shot" data-tip="Save the current view as PNG">Save PNG</button>
-        </div>
-      </details>
-      <p class="foot">
-        radiation.space {{version}} <span class="rev">({{revision}})</span>. Estimates for learning and early
-        trade studies, good to a factor of a few. Not for mission design or medical decisions. Developed and
-        hosted by <a href="https://such.software/radiationspace">Such Software</a>.
-      </p>
+        </details>
+
+        <details id="d-disp">
+          <summary>Display</summary>
+          <div class="sec">
+            <div class="checks">
+              <label
+                data-tip="Interplanetary magnetic field lines for a 400 km/s wind, co-rotating with the Sun"
+                ><input type="checkbox" data-ctx="spiral" /> Parker spiral</label
+              >
+              <label data-tip="Planet orbits (JPL Keplerian elements)"
+                ><input type="checkbox" data-ctx="orbits" /> Planet orbits</label
+              >
+              <label data-tip="Dipole field lines, L = 1.2–8, tilted and offset as Earth's dipole"
+                ><input type="checkbox" data-ctx="field" /> Earth's field</label
+              >
+              <label
+                data-tip="Magnetopause (Shue 1997) and bow shock outlines; they respond to the Conditions sliders"
+                ><input type="checkbox" data-ctx="mp" /> Magnetopause</label
+              >
+              <label data-tip="The probe's seven reference spacecraft orbits, from the ISS orbit to GTO"
+                ><input type="checkbox" data-ctx="sats" /> Spacecraft orbits</label
+              >
+              <label
+                data-tip="Voyager 1 and 2, New Horizons, Pioneer 10 and 11 on their JPL Horizons trajectories, and the heliosphere boundaries"
+                ><input type="checkbox" data-ctx="probes" /> Deep-space probes</label
+              >
+              <label data-tip="Body names. Click a name to fly there."
+                ><input type="checkbox" data-ctx="labels" /> Labels</label
+              >
+              <label><input type="checkbox" data-ctx="stars" /> Stars</label>
+              <label data-tip="Freeze the particle motion (the clock keeps running)"
+                ><input type="checkbox" id="anim" checked /> Animate</label
+              >
+              <label
+                data-tip="A soft bloom around bright particles and the Sun. Turn it off on a slow device."
+                ><input type="checkbox" id="glow" checked /> Glow</label
+              >
+              <label
+                data-tip="Now and then, one population steps forward with its name; any click or key stops it"
+                ><input type="checkbox" id="highlights" checked /> Highlights</label
+              >
+              <label
+                data-tip="Enlarges the Sun, planets and Earth system to a minimum apparent size; the factor is shown below the navigation bar. True scale at close range."
+                ><input type="checkbox" id="magnify" checked /> Magnify bodies</label
+              >
+            </div>
+            <button class="btn sm" id="shot" data-tip="Save the current view as PNG">Save PNG</button>
+          </div>
+        </details>
+        <p class="foot">
+          radiation.space {{version}} <span class="rev">({{revision}})</span>. Estimates for learning and
+          early trade studies, good to a factor of a few. Not for mission design or medical decisions.
+          Developed and hosted by <a href="https://such.software/radiationspace">Such Software</a>.
+        </p>
+      </div>
     </div>
 
     <div class="panel" id="probe"></div>
@@ -285,6 +405,14 @@
             </td>
           </tr>
           <tr>
+            <td><kbd>N</kbd></td>
+            <td>space weather now: open or close the details of the card</td>
+          </tr>
+          <tr>
+            <td><kbd>L</kbd></td>
+            <td>go live: the clock back to the present, at real time</td>
+          </tr>
+          <tr>
             <td><kbd>Space</kbd></td>
             <td>play / pause</td>
           </tr>
@@ -335,6 +463,7 @@
         <div style="text-align: right; margin-top: 10px"><button class="btn" id="helpx">Close</button></div>
       </div>
     </div>
+    <script src="{{now_js}}"></script>
     <script src="{{js}}"></script>
   </body>
 </html>

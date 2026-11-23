@@ -1,0 +1,310 @@
+/**
+ * The model's dose now, as the Now card and its Details read it: the server's derived product
+ * (services/ingest/derive.mjs; docs/architecture/live-data.md, "Dose now"), never a number the
+ * page computes for the card. Pure functions, no DOM.
+ *
+ * Two shapes arrive. The summary's compact entry is enough for the card's first paint:
+ *
+ *   summary.derived = { t, valid_until, rev,
+ *     iss: [mGy_day, mSv_day, sep_uSv_h, sep_event_mSv], deep: [...],
+ *     inputs: { phi: [value, src, month], kp: [value, src, t], sep: null | { since, ... }, solar },
+ *     flags: [code, ...] }
+ *
+ * and latest/derived.json, fetched when Details opens, adds per input `value`, `measured` and a
+ * `basis` string printed as it is, per place a label, a likely range and the storm part. Where only
+ * the compact entry is at hand, the basis of each input is written here from its source code, in
+ * the same words; where neither is valid the card says "Dose model unavailable" and Details lists
+ * the inputs the page's own model uses, each marked assumed.
+ */
+import { FLAGS } from '../../../shared/inputs/flags.js';
+import { kpText } from '../../../shared/kp.js';
+
+/** The places on the card, in order, with their short names. */
+export const PLACES = [
+  { id: 'iss', name: 'ISS crew', inline: 'ISS crew', long: 'ISS crew, inside the station' },
+  { id: 'deep', name: 'Deep space', inline: 'deep space', long: 'Deep space near Earth, behind 10 g/cm² Al' },
+];
+
+/** A dose with at most two significant digits: 0.61, 1.1, 12; "–" when missing. */
+export function dose2(x) {
+  if (x == null || !Number.isFinite(x)) return '–';
+  if (x === 0) return '0';
+  const a = Math.abs(x);
+  if (a >= 10) return Math.round(x).toLocaleString('en-US');
+  return String(Number(x.toPrecision(2)));
+}
+
+const utc = (iso) => (iso ? `${String(iso).slice(11, 16)} UTC` : '');
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "2025-12" as "Dec 2025". */
+const monthText = (ym) => {
+  const m = /^(\d{4})-(\d{2})/.exec(ym || '');
+  return m ? `${MONTHS[+m[2] - 1]} ${m[1]}` : '';
+};
+
+/** Basis words for an input source code, when only the compact entry is at hand. */
+const PHI_SRC = {
+  monthly: (month) =>
+    `newest published monthly value${month ? ` (${monthText(month)})` : ''}, Usoskin et al. (2017) series`,
+  nowcast: () => 'neutron-monitor nowcast',
+  default: () => 'assumed, explorer default',
+};
+const KP_SRC = {
+  swpc_3h: 'SWPC preliminary Kp',
+  swpc_est: "SWPC's running estimate for the interval in progress",
+  default: 'assumed, no recent measurement',
+};
+
+/** True while the document is present and inside its valid_until at `now`. */
+export function isValid(doc, now) {
+  return !!(doc && doc.valid_until && Date.parse(doc.valid_until) > now);
+}
+
+/** A place from the compact array [mGy_day, mSv_day, sep_uSv_h, sep_event_mSv]. */
+function fromCompact(a) {
+  if (!Array.isArray(a)) return null;
+  const [mGy, mSv, uSv, ev] = a;
+  return {
+    mGy_day: Number.isFinite(mGy) ? mGy : null,
+    mSv_day: Number.isFinite(mSv) ? mSv : null,
+    range: null,
+    sep: Number.isFinite(uSv) || Number.isFinite(ev) ? { uSv_h: uSv ?? null, event_mSv: ev ?? null } : null,
+    flags: [],
+  };
+}
+
+/** A place from the full document. */
+function fromFull(p) {
+  if (!p || typeof p !== 'object') return null;
+  return {
+    mGy_day: Number.isFinite(p.mGy_day) ? p.mGy_day : null,
+    mSv_day: Number.isFinite(p.mSv_day) ? p.mSv_day : null,
+    range: p.range || null,
+    bias: p.bias || null,
+    label: p.label || null,
+    sep: p.sep || null,
+    flags: Array.isArray(p.flags) ? p.flags : [],
+  };
+}
+
+/** Text of a flag code, or null for a code this page has no words for (shown nowhere). */
+export const flagWords = (code) => (FLAGS[code] ? FLAGS[code].text : null);
+
+/**
+ * The input rows of "What the model uses now", from the full document's inputs when present
+ * (basis verbatim), else from the compact entry. Each row: { key, label, value, state, basis }
+ * with state 'measured', 'assumed', 'published' or 'not modeled yet'.
+ */
+export function inputRows({ full, compact, wind, sLevel = 0 }) {
+  const fi = full && full.inputs;
+  const ci = compact && compact.inputs;
+  const flags = [...((full && full.flags) || []), ...((compact && compact.flags) || [])];
+  const rows = [];
+  const state = (inp, basis) =>
+    inp && inp.measured ? 'measured' : /^assumed/.test(basis || '') ? 'assumed' : 'published';
+
+  // Kp
+  if (fi && fi.kp) {
+    rows.push({
+      key: 'kp',
+      label: 'Kp',
+      value: kpText(fi.kp.value),
+      state: state(fi.kp, fi.kp.basis),
+      basis: fi.kp.basis || '',
+    });
+  } else if (ci && Array.isArray(ci.kp)) {
+    const [v, src, t] = ci.kp;
+    const measured = src && src !== 'default';
+    rows.push({
+      key: 'kp',
+      label: 'Kp',
+      value: kpText(v),
+      state: measured ? 'measured' : 'assumed',
+      basis: (KP_SRC[src] || src || '') + (measured && t ? `, interval from ${utc(t)}` : ''),
+    });
+  }
+  // phi
+  if (fi && fi.phi) {
+    rows.push({
+      key: 'phi',
+      label: 'φ',
+      value: `${Math.round(fi.phi.value)} MV`,
+      state: state(fi.phi, fi.phi.basis),
+      basis: fi.phi.basis || '',
+    });
+  } else if (ci && Array.isArray(ci.phi)) {
+    const [v, src, month] = ci.phi;
+    const basis = (PHI_SRC[src] || (() => src || ''))(month);
+    rows.push({
+      key: 'phi',
+      label: 'φ',
+      value: `${Math.round(v)} MV`,
+      state: src === 'nowcast' ? 'measured' : /^assumed/.test(basis) ? 'assumed' : 'published',
+      basis,
+    });
+  }
+  // trapped belts
+  const solar = fi && fi.solar ? fi.solar.value : ci ? ci.solar : null;
+  if (solar) {
+    const basis = (fi && fi.solar && fi.solar.basis) || `assumed, AP8/AE8 ${String(solar).toUpperCase()}`;
+    rows.push({
+      key: 'solar',
+      label: 'Belts',
+      value: `AP8/AE8 ${String(solar).toUpperCase()}`,
+      state: fi && fi.solar && fi.solar.measured ? 'measured' : 'assumed',
+      basis,
+    });
+  }
+  // solar protons
+  const sep = fi ? fi.sep : ci ? ci.sep : undefined;
+  if (sep !== undefined) {
+    if (sep) {
+      rows.push({
+        key: 'sep',
+        label: 'Solar protons',
+        value: '',
+        state: 'measured',
+        basis:
+          sep.basis ||
+          `fitted to the GOES proton channels${sep.since ? `, event since ${utc(sep.since)}` : ''}`,
+      });
+    } else if (flags.includes('sep_not_modeled') || sLevel > 0) {
+      rows.push({
+        key: 'sep',
+        label: 'Solar protons',
+        value: '',
+        state: 'not modeled yet',
+        basis: "this storm's protons are not in the dose",
+      });
+    } else {
+      rows.push({
+        key: 'sep',
+        label: 'Solar protons',
+        value: 'none',
+        state: 'measured',
+        basis: 'no solar particle event in progress',
+      });
+    }
+  }
+  // the solar wind: measured, and it moves only the magnetopause
+  if (wind) rows.push(windRow(wind, fi && fi.wind));
+  return rows;
+}
+
+/** The wind row: what L1 measures, and that it shapes the magnetopause only. */
+function windRow(wind, fw) {
+  const parts = [];
+  if (Number.isFinite(wind.pressure)) parts.push(`${wind.pressure.toFixed(2)} nPa`);
+  if (Number.isFinite(wind.bz)) parts.push(`Bz ${(wind.bz > 0 ? '+' : '') + wind.bz.toFixed(1)} nT`);
+  return {
+    key: 'wind',
+    label: 'Wind',
+    value: parts.join(', ') || '–',
+    state: wind.fresh ? 'measured' : 'assumed',
+    basis: wind.fresh
+      ? (fw && fw.basis) || 'shapes the magnetopause; does not change this dose'
+      : 'no recent measurement; defaults shape the magnetopause',
+  };
+}
+
+/**
+ * The inputs the page's own model uses when there is no derived product: the explorer's
+ * defaults or the values set on the page, each marked for what it is. `page` is the scene's
+ * conditions ({ phi, solar, origin: { phi, solar } }) or null before the scene has loaded.
+ */
+export function pageInputRows(page, wind) {
+  const phi = page ? page.phi : 600;
+  const solar = page ? page.solar : 'min';
+  const o = (page && page.origin) || {};
+  const by = (k, dflt) => (o[k] === 'you' ? 'set by you' : o[k] === 'link' ? 'set by the link' : dflt);
+  const rows = [
+    { key: 'kp', label: 'Kp', value: '2', state: 'assumed', basis: "assumed, the probe's default" },
+    {
+      key: 'phi',
+      label: 'φ',
+      value: `${Math.round(phi)} MV`,
+      state: o.phi === 'you' || o.phi === 'link' ? by('phi') : 'assumed',
+      basis: o.phi === 'you' || o.phi === 'link' ? by('phi') : 'assumed, explorer default',
+    },
+    {
+      key: 'solar',
+      label: 'Belts',
+      value: `AP8/AE8 ${String(solar).toUpperCase()}`,
+      state: o.solar === 'you' || o.solar === 'link' ? by('solar') : 'assumed',
+      basis:
+        o.solar === 'you' || o.solar === 'link'
+          ? by('solar')
+          : `assumed, AP8/AE8 ${String(solar).toUpperCase()}`,
+    },
+    { key: 'sep', label: 'Solar protons', value: '', state: 'not modeled yet', basis: 'not modeled yet' },
+  ];
+  if (wind) rows.push(windRow(wind, null));
+  return rows;
+}
+
+/**
+ * The dose now, for the card and Details: { ok, reason, t, valid_until, places, flags, storm }.
+ * `summary` is the live summary, `full` latest/derived.json or null, `sLevel` the measured S level
+ * now (0 when quiet or unknown). ok is false with reason 'absent' (no product) or 'stale' (past
+ * its valid_until), and then the card prints "Dose model unavailable".
+ */
+export function doseNow({ summary, full, now, sLevel = 0 }) {
+  const compact = summary && summary.derived;
+  const fullOk = isValid(full, now);
+  const compactOk = isValid(compact, now);
+  if (!fullOk && !compactOk)
+    return { ok: false, reason: compact || full ? 'stale' : 'absent', places: [], flags: [], storm: null };
+  // The full document is used only when it is the same run as the summary entry (or newer).
+  const useFull = fullOk && (!compactOk || Date.parse(full.t) >= Date.parse(compact.t));
+  const src = useFull ? full : compact;
+  const places = PLACES.map((p) => {
+    const v = useFull ? fromFull(full.places && full.places[p.id]) : fromCompact(compact[p.id]);
+    return v && v.mSv_day != null ? { ...p, ...v } : null;
+  }).filter(Boolean);
+  if (!places.length) return { ok: false, reason: 'absent', places: [], flags: [], storm: null };
+  const codes = [...new Set([...(src.flags || []), ...places.flatMap((p) => p.flags || [])])];
+  const flags = codes.map((code) => ({ code, text: flagWords(code) })).filter((f) => f.text);
+  // The storm part: rates now where the model has the event, else the line that it does not.
+  const withSep = places.filter(
+    (p) => p.sep && (Number.isFinite(p.sep.uSv_h) || Number.isFinite(p.sep.event_mSv)),
+  );
+  let storm = null;
+  if (withSep.length) storm = { kind: 'rates', places: withSep };
+  else if (sLevel > 0 || codes.includes('sep_not_modeled')) storm = { kind: 'missing' };
+  return {
+    ok: true,
+    reason: null,
+    source: useFull ? 'full' : 'summary',
+    t: src.t,
+    valid_until: src.valid_until,
+    rev: useFull ? full.model && full.model.rev : compact.rev,
+    places,
+    flags,
+    storm,
+  };
+}
+
+/** The storm sentence of the dose line (µSv/h is allowed here only, D6), or null. */
+export function stormText(storm) {
+  if (!storm) return null;
+  if (storm.kind === 'missing') return "Does not include this storm's protons yet.";
+  const parts = storm.places
+    .slice()
+    .sort((a, b) => (a.id === 'deep' ? -1 : b.id === 'deep' ? 1 : 0))
+    .map((p) => {
+      const s = p.sep;
+      const rate = Number.isFinite(s.uSv_h) ? `${dose2(s.uSv_h)} µSv/h` : '';
+      const ev = Number.isFinite(s.event_mSv)
+        ? `${dose2(s.event_mSv)} mSv${s.since ? ` since ${utc(s.since)}` : ' so far'}`
+        : '';
+      return `${p.inline} ${[rate, ev].filter(Boolean).join(', ')}`;
+    });
+  return `Storm protons now: ${parts.join('; ')}.`;
+}
+
+/** "likely 0.61 to 1.8 mSv/day, the model likely low" for a place with a range, else ''. */
+export function rangeText(p) {
+  const r = p.range && p.range.mSv;
+  if (!Array.isArray(r) || !(r[1] > 0)) return '';
+  return `likely ${dose2(r[0])} to ${dose2(r[1])} mSv/day${p.bias === 'low' ? ', the model likely low' : ''}`;
+}

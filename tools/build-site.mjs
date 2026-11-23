@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Build the static site: the 3D explorer at the root, the spectrum explorer under explorer/, the
- * Fly to Mars game under mission/, the wiki under wiki/, and one-file offline copies of the apps
- * under download/.
+ * Build the static site: the 3D explorer at the root (two scripts: a small first one with the live
+ * Now card, then the scene), the spectrum explorer under explorer/, the Fly to Mars game under
+ * mission/, the wiki under wiki/, and one-file offline copies of the apps under download/.
  *
  *   node tools/build-site.mjs [--out DIR] [--dev]
  *
@@ -82,6 +82,12 @@ function emitHashed(name, ext, content) {
  */
 const sizeBudgets = [{ dir: 'apps/shared/chart/', label: 'chart', warn: 45 * 1024 }];
 const SPARK = { entry: 'apps/shared/chart/spark.js', warnGzip: 5 * 1024 };
+/**
+ * The 3D page's first script (`now`: the live poll and the Now card) must stay under this many
+ * gzip bytes, so the measured space weather is on screen before the scene downloads
+ * (docs/architecture/overview.md, "The page's two scripts"). Over it, the build fails.
+ */
+const FIRST_SCRIPT_GZIP = 20 * 1024;
 
 async function bundle(entry) {
   const result = await esbuild.build({
@@ -150,15 +156,30 @@ function fill(html, values) {
  * <!--online--> hold links to the rest of the site and are dropped; web fonts fall back to the
  * system's.
  */
-function singleFile(html, css, js) {
-  return html
+function singleFile(html, css, js, firstJs = null) {
+  const inline = (code) => `<script>${code.replace(/<\/script>/g, '<\\/script>')}</script>`;
+  let out = html
     .replace(/<!--online-->[\s\S]*?<!--\/online-->\n?/g, '')
     .replace('{{head}}', '')
     .replace(/<link rel="stylesheet" href="\{\{css\}\}"\s*\/?>/, () => `<style>\n${css}</style>`)
-    .replace(
-      /<script src="\{\{js\}\}"><\/script>/,
-      () => `<script>${js.replace(/<\/script>/g, '<\\/script>')}</script>`,
-    );
+    .replace(/<script src="\{\{js\}\}"><\/script>/, () => inline(js));
+  if (firstJs) out = out.replace(/<script src="\{\{now_js\}\}"><\/script>/, () => inline(firstJs));
+  return out;
+}
+
+/**
+ * An app's own stylesheet: its styles.css, or, for an app whose styles are split by component,
+ * its css/ folder: base.css first, then the other files in name order, each owned by one part of
+ * the interface.
+ */
+function ownCss(dir) {
+  const folder = path.join(ROOT, dir, 'css');
+  if (!fs.existsSync(folder)) return [read(`${dir}/styles.css`)];
+  const files = fs
+    .readdirSync(folder)
+    .filter((f) => f.endsWith('.css') && f !== 'base.css')
+    .sort();
+  return [read(`${dir}/css/base.css`), ...files.map((f) => read(`${dir}/css/${f}`))];
 }
 
 /**
@@ -166,24 +187,44 @@ function singleFile(html, css, js) {
  * (site check rejects @import), then its own styles.css. `image` and `imageAlt` name its own link
  * preview card in place of the site's.
  */
-async function buildApp({ id, dir, outDir, title, description, css: shared = [], image, imageAlt }) {
+async function buildApp({ id, dir, outDir, title, description, css: shared = [], image, imageAlt, first }) {
   const root = outDir ? '../' : '';
   const tokens = read('site/styles/tokens.css');
-  const css = [tokens, ...shared.map(read), read(`${dir}/styles.css`)].join('\n');
+  const css = [tokens, ...shared.map(read), ...ownCss(dir)].join('\n');
   const { text: js, parts } = await bundle(`${dir}/src/main.js`);
+  // A first script, loaded before the main one and sharing nothing with it but globalThis.
+  const firstJs = first ? (await bundle(`${dir}/${first}`)).text : null;
+  const firstGzip = firstJs ? gzipSync(firstJs, { level: 9 }).length : 0;
+  if (firstGzip > FIRST_SCRIPT_GZIP)
+    throw new Error(
+      `build: ${id}'s first script ${first} is ${(firstGzip / 1024).toFixed(1)} kB gzip, over its ` +
+        `${FIRST_SCRIPT_GZIP / 1024} kB budget: move what the first paint does not need into the main script`,
+    );
   const template = read(`${dir}/index.html`);
   const values = { root, version: site.version, revision: site.revision, title };
   const page = fill(template.replace(/<!--\/?online-->\n?/g, ''), {
     ...values,
     head: sharedHead(root, { title, description, image, imageAlt }),
     css: root + emitHashed(id, 'css', css),
+    ...(firstJs ? { now_js: root + emitHashed(`${id}-now`, 'js', firstJs) } : {}),
     js: root + emitHashed(id, 'js', js),
   });
   const bytes = emit(path.join(outDir, 'index.html'), page);
   const { root: _unused, ...offlineValues } = values;
-  const offline = fill(singleFile(template, css.replace(/@font-face[^}]*\}\n?/g, ''), js), offlineValues);
+  const offline = fill(
+    singleFile(template, css.replace(/@font-face[^}]*\}\n?/g, ''), js, firstJs),
+    offlineValues,
+  );
   const offlineBytes = emit(`download/radiation-space-${id}.html`, offline);
-  return { id, bytes, js: Buffer.byteLength(js), offlineBytes, parts };
+  return {
+    id,
+    bytes,
+    js: Buffer.byteLength(js),
+    firstJs: firstJs ? firstJs.length : 0,
+    firstGzip,
+    offlineBytes,
+    parts,
+  };
 }
 
 fs.rmSync(OUT, { recursive: true, force: true });
@@ -198,6 +239,7 @@ apps.push(
     title: 'radiation.space: space radiation in 3D',
     description: site.description,
     css: ['apps/shared/chart/chart.css'],
+    first: 'src/now/entry.js',
   }),
 );
 apps.push(
@@ -264,6 +306,11 @@ for (const a of apps) {
   console.log(
     `  ${a.id.padEnd(9)} script ${kb(a.js).padStart(8)}   one-file copy ${kb(a.offlineBytes).padStart(8)}${parts}`,
   );
+  if (a.firstJs)
+    console.log(
+      `            first script ${(a.firstJs / 1024).toFixed(1)} kB, ${(a.firstGzip / 1024).toFixed(1)} kB gzip ` +
+        `(budget ${FIRST_SCRIPT_GZIP / 1024} kB gzip)`,
+    );
   for (const p of a.parts)
     if (p.bytes > p.warn)
       console.warn(

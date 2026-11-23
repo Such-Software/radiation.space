@@ -17,6 +17,9 @@ import { installHistory } from './state/history.js';
 import { runBoot, applyShare } from './boot.js';
 import { shareUrl } from '../../shared/share.js';
 import { installLive } from './live/conditions.js';
+import { installAdjust } from './live/adjust.js';
+import { rsApp } from './now/rsapp.js';
+import { createChart } from '../../shared/chart/chart.js';
 import { installRenderer } from './scene/renderer.js';
 import { installWorld } from './scene/world.js';
 import { installEmphasis } from './scene/emphasis.js';
@@ -76,9 +79,13 @@ if (link.dev.debug)
     document.body.dataset.err = (e.message || '') + ' @' + (e.lineno || '') + ':' + (e.colno || '');
   });
 
-// ------------------------------------------------------------------ small screens, live conditions
+// ------------------------------------------------------------------ small screens, live conditions, model inputs
 installSheets(app);
 installLive(app);
+installAdjust(app);
+// The Now card (the page's first script) draws its Details charts with the chart component, which
+// is too large for that script: the scene hands it over.
+rsApp().provide('createChart', createChart);
 
 // ------------------------------------------------------------------ boot
 const smallScreen = matchMedia('(max-width: 760px)');

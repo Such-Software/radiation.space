@@ -6,6 +6,7 @@ import { helio } from '../astro.js';
 import { PROBES, AU_PER_LIGHT_DAY } from '../spacecraft.js';
 import { esc } from '../ui.js';
 import { probePos } from '../scene/probes3d.js';
+import { rsApp } from '../now/rsapp.js';
 
 /** Install the sheets and the probe menu on the app: publishes setSheet and probeMenu. */
 export function installSheets(app) {
@@ -13,7 +14,10 @@ export function installSheets(app) {
   // Below 760 px the two side panels become bottom sheets, opened from a tab bar and shown one at
   // a time. A card or the dose panel closes them, so the 3D view is never fully covered.
   const smallScreen = window.matchMedia('(max-width: 760px)');
+  // One sheet at a time, the Now sheet included: each side tells the other on RS_APP.
+  const rs = rsApp();
   function setSheet(name) {
+    if (name && document.body.dataset.sheet !== name) rs.emit('sheet', name);
     document.body.dataset.sheet = name;
     $('m-layers').setAttribute('aria-pressed', String(name === 'left'));
     $('m-probe').setAttribute('aria-pressed', String(name === 'probe'));
@@ -29,9 +33,14 @@ export function installSheets(app) {
   for (const id of ['card', 'dose'])
     new MutationObserver(() => {
       document.body.classList.toggle(id + '-open', $(id).classList.contains('open'));
-      if (smallScreen.matches && $(id).classList.contains('open')) setSheet('');
-      else setSheet(document.body.dataset.sheet || '');
+      if (smallScreen.matches && $(id).classList.contains('open')) {
+        setSheet('');
+        rs.emit('sheet', id);
+      } else setSheet(document.body.dataset.sheet || '');
     }).observe($(id), { attributes: true, attributeFilter: ['class'] });
+  rs.on('sheet', (name) => {
+    if (name === 'now' && document.body.dataset.sheet) setSheet('');
+  });
   smallScreen.addEventListener('change', () => setSheet(''));
   setSheet('');
 

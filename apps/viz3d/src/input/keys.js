@@ -1,19 +1,27 @@
 /**
- * The keyboard: Esc closes or steps back (help, live details, tour, card, pin, dose, follow, then the
- * free view), the arrows walk the tour, Space plays and pauses, and single keys for the panels,
- * the tour, following, the clock's speed and the places (0 to 9). Shortcuts are listed in the help.
+ * The keyboard: Esc closes or steps back (help, the Now card's Details, tour, card, pin, dose,
+ * follow, then the free view), the arrows walk the tour, Space plays and pauses, and single keys
+ * for the panels, the tour, following, the clock's speed and the places (0 to 9). Shortcuts are
+ * listed in the help.
+ *
+ * L, N and S call named actions on RS_APP (now/rsapp.js): goLive, now (the Now card's Details) and
+ * share. Each part registers its action there; a key whose action has not landed does nothing.
  */
+import { rsApp } from '../now/rsapp.js';
+
+/** The key of each RS_APP action. */
+export const ACTION_KEYS = Object.freeze({ l: 'goLive', n: 'now', s: 'share' });
 
 /** Install the keyboard shortcuts. */
 export function installKeys(app) {
   const { st, $ } = app;
+  const rs = rsApp();
   window.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
     if (e.key === 'Escape') {
       if ($('help').classList.contains('open')) $('help').classList.remove('open');
-      else if ($('wxpop').classList.contains('open')) {
-        $('wxpop').classList.remove('open');
-        $('wx').setAttribute('aria-expanded', false);
+      else if (rs.actions.closeNow && rs.actions.closeNow()) {
+        // the Now card's Details closed
       } else if (app.tour) app.endTour();
       else if (app.card.classList.contains('open')) app.closeCard();
       else if (st.pin) app.clearPin();
@@ -29,6 +37,15 @@ export function installKeys(app) {
     }
     if (app.tour && e.key === 'ArrowLeft') {
       app.tourStep(app.tour.i - 1);
+      return;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const action = ACTION_KEYS[e.key.toLowerCase()];
+    if (action) {
+      if (rs.actions[action]) {
+        rs.actions[action]();
+        e.preventDefault();
+      }
       return;
     }
     if (e.code === 'Space') {
