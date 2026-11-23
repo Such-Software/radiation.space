@@ -296,94 +296,6 @@ body.hide-panels #dock {
   color: #7fd1a6;
 }
 
-/* ---------------------------------------------------------------- the time panel */
-.tp-h {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: -2px -2px 4px 4px;
-}
-.tp-h h2 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-}
-.tp-sec {
-  padding: 10px 4px 4px;
-}
-.tp-sec + .tp-sec {
-  border-top: 1px solid var(--line);
-  margin-top: 6px;
-}
-.tp-sec h3 {
-  margin: 0 0 8px;
-  font-size: 10.5px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--muted);
-}
-.tp-storms {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.tp-storms button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-  width: 100%;
-  height: 100%;
-  padding: 7px 10px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: #141820;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.tp-storms button:hover {
-  border-color: rgba(255, 138, 51, 0.5);
-  background: #1c1915;
-}
-.tp-storms button[aria-current='true'] {
-  border-color: rgba(255, 138, 51, 0.7);
-  background: rgba(58, 30, 12, 0.6);
-}
-.tp-name {
-  font-size: 12.5px;
-  line-height: 1.35;
-}
-.tp-sub {
-  font-size: 11px;
-  color: var(--muted);
-}
-.tp-note {
-  margin: 8px 0 0;
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: var(--muted);
-}
-.tp-date {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.tp-date input {
-  flex: 1;
-  min-width: 0;
-  color-scheme: dark;
-}
-.tp-utc {
-  font-size: 12px;
-  color: var(--muted);
-}
-
 /* ---------------------------------------------------------------- phones */
 @media (max-width: 760px), (max-height: 500px) {
   #dock {
@@ -455,9 +367,6 @@ body.hide-panels #dock {
   }
   #timeline .tl-btn {
     width: 44px;
-  }
-  .tp-storms {
-    grid-template-columns: 1fr;
   }
 }
 @media (pointer: coarse) {

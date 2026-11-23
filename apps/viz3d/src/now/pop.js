@@ -4,10 +4,10 @@
  * opening another closes it. Both of the page's scripts open popovers, so which one is open is
  * kept on RS_APP, not in this module: each script has its own copy of this file.
  *
- * openPop(el, anchor, { side, align, sheet, onClose }) shows `el` (position: fixed) above or
- * below `anchor`, aligned to its start, center or end and kept inside the window, or, with
- * `sheet`, where its styles put it (a phone's sheet); the anchor gets aria-expanded. closePop()
- * closes the open one and says whether there was one.
+ * openPop(el, anchor, { side, align, sheet, near, onClose }) shows `el` (position: fixed) above or
+ * below `anchor` (or the element `near` names), aligned to its start, center or end and kept
+ * inside the window, or, with `sheet`, where its styles put it (a phone's sheet); the anchor gets
+ * aria-expanded. closePop() closes the open one and says whether there was one.
  */
 import { rsApp } from './rsapp.js';
 
@@ -30,7 +30,7 @@ export function placePop(r, { w, h }, { W, H }, { side = 'top', align = 'center'
 function place(el, anchor, opts) {
   el.style.left = '0px';
   el.style.top = '0px';
-  const r = anchor.getBoundingClientRect();
+  const r = (opts.near || anchor).getBoundingClientRect();
   const { x, y } = placePop(
     r,
     { w: el.offsetWidth, h: el.offsetHeight },
