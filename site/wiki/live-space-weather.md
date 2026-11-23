@@ -197,7 +197,10 @@ Some values are ours, not the archive's, and are labeled as such where they are 
 Once a storm is imported, the job computes its dose now as if it had been running then: every
 five minutes while the protons were above NOAA's event threshold, about hourly otherwise, with
 the spectrum fitted to that moment's GOES channels, φ of that month, and GFZ's definitive Kp
-[@gfz_kp]. The dose since each event began is counted from its start.
+[@gfz_kp]. The dose since each event began is counted from its start. Summed over the event, the
+spectra fitted in October 1989 and October 2003 come within 0.78 to 1.23 times the published
+event fits the model's presets use, which is a check of the live fit itself (see the
+[validation results](validation.md)).
 
 {{storm-library}}
 

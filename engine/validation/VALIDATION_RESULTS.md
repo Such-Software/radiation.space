@@ -28,6 +28,60 @@ Model values against published measurements. Sources are listed in the bibliogra
 | sep2005_jan20 | 8.09e+08 | 8.27e+08 | 0.98 | 3.3e+08 | 4.1e+08 | 0.80 |
 | sep2006_dec13 | 4.92e+08 | 4.62e+08 | 1.07 | 1.55e+08 | 1.67e+08 | 0.93 |
 
+## SEP spectra fitted to GOES in the storm library vs the reference events
+
+During a solar particle event the live job fits a Band function to the GOES integral proton channels every five minutes, less the median of the day before the event, and joins the points when no fit is accepted (apps/shared/inputs/sepfit.js). Here every five-minute spectrum of the imported storms is multiplied by its five minutes and summed over the event, with sep.py's Band function, giving fluences in cm^-2. "GOES" is the same sum over the background-subtracted channels themselves, where each rose above its background ("limit" where none did). An event is NOAA's: from the first of three five-minute points with >10 MeV protons at or above 10 pfu to the last point at or above it. Points without a spectrum (data gaps) add nothing. Input: one file per storm in `engine/validation/inputs/`, model revision r-91c08875fc54.
+
+| storm | event (UTC) | hours | Band fits | >10 MeV | >100 MeV | fit / GOES, 10 to 100 MeV |
+|---|---|---|---|---|---|---|
+| Oct 1989 | 19 Oct 13:10 to 28 Oct 19:30 | 222 | 99 % | 1.85e10 | 4.18e8 | 0.91 to 1.04 |
+| Oct 1989 | 29 Oct 06:45 to 29 Oct 20:05 | 13 | 62 % | 3.78e6 | 6.28e5 | 0.95 to 1.18 |
+| Oct 2003 | 26 Oct 18:25 to 27 Oct 18:30 | 24 | 94 % | 1.69e8 | 2.85e5 | 0.93 to 1.11 |
+| Oct 2003 | 28 Oct 12:15 to 31 Oct 21:20 | 81 | 92 % | 1.39e10 | 1.7e8 | 0.86 to 1.12 |
+| Oct 2003 | 2 Nov 11:05 to 4 Nov 19:40 | 57 | 89 % | 1.31e9 | 9.7e6 | 0.87 to 1.06 |
+| Oct 2003 | 4 Nov 22:25 to 7 Nov 03:05 | 53 | 53 % | 1.01e8 | 4.18e5 | 0.90 to 1.12 |
+| Sep 2017 | 5 Sep 00:40 to 8 Sep 13:15 | 85 | 58 % | 3.97e8 | 1.65e5 | 0.96 to 1.05 |
+| Sep 2017 | 10 Sep 16:45 to 14 Sep 17:20 | 97 | 99 % | 1.87e9 | 4.87e7 | 0.93 to 1.06 |
+| May 2024 | 10 May 13:40 to 11 May 01:15 | 12 | 0 % | 2.15e7 | 0.548 | 1.00 |
+| May 2024 | 11 May 02:20 to 12 May 10:15 | 32 | 93 % | 5.34e7 | 2.71e6 | 0.98 to 1.01 |
+| May 2024 | 13 May 14:55 to 16 May 15:20 | 72 | 19 % | 7.72e7 | 3.08e4 | 0.91 to 1.09 |
+
+"fit / GOES" sums the fit over the points where each channel rose above its background, as the GOES sum does, so it says how well the fits reproduce what they were fitted to. Left out: one event shorter than an hour, where the flux hovered around 10 pfu.
+
+The events that start on the days of the model's reference events, against those events (fluence fits of Tylka & Dietrich 2009 with the parameters of Hu & Semones 2022), as fit / reference. NOAA's event can run on through the next ground level enhancement, which the reference fit leaves out, so each is also summed only up to the next flare in the storm list, the flare that began the next enhancement (our split). Expected: within 0.7 to 1.4, the agreement the registry states for the reference Band fits against GOES; bold is outside.
+
+| reference event | summed from the start to | >10 MeV | >30 MeV | >60 MeV | >100 MeV |
+|---|---|---|---|---|---|
+| GLE43 19 Oct 1989 | 28 Oct 19:30, the event's end | **1.50** | **1.65** | **1.79** | **1.63** |
+| GLE43 19 Oct 1989 | 22 Oct 17:57, the X2.9 flare | 0.99 | 1.00 | 1.03 | 0.92 |
+| GLE65 28 Oct 2003 | 31 Oct 21:20, the event's end | 0.92 | **1.46** | 1.31 | 1.23 |
+| GLE65 28 Oct 2003 | 29 Oct 20:49, the X10 flare | 0.78 | 1.23 | 1.03 | 0.92 |
+
+The fluences of the same sums (cm^-2):
+
+| reference event | summed to | E (MeV) | library fit | GOES | reference |
+|---|---|---|---|---|---|
+| GLE43 19 Oct 1989 | 28 Oct 19:30, the event's end | >10 | 1.85e10 | 1.93e10 | 1.24e10 |
+| GLE43 19 Oct 1989 | 28 Oct 19:30, the event's end | >30 | 4.22e9 | 4.23e9 | 2.56e9 |
+| GLE43 19 Oct 1989 | 28 Oct 19:30, the event's end | >60 | 1.26e9 | 1.21e9 | 7.05e8 |
+| GLE43 19 Oct 1989 | 28 Oct 19:30, the event's end | >100 | 4.18e8 | 4.58e8 | 2.57e8 |
+| GLE43 19 Oct 1989 | 22 Oct 17:57, the X2.9 flare | >10 | 1.23e10 | 1.26e10 | 1.24e10 |
+| GLE43 19 Oct 1989 | 22 Oct 17:57, the X2.9 flare | >30 | 2.55e9 | 2.51e9 | 2.56e9 |
+| GLE43 19 Oct 1989 | 22 Oct 17:57, the X2.9 flare | >60 | 7.26e8 | 7e8 | 7.05e8 |
+| GLE43 19 Oct 1989 | 22 Oct 17:57, the X2.9 flare | >100 | 2.35e8 | 2.67e8 | 2.57e8 |
+| GLE65 28 Oct 2003 | 31 Oct 21:20, the event's end | >10 | 1.39e10 | 1.39e10 | 1.51e10 |
+| GLE65 28 Oct 2003 | 31 Oct 21:20, the event's end | >30 | 3.09e9 | 3.6e9 | 2.12e9 |
+| GLE65 28 Oct 2003 | 31 Oct 21:20, the event's end | >60 | 6.51e8 | 6.26e8 | 4.98e8 |
+| GLE65 28 Oct 2003 | 31 Oct 21:20, the event's end | >100 | 1.7e8 | 1.51e8 | 1.38e8 |
+| GLE65 28 Oct 2003 | 29 Oct 20:49, the X10 flare | >10 | 1.18e10 | 1.18e10 | 1.51e10 |
+| GLE65 28 Oct 2003 | 29 Oct 20:49, the X10 flare | >30 | 2.6e9 | 3.08e9 | 2.12e9 |
+| GLE65 28 Oct 2003 | 29 Oct 20:49, the X10 flare | >60 | 5.15e8 | 4.97e8 | 4.98e8 |
+| GLE65 28 Oct 2003 | 29 Oct 20:49, the X10 flare | >100 | 1.27e8 | 1.08e8 | 1.38e8 |
+
+For GLE65 28 Oct 2003, Cane et al. (2006) list GOES fluences of 1.17e10 above 10 MeV and 3.07e9 above 30 MeV (table "SEP event fluences" above); our import, summed to 29 Oct 20:49, the X10 flare, gives 1.18e10 and 3.08e9.
+
+Storms without a reference event: Sep 2017, May 2024.
+
 ## Geomagnetic cutoff at 500 km
 
 max vertical Rc = 15.4 GV at (7, 96); Smart & Shea grids give ~15-17 GV over SE Asia at ISS altitudes.
