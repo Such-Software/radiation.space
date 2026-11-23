@@ -65,7 +65,7 @@ test('near now, a value comes from the latest window, as the newest row at or be
   );
 });
 
-test('older values come from day files; an outage is no data, not the last value before it', async () => {
+test('older values come from day files; inside an outage the last value before it is stale, then gone', async () => {
   const { series, fetch } = open();
   const t = at('2026-11-16T06:30:30Z');
   const s = await series.at('wind', t);
@@ -73,6 +73,10 @@ test('older values come from day files; an outage is no data, not the last value
   assert.equal(s.t, at('2026-11-16T06:30:00Z'));
   assert.equal(s.values.speed, speedAt(s.t));
   assert.equal(s.age, 30e3);
+  // The outage's first day: the 11th's last row still answers, flagged stale.
+  const first = await series.at('wind', at('2026-11-12T12:00:00Z'));
+  assert.equal(first.t, at('2026-11-11T23:59:00Z'));
+  assert.equal(first.stale, true);
   assert.equal(await series.at('wind', at('2026-11-13T12:00:00Z')), null, 'inside the outage');
   // The 15th's first row is at midnight; just before it the 14th has nothing, so no data.
   assert.equal(await series.at('wind', at('2026-11-14T23:59:00Z')), null);
@@ -181,6 +185,10 @@ test('a rollup sample is the last value of the bucket that ended before t, never
   assert.equal(s.t, at('2026-11-16T12:00:00Z'));
   assert.equal(s.values.speed, Number(speedAt(at('2026-11-16T11:59:00Z')).toPrecision(4)));
   assert.equal(s.stale, false, 'an hourly value is fresh for its bucket and staleMin');
+  // A chart to t draws the same buckets: the 12:00 hour is still in progress at 12:20.
+  const r = await series.range('wind', at('2026-11-16T06:00:00Z'), t, { tier: '1h' });
+  assert.ok(Math.max(...r.t) < at('2026-11-16T12:00:00Z'));
+  assert.ok(Math.max(...r.t) >= at('2026-11-16T11:00:00Z'));
 });
 
 test('nothing is fetched twice, a missing file is remembered, at most four requests run at once', async () => {
@@ -265,6 +273,29 @@ test('closed days are kept in Cache Storage under their byte count and used with
     for (const k of s.map.keys()) assert.ok(!k.includes('2026-11-18'), `${k} is open`);
 });
 
+test('Cache Storage keys are the absolute URLs of the files, whichever page reads them', async () => {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  const caches = memoryCaches();
+  const t = at('2026-11-16T12:00:00Z');
+  try {
+    for (const [page, base] of [
+      ['https://example.org/', 'live/'],
+      ['https://example.org/explorer/', '../live/'],
+    ]) {
+      Object.defineProperty(globalThis, 'location', { value: { href: page }, configurable: true });
+      const fetch = folderFetch(dir, { base });
+      const series = createSeries({ base, fetch, now, caches });
+      await series.at('wind', t);
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    const keys = [...caches.stores.get('rs-archive-v1').map.keys()];
+    assert.deepEqual(keys, ['https://example.org/live/archive/wind/2026/2026-11-16.ndjson']);
+  } finally {
+    if (had) Object.defineProperty(globalThis, 'location', had);
+    else delete globalThis.location;
+  }
+});
+
 test('summaryAt(t) is summary.json as it read at t, and fresh() from live.js works on it unchanged', async () => {
   const { series } = open();
   const t = at('2026-11-16T09:10:00Z');
@@ -329,6 +360,95 @@ test('storms come from latest/storms.json; the catalog is null until the library
   assert.equal(await series.catalog(), null);
 });
 
+test('storms are fetched again after a minute, or sooner when a new summary arrives', async () => {
+  let clock = NOW;
+  const fetch = folderFetch(dir);
+  const series = createSeries({ fetch, now: () => clock, persistent: false, poll: 0 });
+  const stormsFile = path.join(dir, 'latest/storms.json');
+  const summaryFile = path.join(dir, 'latest/summary.json');
+  const stormsText = fs.readFileSync(stormsFile, 'utf8');
+  const summaryText = fs.readFileSync(summaryFile, 'utf8');
+  const requests = () => fetch.count((u) => u.endsWith('latest/storms.json'));
+  const events = [];
+  series.subscribe((e) => events.push(e.kind));
+  try {
+    const a = await series.storms();
+    clock += 30e3;
+    assert.equal(await series.storms(), a, 'within a minute, the copy in memory');
+    assert.equal(requests(), 1);
+    // A storm ends on the server; three hours later the page asks again and sees it.
+    fs.writeFileSync(stormsFile, JSON.stringify({ ...a, generated: 'later', ongoing: ['G-x'] }));
+    clock += 3 * 3600e3;
+    const b = await series.storms();
+    assert.equal(requests(), 2);
+    assert.deepEqual(b.ongoing, ['G-x']);
+    assert.ok(events.includes('storms'));
+    // A new summary within the minute: fetched again at once.
+    fs.writeFileSync(stormsFile, JSON.stringify({ ...a, generated: 'newer' }));
+    fs.writeFileSync(
+      summaryFile,
+      JSON.stringify({ ...JSON.parse(summaryText), generated: new Date(clock).toISOString() }),
+    );
+    assert.equal(await series.refresh(), true);
+    assert.equal((await series.storms()).generated, 'newer');
+    assert.equal(requests(), 3);
+  } finally {
+    fs.writeFileSync(stormsFile, stormsText);
+    fs.writeFileSync(summaryFile, summaryText);
+  }
+});
+
+test('by default the summary is polled once a minute; poll: 0 leaves it to refresh()', async () => {
+  const realSetTimeout = globalThis.setTimeout;
+  const delays = [];
+  globalThis.setTimeout = (fn, ms) => {
+    delays.push(ms);
+    return realSetTimeout(() => {}, 0);
+  };
+  try {
+    await open().series.ready;
+    assert.deepEqual(delays, [60e3]);
+    await open({ poll: 0 }).series.ready;
+    assert.deepEqual(delays, [60e3]);
+  } finally {
+    globalThis.setTimeout = realSetTimeout;
+  }
+});
+
+test("on a rollup tier a summary peak comes from each bucket's max, not its last value", async () => {
+  // A day of quiet X-rays with an X2 flare at 13:37 that is over before the hour ends.
+  const xrays = FEEDS.find((f) => f.id === 'xrays');
+  const day = '2026-11-16';
+  const s0 = at(`${day}T00:00:00Z`);
+  const flare = at(`${day}T13:37:00Z`);
+  const flux = (ms) => (ms >= flare && ms < flare + 10 * 60e3 ? 2e-4 : 1e-6);
+  appendArchive(
+    dir,
+    xrays,
+    Array.from({ length: 1440 }, (_, i) => [
+      new Date(s0 + i * 60e3).toISOString().replace('.000Z', 'Z'),
+      flux(s0 + i * 60e3),
+      1e-8,
+    ]),
+  );
+  updateIndex({ out: dir, now: NOW });
+  try {
+    const { series } = open();
+    // A day per second reads the hourly rollup.
+    const t = at(`${day}T15:00:00Z`);
+    await series.prefetch(t, 86400, { feeds: ['xrays'] });
+    const x = series.summaryAt(t).feeds.xrays;
+    assert.equal(x.tier, '1h');
+    assert.equal(x.newest, `${day}T15:00:00Z`);
+    assert.equal(x.class, 'C1.0', "the current value is the last bucket's last");
+    assert.equal(x.peak6h.class, 'X2.0', "the flare, from the 13:00 bucket's max");
+    assert.equal(x.peak6h.t, `${day}T14:00:00Z`, 'timed to the end of its bucket');
+  } finally {
+    fs.rmSync(path.join(dir, 'archive/xrays/2026', `${day}.ndjson`));
+    updateIndex({ out: dir, now: NOW, rebuild: true });
+  }
+});
+
 test('a new summary refreshes the latest window behind the cached copy and tells subscribers', async () => {
   let clock = NOW;
   const fetch = folderFetch(dir);
@@ -337,24 +457,38 @@ test('a new summary refreshes the latest window behind the cached copy and tells
   series.subscribe((e) => events.push(e.kind));
   await series.at('wind', clock);
   const summaryFile = path.join(dir, 'latest/summary.json');
+  const windFile = path.join(dir, 'latest/wind.json');
   const text = fs.readFileSync(summaryFile, 'utf8');
+  const windText = fs.readFileSync(windFile, 'utf8');
   try {
-    fs.writeFileSync(summaryFile, text.replace('"generated":"', '"generated":"2'));
+    // The next run: one more wind row, a new summary.
+    const wind = JSON.parse(windText);
+    const row = ['2026-01-01T00:00:00Z', 654.3, 7, 2e5];
+    row[0] = new Date(Date.parse(wind.rows.at(-1)[0]) + 60e3).toISOString().replace('.000Z', 'Z');
+    fs.writeFileSync(windFile, JSON.stringify({ ...wind, newest: row[0], rows: [...wind.rows, row] }));
     fs.writeFileSync(
       summaryFile,
       JSON.stringify({ ...JSON.parse(text), generated: new Date(clock + 300e3).toISOString() }),
     );
     clock += 300e3;
     assert.equal(await series.refresh(), true);
+    assert.ok(events.includes('summary'));
     const n = fetch.count((u) => u.endsWith('latest/wind.json'));
-    await series.at('wind', clock);
-    await new Promise((r) => setTimeout(r, 0));
+    const chunked = new Promise((r) =>
+      series.subscribe((e) => e.kind === 'chunk' && e.feed === 'wind' && r(e)),
+    );
+    // The cached window answers at once and is fetched again behind it.
+    assert.notEqual((await series.at('wind', clock)).values.speed, 654.3);
+    assert.equal((await chunked).tier, 'latest');
     assert.equal(
       fetch.count((u) => u.endsWith('latest/wind.json')),
       n + 1,
     );
-    assert.ok(events.includes('summary'));
+    const s = await series.at('wind', clock);
+    assert.equal(s.t, Date.parse(row[0]));
+    assert.equal(s.values.speed, 654.3);
   } finally {
     fs.writeFileSync(summaryFile, text);
+    fs.writeFileSync(windFile, windText);
   }
 });

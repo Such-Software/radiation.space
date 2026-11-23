@@ -242,28 +242,39 @@ Feeds without rollups always read day files. `createSeries({ base: 'live/' })` r
   `{ t, values, age, stale, tier, src, shifted }`. `stale` follows the server's rule, the row
   time plus `staleMin` (plus one bucket on a rollup tier). A rollup is read at the last bucket
   that ended before t, never at the one in progress, whose last value lies after t. A day the
-  index does not list is an outage: the client returns no data rather than the value before it.
+  index does not list is an outage and costs no request. On its first day the last row before it
+  still answers, flagged `stale` once older than `staleMin`; from the next day on the client
+  returns no data rather than that value.
 - `range(feed, t0, t1, { maxPoints })`: columns `t` and `cols` in UTC ms and field order, with
   the outages as `gaps` and the `gapMs` a chart should break lines at. Above `maxPoints` it keeps
   the lowest and highest value of each time bucket in the order they happened, so a spike survives
-  any span; a rollup contributes its min and max. A file that fails to load rejects the range, so
+  any span; a rollup contributes its min and max, from the buckets that ended by `t1` (the one in
+  progress at `t1` holds values from after it). A file that fails to load rejects the range, so
   a network error is never drawn as an outage.
 - `summaryAt(t)`: `summary.json` as it read at t, built by the ingest job's own summary code from
-  `feeds.mjs`, with `valid_until` from the replayed rows, so `fresh()` works unchanged.
+  `feeds.mjs`, with `valid_until` from the replayed rows, so `fresh()` works unchanged. On a
+  rollup tier (a fast clock) an entry carries `tier`; its values are each bucket's last, and a
+  peak over a window (the X-ray `peak6h`) is taken from each bucket's max, timed to the bucket's
+  end.
 - `snapshotAt(t)`: the input of the live-model `inputsAt()`, in the shape `derive.mjs` builds on
   the server, from the day before t.
 - `prefetch(t, rate)`: per feed, the file of the rate's tier at t, the one before it near its
   start and the next one in the clock's direction: at most three files a feed at any rate.
 - `coverage(feed)`, `loadCoverage(feed)` (outage days, live and backfilled ranges, coverage per
   day), `provenanceAt(feed, t)`, `storms()`, `catalog()` and `subscribe(fn)`.
+- `refresh()`: reads `summary.json` again. The client does this itself once a minute while the
+  page is visible (`poll`, default 60 000 ms); a caller that passes `poll: 0` calls it. A new
+  summary refetches `archive/index.json`, this year's per-year indexes, the latest windows and
+  `storms.json` the next time they are read; `storms()` otherwise refetches after a minute.
 
 What it costs: `latest/summary.json` and `archive/index.json` first, then a feed's per-year index
 before its first day file, so an outage day costs no request. At most four requests run at once;
 the same file is never asked for twice at once; a 404 is remembered for ten minutes and a network
 error not at all. Parsed files stay in memory within 8 MB, today's file and the latest windows
 pinned and fetched again at most once a minute while read. Closed day files and closed rollups go
-to Cache Storage (`rs-archive-v1`) under the byte counts the index reports, and a later visit uses
-them with no request until the index says they changed. Day files are appended to, so the parser
+to Cache Storage (`rs-archive-v1`), keyed by their absolute URLs so every page reading one live
+directory shares a copy, under the byte counts the index reports, and a later visit uses them with
+no request until the index says they changed. Day files are appended to, so the parser
 keeps complete lines only, as `store.mjs` does. The tests build their live directory with the
 ingest code itself (`apps/shared/test/live-dir.js`).
 

@@ -20,7 +20,8 @@ Notable changes to radiation.space. The format follows
   span, from the latest window, the day files or the rollups as the clock's rate or the chart's
   span needs, with outages reported as outages, closed files kept in Cache Storage, at most three
   files a feed for a replay clock at any rate, and the summary and model inputs as they read at a
-  past time. The 3D view's replay builds on it. See "The series client" in
+  past time. No page uses it yet; it is written for the 3D view's replay clock and live strip,
+  which adopt it in their own change. See "The series client" in
   `docs/architecture/live-data.md`.
 - A purpose-built chart in `apps/shared/chart/` to replace Plotly: log, linear and UTC time axes,
   series grouped by unit (event fluence gets its own legend group, readout group, right-hand axis

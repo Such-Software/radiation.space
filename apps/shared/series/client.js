@@ -13,7 +13,9 @@
  * does not hold costs no request and a closed day kept in Cache Storage costs none either
  * (cache.js). At most four requests are in flight, the same file is never asked for twice at
  * once, a missing file is remembered for ten minutes, and the open day and the latest windows are
- * fetched again at most once a minute while something reads them.
+ * fetched again at most once a minute while something reads them. summary.json is polled once a
+ * minute while the page is visible (`poll`); a new one also refetches archive/index.json, this
+ * year's per-year indexes and the latest windows when they are next read.
  *
  * Sample  { t, values: { [field]: number | string | null }, age, stale, tier, src, shifted }
  *         t: ms of the row (a rollup: the end of its bucket); age: the asked time minus t;
@@ -64,6 +66,15 @@ const SNAPSHOT_MS = 24 * 3600e3;
 /** A time further ahead of now than this has no data yet (a replay clock set to a future date). */
 const AHEAD_MS = 5 * 60e3;
 
+/** The live directory as an absolute URL where the page's location is known, else as given. */
+function absolute(base) {
+  try {
+    return new URL(base, globalThis.location?.href).href;
+  } catch {
+    return '';
+  }
+}
+
 const iso = (ms) => new Date(ms).toISOString().replace('.000Z', 'Z');
 const byteLength = (s) => new TextEncoder().encode(s).byteLength;
 
@@ -75,7 +86,8 @@ const byteLength = (s) => new TextEncoder().encode(s).byteLength;
  * @param {number} [o.budgetBytes] memory budget of parsed chunks
  * @param {boolean} [o.persistent] keep closed files in Cache Storage
  * @param {object} [o.caches] Cache Storage (tests pass a fake)
- * @param {number} [o.poll] ms between polls of summary.json while the page is visible; 0: never
+ * @param {number} [o.poll] ms between polls of summary.json while the page is visible (default a
+ *   minute, architecture 6.2); 0: never, and the caller calls refresh() itself
  * @param {Array} [o.feeds] feed definitions (services/ingest/feeds.mjs), for titles and summaries
  */
 export function createSeries({
@@ -85,13 +97,15 @@ export function createSeries({
   budgetBytes = 8e6,
   persistent = true,
   caches = globalThis.caches,
-  poll = 0,
+  poll = REFRESH_MS,
   feeds = FEEDS,
 } = {}) {
   const defs = new Map(feeds.map((f) => [f.id, f]));
   const subs = new Set();
   const lru = createLRU(budgetBytes);
-  const disk = persistent ? createDiskCache({ caches }) : createDiskCache({ caches: null });
+  // Cache Storage keys are the files' absolute URLs, so two deployments on one origin, or two pages
+  // reading one live directory, neither mix nor keep separate copies.
+  const disk = createDiskCache({ caches: persistent ? caches : null, base: absolute(base) });
   const inflight = new Map(); // path -> Promise<string | null>
   const missing = new Map(); // path -> ms of the 404
   const years = new Map(); // 'feed/YYYY' -> { doc, at, gen } | Promise
@@ -520,8 +534,12 @@ export function createSeries({
 
   // ---- rows over a span
 
-  /** Rows of a feed in [t0, t1] from memory, [ISO time, ...values]; undefined when a chunk is not loaded. */
-  function rowsIn(feed, tier, t0, t1) {
+  /**
+   * Rows of a feed in [t0, t1] from memory, [ISO time, ...values]; undefined when a chunk is not
+   * loaded. A rollup gives its `last` values, or `block` ('max', 'min', 'mean') of buckets that
+   * ended by t1.
+   */
+  function rowsIn(feed, tier, t0, t1, block = 'cols') {
     if (tier === 'latest') {
       const c = loaded(feed, 'latest', 'latest');
       return c ? rowsOf(c, t0, t1) : undefined;
@@ -532,7 +550,7 @@ export function createSeries({
       const c = loaded(feed, tier, key);
       if (!c) return undefined;
       // A rollup row is stamped at the end of its bucket: its last value was recorded by then.
-      for (const r of rowsOf(c, t0 - b, t1 - b)) {
+      for (const r of rowsOf(c, t0 - b, t1 - b, (b && c[block]) || c.cols)) {
         if (b) r[0] = iso(Date.parse(r[0]) + b);
         out.push(r);
       }
@@ -557,10 +575,12 @@ export function createSeries({
       }
     }
     if (!parts) {
-      const keys = chunkKeys(tier, t0 - b, t1);
+      // A rollup keeps the buckets that ended by t1, as rowsIn and summaryAt do: the one still in
+      // progress at t1 holds values from after it (a replay clock's chart would show the future).
+      const keys = chunkKeys(tier, t0 - b, t1 - b);
       // A file that fails to load rejects the range: drawn as an outage, it would be a false one.
       const got = await Promise.all(keys.map((k) => chunk(feed, tier, k)));
-      parts = got.map((c) => ({ chunk: c, i0: firstAt(c.t, t0 - b), i1: lastAt(c.t, t1) + 1 }));
+      parts = got.map((c) => ({ chunk: c, i0: firstAt(c.t, t0 - b), i1: lastAt(c.t, t1 - b) + 1 }));
     }
     parts = parts.filter((p) => p.i1 > p.i0);
     const joined = join(parts, m.fields.length);
@@ -609,6 +629,9 @@ export function createSeries({
    * valid_until at the row time plus staleMin, so fresh(summaryAt(t), id, t) in the 3D view's
    * live.js works unchanged. At or after the newest summary's time, that summary itself. Feeds
    * whose files are not in memory yet are listed with `loading: true`; prefetch(t) loads them.
+   * On a rollup tier (a fast clock) an entry carries `tier`: its values are each bucket's last, and
+   * a peak over a window (the X-ray `peak6h`) comes from each bucket's max, so it is not missed,
+   * timed to the end of its bucket.
    */
   function summaryAt(t) {
     if (!Number.isFinite(t)) return null;
@@ -631,6 +654,11 @@ export function createSeries({
       let entry = null;
       try {
         entry = d ? d.summary(rows, [], t) : rows.length ? { t: newest } : null;
+        if (b && d && entry) {
+          // The bucket's last value can miss a peak inside it; its max cannot.
+          const top = d.summary(rowsIn(feed, tier, t - lookbackOf(feed, m), t, 'max'), [], t);
+          for (const k of Object.keys(entry)) if (k.startsWith('peak') && top) entry[k] = top[k] ?? null;
+        }
       } catch {
         entry = null;
       }
@@ -770,10 +798,13 @@ export function createSeries({
     return coverage(feed);
   }
 
-  /** latest/storms.json (storm episodes), fetched at most once a minute; null when there is none. */
+  /**
+   * latest/storms.json (storm episodes); null when there is none. The copy in memory answers for a
+   * minute and while no newer summary has been seen; after that the next call fetches it again.
+   */
   async function storms() {
     await ready;
-    if (stormsMemo && (now() - stormsMemo.at < REFRESH_MS || stormsMemo.gen === gen)) return stormsMemo.doc;
+    if (stormsMemo && now() - stormsMemo.at < REFRESH_MS && stormsMemo.gen === gen) return stormsMemo.doc;
     const path = (index && index.storms) || 'latest/storms.json';
     const doc = await getJSON(path, { fresh: true }).catch(() => (stormsMemo ? stormsMemo.doc : null));
     const changed = !stormsMemo || JSON.stringify(stormsMemo.doc) !== JSON.stringify(doc);
@@ -803,7 +834,10 @@ export function createSeries({
   function schedule() {
     clearTimeout(timer);
     if (closed || !(poll > 0)) return;
-    if (!doc || doc.visibilityState === 'visible') timer = setTimeout(() => refresh().then(schedule), poll);
+    if (!doc || doc.visibilityState === 'visible') {
+      timer = setTimeout(() => refresh().then(schedule), poll);
+      timer?.unref?.(); // in Node (tests, tools) a poll never keeps the process alive
+    }
   }
   const onVisible = () => {
     if (doc.visibilityState === 'visible') refresh().then(schedule);

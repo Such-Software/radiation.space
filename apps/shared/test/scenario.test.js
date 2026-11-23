@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import ORBITS from '../../../data/orbit_data.json' with { type: 'json' };
 import { probeScenario } from '../scenario.js';
+import { EVENTS } from '../../../model/src/sep.js';
 
 const MS = Date.parse('2026-11-22T00:00:00Z');
 const cond = { phi: 650, solar: 'max', ms: MS };
@@ -69,4 +71,31 @@ test('a near-Earth point is a single place: no orbit-average trapped correction'
   assert.equal(sc.where, 'orbit');
   assert.equal(sc.orbit, entry);
   assert.equal(sc.trappedCorr, false);
+});
+
+// The 3D probe still writes its scenario out by hand (apps/viz3d/src/probe.js compute()). Until it
+// calls probeScenario itself, its literal is evaluated here against the builder, so the two cannot
+// drift apart unnoticed.
+test('the 3D probe builds the same scenario as probeScenario, until it calls it', () => {
+  const src = fs.readFileSync(new URL('../../viz3d/src/probe.js', import.meta.url), 'utf8');
+  if (/\bprobeScenario\(/.test(src)) return;
+  const lit = src.match(/\n\s+sc = \{\n([\s\S]*?)\n\s+\};/);
+  assert.ok(lit, 'the scenario literal in probe.js compute()');
+  const probeLiteral = new Function('st', 'ev', 'ORBITS', `return {${lit[1]}};`);
+  assert.match(src, /if \(sc\.sep && !SR\.EVENTS\[sc\.sep\]\.peak\) \{\s*sc\.sepMode = 'average';/);
+  assert.match(src, /sc\.where = 'orbit';\s*sc\.orbit = pointEntry\([^;]*;\s*sc\.trappedCorr = false;/);
+  const events = [
+    { on: false, key: 'sep2003_oct28', flare: 'X17', neutrons: true },
+    { on: true, key: 'sep2003_oct28', flare: 'X17', neutrons: true },
+    { on: true, key: 'sep2005_jan20', flare: 'X7', neutrons: false },
+    { on: true, key: 'sep1989_oct19', flare: null, neutrons: false },
+  ];
+  for (const event of events) {
+    const st = { ...cond, event };
+    const probe = probeLiteral(st, event, ORBITS);
+    if (probe.sep && !EVENTS[probe.sep].peak) probe.sepMode = 'average';
+    const { where, r_AU, ...ours } = probeScenario(st, { kind: 'ip', r_AU: 1 }, ORBITS);
+    assert.deepEqual([where, r_AU], ['ip', 1]);
+    assert.deepEqual(ours, probe, `${event.key} ${event.on ? 'on' : 'off'}`);
+  }
 });

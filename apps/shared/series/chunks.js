@@ -170,13 +170,14 @@ export function valuesAt(chunk, i, fields) {
 
 /**
  * Rows of a chunk back as [ISO time, ...values] for rows with time in [t0, t1] (a rollup reads its
- * `last` values, stamped at the bucket start). The summary code of the ingest job takes this shape.
+ * `last` values, or another block such as `max`, stamped at the bucket start). The summary code of
+ * the ingest job takes this shape.
  */
-export function rowsOf(chunk, t0 = -Infinity, t1 = Infinity) {
+export function rowsOf(chunk, t0 = -Infinity, t1 = Infinity, cols = chunk.cols) {
   const out = [];
   for (let i = indexFrom(chunk.t, t0); i < chunk.n && chunk.t[i] <= t1; i++) {
     const r = [new Date(chunk.t[i]).toISOString().replace('.000Z', 'Z')];
-    for (const c of chunk.cols) {
+    for (const c of cols) {
       const v = c[i];
       r.push(typeof v === 'number' ? (Number.isNaN(v) ? null : v) : v === undefined ? null : v);
     }
