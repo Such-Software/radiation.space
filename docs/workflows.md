@@ -162,7 +162,7 @@ date on the [Oulu φ page](https://cosmicrays.oulu.fi/phi/phi.html) changes.
 3. `node tools/data-manifest.mjs --write`, and update the last month and the retrieval date in the
    manifest descriptions, in the `gcr` row of `data/provenance.json` and in
    `site/wiki/reading-the-numbers.md` and `site/wiki/galactic-cosmic-rays.md`.
-4. `node tools/build-mission-data.mjs` (the Mars game bundles the table; see below), then
+4. `node tools/build-mission-data.mjs` (the Mars game reads the table; see below), then
    `node tools/data-manifest.mjs --write` again.
 5. `make fixture`, `make engine-check` and `make check`. The parity fixture carries a dated case,
    so a revised month shows up there.

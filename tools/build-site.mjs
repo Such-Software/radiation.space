@@ -162,26 +162,46 @@ function singleFile(html, css, js) {
 }
 
 /**
+ * A JSON table an app loads at run time instead of bundling, in the page's {{data}} slot, under the
+ * element id the app looks for: on a hosted page a preload link to the hashed file (the app
+ * fetches its href), in the one-file copy the table itself, inline. Minified; `<` is escaped so
+ * the inline copy cannot close its script element.
+ */
+function dataSlot(id, rel) {
+  const json = JSON.stringify(JSON.parse(read(rel)));
+  const hosted = (root) =>
+    `<link rel="preload" id="${id}" href="${root}${emitHashed(id, 'json', json)}" as="fetch" type="application/json" crossorigin />`;
+  const inline = `<script type="application/json" id="${id}">${json.replace(/</g, '\\u003c')}</script>`;
+  return { hosted, inline };
+}
+
+/**
  * Build one app. Its stylesheet is the site tokens, then the shared stylesheets it lists in `css`
  * (site check rejects @import), then its own styles.css. `image` and `imageAlt` name its own link
- * preview card in place of the site's.
+ * preview card in place of the site's. `data` is { elementId: 'data/file.json' }, a table the app
+ * loads at run time (dataSlot), filled into the template's {{data}}.
  */
-async function buildApp({ id, dir, outDir, title, description, css: shared = [], image, imageAlt }) {
+async function buildApp({ id, dir, outDir, title, description, css: shared = [], image, imageAlt, data }) {
   const root = outDir ? '../' : '';
   const tokens = read('site/styles/tokens.css');
   const css = [tokens, ...shared.map(read), read(`${dir}/styles.css`)].join('\n');
   const { text: js, parts } = await bundle(`${dir}/src/main.js`);
   const template = read(`${dir}/index.html`);
   const values = { root, version: site.version, revision: site.revision, title };
+  const slots = Object.entries(data || {}).map(([elId, rel]) => dataSlot(elId, rel));
   const page = fill(template.replace(/<!--\/?online-->\n?/g, ''), {
     ...values,
+    ...(data && { data: slots.map((d) => d.hosted(root)).join('\n    ') }),
     head: sharedHead(root, { title, description, image, imageAlt }),
     css: root + emitHashed(id, 'css', css),
     js: root + emitHashed(id, 'js', js),
   });
   const bytes = emit(path.join(outDir, 'index.html'), page);
   const { root: _unused, ...offlineValues } = values;
-  const offline = fill(singleFile(template, css.replace(/@font-face[^}]*\}\n?/g, ''), js), offlineValues);
+  const offline = fill(singleFile(template, css.replace(/@font-face[^}]*\}\n?/g, ''), js), {
+    ...offlineValues,
+    ...(data && { data: slots.map((d) => d.inline).join('\n') }),
+  });
   const offlineBytes = emit(`download/radiation-space-${id}.html`, offline);
   return { id, bytes, js: Buffer.byteLength(js), offlineBytes, parts };
 }
@@ -223,6 +243,7 @@ apps.push(
       'and the wall, shelter the crew, fly the course corrections and the aerocapture, and see the dose the model gives them.',
     image: 'og-mission.jpg',
     imageAlt: 'Fly to Mars: a transfer orbit from Earth to Mars around the Sun, and the game title',
+    data: { 'mission-data': 'data/mission.json' },
   }),
 );
 

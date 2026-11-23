@@ -1,6 +1,7 @@
 /**
  * Storms per window as the design counts them (section 4.3 and 5.8), and the Launch now draw.
  */
+import './data-load.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { windowById, allStorms } from '../src/data.js';

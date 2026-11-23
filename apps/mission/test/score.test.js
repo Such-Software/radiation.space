@@ -1,6 +1,7 @@
 /**
  * Scoring: two significant figures, shares in words, wide bands, stars, the bragging score.
  */
+import './data-load.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fmt2, sig2, shareWords, band, stars, starMask, starsFromMask, score } from '../src/sim/score.js';

@@ -89,8 +89,10 @@ All three apps are plain browser code bundled by esbuild.
   the model's dose to targets (`model/src/targets.js`), and `apps/mission/test/data.test.js` keeps
   the file from drifting. Its sim (`src/sim/`) has no DOM and runs in the Node tests; the scenes
   (`src/game/`) and screens (`src/ui/`) read it. See the wiki page "Fly to Mars: what is real".
-  The script bundles `data/mission.json` (about 110 kB), so it is about 163 kB minified, above
-  the 120 kB the design aimed for; loading the table as its own file would bring it under.
+  The page loads `data/mission.json` as its own hashed file (about 75 kB minified, a fifth of that
+  compressed), preloaded next to the script, so the script stays under the 120 kB the design
+  aimed for (about 105 kB). The one-file copy carries the table inline; a hosted page opened from
+  disk cannot fetch it and says so, pointing at the one-file copy.
 
 ### Charts
 
@@ -135,15 +137,15 @@ the harness asks for one.
 
 `tools/build-site.mjs` produces a folder of static files:
 
-| Output                | From                                                              |
-| --------------------- | ----------------------------------------------------------------- |
-| `index.html`          | the 3D explorer                                                   |
-| `explorer/index.html` | the spectrum explorer                                             |
-| `mission/index.html`  | the Fly to Mars game                                              |
-| `wiki/*.html`         | `site/wiki/*.md`, rendered by `tools/lib/wiki.mjs`                |
-| `download/*.html`     | each app as one self-contained file                               |
-| `assets/`             | scripts and styles with a content hash in the name, and the fonts |
-| root files            | `site/static/`: icons, manifest, `robots.txt`, link-preview card  |
+| Output                | From                                                                           |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `index.html`          | the 3D explorer                                                                |
+| `explorer/index.html` | the spectrum explorer                                                          |
+| `mission/index.html`  | the Fly to Mars game                                                           |
+| `wiki/*.html`         | `site/wiki/*.md`, rendered by `tools/lib/wiki.mjs`                             |
+| `download/*.html`     | each app as one self-contained file                                            |
+| `assets/`             | scripts, styles and data tables with a content hash in the name, and the fonts |
+| root files            | `site/static/`: icons, manifest, `robots.txt`, link-preview card               |
 
 Design choices, each with its reason:
 

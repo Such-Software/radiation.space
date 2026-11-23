@@ -1,6 +1,7 @@
 /**
  * The mission link: canonical order, defaults omitted, invalid values dropped, round trip.
  */
+import './data-load.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decode, encode } from '../src/state.js';

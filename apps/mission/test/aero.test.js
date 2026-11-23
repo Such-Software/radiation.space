@@ -3,6 +3,7 @@
  * cleanly; doing nothing skips out; diving the whole way burns. The course corrections: Assist
  * hits the window, letting the burn window close without turning misses it.
  */
+import './data-load.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { aeroRun, aeroAssist, aeroStart, aeroStep, difficulty } from '../src/sim/aero.js';
