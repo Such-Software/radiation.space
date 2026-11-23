@@ -58,7 +58,7 @@ where the model has the event's measured spectrum, and says "Does not include th
 protons yet." where it does not.
 
 "Adjust inputs" in the details sets φ, the belt model, the solar-wind pressure and Bz for the
-3D view, the probe and the dose panel; each says who set it, with a way back to the default or
+3D view and Dose and spectra; each says who set it, with a way back to the default or
 the measurement. The card's dose does not move with them.
 
 ## How the data reach the page

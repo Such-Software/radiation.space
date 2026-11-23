@@ -28,7 +28,7 @@ underline that names its source on hover or tap, and a small "game" tag on game 
 | Cited        | the 600 mSv career limit, a storm's onset, peak and fluence, its flare, φ  | NASA-STD-3001 [@nasa_std_3001], the Top 30 list [@caltech_sampex_top30_sep], NOAA's event list [@swpc_sep_list], [@usoskin_2017] |
 | Game setting | time compression, habitat area, water panels carried, the score's weights  | the game's own table, listed with a reason for each on the What is real card                                                     |
 
-The game carries no model. The generator runs the same dose path as the 3D explorer's dose strip
+The game carries no model. The generator runs the same dose path as the 3D explorer's dose panel
 (the hull wall, then 5 g/cm² of body, dose equivalent) and stores the doses at every depth the
 game can produce; a drift test recomputes a sample so the file cannot fall behind the model. The
 model is good to a factor of 2 to 3 for dose ([Dose](dose.md)), so the game shows doses to two

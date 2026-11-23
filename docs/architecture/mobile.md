@@ -15,9 +15,10 @@ already on the GPU, and the model answers in milliseconds.
 
 ## What is in place
 
-- **A layout for small screens.** Below 760 px the two side panels of the 3D explorer become
-  bottom sheets opened from a tab bar, one at a time. A card or the dose panel closes them, so
-  the 3D view is never fully covered. The spectrum explorer and the wiki reflow on their own.
+- **A layout for small screens.** Below 760 px the Now card is a header at the top, the
+  timeline sits above a tab bar (Layers, Dose, More), and the Layers drawer, Dose and spectra and
+  More open as bottom sheets above the timeline, one at a time, the Now sheet included. A card
+  over the view closes them, so the 3D view is never fully covered. The spectrum explorer and the wiki reflow on their own.
 - **Touch.** Targets are at least 44 px on coarse pointers. Hover tips are off where nothing
   can hover, so none gets stuck open.
 - **Safe areas.** The viewport covers display cutouts, and fixed bars respect the insets.

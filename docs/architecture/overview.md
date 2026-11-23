@@ -139,7 +139,8 @@ concatenates `base.css` first, then the others in name order.
 ### The page's two scripts
 
 The 3D page loads two scripts, in order. The first, `now` (`src/now/entry.js`), holds the one
-live poll and the Now card; the build fails if it grows past 20 kB gzip (15.5 kB today), so the
+live poll, the Now card, the toolbar and More; the build fails if it grows past 20 kB gzip (16.5 kB
+today), so the
 measured space weather is on screen while the scene's 2.5 MB script still downloads. It creates
 `globalThis.RS_APP` (`src/now/rsapp.js`), the handoff to the second script, the scene: IIFE
 bundles cannot share modules, so the scene takes the poll from there instead of starting another,
@@ -147,17 +148,20 @@ and hands back what the card needs from it. `RS_APP` carries:
 
 - `live`, the poll (`live.js`): the summary, its changes, and whether the last poll reached the
   server;
-- `actions`, named entry points that the keyboard calls: `goLive` (`L`), `now` (`N`, the card's
-  Details), `share` (`S`, still to come) and `closeNow` (Esc). A key whose action has not landed
-  does nothing;
-- events: `sheet` (one phone sheet at a time, the Now sheet included) and `inputs` (the model
-  inputs the scene uses, and who set each);
+- `actions`, named entry points that the keyboard and the toolbar call: `goLive` (`L`), `now`
+  (`N`, the card's Details), `share` (`S`, still to come), `closeNow` (Esc), and from the scene
+  `layers`, `dose`, `tour`, `help`, and `more` from the first script. An action that has not
+  landed does nothing;
+- events: `sheet` (one phone sheet at a time, the Now sheet included), `now-open` (Details took the
+  left column), `panels` (which drawer is open on each side), `more` and `mode` (Live, Recorded or
+  Modeled) and `inputs` (the model inputs the scene uses, and who set each);
+- `pop`, the one open popover (`src/now/pop.js`; both scripts open popovers, so its state lives
+  here);
 - provided values: the scene provides `createChart`, the chart component, too large for the
   first script, with which Details draws its charts.
 
-The one-file offline copy inlines both scripts in the same order. The page's mount points for
-the parts still to come (`#toolbar`, `#timeline`, `#drawer-right`, `#tabbar`, `#sheet`,
-`#popover-root`, `#coach`) are in `index.html`, hidden until filled.
+The one-file offline copy inlines both scripts in the same order. The coach line's mount point
+(`#coach`) is in `index.html`, hidden until it lands.
 
 ### The Now card
 
@@ -187,7 +191,7 @@ measured, published, assumed or not modeled yet with its basis as the derived pr
 (`latest/derived.json`, fetched when Details opens; from the summary's compact entry, the same
 words are rebuilt from each input's source); the dose behind the line with its likely range and
 flags; Adjust inputs; SWPC's messages; the sources. Adjust inputs (`live/adjust.js`) sets the
-model of the 3D view, the probe and the dose panel, never the card's dose: each input says
+model of the 3D view and of Dose and spectra, never the card's dose: each input says
 whether it is the default, measured, set by a link or set by you, with "Use default" or "Use
 measured" to undo.
 
@@ -196,6 +200,41 @@ On a desktop the card is the top of the left column and Details expands it in pl
 short headline: "S1 radiation storm · 41 pfu"), and the card with its Details opens as one sheet
 under it. A scale change makes one polite announcement and its chip glows for two seconds; a
 changed value fades in over 150 ms. The offline copy says that live data are not part of it.
+
+### The timeline, the toolbar and the drawers
+
+One home per thing (live-ux, section 2). Time lives in the timeline (`src/now/timeline.js`, at the
+bottom): the mode, the date, play and pause, the speed menu. The mode is derived, never stored:
+Live while the clock is the present; Recorded where the archive index (`live/archive/index.json`)
+lists a measured feed (protons, X-rays, Kp, wind, field) for the clock's day, until the series
+client gives gaps per feed; Modeled elsewhere. A pause is a viewing action (`time.js`): the clock
+stops, the view and its link stay live for `LIVE_WINDOW_MS` (10 minutes, DECISIONS D12), play
+inside that window returns to the present, and a longer pause leaves live. The date opens the time
+panel (`src/now/timepanel.js`): any date, and the simulated storms, each started at its flare's
+recorded time (`data/sep_event_flares.json`, read by `src/flares.js`) with the camera kept. A
+running event shows a chip above the timeline; its popover names the recorded flare and labels the
+drawn one "as recorded" or "illustrative".
+
+The toolbar (`src/now/toolbar.js`) opens the two drawers and More (`src/now/more.js`: the tour,
+the game, the explorer, the wiki, the shortcuts, the version). On the left, Layers
+(`src/hud/controls.js`: Views, the populations, Display) opens under the Now card, which shrinks
+to its one-line pill; on the right, Dose and spectra (`src/hud/panels.js`) names the place and
+holds the Dose tab (`src/dose.js`) and the Spectra tab (`src/probe.js`). The open drawers are on
+the body (`data-left`, `data-right`), which the styles and the address read (`u=layers`,
+`u=dose`, `u=spectra`). On a phone each drawer is a sheet over a tab bar (`src/hud/sheets.js`).
+The legend is a row of names at the bottom left, with the scale line; "Legend" opens the full one.
+
+Dose and spectra reads the model through an engine interface (`src/engine.js`): `call(op, args)`,
+latest wins per channel, protocol 1's `probe` and `doses` ops, results kept by id so another wall
+does not resend the spectra. On this branch it runs the model on the page, one task later; the
+shared engine client (`apps/shared/engine`, a Web Worker with its fallbacks) replaces it without
+other changes. The scenario (`probeScenario`) takes Kp as NOAA measures it while the clock is live
+(the value of the Now card's dose input when the derived product is valid, else SWPC's newest
+3-hour Kp), and 2 otherwise. The spectrum and the orbit tracker are drawn by the shared chart. At
+the ISS orbit the Dose tab sets the model's absorbed dose inside the station beside the DOSIS
+range, and says in one line why its numbers are not the Now card's when its inputs differ (a
+simulated event, the clock not live, φ or the belts set by hand or different from the card's, a
+different wall).
 
 ## The build
 

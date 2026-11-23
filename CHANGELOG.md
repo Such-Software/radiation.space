@@ -8,6 +8,25 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- 3D explorer: the timeline, one row at the bottom of the view for the clock: the mode, always a
+  word (Live, or Go live and Recorded where this site has measurements for the time, or Modeled),
+  the date, play and pause, and a speed menu from real time (1×) to five days per second. The date
+  opens the time panel: any date from 1800 to 2050, and the simulated storms, each started at its
+  flare's recorded time with the camera kept where it is. A running simulated event shows a chip
+  above the timeline with its T+ clock; it opens the flare NOAA recorded and the one the view
+  draws, labeled "as recorded" or "illustrative", Watch from the Sun and Stop.
+- 3D explorer: a toolbar at the top right (Layers, Dose and spectra, More). More holds the tour,
+  the Mars game, the spectrum explorer, how it works, the sources, the shortcuts and the version.
+  On a phone a tab bar (Layers, Dose, More) opens them as sheets above the timeline.
+- 3D explorer: Dose and spectra, one drawer for the numbers about a place, with a Dose tab and a
+  Spectra tab under a head that names the place and holds its controls (the reference orbits and
+  Follow, the pin, the distance from the Sun). On the Space Station orbit the Dose tab sets the
+  model's absorbed dose inside the station beside the DOSIS measurements, and it says in one line
+  when its numbers are not the Now card's and why. "Simulate a solar event here" starts the chosen
+  event at the clock's time without moving the camera. The spectrum and the orbit tracker are
+  drawn by the shared chart, with a readout on hover, the components' shared colors and ion
+  spectra per (MeV/n). Near Earth the spectra use the Kp NOAA measures while the view is live.
+
 - 3D explorer: the Now card. The measured space weather now is the first thing on the page: NOAA's
   storm level as a sentence ("Quiet", "S1 minor solar radiation storm") with the value that sets
   it, the R, S and G chips, protons, X-rays, Kp, the solar wind and Bz with their last 24 hours as
@@ -208,6 +227,21 @@ Notable changes to radiation.space. The format follows
 - Link previews: a page can name its own card; the game's is `og-mission.jpg`.
 
 ### Changed
+
+- 3D explorer: pausing keeps the view live for ten minutes (and its link a live link); play
+  returns to the present. A longer pause leaves live, as setting a date or a speed does.
+- 3D explorer: the left panel is now the Layers drawer, closed by default: Views (Everything,
+  Radiation belts, Inner heliosphere, Jovian electrons, Cosmic rays near Earth, Solar storm,
+  simulated; links naming Overview still work), the populations with Clear all and Every band, and
+  Display, folded. While it is open the Now card shows as its one-line pill. The site links, the
+  tour and help buttons and the footer moved to More; Save PNG is Save image, under Display.
+- 3D explorer: the legend is a row of names at the bottom left with the scale line; "Legend" opens
+  the bands and fluxes. The probe and the dose panel are one drawer; the dose strip under the view
+  is gone (its comparison with DOSIS is in the Dose tab). The transport bar, its slider and arrows,
+  the date popover, the event badge and the event controls under Solar event are gone.
+- 3D explorer: the probe and the dose panel call the model through an engine interface
+  (`src/engine.js`, the shared engine's protocol 1), still on the page until the Web Worker engine
+  lands.
 
 - 3D explorer: the Conditions sliders (φ, trapped belts, solar-wind pressure, IMF Bz) moved from
   the left panel to the Now card's Details, under "What the model uses now" › Adjust inputs, where

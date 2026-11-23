@@ -97,7 +97,7 @@ the places that change the view mark what changed (`store.touch`).
 Replaces are throttled to one a second with a trailing write, well under the 100 calls in 30 s
 that Safari allows. Back and Forward decode the entry and apply it as clicks would
 (`applyShare` in `boot.js`), with the camera flying there. On touch screens the Back gesture
-closes the dose panel or a sheet before it leaves the page.
+closes a drawer or a sheet before it leaves the page.
 
 ## Links before v2
 

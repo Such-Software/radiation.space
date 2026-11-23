@@ -34,7 +34,7 @@ sphere; both are reported.
 
 ## Dose panel
 
-The dose panel of the [3D explorer](../) evaluates four targets:
+The Dose tab of Dose and spectra in the [3D explorer](../) evaluates four targets:
 
 | Target              | Definition                                                                      |
 | ------------------- | ------------------------------------------------------------------------------- |

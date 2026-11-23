@@ -23,18 +23,18 @@ legend does the same on demand. A bloom makes dense particles glow; a device tha
 turns it off by itself. Both are switches under Display, and reduced-motion settings stop the
 highlights and the opening flight.
 
-| Action              | Control                                                                               |
-| ------------------- | ------------------------------------------------------------------------------------- |
-| Orbit, zoom, pan    | Drag; scroll or pinch; right-drag                                                     |
-| Fly to a body       | Click a planet, its label or the top bar; keys `0` to `9`                             |
-| Approach            | Double-click                                                                          |
-| Dose at a point     | Click empty space to place a pin                                                      |
-| Set the probe orbit | Near Earth, click an orbit ring                                                       |
-| Follow a spacecraft | Double-click its ring, or `F`; `Esc` stops                                            |
-| Simulation clock    | Top bar: play or pause (`Space`), slower and faster (`,` and `.`), "Live", date field |
-| Guided tour         | `T`; arrow keys step, `Esc` exits                                                     |
-| Hide panels         | `H`                                                                                   |
-| Control reference   | `?`                                                                                   |
+| Action              | Control                                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| Orbit, zoom, pan    | Drag; scroll or pinch; right-drag                                                                         |
+| Fly to a body       | Click a planet, its label or the top bar; keys `0` to `9`                                                 |
+| Approach            | Double-click                                                                                              |
+| Dose at a point     | Click empty space to place a pin                                                                          |
+| Set the probe orbit | Near Earth, click an orbit ring                                                                           |
+| Follow a spacecraft | Double-click its ring, or `F`; `Esc` stops                                                                |
+| Simulation clock    | The timeline: play or pause (`Space`), the speed menu (`,` and `.`), Go live (`L`), the date (time panel) |
+| Guided tour         | `T`; arrow keys step, `Esc` exits                                                                         |
+| Hide panels         | `H`                                                                                                       |
+| Control reference   | `?`                                                                                                       |
 
 **Deep-space probes.** The last button of the top bar lists Voyager 1 and 2, New Horizons and
 Pioneer 10 and 11, on their JPL Horizons trajectories [@jpl_horizons]. In focus, a probe shows its
@@ -46,20 +46,34 @@ which are not measurements in those directions. The probe icon is schematic and 
 Moon is placed by a low-precision lunar series (about 0.3°); its own effect on the radiation is not
 modeled yet.
 
-**Populations.** The left panel groups populations as Heliosphere, Solar event and Earth. Each
+**The timeline.** The bar at the bottom holds the clock. "Live" is the present at real time; a
+pause stops the scene and keeps the view live for ten minutes, and play returns to the present.
+Anywhere else the bar says "Recorded" (this site has measurements for that time) or "Modeled"
+(before our record or in the future), with "Go live" beside it. The speed menu runs from real time
+to five days per second. The date opens the time panel: any date from 1800 to 2050, and the
+simulated storms.
+
+**Layers.** The Layers button at the top right opens Views (presets that set the populations and
+the camera together) and the populations, grouped as Heliosphere, Solar event and Earth. Each
 energy band is a toggle. On first activation a card describes the population and moves the camera
-to it. Presets set layers and camera together.
+to it. Display, folded at the bottom, holds the scene options. The row at the bottom left names
+the populations shown; "Legend" opens their bands and fluxes.
 
-**Probe.** The right panel gives spectra at the focused body, on a selected Earth orbit, or at a
-pinned point, using the same model as the spectrum explorer.
-
-**Dose.** A pin opens the dose panel: dose to a person and to a silicon chip, unshielded and
-behind a spacecraft wall, by particle type, against a scale of reference doses. See
+**Dose and spectra.** One panel on the right, opened from the top right, with `D`, by a pin or by
+a click on an orbit ring. Its head names the place: an Earth orbit (with the seven reference orbits
+to choose from and Follow), a pinned point, or the focused body. The Dose tab gives the dose to a
+person and to a silicon chip, unshielded and behind a spacecraft wall, by particle type, against a
+scale of reference doses; on the Space Station orbit it sets the model beside the DOSIS
+measurements [@berger_2016]. The Spectra tab gives the spectra, from the same model as the
+spectrum explorer; near Earth it uses the Kp NOAA measures while the view is live. See
 [dose](dose.md).
 
-**Solar event.** The Solar event group selects a reference event, a flare class and a flare site.
-Photons, neutrons and protons then propagate from the Sun at their physical speeds on the
-simulation clock.
+**Simulated storms.** The time panel lists the reference solar particle events. Each sets the
+clock to its flare, as NOAA recorded it, and releases photons, neutrons and protons from the Sun at
+their physical speeds; the camera stays where it is. A chip above the timeline shows the event and
+its clock, and opens the flare's class and site: the recorded flare, or an illustrative one you
+draw instead. "Simulate a solar event here" in the Dose tab starts the chosen event at the clock's
+time.
 
 **Near Earth.** A cursor readout gives the local L shell, trapped flux and cosmic-ray cutoff.
 Seven rings mark the reference orbits, from a Space Station orbit to geostationary transfer.
@@ -125,7 +139,7 @@ also has a rate.
 ?v=2&t=20261122T1840Z&r=300&e=2003oct28_X17_W60_7200   a simulated event, two hours after onset
 ?v=2&tour=5                                 the tour at its fifth stop
 ?v=2&f=iss   ?v=2&f=voyager1                follow the ISS orbit; open on a probe
-?v=2&o=geo&u=dose                           the probe on the geostationary orbit, dose panel open
+?v=2&o=geo&u=dose                           the probe on the geostationary orbit, Dose tab open
 ?v=2&k=phi550_smax                          solar modulation 550 MV, belts at solar maximum
 ?nohl=1   ?glow=0                           without idle highlights; without glow (any link)
 ```
