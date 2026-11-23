@@ -5,7 +5,15 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeLegacy, LIVE_BREAKERS, BOOT_KEYS, DEV_KEYS } from '../src/state/legacy.js';
+import {
+  decodeLegacy,
+  LIVE_BREAKERS,
+  BOOT_KEYS,
+  DEV_KEYS,
+  LEGACY_TOUR,
+  legacyTourStop,
+} from '../src/state/legacy.js';
+import { TOUR } from '../src/layers.js';
 import { decode } from '../src/state/url.js';
 
 const NOW = Date.UTC(2026, 10, 22, 18, 40);
@@ -109,4 +117,16 @@ test('developer parameters', () => {
 test('decode() takes legacy addresses to the legacy decoder', () => {
   const q = new URLSearchParams('tour=3&nohl=1');
   assert.deepEqual(decode(q, NOW), decodeLegacy(q, NOW));
+});
+
+test('an old tour=N opens the stop it named then, though Space weather now moved first', () => {
+  const at = (n) => TOUR[legacyTourStop(String(n))].title;
+  assert.equal(at(0), 'Space radiation, from interstellar space to low Earth orbit');
+  assert.equal(at(4), 'Electrons from Jupiter');
+  assert.equal(at(7), 'A solar storm');
+  assert.equal(at(8), 'Dose and spectra');
+  assert.equal(at(9), 'Space weather now');
+  assert.equal(at(10), 'Your turn');
+  assert.equal(LEGACY_TOUR.length, TOUR.length);
+  assert.equal(legacyTourStop('x'), 0);
 });

@@ -10,6 +10,7 @@
  * and shot=1 turns both off (architecture 4.6). `welcome=1` and `hint=1` (developer) show the
  * coach line whatever the rest says.
  */
+import { legacyTourStop } from './state/legacy.js';
 import { R_E_AU } from './astro.js';
 import { ORBIT_DEFS } from './orbits.js';
 import { ROWS } from './layers.js';
@@ -73,7 +74,7 @@ function bootLegacy(app, link) {
     st.playing = false;
     app.syncBar();
   }
-  if (boot.tour) app.tourStep(+boot.tour);
+  if (boot.tour) app.tourStep(legacyTourStop(boot.tour));
   else if (boot.welcome || boot.hint || (!st.scripted && !remember.get('welcomed') && !app.intro))
     app.coach.show();
   if (boot.follow) app.follow(boot.follow, { instant: true });

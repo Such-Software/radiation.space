@@ -10,6 +10,19 @@ import { DEFAULT_CTX } from './schema.js';
 /** A link that has none of these opens live (architecture 4.3 keeps this rule for codec v2). */
 export const LIVE_BREAKERS = ['t', 'rate', 'pause', 'event', 'tour'];
 
+/**
+ * A legacy `tour=N` named a stop of the tour as it was then: 'Space weather now' has since moved
+ * from the tenth stop to the first, and 'Spectra and dose: the probe' became 'Dose and spectra'.
+ * Old index to today's TOUR index (layers.js); test/legacy.test.js holds it to the titles.
+ */
+export const LEGACY_TOUR = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 10]);
+/** Today's TOUR index for a legacy `tour` parameter (its raw string); a damaged one opens the first stop. */
+export function legacyTourStop(raw) {
+  const i = Number(raw);
+  if (!Number.isInteger(i) || i < 0) return 0;
+  return LEGACY_TOUR[i] ?? i;
+}
+
 /** One-shot boot actions, as the raw parameter strings (null when absent); boot.js acts on them. */
 export const BOOT_KEYS = [
   'preset',

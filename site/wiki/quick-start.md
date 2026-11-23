@@ -178,7 +178,7 @@ form:
 ```
 ?preset=Radiation%20belts&focus=earth&dist=0.0009&az=200&el=12&pause=1
 ?event=sep2003_oct28&tau=7200      an event, two hours after onset
-?tour=4                            open the tour at its fifth stop
+?tour=4                            open the tour at the stop it named then (Electrons from Jupiter)
 ?focus=iss   ?focus=voyager1       follow an orbit by name; open on a probe
 ?orbit=geo   ?follow=c_400_51.6    select a probe orbit; follow a spacecraft
 ?rate=3600   ?phi=550   ?t=2025-03-20
