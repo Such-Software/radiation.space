@@ -50,6 +50,8 @@ export function parseDate(v) {
 export const dateText = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
 
 const HOUR = 3600e3;
+/** A track whose range failed to load (a network error, not an outage). */
+const FAILED = Object.freeze({ failed: true });
 const DAY = 86400e3;
 /** The spans the panel offers. */
 export const SPANS = Object.freeze([
@@ -220,11 +222,15 @@ export function installTimePanel(app) {
       loadKey = key;
       const w = Math.max(200, plot.clientWidth || 600);
       const [ranges, storms, catalog] = await Promise.all([
-        Promise.all(TRACKS.map((k) => series.range(k.feed, t0, t1, { maxPoints: w }).catch(() => null))),
+        // A range that fails to load is FAILED, not null: a network error is never drawn as an
+        // outage (docs/architecture/live-data.md).
+        Promise.all(TRACKS.map((k) => series.range(k.feed, t0, t1, { maxPoints: w }).catch(() => FAILED))),
         series.storms().catch(() => null),
         series.catalog().catch(() => null),
       ]);
       if (loadKey !== key) return;
+      // Anything that failed is fetched again on the next open, not kept for the 5-minute bucket.
+      if (ranges.includes(FAILED) || !storms || !catalog) loadKey = '';
       data = {
         t0,
         t1,
@@ -302,7 +308,8 @@ export function installTimePanel(app) {
     // tracks
     TRACKS.forEach((k, i) => {
       const y0 = TOP + i * LH;
-      const ser = data.series[k.feed];
+      const failed = data.series[k.feed] === FAILED;
+      const ser = failed ? null : data.series[k.feed];
       const m = data.meta[k.feed];
       const lane = el.querySelector(`.tp-lane[data-feed="${k.feed}"] .tp-since`);
       if (lane) lane.textContent = m && m.first ? `since ${day(m.first, year)}` : 'no record yet';
@@ -319,6 +326,12 @@ export function installTimePanel(app) {
         [y0 + LH - pad, y0 + pad],
       );
 
+      if (failed) {
+        // could not load: said in words, no hatch (hatching means no record)
+        ctx.fillStyle = 'rgba(185, 183, 176, 0.75)';
+        ctx.fillText('Could not load: try again later', 8, y0 + LH / 2 + 4);
+        return;
+      }
       // no record: before the feed's first row, outages, and nothing at all
       const gaps = ser ? ser.gaps : [[t0, t1]];
       for (const [a, z] of gaps) hatch(ctx, xs.fwd(a), y0 + 1, xs.fwd(z) - xs.fwd(a), LH - 2);
