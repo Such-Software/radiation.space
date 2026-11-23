@@ -21,6 +21,21 @@
  *
  * One feed or step failing never stops the others. The exit status is nonzero only when the live
  * directory itself cannot be written, the one failure no feed's staleness would reveal.
+ *
+ * Time: the unit kills a run at TimeoutStartSec (240 s), so a run keeps to one deadline, RUN_MS
+ * (180 s) from its start. Feeds are fetched FEED_CONCURRENCY at a time, each request limited to
+ * FEED_TIMEOUT_MS, so even every upstream hanging costs about a minute. The post steps get what is
+ * left: a step that needs a minimum (the library import, the history) is skipped when less than
+ * that remains, and every alert is sent at once with a short timeout.
+ *
+ * Kills: status.json is written after each feed's append and after each alert sent, not only at
+ * the end, so a run killed in the post steps (out of memory, out of time) neither loses a feed's
+ * archive mark nor the record that an alert went out. Re-appending is also harmless on its own
+ * (store.mjs appendArchive skips rows a day file already holds).
+ *
+ * Alerts: a feed past its stale limit alerts under its own key. When UPSTREAM_GROUP or more feeds
+ * from the same upstream host are stale at once, which is an outage of that host, one alert
+ * (radiation-space:live:upstream) lists them instead, and their own alerts are held.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -41,9 +56,15 @@ import { revision } from './derive.mjs';
 
 export { checkRows };
 
-const TIMEOUT_MS = 30e3;
+const FEED_TIMEOUT_MS = 20e3;
+const FEED_CONCURRENCY = 4;
+const NOTIFY_TIMEOUT_MS = 5e3;
+/** The whole run, from its start; the unit's TimeoutStartSec (240 s) is the hard limit. */
+export const RUN_MS = 180e3;
 const MAX_BYTES = 32 * 1024 * 1024;
 const REALERT_MS = 3600e3;
+/** This many stale feeds from one upstream host make one outage alert instead of one each. */
+export const UPSTREAM_GROUP = 3;
 
 function args(argv) {
   const o = {};
@@ -69,7 +90,7 @@ async function fetchUpstream(url, etag, fixtures, feedId) {
   }
   const headers = { 'User-Agent': UA, Accept: 'application/json' };
   if (etag) headers['If-None-Match'] = etag;
-  const res = await fetch(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS), redirect: 'error' });
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(FEED_TIMEOUT_MS), redirect: 'error' });
   if (res.status === 304) return { status: 304 };
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const len = +res.headers.get('content-length') || 0;
@@ -83,7 +104,7 @@ const newestOf = (rows) => rows.reduce((a, r) => (r[0] > a ? r[0] : a), '') || n
 const validUntil = (feed, newest) =>
   feed.staleMin > 0 && newest ? new Date(Date.parse(newest) + feed.staleMin * 60e3).toISOString() : null;
 
-async function runFeed(feed, out, st, now, fixtures, touched) {
+async function runFeed(feed, out, st, now, fixtures, touched, saveMark) {
   const file = path.join(out, 'latest', `${feed.id}.json`);
   const prev = readJSON(file, null);
   const url = pickWindow(feed, st.mark ? Date.parse(st.mark.t) : null, now);
@@ -102,6 +123,7 @@ async function runFeed(feed, out, st, now, fixtures, touched) {
   const fresh = unarchived(feed, rows, st.mark);
   Object.assign(touched, appendArchive(out, feed, fresh));
   st.mark = nextMark(feed, st.mark, fresh);
+  saveMark();
   const newest = newestOf(window);
   const doc = {
     v: 1,
@@ -127,7 +149,7 @@ async function notify(hub, body) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'User-Agent': UA },
       body: JSON.stringify({ source: 'radiation-space-live', ...body }),
-      signal: AbortSignal.timeout(15e3),
+      signal: AbortSignal.timeout(NOTIFY_TIMEOUT_MS),
     });
     if (!res.ok) console.error(`notify: HTTP ${res.status} for ${body.key}`);
     return res.ok;
@@ -146,62 +168,165 @@ export function alertAction(feed, st, newest, now) {
   return null;
 }
 
-/** Send or resolve an alert as alertAction or stepAlertAction decided; st.alerting records it. */
-async function sendAlert(hub, st, act, now, { key, title, body }) {
+/**
+ * Send or resolve an alert as alertAction or stepAlertAction decided; st.alerting records it, and
+ * saved() is called at once so a run killed later still knows the alert went out.
+ */
+async function sendAlert(hub, st, act, now, { key, title, body }, saved = () => {}) {
   if (act === 'fire') {
-    if (await notify(hub, { key, level: 'warn', title, body })) st.alerting = new Date(now).toISOString();
-  } else if (act === 'resolve' && (await notify(hub, { key, resolve: true, title: '' }))) delete st.alerting;
+    if (await notify(hub, { key, level: 'warn', title, body })) {
+      st.alerting = new Date(now).toISOString();
+      saved();
+    }
+  } else if (act === 'resolve' && (await notify(hub, { key, resolve: true, title: '' }))) {
+    delete st.alerting;
+    saved();
+  }
 }
 
-export async function run({ out, notify: hub, only, fixtures, now = Date.now(), steps = POST_STEPS }) {
+/** Send [st, act, message] alerts all at once, each with a short timeout, so a slow hub cannot hold the run. */
+const sendAll = (hub, alerts, now, saved) =>
+  Promise.all(
+    alerts.filter(([, act]) => act).map(([st, act, msg]) => sendAlert(hub, st, act, now, msg, saved)),
+  );
+
+/** The host a feed is fetched from. */
+const hostOf = (feed) => new URL(feed.windows[0][1]).host;
+
+/**
+ * Which stale feeds are part of an upstream outage: those whose host has UPSTREAM_GROUP or more
+ * stale feeds. stale: { [feed id]: true }. Returns the ids, in FEEDS order.
+ */
+export function outageFeeds(feeds, stale) {
+  const byHost = new Map();
+  for (const f of feeds) if (stale[f.id]) byHost.set(hostOf(f), (byHost.get(hostOf(f)) || 0) + 1);
+  return feeds.filter((f) => stale[f.id] && byHost.get(hostOf(f)) >= UPSTREAM_GROUP).map((f) => f.id);
+}
+
+/** Run fn over items, at most `limit` at a time. */
+async function pool(items, limit, fn) {
+  let i = 0;
+  const worker = async () => {
+    while (i < items.length) await fn(items[i++]);
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+}
+
+export async function run({
+  out,
+  notify: hub,
+  only,
+  fixtures,
+  now = Date.now(),
+  steps = POST_STEPS,
+  runMs = RUN_MS,
+}) {
   if (!out) throw new Error('--out is required');
+  const deadline = Date.now() + runMs;
   fs.mkdirSync(path.join(out, 'latest'), { recursive: true });
   const statusFile = path.join(out, 'status.json');
   const status = readJSON(statusFile, { v: 1, feeds: {} });
   status.steps ||= {};
+  const save = () => writeAtomic(statusFile, JSON.stringify(status, null, 1));
   const want = only ? new Set(only.split(',')) : null;
   const docs = {};
   const touched = {};
   for (const feed of FEEDS) {
-    const st = (status.feeds[feed.id] ||= {});
-    if (want && !want.has(feed.id)) {
+    status.feeds[feed.id] ||= {};
+    if (want && !want.has(feed.id))
       docs[feed.id] = readJSON(path.join(out, 'latest', `${feed.id}.json`), null);
-      continue;
+  }
+  await pool(
+    FEEDS.filter((f) => !want || want.has(f.id)),
+    FEED_CONCURRENCY,
+    async (feed) => {
+      const st = status.feeds[feed.id];
+      try {
+        docs[feed.id] = await runFeed(feed, out, st, now, fixtures, (touched[feed.id] = {}), save);
+      } catch (e) {
+        st.error = String(e.message || e).slice(0, 300);
+        console.error(`${feed.id}: ${st.error}`);
+        docs[feed.id] = readJSON(path.join(out, 'latest', `${feed.id}.json`), null);
+      }
+    },
+  );
+  save();
+
+  // Feed alerts: an outage of one upstream host is one alert, a feed stale on its own its own.
+  const alerts = [];
+  const newestOfFeed = (id) => docs[id] && docs[id].newest;
+  const ageOf = (newest) => (newest ? `${Math.round((now - Date.parse(newest)) / 60e3)} min old` : 'no data');
+  const stale = {};
+  for (const feed of FEEDS)
+    if (alertAction(feed, {}, newestOfFeed(feed.id), now) === 'fire') stale[feed.id] = true;
+  const outage = new Set(outageFeeds(FEEDS, stale));
+  if (hub) {
+    for (const feed of FEEDS) {
+      if (want && !want.has(feed.id)) continue;
+      const st = status.feeds[feed.id];
+      const newest = newestOfFeed(feed.id);
+      const act = alertAction(feed, st, newest, now);
+      if (act === 'fire' && outage.has(feed.id)) continue;
+      alerts.push([
+        st,
+        act,
+        {
+          key: `radiation-space:live:${feed.id}`,
+          title: `radiation.space live feed stale: ${feed.title}`,
+          body:
+            `newest row ${newest || 'none'} (${ageOf(newest)}, limit ${feed.staleMin} min)` +
+            (st.error ? `\nlast error: ${st.error}` : ''),
+        },
+      ]);
     }
-    try {
-      docs[feed.id] = await runFeed(feed, out, st, now, fixtures, (touched[feed.id] = {}));
-    } catch (e) {
-      st.error = String(e.message || e).slice(0, 300);
-      console.error(`${feed.id}: ${st.error}`);
-      docs[feed.id] = readJSON(path.join(out, 'latest', `${feed.id}.json`), null);
-    }
-    const newest = docs[feed.id] && docs[feed.id].newest;
-    const act = hub ? alertAction(feed, st, newest, now) : null;
-    const age = newest ? `${Math.round((now - Date.parse(newest)) / 60e3)} min old` : 'no data';
-    await sendAlert(hub, st, act, now, {
-      key: `radiation-space:live:${feed.id}`,
-      title: `radiation.space live feed stale: ${feed.title}`,
-      body:
-        `newest row ${newest || 'none'} (${age}, limit ${feed.staleMin} min)` +
-        (st.error ? `\nlast error: ${st.error}` : ''),
-    });
+    const up = (status.upstream ||= {});
+    const act = outage.size
+      ? !up.alerting || now - Date.parse(up.alerting) >= REALERT_MS
+        ? 'fire'
+        : null
+      : up.alerting
+        ? 'resolve'
+        : null;
+    const list = FEEDS.filter((f) => outage.has(f.id));
+    alerts.push([
+      up,
+      act,
+      {
+        key: 'radiation-space:live:upstream',
+        title: `radiation.space live: ${list.length} feeds stale from ${[...new Set(list.map(hostOf))].join(', ')}`,
+        body: list
+          .map((f) => {
+            const err = status.feeds[f.id].error;
+            return `${f.title}: newest ${newestOfFeed(f.id) || 'none'} (${ageOf(newestOfFeed(f.id))})${err ? `, ${err}` : ''}`;
+          })
+          .join('\n'),
+      },
+    ]);
   }
 
+  // Sent before the post steps, so a run killed in them has still raised its feed alerts.
+  await sendAll(hub, alerts.splice(0), now, save);
+
   status.revision = revision();
-  const ctx = { out, now, touched, docs, revision: status.revision, fixtures };
+  const ctx = { out, now, touched, docs, revision: status.revision, fixtures, deadline };
   await runPost(ctx, status.steps, steps);
   for (const step of steps) {
     const st = status.steps[step.id];
-    if (!st) continue;
+    if (!st || !hub) continue;
     // A step switched off while it was failing has its alert resolved, not left open.
     const act =
       step.enabled === false ? (st.alerting ? 'resolve' : null) : stepAlertAction(st, now, REALERT_MS);
-    await sendAlert(hub, st, hub ? act : null, now, {
-      key: `radiation-space:live:${step.id}`,
-      title: `radiation.space live step failing: ${step.title || step.id}`,
-      body: `last error: ${st.error}`,
-    });
+    alerts.push([
+      st,
+      act,
+      {
+        key: `radiation-space:live:${step.id}`,
+        title: `radiation.space live step failing: ${step.title || step.id}`,
+        body: `last error: ${st.error}`,
+      },
+    ]);
   }
+  await sendAll(hub, alerts, now, save);
 
   const summary = { v: 1, generated: new Date(now).toISOString(), feeds: {} };
   for (const feed of FEEDS) {
@@ -227,7 +352,7 @@ export async function run({ out, notify: hub, only, fixtures, now = Date.now(), 
   }
   writeAtomic(path.join(out, 'latest', 'summary.json'), JSON.stringify(summary));
   status.updated = summary.generated;
-  writeAtomic(statusFile, JSON.stringify(status, null, 1));
+  save();
   return { summary, status };
 }
 

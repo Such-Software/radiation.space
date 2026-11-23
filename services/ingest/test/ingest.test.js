@@ -14,8 +14,8 @@ import {
   kpLabel,
   DPROTON_CHANNELS,
 } from '../feeds.mjs';
-import { mergeWindow, unarchived, nextMark } from '../store.mjs';
-import { run, alertAction, checkRows } from '../run.mjs';
+import { mergeWindow, unarchived, nextMark, appendArchive, dayFile, parseRows } from '../store.mjs';
+import { run, alertAction, checkRows, outageFeeds } from '../run.mjs';
 import { POST_STEPS } from '../post.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
@@ -347,4 +347,110 @@ test('a failing post step alerts the hub, re-alerts hourly, and resolves when it
     fs.rmSync(out, { recursive: true });
     fs.rmSync(fixtures, { recursive: true });
   }
+});
+
+test('appending the same rows twice adds them once, and a torn line does not swallow the next row', () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'live-out-'));
+  const kp = feed('kp');
+  const row = (t, v) => [t, v, String(v), 8];
+  const file = dayFile(out, 'kp', '2026-11-23');
+  assert.deepEqual(appendArchive(out, kp, [row('2026-11-23T00:00:00Z', 2)]), { '2026-11-23': 1 });
+  // A run killed after its append re-fetches the same window: nothing is added twice.
+  assert.deepEqual(appendArchive(out, kp, [row('2026-11-23T00:00:00Z', 2), row('2026-11-23T03:00:00Z', 3)]), {
+    '2026-11-23': 1,
+  });
+  assert.deepEqual(appendArchive(out, kp, [row('2026-11-23T03:00:00Z', 3)]), {});
+  // A torn append (cut off mid-line) stays one bad line.
+  fs.appendFileSync(file, '["2026-11-23T06:00:00Z",2.');
+  appendArchive(out, kp, [row('2026-11-23T06:00:00Z', 4), row('2026-11-23T09:00:00Z', 5)]);
+  const { rows, bad } = parseRows(fs.readFileSync(file, 'utf8'));
+  assert.deepEqual(
+    rows.map((r) => r[0].slice(11, 13)),
+    ['00', '03', '06', '09'],
+  );
+  assert.equal(bad, 1);
+  // Rows sharing a time are told apart by their key.
+  const al = feed('alerts');
+  const a = (k) => ['2026-11-23T00:00:00Z', ...al.fields.map((f, i) => (i === 0 ? k : null))];
+  if (al.rowKey) {
+    assert.deepEqual(appendArchive(out, al, [a('A')]), { '2026-11-23': 1 });
+    assert.deepEqual(appendArchive(out, al, [a('A'), a('B')]), { '2026-11-23': 1 });
+  }
+  fs.rmSync(out, { recursive: true });
+});
+
+test('a run records each feed mark and each alert sent before its post steps, so a kill loses neither', async () => {
+  const got = [];
+  const hub = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      got.push(JSON.parse(body));
+      res.end('{}');
+    });
+  });
+  await new Promise((ok) => hub.listen(0, '127.0.0.1', ok));
+  const notify = `http://127.0.0.1:${hub.address().port}/api/notify`;
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'live-out-'));
+  const fixtures = upstreamDir();
+  const newest = Date.parse(feed('wind').normalize(load('wind')).at(-1)[0]);
+  // A day on, every timed feed is stale.
+  const now = newest + 86400e3;
+  let seen = null;
+  const spy = [
+    {
+      id: 'spy',
+      run: (ctx) => (seen = JSON.parse(fs.readFileSync(path.join(ctx.out, 'status.json'), 'utf8'))),
+    },
+  ];
+  try {
+    await run({ out, fixtures, now, notify, steps: spy });
+    // On disk before the first post step: every mark and the alert that went out.
+    assert.ok(seen.feeds.protons.mark && seen.feeds.wind.mark);
+    assert.ok(seen.upstream.alerting);
+    // One outage alert for the upstream host, not one per feed.
+    const fired = got.filter((b) => !b.resolve);
+    assert.deepEqual(
+      fired.map((b) => b.key),
+      ['radiation-space:live:upstream'],
+    );
+    assert.match(fired[0].body, /Planetary K index: newest/);
+    // A run killed in its post steps leaves status.json as the spy saw it: rerunning sends nothing
+    // more within the hour and appends nothing twice.
+    const files = () =>
+      fs
+        .readdirSync(path.join(out, 'archive'), { recursive: true })
+        .filter((p) => p.endsWith('.ndjson') && !p.includes('rollup'))
+        .map((p) => fs.readFileSync(path.join(out, 'archive', p), 'utf8'))
+        .join('');
+    const before = files();
+    fs.writeFileSync(path.join(out, 'status.json'), JSON.stringify({ ...seen, feeds: {} }));
+    got.length = 0;
+    await run({ out, fixtures, now: now + 300e3, notify, steps: [] });
+    assert.equal(files(), before);
+  } finally {
+    hub.close();
+    fs.rmSync(out, { recursive: true });
+    fs.rmSync(fixtures, { recursive: true });
+  }
+});
+
+test('three stale feeds from one host are an outage; fewer alert on their own', () => {
+  const ids = (xs) => Object.fromEntries(xs.map((x) => [x, true]));
+  assert.deepEqual(outageFeeds(FEEDS, ids(['protons', 'kp'])), []);
+  assert.deepEqual(outageFeeds(FEEDS, ids(['protons', 'kp', 'wind'])), ['protons', 'kp', 'wind']);
+});
+
+test('a run out of time skips the steps that need time, and records them as skipped', async () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'live-out-'));
+  const fixtures = upstreamDir();
+  const now = Date.parse(feed('wind').normalize(load('wind')).at(-1)[0]) + 120e3;
+  let ran = false;
+  const steps = [{ id: 'slow', needsMs: 60e3, run: () => (ran = true) }];
+  const { status } = await run({ out, fixtures, now, steps, runMs: 30e3 });
+  assert.equal(ran, false);
+  assert.ok(status.steps.slow.skipped);
+  assert.equal(status.steps.slow.error, undefined);
+  fs.rmSync(out, { recursive: true });
+  fs.rmSync(fixtures, { recursive: true });
 });

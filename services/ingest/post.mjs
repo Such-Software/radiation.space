@@ -4,12 +4,15 @@
  * (radiation-space:live:<id>) while it keeps failing. A failing step never stops the feeds, the
  * other steps or the summary.
  *
- * ctx: { out, now, touched, docs, revision, fixtures, log }
+ * ctx: { out, now, touched, docs, revision, fixtures, log, deadline }
  *   touched   { [feed]: { 'YYYY-MM-DD': rows appended } } by this run
  *   docs      the feed documents of this run, { [feed]: latest/<feed>.json content or null }
  *   revision  the deployed code's revision (derive.mjs revision())
  *   fixtures  run.mjs --fixtures: the run is offline; the library reads <fixtures>/library/ or
  *             does nothing
+ *   deadline  when the run must be done (ms since epoch; run.mjs RUN_MS). A step with `needsMs` is
+ *             skipped, and recorded as skipped, when less than that is left; a step with its own
+ *             budget gets at most what is left less the needsMs of the steps after it.
  *
  * A step with `enabled: false` is skipped: no status entry, no alert, no summary entry. A step's
  * optional summary(ctx) returns members for summary.json, read after all steps ran, also when the
@@ -33,13 +36,27 @@ import { updateIndex } from './index.mjs';
 import { updateStorms } from './storms.mjs';
 import { updateEvents } from './events.mjs';
 import { updateDerived, derivedEntry } from './derive.mjs';
-import { updateHistory } from './history.mjs';
-import { runLibrary } from './library/run.mjs';
+import { updateHistory, BUDGET_MS as HISTORY_MS } from './history.mjs';
+import { runLibrary, BUDGET_MS as LIBRARY_MS } from './library/run.mjs';
+
+/** Time the history step needs to be worth starting; the library leaves it this much. */
+const HISTORY_NEEDS_MS = 60e3;
+
+/** A step's own budget, cut to what the run has left (ctx.deadline) less `reserve`. */
+export function budgetFor(ctx, ms, reserve = 0) {
+  if (!ctx.deadline) return ms;
+  return Math.max(0, Math.min(ms, ctx.deadline - Date.now() - reserve));
+}
 
 export const POST_STEPS = [
   // First, so the days it imports are indexed, rolled up and searched for storms in the same run.
   // Its own time budget (30 s) bounds what it adds to a run.
-  { id: 'library', title: 'storm library import', run: (ctx) => runLibrary(ctx) },
+  {
+    id: 'library',
+    title: 'storm library import',
+    needsMs: 60e3,
+    run: (ctx) => runLibrary(ctx, { budgetMs: budgetFor(ctx, LIBRARY_MS, HISTORY_NEEDS_MS) }),
+  },
   { id: 'index', title: 'archive index and rollups', run: (ctx) => updateIndex(ctx) },
   { id: 'storms', title: 'storm episodes', run: (ctx) => updateStorms(ctx) },
   { id: 'events', title: 'storm library list', run: (ctx) => updateEvents(ctx) },
@@ -53,7 +70,12 @@ export const POST_STEPS = [
     },
   },
   // Last: the model over the past the archive holds, within its own time budget (30 s).
-  { id: 'history', title: 'dose-now history', run: (ctx) => updateHistory(ctx) },
+  {
+    id: 'history',
+    title: 'dose-now history',
+    needsMs: HISTORY_NEEDS_MS,
+    run: (ctx) => updateHistory(ctx, { budgetMs: budgetFor(ctx, HISTORY_MS) }),
+  },
 ];
 
 /** The steps that run. */
@@ -64,6 +86,13 @@ export async function runPost(ctx, st, steps = POST_STEPS) {
   const results = {};
   for (const step of activeSteps(steps)) {
     const s = (st[step.id] ||= {});
+    if (step.needsMs && ctx.deadline && ctx.deadline - Date.now() < step.needsMs) {
+      // Out of time this run: not a failure, and the step's last result and alert state stand.
+      s.skipped = new Date(ctx.now).toISOString();
+      (ctx.log || console.error)(`${step.id}: skipped, too little time left in the run`);
+      continue;
+    }
+    delete s.skipped;
     s.attempted = new Date(ctx.now).toISOString();
     const t0 = Date.now();
     try {

@@ -285,6 +285,24 @@ test('a failed job waits, doubling, and alerts only after three tries', async ()
   await go(NOW + 300e3);
   assert.equal(state()['t2003:ncei_xrs:xrays:2003-10'].next, '2026-11-22T12:15:00Z');
   await assert.rejects(go(NOW + 900e3), /ncei_xrs.*HTTP 404/);
+  // Waiting out its backoff, the job is still failing: the step keeps failing, so the alert does
+  // not resolve between tries.
+  await assert.rejects(go(NOW + 960e3), /ncei_xrs.*HTTP 404/);
+  fs.rmSync(out, { recursive: true });
+});
+
+test('on the network a run starts one fetching job, and none past the memory limit', async () => {
+  const out = tmp();
+  const one = await runLibrary(
+    { out, now: NOW, touched: {} },
+    { getText: fixtureFetcher(LIB), library: SMALL, networkJobs: 1 },
+  );
+  assert.deepEqual([one.done.length, one.pending], [1, 3]);
+  const none = await runLibrary(
+    { out, now: NOW, touched: {} },
+    { getText: fixtureFetcher(LIB), library: SMALL, rssLimit: 0 },
+  );
+  assert.deepEqual([none.done.length, none.pending], [0, 3]);
   fs.rmSync(out, { recursive: true });
 });
 
