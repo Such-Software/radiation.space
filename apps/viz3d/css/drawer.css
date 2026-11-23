@@ -192,3 +192,17 @@
     animation: none;
   }
 }
+
+/* the model could not compute the place (probe.js, dose.js) */
+.dr-fail {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--warn);
+  background: rgba(255, 207, 122, 0.08);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.dr-fail[hidden] {
+  display: none;
+}

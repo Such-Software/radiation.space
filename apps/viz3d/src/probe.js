@@ -195,6 +195,7 @@ export class Probe {
     this.phi = () => ({ value: this.get().phi, basis: 'the scene' });
     this.inputsKey = '';
     body.innerHTML = `
+      <p class="dr-fail" id="p-fail" role="status" hidden></p>
       <div id="p-trk-slot"></div>
       <div class="ps-h"><span class="ps-t" id="p-what">Spectra</span><span class="ps-m" id="p-kp"></span></div>
       <div class="tabs" id="p-tabs" role="tablist" aria-label="Species">${SPECIES.map(([k, l, t]) => `<button type="button" role="tab" data-k="${k}" aria-selected="${k === this.sp}" data-tip="${t}" aria-label="${t}">${l}</button>`).join('')}</div>
@@ -434,6 +435,22 @@ export class Probe {
     return { sc: probeScenario(cond, place, ORBITS), label, kp, phi };
   }
 
+  /**
+   * The engine did not answer: say so here and in the Dose tab (onFail), and try again in a few
+   * seconds unless the engine could not load at all.
+   */
+  fail() {
+    const gone = this.engine.mode === 'failed';
+    const text = gone
+      ? 'The model could not compute this place: its engine did not load. Reload the page to try again.'
+      : 'The model could not compute this place. Trying again.';
+    const el = this.el.querySelector('#p-fail');
+    el.textContent = text;
+    el.hidden = false;
+    if (this.onFail) this.onFail(text);
+    if (!gone) setTimeout(() => (this.dirty = true), 3000);
+  }
+
   async compute(st) {
     const gen = this.gen;
     const { sc, label, kp, phi } = this.scenario(st);
@@ -446,10 +463,13 @@ export class Probe {
       out = await this.engine.call('probe', { sc, shield: this.shield, fluence: !!ev.on, stripWall });
     } catch (e) {
       console.error(e);
+      this.busy = false;
+      this.fail();
       return;
     } finally {
       this.busy = false;
     }
+    this.el.querySelector('#p-fail').hidden = true;
     // a result for a place the visitor already left is dropped (architecture 5.3)
     if (!out || gen !== this.gen) {
       this.dirty = true;

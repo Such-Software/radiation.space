@@ -161,6 +161,7 @@ export class DosePanel {
     this.where = '';
     this.gen = 0;
     el.innerHTML = `
+      <p class="dr-fail" id="d-fail" role="status" hidden></p>
       <div class="dctl">
         <label class="dsel" data-tip="How long the exposure lasts at a constant rate. During a solar event, 'Whole event' gives the event-integrated dose instead.">For<select id="d-dur"></select></label>
         <label class="dsel" data-tip="Aluminum wall of the spacecraft, as a spherical shell (Geant4 responses from 0.3 to 100 g/cm²). ISS interior: the as-built shielding distribution at a typical point inside the station, median 55 g/cm² (Koontz et al. 2005), folded direction by direction.">Wall<select id="d-wall">${WALLS.map((t) => `<option value="${t}"${t === 10 ? ' selected' : ''}>${HABITATS[t] ? wallText(t) : `${t} g/cm² Al · ${mm(t)} mm`}</option>`).join('')}</select></label>
@@ -230,6 +231,12 @@ export class DosePanel {
       DUR.map(([l, d]) => `<option value="${d}">${l}</option>`).join('');
     sel.value = String(this.dur);
   }
+  /** A line saying the numbers could not be computed (empty text hides it). */
+  fail(text) {
+    const el = this.el.querySelector('#d-fail');
+    el.textContent = text || '';
+    el.hidden = !text;
+  }
   /** Ask the engine for the rows behind the wall; a newer request supersedes this one. */
   async recompute() {
     if (this.rid == null) return;
@@ -240,9 +247,18 @@ export class DosePanel {
       out = await this.engine.call('doses', { rid: this.rid, wall: this.wall, evRid });
     } catch (e) {
       console.error(e);
+      if (gen !== this.gen) return;
+      const gone = this.engine.mode === 'failed';
+      this.fail(
+        gone
+          ? 'The model could not compute the dose: its engine did not load. Reload the page to try again.'
+          : 'The model could not compute the dose. Trying again.',
+      );
+      if (!gone) setTimeout(() => gen === this.gen && this.recompute(), 3000);
       return;
     }
     if (!out || gen !== this.gen) return;
+    this.el.querySelector('#d-fail').hidden = true;
     this.T = out.rate;
     this.TE = out.event || null;
     this.stale = false;

@@ -104,6 +104,7 @@ export function installPanels(app) {
     dose.update(out, where, flags, { ...evi, place: probe.loc === 'earth' ? probe.orbit : null });
   };
   dose.onStartEvent = () => app.simulateEvent();
+  probe.onFail = (text) => dose.fail(text);
   dose.reconcile = ({ wall }) => {
     const inputs = rs.last('inputs') || { origin: {} };
     const s = rs.live && rs.live.summary;
