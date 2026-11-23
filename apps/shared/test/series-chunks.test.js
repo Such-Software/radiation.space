@@ -97,7 +97,14 @@ test('decimation keeps every spike and dip in time order, on one time axis, with
 });
 
 test('rollup rows draw as their min and max, so an hour spike survives a year chart', () => {
-  const rows = Array.from({ length: 48 }, (_, i) => [iso(T0 + i * 3600e3), 60, 1, i === 30 ? 50 : 2, 1.5, 1.2]);
+  const rows = Array.from({ length: 48 }, (_, i) => [
+    iso(T0 + i * 3600e3),
+    60,
+    1,
+    i === 30 ? 50 : 2,
+    1.5,
+    1.2,
+  ]);
   const c = parseChunk(rows.map((r) => JSON.stringify(r)).join('\n') + '\n', 1, { tier: '1h' });
   const j = join([{ chunk: c, i0: 0, i1: c.n }], 1);
   const full = decimate(j, T0, T0 + 48 * 3600e3, 2000, 3600e3);
