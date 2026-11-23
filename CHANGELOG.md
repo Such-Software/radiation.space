@@ -197,6 +197,19 @@ Notable changes to radiation.space. The format follows
 
 ### Changed
 
+- Fly to Mars loads its table (`data/mission.json`) as its own hashed file, preloaded beside the
+  script, instead of bundling it: the script is about 105 kB instead of 164 kB. The one-file copy
+  carries the table inline; a hosted page opened from disk says it cannot read the table and
+  points at the one-file copy.
+- Fly to Mars plays better. Course corrections: a cue under the ship says what to do now, the
+  cone lights while the nose is in it, the engine lights with one soft flash and the stars stream
+  past during the burn, and the scope answers with rings and the verdict. A key or a touch closes
+  a scene's opening card after a second. In the cabin, a push-off leaves a puff on the rail, a
+  placed panel flashes its wall and shows its new depth, and a push asked for just after leaving
+  a rail still counts. Storm beats that run long (overlapping storms, many trips to the rack)
+  speed up after 20 s, and Assist carries panels only early in a big storm, which cut its crew
+  dose and its storm time in the three stormy windows of cycle 23 (2001, 2003, 2005). On large screens the expanded map and
+  the ships in the flight scenes grow with the type.
 - Fly to Mars shares through the site's shared helpers (`apps/shared/share.js`, `save.js`): result
   links are always on the public site, also from the one-file copy or a native shell, and the card
   is saved as the chart's exports are (the share sheet on phones). `share()` takes files for that.
@@ -283,6 +296,14 @@ Notable changes to radiation.space. The format follows
 
 ### Fixed
 
+- Fly to Mars: the saved card's right column and footer were drawn with the chart's leftover text
+  alignment (centered and clipped); the chart now restores the canvas state it changes. A storm's
+  all-clear debrief no longer stays up over the next course correction (the burn waits until it
+  has been read, and each flight scene clears the cabin's banners). The map's labels stay inside
+  their box and clear of each other, and its caption wraps on a phone. The aerocapture's bars sit
+  on a plate of their own, at the bottom on a phone, instead of under the ship, the corridor's
+  names follow its curved edges, and the map is hidden in the flight scenes, where it covered
+  their gauges.
 - 3D explorer: the tour's solar storm stops open on the event their text describes (an X17 flare
   at W60 with the spectrum of 28 October 2003), not on the last event chosen in the controls.
 - 3D explorer: the "A solar storm" tour stop and the Solar storm preset called the simulated X17

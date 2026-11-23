@@ -37,6 +37,7 @@ export function createInput(el) {
     }
     if (e.repeat) return;
     const k = e.code;
+    if (k !== 'KeyP' && k !== 'Escape' && k !== 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey) on.any();
     if (k === 'KeyP' || k === 'Escape') on.pause();
     else if (k === 'Space') (on.key('drop'), e.preventDefault());
     else if (k === 'KeyF') on.key('ff');

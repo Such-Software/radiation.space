@@ -158,7 +158,9 @@ arrive along the magnetic field and fill the space around the ship.
 - **The zero-g dash.** You move by pushing off walls and rails; a small mid-air nudge is the
   game's. Water panels wait in a rack in the galley, far from the shelter. A trip out of the
   shelter during a storm costs you dose at the hull's rate, so the commander often ends with the
-  highest dose of the crew, and the crew dose the game scores is the highest of the four.
+  highest dose of the crew, and the crew dose the game scores is the highest of the four. Assist
+  makes that trade the way the game's own playthroughs favored: in a big storm it carries panels
+  while the flux is low, then shelters; in a small one it only shelters.
 - **Course corrections.** Real cruises coast for months between a handful of short
   trajectory-correction maneuvers. The game flies two: turn the ship to the burn attitude with its
   thrusters, then hold it while the engine fires and its thrust twists the ship. Pointing error

@@ -7,7 +7,7 @@
  * nearest task.
  */
 import { setting } from '../settings.js';
-import { bestPanels } from '../sim/dose.js';
+import { bestPanels, sectorDepths } from '../sim/dose.js';
 import {
   RING,
   RACK,
@@ -164,7 +164,17 @@ export class Cabin {
       x: RING.x + Math.cos(a) * RING.ri,
       y: RING.y + Math.sin(a) * RING.ri,
       t: 0,
-      life: 0.6,
+      life: 0.7,
+    });
+    // the wall's new depth rises off it
+    const d = sectorDepths(this.plan.wall, this.plan.shelter, this.run.panels)[k];
+    this.fx.push({
+      kind: 'text',
+      x: RING.x + Math.cos(a) * (RING.ro + 58),
+      y: RING.y + Math.sin(a) * (RING.ro + 58),
+      text: `${d} g/cm²`,
+      t: 0,
+      life: 1.4,
     });
     return true;
   }
@@ -194,7 +204,16 @@ export class Cabin {
   ready(assisting) {
     if (!this.storm || !inShelter(this.me) || this.carrying) return false;
     if (this.run.rack === 0 || this.inside >= setting('autoFastForward')) return true;
-    return assisting && this.wanted().every((x) => x <= 0);
+    return assisting && (!this.fetching() || this.wanted().every((x) => x <= 0));
+  }
+
+  /**
+   * Is a trip to the rack still worth it for Assist? Only for a big storm, and only while the flux
+   * is low: late in a big storm a trip costs the commander more than the panel saves the crew, and
+   * a small one is over before the panels would matter.
+   */
+  fetching() {
+    return !!this.focusStorm?.full && this.run.fluxNow() < setting('assist').stopPfu;
   }
 
   /** Assist's push vector. */
@@ -216,7 +235,8 @@ export class Cabin {
           x: RING.x + Math.cos(a) * (RING.ri - PERSON_R),
           y: RING.y + Math.sin(a) * (RING.ri - PERSON_R),
         };
-      } else if (k >= 0 && this.run.rack > 0) goal = { x: RACK.x + RACK.w / 2 + PERSON_R + 4, y: RACK.y };
+      } else if (k >= 0 && this.run.rack > 0 && this.fetching())
+        goal = { x: RACK.x + RACK.w / 2 + PERSON_R + 4, y: RACK.y };
       else goal = { x: RING.x + 8, y: RING.y - 6 };
     } else {
       const t = this.tasks.slice().sort((a, b) => dist(a.station, this.me) - dist(b.station, this.me))[0];
@@ -243,6 +263,27 @@ export class Cabin {
     });
     out.pushed = r.pushed;
     out.bumped = r.bumped;
+    // a puff where a hand or a foot left the rail, a ring where you hit one
+    const me = this.me;
+    if (r.pushed)
+      this.fx.push({
+        kind: 'push',
+        x: me.x - me.nx * PERSON_R,
+        y: me.y - me.ny * PERSON_R,
+        nx: me.nx,
+        ny: me.ny,
+        t: 0,
+        life: 0.5,
+      });
+    else if (r.bumped > 220)
+      this.fx.push({
+        kind: 'bump',
+        x: me.x - me.nx * PERSON_R,
+        y: me.y - me.ny * PERSON_R,
+        t: 0,
+        life: 0.35,
+        a: Math.min(1, r.bumped / 500),
+      });
     // rack
     const nearRack =
       Math.abs(this.me.x - RACK.x) < RACK.w / 2 + PERSON_R + 8 &&
@@ -278,6 +319,7 @@ export class Cabin {
         this.science += t.value;
         this.tasksDone++;
         out.task = t;
+        this.fx.push({ kind: 'done', x: t.station.x, y: t.station.y, t: 0, life: 0.8 });
         this.fx.push({
           kind: 'text',
           x: t.station.x,

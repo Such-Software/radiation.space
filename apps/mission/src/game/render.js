@@ -360,11 +360,41 @@ export function createCabinRenderer(C) {
     // effects in world space
     for (const f of cabin.fx) {
       const k = f.t / f.life;
-      if (f.kind === 'place' || f.kind === 'grab') {
+      const out = 1 - (1 - k) * (1 - k); // ease out
+      if (f.kind === 'place' || f.kind === 'grab' || f.kind === 'done') {
         ctx.strokeStyle = rgba(C.accInk, 1 - k);
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 3 * (1 - k) + 1;
         ctx.beginPath();
-        ctx.arc(f.x, f.y, 10 + 40 * k, 0, TAU);
+        ctx.arc(f.x, f.y, 10 + (f.kind === 'done' ? 60 : 40) * out, 0, TAU);
+        ctx.stroke();
+      }
+      if (f.kind === 'place') {
+        // the sector that took the panel flashes once
+        const [p0, p1] = sectorSpan(f.k);
+        ctx.strokeStyle = rgba(C.accInk, 0.55 * (1 - k));
+        ctx.lineWidth = 16;
+        ctx.beginPath();
+        ctx.arc(RING.x, RING.y, (RING.ro + RING.ri) / 2 + 4, p0 + 0.03, p1 - 0.03);
+        ctx.stroke();
+      } else if (f.kind === 'push' && !s.still) {
+        // a puff off the rail: a half ring opening away from the wall, and a few specks
+        const a = Math.atan2(f.ny, f.nx);
+        ctx.strokeStyle = rgba(C.ink, 0.45 * (1 - k));
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, 6 + 22 * out, a - 1.2, a + 1.2);
+        ctx.stroke();
+        ctx.fillStyle = rgba(C.ink2, 0.6 * (1 - k));
+        for (let i = -2; i <= 2; i++) {
+          const b = a + i * 0.5;
+          const r = 8 + 26 * out * (1 - 0.15 * Math.abs(i));
+          ctx.fillRect(f.x + Math.cos(b) * r - 1, f.y + Math.sin(b) * r - 1, 2.5, 2.5);
+        }
+      } else if (f.kind === 'bump' && !s.still) {
+        ctx.strokeStyle = rgba(C.ink2, 0.5 * f.a * (1 - k));
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, 4 + 16 * out, 0, TAU);
         ctx.stroke();
       }
     }
