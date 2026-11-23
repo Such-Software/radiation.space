@@ -171,6 +171,52 @@ date on the [Oulu φ page](https://cosmicrays.oulu.fi/phi/phi.html) changes.
 Verification: `data/phi_monthly.json` ends at the newest month of the downloaded file, and the
 checks pass.
 
+## Add a storm to the library
+
+1. Pick the window (a few quiet days before and after) and find SWPC's primary satellites of the
+   time: NCEI's XRS readme lists them for X-rays [ref:ncei_xrs_readme_2025]; for protons, check
+   that the candidate's ≥10 MeV peak matches SWPC's event list [ref:swpc_sep_list].
+2. Add the storm to `services/ingest/library/storms.json`: title, window, share time, summary, and
+   each flare, proton peak, Kp maximum and ground level enhancement with its `ref` and `as`
+   (whose reading it is). Every ref must be in `data/references.json`.
+3. Add its sources to `services/ingest/library/requests.json`: `ncei_eps` (GOES-6 to -12, with
+   `hepad`), `ncei_epead` (GOES-13 to -15), `ncei_xrs`, `gfz_kp`, `omni_1min`. For GOES-16 and
+   later, download the SGPS `sgps-l2-avg5m` and XRS `xrsf-l2-avg1m_science` days of the window
+   from NCEI into a directory and run
+   `cd engine && python scripts/build_library_seed.py --storm <id> --raw <dir> [--satellite N]`,
+   then request the `seed` importer.
+4. Run `node services/ingest/backfill.mjs --out <local live dir> --storm <id>`: every job must
+   finish and every check pass. Add trimmed upstream fixtures to
+   `services/ingest/test/fixtures/library/` when a new instrument era appears.
+5. `make check`, and for a seed also the engine tests. Once deployed, the job imports the storm
+   by itself within a few runs; `library/state.json` in the live directory shows its progress.
+   The history step then computes its dose-now history (`derived/history.json` shows what is
+   pending), and the next step below adds it to the SEP validation.
+
+## Rebuild the dose-now history and the SEP validation
+
+The job rebuilds the history by itself after a deploy that changes the model revision. On a
+developer machine, and to refresh the SEP validation (needed after a change to the fit, the
+model's reference events or the library):
+
+```
+node services/ingest/backfill.mjs --out <local live dir>        # the library, if not there yet
+node services/ingest/history.mjs --out <local live dir> --all \
+  --sep-extract engine/validation/inputs                         # about 25 minutes
+cd engine && python validation/run_validation.py                 # the engine venv, with SpacePy
+```
+
+`--sep-extract` writes `engine/validation/inputs/library_derived_<storm>.ndjson.gz`: every
+five-minute point of each solar particle event in the storm windows, with the spectrum the
+history used and the GOES channels it was fitted to, each point checked against the history row
+of the same minute. It refuses a storm whose history is missing or of another revision.
+`run_validation.py` integrates the spectra over each event and compares them with the reference
+events of `model/src/sep.js` (section "SEP spectra fitted to GOES in the storm library" of
+`VALIDATION_RESULTS.md`, shown on the wiki's Validation page).
+
+Verification: the extract reports as many points checked against the history as it wrote, and
+the validation's fluences above 10 MeV agree with the GOES channel sums.
+
 ## Rebuild the Mars game data
 
 `data/mission.json` is computed from the browser model, the shielding table, the planet

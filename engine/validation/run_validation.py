@@ -4,18 +4,23 @@ Produces, next to this script (or under ``--out``):
 
 * ``VALIDATION_RESULTS.md``: tables comparing the models with AMS-02, GOES, OGO-6, Salyut-6,
   HELIOS, SAMPEX, MSL/RAD, ISS DOSIS (behind 20 and 30 g/cm2, and inside the ISS interior
-  distribution) and SHIELDOSE-2;
+  distribution) and SHIELDOSE-2, and the SEP spectra the live job fits to GOES for the storm
+  library against the reference events of the same days;
 * ``fig_gcr_vs_ams02.png``, ``fig_maps_500km.png``, ``fig_radial.png``.
 
-Inputs: the ``spacerad`` package (AP8/AE8 and IGRF through IRBEM, Geant4 response matrices) and
+Inputs: the ``spacerad`` package (AP8/AE8 and IGRF through IRBEM, Geant4 response matrices),
 ``ams02_proton_2011_2013_PRL114_171103.csv`` (AMS Collaboration 2015, PRL 114, 171103,
-Supplemental Table I). Runtime: under a minute. Needs numpy, scipy, matplotlib and SpacePy 0.7.
-The numbers are deterministic; the PNG bytes depend on the matplotlib version and fonts.
+Supplemental Table I) and ``inputs/library_derived_*.ndjson.gz``, the SEP spectra the live job fits to
+GOES for the storm library (written by ``services/ingest/history.mjs --sep-extract``). Runtime:
+under a minute. Needs numpy, scipy, matplotlib and SpacePy 0.7. The numbers are deterministic;
+the PNG bytes depend on the matplotlib version and fonts.
 
     python validation/run_validation.py                 # rewrites the files next to this script
     python validation/run_validation.py --out /tmp/x    # writes to /tmp/x instead
 """
 import argparse
+import gzip
+import json
 import os
 import sys
 from datetime import datetime, timezone
@@ -93,6 +98,187 @@ def sep_vs_goes():
         lines.append('| %s | %.3g | %.3g | %.2f | %.3g | %.3g | %.2f |' % (k, f10, g10, f10 / g10, f30, g30, f30 / g30))
     return lines
 
+
+# The storm library's solar particle events as the live job fits them: one file per storm, written
+# by `node services/ingest/history.mjs --out DIR --all --sep-extract engine/validation/inputs` from
+# a local live directory holding the library and its dose-now history (docs/workflows.md).
+LIBRARY_INPUTS = os.path.join(HERE, 'inputs')
+LIBRARY_E = (10.0, 30.0, 60.0, 100.0)
+STEP_S = 300.0          # each fitted spectrum stands for its five-minute GOES point
+ACCEPT = (0.7, 1.4)     # the registry's agreement of the reference Band fits with GOES (data/models.json, sep)
+
+
+def _library_storms():
+    """(header, rows) of each storm extract, in file name order."""
+    out = []
+    for name in sorted(os.listdir(LIBRARY_INPUTS)) if os.path.isdir(LIBRARY_INPUTS) else []:
+        if not (name.startswith('library_derived_') and name.endswith('.ndjson.gz')):
+            continue
+        with gzip.open(os.path.join(LIBRARY_INPUTS, name), 'rt') as f:
+            recs = [json.loads(line) for line in f if line.strip()]
+        out.append((recs[0], recs[1:]))
+    return out
+
+
+def _event_fluence(rows):
+    """Fluence above LIBRARY_E of one event: every fitted (or joined) five-minute spectrum times its
+    five minutes, and the same sum over the GOES channels where each was a point, with the fit summed
+    over those points alone beside it. Returns (fit, goes, goes_points, n, n_band, fit_at_points)."""
+    E = np.array(LIBRARY_E)
+    fit = np.zeros(len(E))
+    goes = np.zeros(len(E))
+    pts = np.zeros(len(E), int)
+    fit_pts = np.zeros(len(E))
+    n_band = 0
+    for _t, _since, band, table, obs in rows:
+        spec = {'kind': 'band', 'band': band} if band else {'kind': 'table', 'table': table, 'tail': None}
+        n_band += bool(band)
+        J_fit = np.nan_to_num(sep.measured_integral(spec, E)) * STEP_S
+        fit += J_fit
+        for i, J in enumerate(obs[:len(E)]):
+            if J is not None:
+                goes[i] += J * STEP_S
+                fit_pts[i] += J_fit[i]
+                pts[i] += 1
+    return fit, goes, pts, len(rows), n_band, fit_pts
+
+
+def _event_hours(ev):
+    a = datetime.fromisoformat(ev['start'].replace('Z', '+00:00'))
+    b = datetime.fromisoformat(ev['end'].replace('Z', '+00:00'))
+    return (b - a).total_seconds() / 3600
+
+
+def _g(x):
+    """Three significant digits, exponent without its plus sign or leading zero: 1.85e10."""
+    s = '%.3g' % x
+    return s.replace('e+0', 'e').replace('e+', 'e').replace('e-0', 'e-')
+
+
+def _fmt(x, n):
+    """A fluence, or 'limit' where no point of the channel rose above its background."""
+    return _g(x) if n else 'limit'
+
+
+MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
+NBSP = '\u00a0'  # keeps a date on one line in a narrow table column
+
+
+def _when(iso):
+    """'1989-10-19T13:10...' -> '19 Oct 13:10', unbreakable."""
+    return NBSP.join((str(int(iso[8:10])), MONTHS[int(iso[5:7]) - 1], iso[11:16]))
+
+
+def _storm_name(storm_id):
+    """'1989-10' -> 'Oct 1989', unbreakable."""
+    return MONTHS[int(storm_id[5:7]) - 1] + NBSP + storm_id[:4]
+
+
+def _preset_day(key):
+    """The day a reference event key names: sep2003_oct28 -> 2003-10-28."""
+    months = [m.lower() for m in MONTHS]
+    return '%s-%02d-%s' % (key[3:7], months.index(key[8:11]) + 1, key[11:13])
+
+
+def sep_library_vs_presets():
+    """Measured SEP spectra of the storm library, integrated over each event, against the reference
+    events of model/src/sep.js that describe the same storms."""
+    storms = _library_storms()
+    lines = ['\n## SEP spectra fitted to GOES in the storm library vs the reference events\n']
+    if not storms:
+        return lines + ['No library extract in `engine/validation/inputs/`; see docs/workflows.md, '
+                        '"Rebuild the dose-now history and the SEP validation".']
+    revs = sorted({h['rev'] for h, _ in storms})
+    lines.append(
+        'During a solar particle event the live job fits a Band function to the GOES integral proton '
+        'channels every five minutes, less the median of the day before the event, and joins the points '
+        'when no fit is accepted (apps/shared/inputs/sepfit.js). Here every five-minute spectrum of the '
+        "imported storms is multiplied by its five minutes and summed over the event, with sep.py's Band "
+        'function, giving fluences in cm^-2. "GOES" is the same sum over the background-subtracted '
+        'channels themselves, where each rose above its background ("limit" where none did). An event is '
+        "NOAA's: from the first of three five-minute points with >10 MeV protons at or above 10 pfu to the "
+        'last point at or above it. Points without a spectrum (data gaps) add nothing. Input: one file per '
+        'storm in `engine/validation/inputs/`, model revision %s.\n' % ', '.join(revs))
+    lines.append('| storm | event (UTC) | hours | Band fits | >10 MeV | >100 MeV | fit / GOES, 10 to 100 MeV |\n'
+                 '|---|---|---|---|---|---|---|')
+    short = 0
+    for h, rows in storms:
+        for ev in h['events']:
+            sel = [r for r in rows if r[1] == ev['start'][:16] + 'Z']
+            if not sel:
+                continue
+            fit, goes, pts, n, nb, fit_pts = _event_fluence(sel)
+            hrs = _event_hours(ev)
+            if hrs < 1:
+                short += 1
+                continue
+            ratios = [fit_pts[i] / goes[i] for i in range(len(LIBRARY_E)) if pts[i]]
+            lo, hi = (min(ratios), max(ratios)) if ratios else (None, None)
+            lines.append('| %s | %s to %s | %.0f | %d %% | %s | %s | %s |'
+                         % (_storm_name(h['storm']), _when(ev['start']), _when(ev['end']), hrs,
+                            round(100 * nb / n), _g(fit[0]), _g(fit[3]),
+                            'none above background' if lo is None
+                            else '%.2f' % lo if '%.2f' % lo == '%.2f' % hi else '%.2f to %.2f' % (lo, hi)))
+    lines.append(
+        '\n"fit / GOES" sums the fit over the points where each channel rose above its background, as the '
+        'GOES sum does, so it says how well the fits reproduce what they were fitted to. Left out: %s '
+        'shorter than an hour, where the flux hovered around 10 pfu.'
+        % ('one event' if short == 1 else '%d events' % short))
+
+    lines.append(
+        '\nThe events that start on the days of the model\'s reference events, against those events '
+        '(fluence fits of Tylka & Dietrich 2009 with the parameters of Hu & Semones 2022), as fit / '
+        'reference. NOAA\'s event can run on through the next ground level enhancement, which the '
+        'reference fit leaves out, so each is also summed only up to the next flare in the storm list, the '
+        'flare that began the next enhancement (our split). Expected: within %.1f to %.1f, the agreement '
+        'the registry states for the reference Band fits against GOES; bold is outside.\n' % ACCEPT)
+    lines.append('| reference event | summed from the start to | >10 MeV | >30 MeV | >60 MeV | >100 MeV |\n'
+                 '|---|---|---|---|---|---|')
+    flu = ['\nThe fluences of the same sums (cm^-2):\n',
+           '| reference event | summed to | E (MeV) | library fit | GOES | reference |\n|---|---|---|---|---|---|']
+    notes = []
+    for h, rows in storms:
+        key = h.get('preset')
+        if not key:
+            continue
+        name = sep.EVENTS[key]['label'].split(' (')[0]
+        day = _preset_day(key)
+        ev = next((e for e in h['events'] if e['start'][:10] == day), None)
+        if not ev:
+            lines.append('| %s | no NOAA event starts on %s | | | | |' % (name, day))
+            continue
+        since = ev['start'][:16] + 'Z'
+        sel = [r for r in rows if r[1] == since]
+        nxt = next((f for f in h.get('flares', [])
+                    if since < f['t'][:16] + 'Z' and f['t'][:16] + 'Z' < ev['end'][:16] + 'Z'), None)
+        windows = [('%s, the event\'s end' % _when(ev['end']), sel)]
+        if nxt:
+            cut = nxt['t'][:16] + 'Z'
+            windows.append(('%s, the %s flare' % (_when(cut), nxt['class']), [r for r in sel if r[0] < cut]))
+        ref = sep.integral_fluence(key, np.array(LIBRARY_E))
+        last = None
+        for label, part in windows:
+            fit, goes, pts, _n, _nb, _fp = _event_fluence(part)
+            last = (label, goes, pts)
+            cells = []
+            for i in range(len(LIBRARY_E)):
+                r = fit[i] / ref[i]
+                cells.append('%.2f' % r if ACCEPT[0] <= r <= ACCEPT[1] else '**%.2f**' % r)
+            lines.append('| %s | %s | %s |' % (name, label, ' | '.join(cells)))
+            for i, E in enumerate(LIBRARY_E):
+                flu.append('| %s | %s | >%g | %s | %s | %s |'
+                           % (name, label, E, _g(fit[i]), _fmt(goes[i], pts[i]), _g(ref[i])))
+        cane = GOES_FLUENCE.get(key)
+        if cane and last:
+            label, goes, pts = last
+            notes.append('For %s, Cane et al. (2006) list GOES fluences of %s above 10 MeV and %s above 30 MeV '
+                         '(table "SEP event fluences" above); our import, summed to %s, gives %s and %s.'
+                         % (name, _g(cane[0]), _g(cane[1]), label, _fmt(goes[0], pts[0]), _fmt(goes[1], pts[1])))
+    lines += flu
+    lines += ['\n' + ' '.join(notes)] if notes else []
+    lines.append('\nStorms without a reference event: %s.' % (
+        ', '.join(_storm_name(h['storm']) for h, _ in storms if not h.get('preset')) or 'none'))
+    return lines
 
 def maps_500km(out):
     """Maps at 500 km: cutoff rigidity and AP8MIN protons above 10 MeV."""
@@ -426,6 +612,7 @@ def main(argv=None):
     lines = []
     lines += gcr_vs_ams02(out)
     lines += sep_vs_goes()
+    lines += sep_library_vs_presets()
     lines += maps_500km(out)
     lines += radial_figure(out)
     lines += orbit_table()
@@ -442,7 +629,7 @@ def main(argv=None):
               '> Status: snapshot · Updated %s · Applies to: engine\n\n'
               'Model values against published measurements. Sources are listed in the bibliography of this '
               'repository.\n\n' % a.date)
-    with open(os.path.join(out, 'VALIDATION_RESULTS.md'), 'w') as f:
+    with open(os.path.join(out, 'VALIDATION_RESULTS.md'), 'w', encoding='utf-8') as f:
         f.write(header + body + '\n'.join(provenance()) + '\n')
     print(body)
 

@@ -16,8 +16,11 @@ import {
 } from '../feeds.mjs';
 import { mergeWindow, unarchived, nextMark } from '../store.mjs';
 import { run, alertAction, checkRows } from '../run.mjs';
+import { POST_STEPS } from '../post.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
+/** The job's steps without the history, which has its own tests and would spend its 30 s here. */
+const STEPS = POST_STEPS.filter((s) => s.id !== 'history');
 const FIX = path.join(HERE, 'fixtures');
 const feed = (id) => FEEDS.find((f) => f.id === id);
 const load = (id) => JSON.parse(fs.readFileSync(path.join(FIX, `${id}.json`), 'utf8'));
@@ -227,7 +230,7 @@ test('a run writes the summary, windows and archive, and a rerun archives nothin
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'live-out-'));
   const fixtures = upstreamDir();
   const now = Date.parse(feed('wind').normalize(load('wind')).at(-1)[0]) + 120e3;
-  const { summary, status } = await run({ out, fixtures, now });
+  const { summary, status } = await run({ out, fixtures, now, steps: STEPS });
   assert.deepEqual(Object.keys(summary.feeds).sort(), FEEDS.map((f) => f.id).sort());
   assert.ok(Object.values(status.feeds).every((s) => !s.error));
   assert.ok(summary.feeds.xrays.class);
@@ -246,7 +249,7 @@ test('a run writes the summary, windows and archive, and a rerun archives nothin
         0,
       );
   const n = count();
-  await run({ out, fixtures, now: now + 300e3 });
+  await run({ out, fixtures, now: now + 300e3, steps: STEPS });
   assert.equal(count(), n);
   const doc = JSON.parse(fs.readFileSync(path.join(out, 'latest', 'protons.json'), 'utf8'));
   assert.equal(doc.fields.length + 1, doc.rows[0].length);
@@ -262,7 +265,12 @@ test('one broken feed leaves the others publishing', async () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'live-out-'));
   const fixtures = upstreamDir();
   fs.writeFileSync(path.join(fixtures, 'noaa-planetary-k-index.json'), '{"not": "a list"}');
-  const { summary, status } = await run({ out, fixtures, now: Date.parse('2026-11-18T19:00:00Z') });
+  const { summary, status } = await run({
+    out,
+    fixtures,
+    now: Date.parse('2026-11-18T19:00:00Z'),
+    steps: STEPS,
+  });
   assert.ok(status.feeds.kp.error);
   assert.equal(summary.feeds.kp.newest, null);
   assert.ok(summary.feeds.protons.newest);

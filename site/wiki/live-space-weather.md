@@ -1,7 +1,7 @@
 ---
 title: Live space weather
 nav: Live space weather
-summary: The measured conditions the 3D explorer shows and uses when its clock is at the present, where they come from and how old they may be.
+summary: The measured conditions the 3D explorer shows, the dose the model gives for them at three places, the famous storms the archive holds from before our record, where all of it comes from and how far to trust it.
 status: draft
 updated: 2026-11-22
 ---
@@ -28,8 +28,9 @@ Three more series are recorded already, though not shown yet, because NOAA keeps
 at most (the 1-minute Kp for 6 hours) and a day not recorded is lost [@swpc_data]: the GOES
 proton flux in 13 energy channels from 1 to 404 MeV (the spectrum, not only its integrals), the
 GOES ≥2 MeV electron flux at geostationary orbit, and NOAA's 1-minute estimate of Kp for the
-3-hour interval not yet published. They are there for a measured solar-particle spectrum in the
-model, the outer electron belt and a Kp that does not wait three hours.
+3-hour interval not yet published. The estimate already sets the Kp of [dose now](#dose-now)
+until the interval's value is published; the other two are there for checking the fitted
+spectrum against its 13 channels and for the outer electron belt.
 
 ## What the model takes from it
 
@@ -40,9 +41,92 @@ m_p n v² and IMF Bz replace the slider values [@shue_1997] (see
 applied. Setting a time, changing the clock speed or pausing leaves live, and the sliders return
 to their defaults. Moving a slider by hand overrides the measurement until the page is reloaded.
 
-Nothing else in the model uses the measurements yet. In particular, the galactic cosmic-ray
-modulation φ is not derived from current neutron-monitor rates, and a solar particle event in
-progress does not change the dose panel, which shows the selected scenario.
+The dose the model gives for the present is computed on the server, not in the page: see
+[dose now](#dose-now). The explorer's own dose panel still shows the scenario selected in it.
+
+| Input                   | Taken from                                                               | Measured                         |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------- |
+| Modulation φ            | The newest published month [@usoskin_2017]                               | No: published, held with its age |
+| Kp, for the cutoffs     | SWPC's 3-hour Kp, or the last hour's median of its 1-minute estimate     | Yes, preliminary                 |
+| Solar particle spectrum | The GOES channels from ≥5 to ≥500 MeV, fitted while a proton event is on | Yes, during an event             |
+| Trapped-belt epoch      | AP8 and AE8 at solar minimum                                             | No: assumed                      |
+| Solar wind at L1        | The L1 monitor SWPC marks active                                         | Yes; changes no dose             |
+
+SWPC's Kp is preliminary; GFZ Potsdam publishes the definitive index later [@matzka_2021]. In low
+orbit the solar-minimum map holds more trapped protons than the solar-maximum one, so the assumed
+epoch errs high for the ISS.
+
+## Dose now
+
+Every five minutes, after recording the measurements, the job runs this site's model for the
+inputs above at three places, with the same code the explorer runs in the page (its spectra,
+its aluminum shells and its dose to organs 5 g/cm² deep):
+
+| Place                          | Behind                                                                                    |
+| ------------------------------ | ----------------------------------------------------------------------------------------- |
+| ISS crew, inside the station   | The station's shielding distribution at a point inside it, median 55 g/cm² [@koontz_2005] |
+| Deep space near Earth, at 1 AU | 10 g/cm² of aluminum                                                                      |
+| Geostationary orbit            | 10 g/cm² of aluminum                                                                      |
+
+The first two travel in the summary the page reads first; geostationary orbit is in the full
+result only.
+
+Each place has two parts. The **steady environment**, everything but a solar particle event, is
+given per day: absorbed dose in water (mGy/day) and dose equivalent to organs (mSv/day); it
+changes over days, as φ and Kp do. **During a solar particle event** its protons are given apart:
+the present rate per hour (µSv/h and µGy/h), from the spectrum measured now, and the dose since
+the event began, added up run by run. A rate is never multiplied out to a day, because an event's
+intensity changes by orders of magnitude within hours.
+
+For the inputs of late November 2026 (φ 908 MV, Kp 2, no event) the model gives the ISS crew
+0.39 mGy/day and 0.54 mSv/day, deep space 0.25 mGy/day and 0.79 mSv/day, and geostationary orbit
+1.2 mGy/day and 1.4 mSv/day. Dosimeters inside the station's Columbus module measured 0.26 to
+0.36 mGy/day in 2012, about 0.86 to 1.2 mSv/day once multiplied by their measured mean quality
+factor of 3.3 [@berger_2016].
+
+**How far to trust it.** Every comparison with a measurement puts the model's dose equivalent
+low, so each number comes with a likely range: 1 to 3 times the model value for dose equivalent
+and 0.5 to 1.2 times for absorbed dose, rounded outward. The ranges come from the comparisons in
+the [validation results](validation.md): the DOSIS dosimeters through the station's shielding
+distribution [@berger_2016] and the MSL/RAD instrument in cruise to Mars [@zeitlin_2013]. No
+measurement checks the solar-particle dose from a live spectrum; its range is wider, spanning
+the spectra the measured points allow (the fit, the points joined, and an upper limit above
+500 MeV taken as a point) before the same factors.
+
+**Limits.**
+
+- GOES measures from geostationary orbit, looking in two directions. Early in an event the flux
+  is not the same in every direction, and four pi times the measured intensity is an
+  approximation of the flux from all directions.
+- The fit describes protons. Heavier ions keep the mean abundances of gradual events
+  [@reames_2014], which underestimate iron in impulsive, iron-rich events.
+- In severe geomagnetic storms (Kp 7 and above) the measured cutoffs fall further than the
+  model's linear Kp shift [@kress_2010], so the solar-particle dose in low and geostationary orbit
+  is likely low. The result says so when it happens.
+- φ is a monthly value that may be months old. Near solar maximum it changes by tens of MV from
+  one month to the next.
+- The dose since an event began counts from the first run that saw the event. If the job started
+  or missed runs during it, the missing part is left out and flagged, never estimated.
+- Trapped belt protons and electrons come from static maps; no measurement moves them yet.
+
+Each result lists the flags that apply to it, in words, and every input with its value, whether
+it was measured or assumed, and what it rests on.
+
+{{model: dose_now}}
+
+### Inputs
+
+**φ for the present.**
+
+{{model: live_phi}}
+
+**Kp for the present.**
+
+{{model: live_kp}}
+
+**Solar particle spectrum from GOES.**
+
+{{model: live_sep_fit}}
 
 ## How the data reach the page
 
@@ -52,6 +136,13 @@ every five minutes, checks and converts it to one documented format, and writes 
 The job also appends every new value to a dated archive, the record from which past conditions
 will be replayed. Upstream revisions of values already recorded are not applied. An offline copy
 of the explorer has no live data and shows no strip.
+
+The job also writes the dose now, `latest/derived.json` with every input, place, range and flag,
+and a compact copy in the summary that the page reads first. A history row is added each time an
+input changes, and at least hourly, under `/live/derived/`. The job then runs the same model over
+the past, a little each run: the imported storms, any hours it missed, and all of it again when
+the model changes, so the history is always of the model the site runs today, and each day says
+which revision of the model wrote it.
 
 The job keeps an index of what the archive holds, day by day and feed by feed, with hourly and
 daily summaries (minimum, maximum, mean and last value) for long charts and fast replay. It also
@@ -64,6 +155,62 @@ These are real-time products, not the science-quality records that NOAA's Nation
 Environmental Information publish later. They contain occasional gaps and spikes that the
 definitive data correct.
 
+## The storm library
+
+The archive also holds famous storms from before our record began. The same job imports them, a
+little each run, from the public archives that keep the measurements: NOAA's National Centers for
+Environmental Information for GOES [@ncei_goes_sem] [@ncei_goesr_l2], GFZ Potsdam for the
+definitive Kp [@gfz_kp] and NASA's OMNI for the solar wind [@omni_hro]. An imported day has the
+same rows and units as a day we recorded, and is marked as imported together with the satellite,
+product, upstream file and checksum it came from. A day we recorded is never replaced, and an
+imported day is written once.
+
+The satellite for each storm is the one NOAA used as primary at the time. Where NOAA's event list
+covers a storm, its listed proton peaks are reproduced by what was imported: 29,500 pfu above 10
+MeV at 06:15 UTC on 29 October 2003, and 844 and 1,490 pfu on 8 and 11 September 2017, to the five
+minutes [@swpc_sep_list]. For October 1989 the list gives a rounded 40,000 pfu; GOES-7 recorded
+42,200 in the same five minutes.
+
+Some values are ours, not the archive's, and are labeled as such where they are stored:
+
+- **Protons above 500 MeV before GOES-16.** NOAA published no such integral then; it is summed
+  from the HEPAD channels above 500 MeV. At quiet times it reads about 0.09 pfu, where GOES-16 and
+  later read about 0.2, so compare storms, not baselines, across that change.
+- **Proton integrals from GOES-16.** NCEI archives the 13 differential channels and the integral
+  above 500 MeV only, so the integrals from 1 to 100 MeV are integrated from the channels. Applied
+  to the channels SWPC publishes today, the same method gives 1.4 to 2.1 times SWPC's own
+  integrals at quiet times (median over six days we recorded, 2 at ≥10 MeV); how they compare
+  during an event is not yet measured.
+- **X-rays from GOES-8 to GOES-15.** NOAA's operational values were scaled by 0.7 (0.1 to 0.8 nm)
+  and 0.85 (0.05 to 0.4 nm) to match GOES-7; the scaling is removed, as NOAA now prescribes
+  [@ncei_xrs_readme_2025]. A flare reads 1.43 times its class as reported then: the X17.2 of 28
+  October 2003 reads X24.6 on today's scale. The list below keeps the class as reported.
+- **Solar wind.** OMNI shifts its values to the nose of the bow shock [@king_papitashvili_2005], so
+  a replay applies no further lead from L1. OMNI has gaps where no monitor upstream had data,
+  long ones in October 1989 and around the arrival of the Halloween storms of 2003.
+- **Storms in the imported days.** NOAA's S and R levels follow from the measurements with the
+  thresholds the pages use [@swpc_scales]. An S storm begins with three consecutive five-minute
+  values at or above 10 pfu, NOAA's own event definition [@swpc_sep_list], and ends after three
+  below. G levels are not derived from imported Kp yet (see the storm episodes in the developer
+  notes).
+
+Once a storm is imported, the job computes its dose now as if it had been running then: every
+five minutes while the protons were above NOAA's event threshold, about hourly otherwise, with
+the spectrum fitted to that moment's GOES channels, φ of that month, and GFZ's definitive Kp
+[@gfz_kp]. The dose since each event began is counted from the first five minutes the event
+was seen; a stretch of more than 15 minutes without a spectrum to fit is left out of it and
+flagged. Summed up to the flare that began the next ground level enhancement, the spectra fitted
+in October 1989 and October 2003 come within 0.78 to 1.23 times the published event fits the
+model's presets use, which is a check of the live fit itself; summed over NOAA's whole event,
+which runs on through the later enhancements, they are 1.5 to 1.8 times the fit for October 1989
+and 0.92 to 1.46 times for October 2003 (see the [validation results](validation.md)).
+
+{{storm-library}}
+
 ## Sources
 
 {{sources: live}}
+
+### Storm library
+
+{{sources: library}}

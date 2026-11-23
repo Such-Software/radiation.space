@@ -1,0 +1,736 @@
+File name: g13_epead_cpflux_5m_20170901_20170930
+Metadata Description:
+dimensions:
+record = UNLIMITED; //(8640 currently)
+orbit = 30;
+
+variables:
+double time_tag_orbit(orbit);
+time_tag_orbit:long_name = "Date and time for each west_longitude and inclination pair";
+time_tag_orbit:units = "Date and time in the format YYYY-mm-dd hh:mm:ss.SSS UTC";
+time_tag_orbit:calendar = "gregorian";
+
+float west_longitude(orbit);
+west_longitude:description = "West longitude of satellite sub-orbit point at the given date and time.";
+west_longitude:long_label = "West longitude";
+west_longitude:short_label = "w long";
+west_longitude:plot_label = "West longitude";
+west_longitude:lin_log = "lin";
+west_longitude:units = "degrees";
+west_longitude:format = "F5.1";
+west_longitude:nominal_min = " 70.0";
+west_longitude:nominal_max = "140.0";
+west_longitude:missing_value = "-99999";
+
+float inclination(orbit);
+inclination:description = "Inclination -- the angle between the plane of the orbit and the equatorial plane measured counter-clockwise from true East.";
+inclination:long_label = "inclination";
+inclination:short_label = "incl";
+inclination:plot_label = "inclination";
+inclination:lin_log = "lin";
+inclination:units = "degrees";
+inclination:format = "F6.3";
+inclination:nominal_min = "0.0";
+inclination:nominal_max = " 1.000";
+inclination:missing_value = "-99999";
+
+double time_tag(record) ;
+time_tag:long_name = "Date and time for each observation" ;
+time_tag:units = "Date and time in the format YYYY-mm-dd hh:mm:ss.SSS UTC" ;
+time_tag:calendar = "gregorian" ;
+
+float ZPGT1E_QUAL_FLAG(record);
+ZPGT1E_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPGT1E_QUAL_FLAG:long_label = "quality flag";
+ZPGT1E_QUAL_FLAG:short_label = "qf";
+ZPGT1E_QUAL_FLAG:plot_label = " ";
+ZPGT1E_QUAL_FLAG:lin_log = "lin";
+ZPGT1E_QUAL_FLAG:units = "qf";
+ZPGT1E_QUAL_FLAG:format = "I";
+ZPGT1E_QUAL_FLAG:nominal_min = "0";
+ZPGT1E_QUAL_FLAG:nominal_max = "4294967295";
+ZPGT1E_QUAL_FLAG:missing_value = "99999";
+
+float ZPGT1E(record);
+ZPGT1E:description = "Flux of >1 MeV protons from the B detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPGT1E:long_label = "protons-gt1-B (>1 MeV) corrected flux";
+ZPGT1E:short_label = "pgt1B cor fx";
+ZPGT1E:plot_label = "pB(>1 MeV)c";
+ZPGT1E:lin_log = "log";
+ZPGT1E:units = "p/(cm^2 s sr)";
+ZPGT1E:format = "E10.4";
+ZPGT1E:nominal_min = "1.0000E-02";
+ZPGT1E:nominal_max = "1.0000E+06";
+ZPGT1E:missing_value = "-99999";
+
+float ZPGT5E_QUAL_FLAG(record);
+ZPGT5E_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPGT5E_QUAL_FLAG:long_label = "quality flag";
+ZPGT5E_QUAL_FLAG:short_label = "qf";
+ZPGT5E_QUAL_FLAG:plot_label = " ";
+ZPGT5E_QUAL_FLAG:lin_log = "lin";
+ZPGT5E_QUAL_FLAG:units = "qf";
+ZPGT5E_QUAL_FLAG:format = "I";
+ZPGT5E_QUAL_FLAG:nominal_min = "0";
+ZPGT5E_QUAL_FLAG:nominal_max = "4294967295";
+ZPGT5E_QUAL_FLAG:missing_value = "99999";
+
+float ZPGT5E(record);
+ZPGT5E:description = "Flux of >5 MeV protons from the B detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPGT5E:long_label = "protons-gt5-B (>5 MeV) corrected flux";
+ZPGT5E:short_label = "pgt5B cor fx";
+ZPGT5E:plot_label = "pB(>5 MeV)c";
+ZPGT5E:lin_log = "log";
+ZPGT5E:units = "p/(cm^2 s sr)";
+ZPGT5E:format = "E10.4";
+ZPGT5E:nominal_min = "1.0000E-02";
+ZPGT5E:nominal_max = "1.0000E+06";
+ZPGT5E:missing_value = "-99999";
+
+float ZPGT10E_QUAL_FLAG(record);
+ZPGT10E_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPGT10E_QUAL_FLAG:long_label = "quality flag";
+ZPGT10E_QUAL_FLAG:short_label = "qf";
+ZPGT10E_QUAL_FLAG:plot_label = " ";
+ZPGT10E_QUAL_FLAG:lin_log = "lin";
+ZPGT10E_QUAL_FLAG:units = "qf";
+ZPGT10E_QUAL_FLAG:format = "I";
+ZPGT10E_QUAL_FLAG:nominal_min = "0";
+ZPGT10E_QUAL_FLAG:nominal_max = "4294967295";
+ZPGT10E_QUAL_FLAG:missing_value = "99999";
+
+float ZPGT10E(record);
+ZPGT10E:description = "Flux of >10 MeV protons from the B detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPGT10E:long_label = "protons-gt10-B (>10 MeV) corrected flux";
+ZPGT10E:short_label = "pgt10B cor fx";
+ZPGT10E:plot_label = "pB(>10 MeV)c";
+ZPGT10E:lin_log = "log";
+ZPGT10E:units = "p/(cm^2 s sr)";
+ZPGT10E:format = "E10.4";
+ZPGT10E:nominal_min = "1.0000E-02";
+ZPGT10E:nominal_max = "1.0000E+06";
+ZPGT10E:missing_value = "-99999";
+
+float ZPGT30E_QUAL_FLAG(record);
+ZPGT30E_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPGT30E_QUAL_FLAG:long_label = "quality flag";
+ZPGT30E_QUAL_FLAG:short_label = "qf";
+ZPGT30E_QUAL_FLAG:plot_label = " ";
+ZPGT30E_QUAL_FLAG:lin_log = "lin";
+ZPGT30E_QUAL_FLAG:units = "qf";
+ZPGT30E_QUAL_FLAG:format = "I";
+ZPGT30E_QUAL_FLAG:nominal_min = "0";
+ZPGT30E_QUAL_FLAG:nominal_max = "4294967295";
+ZPGT30E_QUAL_FLAG:missing_value = "99999";
+
+float ZPGT30E(record);
+ZPGT30E:description = "Flux of >30 MeV protons from the B detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPGT30E:long_label = "protons-gt30-B (>30 MeV) corrected flux";
+ZPGT30E:short_label = "pgt30B cor fx";
+ZPGT30E:plot_label = "pB(>30 MeV)c";
+ZPGT30E:lin_log = "log";
+ZPGT30E:units = "p/(cm^2 s sr)";
+ZPGT30E:format = "E10.4";
+ZPGT30E:nominal_min = "1.0000E-02";
+ZPGT30E:nominal_max = "1.0000E+06";
+ZPGT30E:missing_value = "-99999";
+
+float ZPGT50E_QUAL_FLAG(record);
+ZPGT50E_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPGT50E_QUAL_FLAG:long_label = "quality flag";
+ZPGT50E_QUAL_FLAG:short_label = "qf";
+ZPGT50E_QUAL_FLAG:plot_label = " ";
+ZPGT50E_QUAL_FLAG:lin_log = "lin";
+ZPGT50E_QUAL_FLAG:units = "qf";
+ZPGT50E_QUAL_FLAG:format = "I";
+ZPGT50E_QUAL_FLAG:nominal_min = "0";
+ZPGT50E_QUAL_FLAG:nominal_max = "4294967295";
+ZPGT50E_QUAL_FLAG:missing_value = "99999";
+
+float ZPGT50E(record);
+ZPGT50E:description = "Flux of >50 MeV protons from the B detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPGT50E:long_label = "protons-gt50-B (>50 MeV) corrected flux";
+ZPGT50E:short_label = "pgt50B cor fx";
+ZPGT50E:plot_label = "pB(>50 MeV)c";
+ZPGT50E:lin_log = "log";
+ZPGT50E:units = "p/(cm^2 s sr)";
+ZPGT50E:format = "E10.4";
+ZPGT50E:nominal_min = "1.0000E-02";
+ZPGT50E:nominal_max = "1.0000E+06";
+ZPGT50E:missing_value = "-99999";
+
+float ZPGT60E_QUAL_FLAG(record);
+ZPGT60E_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPGT60E_QUAL_FLAG:long_label = "quality flag";
+ZPGT60E_QUAL_FLAG:short_label = "qf";
+ZPGT60E_QUAL_FLAG:plot_label = " ";
+ZPGT60E_QUAL_FLAG:lin_log = "lin";
+ZPGT60E_QUAL_FLAG:units = "qf";
+ZPGT60E_QUAL_FLAG:format = "I";
+ZPGT60E_QUAL_FLAG:nominal_min = "0";
+ZPGT60E_QUAL_FLAG:nominal_max = "4294967295";
+ZPGT60E_QUAL_FLAG:missing_value = "99999";
+
+float ZPGT60E(record);
+ZPGT60E:description = "Flux of >60 MeV protons from the B detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPGT60E:long_label = "protons-gt60-B (>60 MeV) corrected flux";
+ZPGT60E:short_label = "pgt60B cor fx";
+ZPGT60E:plot_label = "pB(>60 MeV)c";
+ZPGT60E:lin_log = "log";
+ZPGT60E:units = "p/(cm^2 s sr)";
+ZPGT60E:format = "E10.4";
+ZPGT60E:nominal_min = "1.0000E-02";
+ZPGT60E:nominal_max = "1.0000E+06";
+ZPGT60E:missing_value = "-99999";
+
+float ZPGT100E_QUAL_FLAG(record);
+ZPGT100E_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPGT100E_QUAL_FLAG:long_label = "quality flag";
+ZPGT100E_QUAL_FLAG:short_label = "qf";
+ZPGT100E_QUAL_FLAG:plot_label = " ";
+ZPGT100E_QUAL_FLAG:lin_log = "lin";
+ZPGT100E_QUAL_FLAG:units = "qf";
+ZPGT100E_QUAL_FLAG:format = "I";
+ZPGT100E_QUAL_FLAG:nominal_min = "0";
+ZPGT100E_QUAL_FLAG:nominal_max = "4294967295";
+ZPGT100E_QUAL_FLAG:missing_value = "99999";
+
+float ZPGT100E(record);
+ZPGT100E:description = "Flux of >100 MeV protons from the B detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPGT100E:long_label = "protons-gt100-B (>100 MeV) corrected flux";
+ZPGT100E:short_label = "pgt100B cor fx";
+ZPGT100E:plot_label = "pB(>100 MeV)c";
+ZPGT100E:lin_log = "log";
+ZPGT100E:units = "p/(cm^2 s sr)";
+ZPGT100E:format = "E10.4";
+ZPGT100E:nominal_min = "1.0000E-02";
+ZPGT100E:nominal_max = "1.0000E+06";
+ZPGT100E:missing_value = "-99999";
+
+float ZPGT1W_QUAL_FLAG(record);
+ZPGT1W_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPGT1W_QUAL_FLAG:long_label = "quality flag";
+ZPGT1W_QUAL_FLAG:short_label = "qf";
+ZPGT1W_QUAL_FLAG:plot_label = " ";
+ZPGT1W_QUAL_FLAG:lin_log = "lin";
+ZPGT1W_QUAL_FLAG:units = "qf";
+ZPGT1W_QUAL_FLAG:format = "I";
+ZPGT1W_QUAL_FLAG:nominal_min = "0";
+ZPGT1W_QUAL_FLAG:nominal_max = "4294967295";
+ZPGT1W_QUAL_FLAG:missing_value = "99999";
+
+float ZPGT1W(record);
+ZPGT1W:description = "Flux of >1 MeV protons from the A detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPGT1W:long_label = "protons-gt1-A (>1 MeV) corrected flux";
+ZPGT1W:short_label = "pgt1A cor fx";
+ZPGT1W:plot_label = "pA(>1 MeV)c";
+ZPGT1W:lin_log = "log";
+ZPGT1W:units = "p/(cm^2 s sr)";
+ZPGT1W:format = "E10.4";
+ZPGT1W:nominal_min = "1.0000E-02";
+ZPGT1W:nominal_max = "1.0000E+06";
+ZPGT1W:missing_value = "-99999";
+
+float ZPGT5W_QUAL_FLAG(record);
+ZPGT5W_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPGT5W_QUAL_FLAG:long_label = "quality flag";
+ZPGT5W_QUAL_FLAG:short_label = "qf";
+ZPGT5W_QUAL_FLAG:plot_label = " ";
+ZPGT5W_QUAL_FLAG:lin_log = "lin";
+ZPGT5W_QUAL_FLAG:units = "qf";
+ZPGT5W_QUAL_FLAG:format = "I";
+ZPGT5W_QUAL_FLAG:nominal_min = "0";
+ZPGT5W_QUAL_FLAG:nominal_max = "4294967295";
+ZPGT5W_QUAL_FLAG:missing_value = "99999";
+
+float ZPGT5W(record);
+ZPGT5W:description = "Flux of >5 MeV protons from the A detector that faces either East or West depending on the yaw flip of the satellitee with a correction applied to remove contaminating particles";
+ZPGT5W:long_label = "protons-gt5-A (>5 MeV) corrected flux";
+ZPGT5W:short_label = "pgt5A cor fx";
+ZPGT5W:plot_label = "pA(>5 MeV)c";
+ZPGT5W:lin_log = "log";
+ZPGT5W:units = "p/(cm^2 s sr)";
+ZPGT5W:format = "E10.4";
+ZPGT5W:nominal_min = "1.0000E-02";
+ZPGT5W:nominal_max = "1.0000E+06";
+ZPGT5W:missing_value = "-99999";
+
+float ZPGT10W_QUAL_FLAG(record);
+ZPGT10W_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPGT10W_QUAL_FLAG:long_label = "quality flag";
+ZPGT10W_QUAL_FLAG:short_label = "qf";
+ZPGT10W_QUAL_FLAG:plot_label = " ";
+ZPGT10W_QUAL_FLAG:lin_log = "lin";
+ZPGT10W_QUAL_FLAG:units = "qf";
+ZPGT10W_QUAL_FLAG:format = "I";
+ZPGT10W_QUAL_FLAG:nominal_min = "0";
+ZPGT10W_QUAL_FLAG:nominal_max = "4294967295";
+ZPGT10W_QUAL_FLAG:missing_value = "99999";
+
+float ZPGT10W(record);
+ZPGT10W:description = "Flux of >10 MeV protons from the A detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPGT10W:long_label = "protons-gt10-A (>10 MeV) corrected flux";
+ZPGT10W:short_label = "pgt10A cor fx";
+ZPGT10W:plot_label = "pA(>10 MeV)c";
+ZPGT10W:lin_log = "log";
+ZPGT10W:units = "p/(cm^2 s sr)";
+ZPGT10W:format = "E10.4";
+ZPGT10W:nominal_min = "1.0000E-02";
+ZPGT10W:nominal_max = "1.0000E+06";
+ZPGT10W:missing_value = "-99999";
+
+float ZPGT30W_QUAL_FLAG(record);
+ZPGT30W_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPGT30W_QUAL_FLAG:long_label = "quality flag";
+ZPGT30W_QUAL_FLAG:short_label = "qf";
+ZPGT30W_QUAL_FLAG:plot_label = " ";
+ZPGT30W_QUAL_FLAG:lin_log = "lin";
+ZPGT30W_QUAL_FLAG:units = "qf";
+ZPGT30W_QUAL_FLAG:format = "I";
+ZPGT30W_QUAL_FLAG:nominal_min = "0";
+ZPGT30W_QUAL_FLAG:nominal_max = "4294967295";
+ZPGT30W_QUAL_FLAG:missing_value = "99999";
+
+float ZPGT30W(record);
+ZPGT30W:description = "Flux of >30 MeV protons from the A detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPGT30W:long_label = "protons-gt30-A (>30 MeV) corrected flux";
+ZPGT30W:short_label = "pgt30A cor fx";
+ZPGT30W:plot_label = "pA(>30 MeV)c";
+ZPGT30W:lin_log = "log";
+ZPGT30W:units = "p/(cm^2 s sr)";
+ZPGT30W:format = "E10.4";
+ZPGT30W:nominal_min = "1.0000E-02";
+ZPGT30W:nominal_max = "1.0000E+06";
+ZPGT30W:missing_value = "-99999";
+
+float ZPGT50W_QUAL_FLAG(record);
+ZPGT50W_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPGT50W_QUAL_FLAG:long_label = "quality flag";
+ZPGT50W_QUAL_FLAG:short_label = "qf";
+ZPGT50W_QUAL_FLAG:plot_label = " ";
+ZPGT50W_QUAL_FLAG:lin_log = "lin";
+ZPGT50W_QUAL_FLAG:units = "qf";
+ZPGT50W_QUAL_FLAG:format = "I";
+ZPGT50W_QUAL_FLAG:nominal_min = "0";
+ZPGT50W_QUAL_FLAG:nominal_max = "4294967295";
+ZPGT50W_QUAL_FLAG:missing_value = "99999";
+
+float ZPGT50W(record);
+ZPGT50W:description = "Flux of >50 MeV protons from the A detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPGT50W:long_label = "protons-gt50-A (>50 MeV) corrected flux";
+ZPGT50W:short_label = "pgt50A cor fx";
+ZPGT50W:plot_label = "pA(>50 MeV)c";
+ZPGT50W:lin_log = "log";
+ZPGT50W:units = "p/(cm^2 s sr)";
+ZPGT50W:format = "E10.4";
+ZPGT50W:nominal_min = "1.0000E-02";
+ZPGT50W:nominal_max = "1.0000E+06";
+ZPGT50W:missing_value = "-99999";
+
+float ZPGT60W_QUAL_FLAG(record);
+ZPGT60W_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPGT60W_QUAL_FLAG:long_label = "quality flag";
+ZPGT60W_QUAL_FLAG:short_label = "qf";
+ZPGT60W_QUAL_FLAG:plot_label = " ";
+ZPGT60W_QUAL_FLAG:lin_log = "lin";
+ZPGT60W_QUAL_FLAG:units = "qf";
+ZPGT60W_QUAL_FLAG:format = "I";
+ZPGT60W_QUAL_FLAG:nominal_min = "0";
+ZPGT60W_QUAL_FLAG:nominal_max = "4294967295";
+ZPGT60W_QUAL_FLAG:missing_value = "99999";
+
+float ZPGT60W(record);
+ZPGT60W:description = "Flux of >60 MeV protons from the A detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPGT60W:long_label = "protons-gt60-A (>60 MeV) corrected flux";
+ZPGT60W:short_label = "pgt60A cor fx";
+ZPGT60W:plot_label = "pA(>60 MeV)c";
+ZPGT60W:lin_log = "log";
+ZPGT60W:units = "p/(cm^2 s sr)";
+ZPGT60W:format = "E10.4";
+ZPGT60W:nominal_min = "1.0000E-02";
+ZPGT60W:nominal_max = "1.0000E+06";
+ZPGT60W:missing_value = "-99999";
+
+float ZPGT100W_QUAL_FLAG(record);
+ZPGT100W_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPGT100W_QUAL_FLAG:long_label = "quality flag";
+ZPGT100W_QUAL_FLAG:short_label = "qf";
+ZPGT100W_QUAL_FLAG:plot_label = " ";
+ZPGT100W_QUAL_FLAG:lin_log = "lin";
+ZPGT100W_QUAL_FLAG:units = "qf";
+ZPGT100W_QUAL_FLAG:format = "I";
+ZPGT100W_QUAL_FLAG:nominal_min = "0";
+ZPGT100W_QUAL_FLAG:nominal_max = "4294967295";
+ZPGT100W_QUAL_FLAG:missing_value = "99999";
+
+float ZPGT100W(record);
+ZPGT100W:description = "Flux of >100 MeV protons from the A detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPGT100W:long_label = "protons-gt100-A (>100 MeV) corrected flux";
+ZPGT100W:short_label = "pgt100A cor fx";
+ZPGT100W:plot_label = "pA(>100 MeV)c";
+ZPGT100W:lin_log = "log";
+ZPGT100W:units = "p/(cm^2 s sr)";
+ZPGT100W:format = "E10.4";
+ZPGT100W:nominal_min = "1.0000E-02";
+ZPGT100W:nominal_max = "1.0000E+06";
+ZPGT100W:missing_value = "-99999";
+
+float ZPEQ5E_QUAL_FLAG(record);
+ZPEQ5E_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPEQ5E_QUAL_FLAG:long_label = "quality flag";
+ZPEQ5E_QUAL_FLAG:short_label = "qf";
+ZPEQ5E_QUAL_FLAG:plot_label = " ";
+ZPEQ5E_QUAL_FLAG:lin_log = "lin";
+ZPEQ5E_QUAL_FLAG:units = "qf";
+ZPEQ5E_QUAL_FLAG:format = "I";
+ZPEQ5E_QUAL_FLAG:nominal_min = "0";
+ZPEQ5E_QUAL_FLAG:nominal_max = "4294967295";
+ZPEQ5E_QUAL_FLAG:missing_value = "99999";
+
+float ZPEQ5E(record);
+ZPEQ5E:description = "Flux of 5 MeV protons from the B detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPEQ5E:long_label = "protons-eq5-B (5 MeV) corrected flux";
+ZPEQ5E:short_label = "peq5B cor flux";
+ZPEQ5E:plot_label = "pB(5 MeV)c";
+ZPEQ5E:lin_log = "log";
+ZPEQ5E:units = "p/(cm^2 s sr MeV)";
+ZPEQ5E:format = "E10.4";
+ZPEQ5E:nominal_min = "1.0000E-03";
+ZPEQ5E:nominal_max = "1.0000E+05";
+ZPEQ5E:missing_value = "-99999";
+
+float ZPEQ15E_QUAL_FLAG(record);
+ZPEQ15E_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPEQ15E_QUAL_FLAG:long_label = "quality flag";
+ZPEQ15E_QUAL_FLAG:short_label = "qf";
+ZPEQ15E_QUAL_FLAG:plot_label = " ";
+ZPEQ15E_QUAL_FLAG:lin_log = "lin";
+ZPEQ15E_QUAL_FLAG:units = "qf";
+ZPEQ15E_QUAL_FLAG:format = "I";
+ZPEQ15E_QUAL_FLAG:nominal_min = "0";
+ZPEQ15E_QUAL_FLAG:nominal_max = "4294967295";
+ZPEQ15E_QUAL_FLAG:missing_value = "99999";
+
+float ZPEQ15E(record);
+ZPEQ15E:description = "Flux of 15 MeV protons from the B detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPEQ15E:long_label = "protons-eq15-B (15 MeV) corrected flux";
+ZPEQ15E:short_label = "peq15B cor flux";
+ZPEQ15E:plot_label = "pB(15 MeV)c";
+ZPEQ15E:lin_log = "log";
+ZPEQ15E:units = "p/(cm^2 s sr MeV)";
+ZPEQ15E:format = "E10.4";
+ZPEQ15E:nominal_min = "1.0000E-03";
+ZPEQ15E:nominal_max = "1.0000E+05";
+ZPEQ15E:missing_value = "-99999";
+
+float ZPEQ30E_QUAL_FLAG(record);
+ZPEQ30E_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPEQ30E_QUAL_FLAG:long_label = "quality flag";
+ZPEQ30E_QUAL_FLAG:short_label = "qf";
+ZPEQ30E_QUAL_FLAG:plot_label = " ";
+ZPEQ30E_QUAL_FLAG:lin_log = "lin";
+ZPEQ30E_QUAL_FLAG:units = "qf";
+ZPEQ30E_QUAL_FLAG:format = "I";
+ZPEQ30E_QUAL_FLAG:nominal_min = "0";
+ZPEQ30E_QUAL_FLAG:nominal_max = "4294967295";
+ZPEQ30E_QUAL_FLAG:missing_value = "99999";
+
+float ZPEQ30E(record);
+ZPEQ30E:description = "Flux of 30 MeV protons from the B detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPEQ30E:long_label = "protons-eq30-B (30 MeV) corrected flux";
+ZPEQ30E:short_label = "peq30B cor flux";
+ZPEQ30E:plot_label = "pB(30 MeV)c";
+ZPEQ30E:lin_log = "log";
+ZPEQ30E:units = "p/(cm^2 s sr MeV)";
+ZPEQ30E:format = "E10.4";
+ZPEQ30E:nominal_min = "1.0000E-05";
+ZPEQ30E:nominal_max = "1.0000E+05";
+ZPEQ30E:missing_value = "-99999";
+
+float ZPEQ50E_QUAL_FLAG(record);
+ZPEQ50E_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPEQ50E_QUAL_FLAG:long_label = "quality flag";
+ZPEQ50E_QUAL_FLAG:short_label = "qf";
+ZPEQ50E_QUAL_FLAG:plot_label = " ";
+ZPEQ50E_QUAL_FLAG:lin_log = "lin";
+ZPEQ50E_QUAL_FLAG:units = "qf";
+ZPEQ50E_QUAL_FLAG:format = "I";
+ZPEQ50E_QUAL_FLAG:nominal_min = "0";
+ZPEQ50E_QUAL_FLAG:nominal_max = "4294967295";
+ZPEQ50E_QUAL_FLAG:missing_value = "99999";
+
+float ZPEQ50E(record);
+ZPEQ50E:description = "Flux of 50 MeV protons from the B detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPEQ50E:long_label = "protons-eq50-B (50 MeV) corrected flux";
+ZPEQ50E:short_label = "peq50B cor flux";
+ZPEQ50E:plot_label = "pB(50 MeV)c";
+ZPEQ50E:lin_log = "log";
+ZPEQ50E:units = "p/(cm^2 s sr MeV)";
+ZPEQ50E:format = "E10.4";
+ZPEQ50E:nominal_min = "1.0000E-05";
+ZPEQ50E:nominal_max = "1.0000E+05";
+ZPEQ50E:missing_value = "-99999";
+
+float ZPEQ60E_QUAL_FLAG(record);
+ZPEQ60E_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPEQ60E_QUAL_FLAG:long_label = "quality flag";
+ZPEQ60E_QUAL_FLAG:short_label = "qf";
+ZPEQ60E_QUAL_FLAG:plot_label = " ";
+ZPEQ60E_QUAL_FLAG:lin_log = "lin";
+ZPEQ60E_QUAL_FLAG:units = "qf";
+ZPEQ60E_QUAL_FLAG:format = "I";
+ZPEQ60E_QUAL_FLAG:nominal_min = "0";
+ZPEQ60E_QUAL_FLAG:nominal_max = "4294967295";
+ZPEQ60E_QUAL_FLAG:missing_value = "99999";
+
+float ZPEQ60E(record);
+ZPEQ60E:description = "Flux of 60 MeV protons from the B detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPEQ60E:long_label = "protons-eq60-B (60 MeV) corrected flux";
+ZPEQ60E:short_label = "peq60B cor flux";
+ZPEQ60E:plot_label = "pB(60 MeV)c";
+ZPEQ60E:lin_log = "log";
+ZPEQ60E:units = "p/(cm^2 s sr MeV)";
+ZPEQ60E:format = "E10.4";
+ZPEQ60E:nominal_min = "1.0000E-05";
+ZPEQ60E:nominal_max = "1.0000E+05";
+ZPEQ60E:missing_value = "-99999";
+
+float ZPEQ100E_QUAL_FLAG(record);
+ZPEQ100E_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPEQ100E_QUAL_FLAG:long_label = "quality flag";
+ZPEQ100E_QUAL_FLAG:short_label = "qf";
+ZPEQ100E_QUAL_FLAG:plot_label = " ";
+ZPEQ100E_QUAL_FLAG:lin_log = "lin";
+ZPEQ100E_QUAL_FLAG:units = "qf";
+ZPEQ100E_QUAL_FLAG:format = "I";
+ZPEQ100E_QUAL_FLAG:nominal_min = "0";
+ZPEQ100E_QUAL_FLAG:nominal_max = "4294967295";
+ZPEQ100E_QUAL_FLAG:missing_value = "99999";
+
+float ZPEQ100E(record);
+ZPEQ100E:description = "Flux of 100 MeV protons from the B detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPEQ100E:long_label = "protons-eq100-B (100 MeV) corrected flux";
+ZPEQ100E:short_label = "peq100B cor flux";
+ZPEQ100E:plot_label = "pB(100 MeV)c";
+ZPEQ100E:lin_log = "log";
+ZPEQ100E:units = "p/(cm^2 s sr MeV)";
+ZPEQ100E:format = "E10.4";
+ZPEQ100E:nominal_min = "1.0000E-05";
+ZPEQ100E:nominal_max = "1.0000E+05";
+ZPEQ100E:missing_value = "-99999";
+
+float ZPEQ5W_QUAL_FLAG(record);
+ZPEQ5W_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPEQ5W_QUAL_FLAG:long_label = "quality flag";
+ZPEQ5W_QUAL_FLAG:short_label = "qf";
+ZPEQ5W_QUAL_FLAG:plot_label = " ";
+ZPEQ5W_QUAL_FLAG:lin_log = "lin";
+ZPEQ5W_QUAL_FLAG:units = "qf";
+ZPEQ5W_QUAL_FLAG:format = "I";
+ZPEQ5W_QUAL_FLAG:nominal_min = "0";
+ZPEQ5W_QUAL_FLAG:nominal_max = "4294967295";
+ZPEQ5W_QUAL_FLAG:missing_value = "99999";
+
+float ZPEQ5W(record);
+ZPEQ5W:description = "Flux of 5 MeV protons from the A detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPEQ5W:long_label = "protons-eq5-A (5 MeV) corrected flux";
+ZPEQ5W:short_label = "peq5A cor flux";
+ZPEQ5W:plot_label = "pA(5 MeV)c";
+ZPEQ5W:lin_log = "log";
+ZPEQ5W:units = "p/(cm^2 s sr MeV)";
+ZPEQ5W:format = "E10.4";
+ZPEQ5W:nominal_min = "1.0000E-03";
+ZPEQ5W:nominal_max = "1.0000E+05";
+ZPEQ5W:missing_value = "-99999";
+
+float ZPEQ15W_QUAL_FLAG(record);
+ZPEQ15W_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPEQ15W_QUAL_FLAG:long_label = "quality flag";
+ZPEQ15W_QUAL_FLAG:short_label = "qf";
+ZPEQ15W_QUAL_FLAG:plot_label = " ";
+ZPEQ15W_QUAL_FLAG:lin_log = "lin";
+ZPEQ15W_QUAL_FLAG:units = "qf";
+ZPEQ15W_QUAL_FLAG:format = "I";
+ZPEQ15W_QUAL_FLAG:nominal_min = "0";
+ZPEQ15W_QUAL_FLAG:nominal_max = "4294967295";
+ZPEQ15W_QUAL_FLAG:missing_value = "99999";
+
+float ZPEQ15W(record);
+ZPEQ15W:description = "Flux of 15 MeV protons from the A detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPEQ15W:long_label = "protons-eq15-A (15 MeV) corrected flux";
+ZPEQ15W:short_label = "peq15A cor flux";
+ZPEQ15W:plot_label = "pA(15 MeV)c";
+ZPEQ15W:lin_log = "log";
+ZPEQ15W:units = "p/(cm^2 s sr MeV)";
+ZPEQ15W:format = "E10.4";
+ZPEQ15W:nominal_min = "1.0000E-03";
+ZPEQ15W:nominal_max = "1.0000E+05";
+ZPEQ15W:missing_value = "-99999";
+
+float ZPEQ30W_QUAL_FLAG(record);
+ZPEQ30W_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPEQ30W_QUAL_FLAG:long_label = "quality flag";
+ZPEQ30W_QUAL_FLAG:short_label = "qf";
+ZPEQ30W_QUAL_FLAG:plot_label = " ";
+ZPEQ30W_QUAL_FLAG:lin_log = "lin";
+ZPEQ30W_QUAL_FLAG:units = "qf";
+ZPEQ30W_QUAL_FLAG:format = "I";
+ZPEQ30W_QUAL_FLAG:nominal_min = "0";
+ZPEQ30W_QUAL_FLAG:nominal_max = "4294967295";
+ZPEQ30W_QUAL_FLAG:missing_value = "99999";
+
+float ZPEQ30W(record);
+ZPEQ30W:description = "Flux of 30 MeV protons from the A detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPEQ30W:long_label = "protons-eq30-A (30 MeV) corrected flux";
+ZPEQ30W:short_label = "peq30A cor flux";
+ZPEQ30W:plot_label = "pA(30 MeV)c";
+ZPEQ30W:lin_log = "log";
+ZPEQ30W:units = "p/(cm^2 s sr MeV)";
+ZPEQ30W:format = "E10.4";
+ZPEQ30W:nominal_min = "1.0000E-05";
+ZPEQ30W:nominal_max = "1.0000E+05";
+ZPEQ30W:missing_value = "-99999";
+
+float ZPEQ50W_QUAL_FLAG(record);
+ZPEQ50W_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPEQ50W_QUAL_FLAG:long_label = "quality flag";
+ZPEQ50W_QUAL_FLAG:short_label = "qf";
+ZPEQ50W_QUAL_FLAG:plot_label = " ";
+ZPEQ50W_QUAL_FLAG:lin_log = "lin";
+ZPEQ50W_QUAL_FLAG:units = "qf";
+ZPEQ50W_QUAL_FLAG:format = "I";
+ZPEQ50W_QUAL_FLAG:nominal_min = "0";
+ZPEQ50W_QUAL_FLAG:nominal_max = "4294967295";
+ZPEQ50W_QUAL_FLAG:missing_value = "99999";
+
+float ZPEQ50W(record);
+ZPEQ50W:description = "Flux of 50 MeV protons from the A detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPEQ50W:long_label = "protons-eq50-A (50 MeV) corrected flux";
+ZPEQ50W:short_label = "peq50A cor flux";
+ZPEQ50W:plot_label = "pA(50 MeV)c";
+ZPEQ50W:lin_log = "log";
+ZPEQ50W:units = "p/(cm^2 s sr MeV)";
+ZPEQ50W:format = "E10.4";
+ZPEQ50W:nominal_min = "1.0000E-05";
+ZPEQ50W:nominal_max = "1.0000E+05";
+ZPEQ50W:missing_value = "-99999";
+
+float ZPEQ60W_QUAL_FLAG(record);
+ZPEQ60W_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPEQ60W_QUAL_FLAG:long_label = "quality flag";
+ZPEQ60W_QUAL_FLAG:short_label = "qf";
+ZPEQ60W_QUAL_FLAG:plot_label = " ";
+ZPEQ60W_QUAL_FLAG:lin_log = "lin";
+ZPEQ60W_QUAL_FLAG:units = "qf";
+ZPEQ60W_QUAL_FLAG:format = "I";
+ZPEQ60W_QUAL_FLAG:nominal_min = "0";
+ZPEQ60W_QUAL_FLAG:nominal_max = "4294967295";
+ZPEQ60W_QUAL_FLAG:missing_value = "99999";
+
+float ZPEQ60W(record);
+ZPEQ60W:description = "Flux of 60 MeV protons from the A detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPEQ60W:long_label = "protons-eq60-A (60 MeV) corrected flux";
+ZPEQ60W:short_label = "peq60A cor flux";
+ZPEQ60W:plot_label = "pA(60 MeV)c";
+ZPEQ60W:lin_log = "log";
+ZPEQ60W:units = "p/(cm^2 s sr MeV)";
+ZPEQ60W:format = "E10.4";
+ZPEQ60W:nominal_min = "1.0000E-05";
+ZPEQ60W:nominal_max = "1.0000E+05";
+ZPEQ60W:missing_value = "-99999";
+
+float ZPEQ100W_QUAL_FLAG(record);
+ZPEQ100W_QUAL_FLAG:description = "Quality flag non-zero value indicates data quality issue.";
+ZPEQ100W_QUAL_FLAG:long_label = "quality flag";
+ZPEQ100W_QUAL_FLAG:short_label = "qf";
+ZPEQ100W_QUAL_FLAG:plot_label = "";
+ZPEQ100W_QUAL_FLAG:lin_log = "lin";
+ZPEQ100W_QUAL_FLAG:units = "qf";
+ZPEQ100W_QUAL_FLAG:format = "I";
+ZPEQ100W_QUAL_FLAG:nominal_min = "0";
+ZPEQ100W_QUAL_FLAG:nominal_max = "4294967295";
+ZPEQ100W_QUAL_FLAG:missing_value = "99999";
+
+float ZPEQ100W(record);
+ZPEQ100W:description = "Flux of 100 MeV protons from the A detector that faces either East or West depending on the yaw flip of the satellite with a correction applied to remove contaminating particles";
+ZPEQ100W:long_label = "protons-eq100-A (100 MeV) corrected flux";
+ZPEQ100W:short_label = "peq100A cor flux";
+ZPEQ100W:plot_label = "pA(100 MeV)c";
+ZPEQ100W:lin_log = "log";
+ZPEQ100W:units = "p/(cm^2 s sr MeV)";
+ZPEQ100W:format = "E10.4";
+ZPEQ100W:nominal_min = "1.0000E-05";
+ZPEQ100W:nominal_max = "1.0000E+05";
+ZPEQ100W:missing_value = "-99999";
+
+// global attributes
+:conventions = "GOES Space Weather"
+:title = "GOES Electron,Proton,Alpha Detector"
+:institution = "NOAA"
+:source = "Satellite Insitu Observations"
+:satellite_id = "GOES-13"
+:instrument = "Electron,Proton,Alpha Detector"
+:process-type = "unknown"
+:process-level = "level 2"
+:sample-time = "5"
+:sample-unit = "minutes"
+:creation_date = "2017-10-01 10:19:12.702 UTC"
+:start_date = "2017-09-01 00:00:00.000 UTC"
+:end_date = "2017-09-30 23:55:00.000 UTC"
+:records_present = "8640"
+:originating_agency = "DOC/NOAA/NCEP/NWS/SWPC"
+:archiving_agency = "DOC/NOAA/NESDIS/NCEI"
+
+satellite location:
+time_tag_orbit,west_longitude,inclination
+2017-09-01 00:00:00, 75.2, 0.028
+2017-09-02 00:00:00, 75.2, 0.031
+2017-09-03 00:00:00, 75.2, 0.034
+2017-09-04 00:00:00, 75.3, 0.037
+2017-09-05 00:00:00, 75.3, 0.041
+2017-09-06 00:00:00, 75.4, 0.043
+2017-09-07 00:00:00, 75.4, 0.044
+2017-09-08 00:00:00, 75.5, 0.045
+2017-09-09 00:00:00, 75.5, 0.045
+2017-09-10 00:00:00, 75.5, 0.045
+2017-09-11 00:00:00, 75.3, 0.045
+2017-09-12 00:00:00, 75.2, 0.046
+2017-09-13 00:00:00, 75.2, 0.047
+2017-09-14 00:00:00, 75.2, 0.050
+2017-09-15 00:00:00, 75.1, 0.053
+2017-09-16 00:00:00, 75.1, 0.056
+2017-09-17 00:00:00, 75.1, 0.058
+2017-09-18 00:00:00, 75.0, 0.061
+2017-09-19 00:00:00, 75.0, 0.063
+2017-09-20 00:00:00, 75.0, 0.063
+2017-09-21 00:00:00, 74.9, 0.064
+2017-09-22 00:00:00, 74.9, 0.064
+2017-09-23 00:00:00, 74.9, 0.065
+2017-09-24 00:00:00, 74.8, 0.066
+2017-09-25 00:00:00, 74.8, 0.067
+2017-09-26 00:00:00, 74.8, 0.068
+2017-09-27 00:00:00, 74.8, 0.071
+2017-09-28 00:00:00, 74.7, 0.073
+2017-09-29 00:00:00, 74.7, 0.075
+2017-09-30 00:00:00, 74.7, 0.078
+
+data: 
+time_tag,ZPGT1E_QUAL_FLAG,ZPGT1E,ZPGT5E_QUAL_FLAG,ZPGT5E,ZPGT10E_QUAL_FLAG,ZPGT10E,ZPGT30E_QUAL_FLAG,ZPGT30E,ZPGT50E_QUAL_FLAG,ZPGT50E,ZPGT60E_QUAL_FLAG,ZPGT60E,ZPGT100E_QUAL_FLAG,ZPGT100E,ZPGT1W_QUAL_FLAG,ZPGT1W,ZPGT5W_QUAL_FLAG,ZPGT5W,ZPGT10W_QUAL_FLAG,ZPGT10W,ZPGT30W_QUAL_FLAG,ZPGT30W,ZPGT50W_QUAL_FLAG,ZPGT50W,ZPGT60W_QUAL_FLAG,ZPGT60W,ZPGT100W_QUAL_FLAG,ZPGT100W,ZPEQ5E_QUAL_FLAG,ZPEQ5E,ZPEQ15E_QUAL_FLAG,ZPEQ15E,ZPEQ30E_QUAL_FLAG,ZPEQ30E,ZPEQ50E_QUAL_FLAG,ZPEQ50E,ZPEQ60E_QUAL_FLAG,ZPEQ60E,ZPEQ100E_QUAL_FLAG,ZPEQ100E,ZPEQ5W_QUAL_FLAG,ZPEQ5W,ZPEQ15W_QUAL_FLAG,ZPEQ15W,ZPEQ30W_QUAL_FLAG,ZPEQ30W,ZPEQ50W_QUAL_FLAG,ZPEQ50W,ZPEQ60W_QUAL_FLAG,ZPEQ60W,ZPEQ100W_QUAL_FLAG,ZPEQ100W
+2017-09-11 11:00:00.000,99999,-99999.0,0,2.1795E+03,0,1.2720E+03,0,3.8521E+02,0,1.4844E+02,0,9.1172E+01,0,2.6936E+01,0,4.2877E+03,0,1.7449E+03,0,1.0760E+03,0,3.3525E+02,0,1.2881E+02,0,8.1144E+01,0,2.5075E+01,0,3.8615E+02,0,5.1952E+01,0,2.0149E+01,0,6.9275E+00,0,4.7325E+00,0,5.8908E-01,0,2.7978E+02,0,4.1835E+01,0,1.8087E+01,0,5.8300E+00,0,3.8920E+00,0,5.3850E-01
+2017-09-11 11:05:00.000,99999,-99999.0,0,2.2401E+03,0,1.3307E+03,0,3.9435E+02,0,1.5110E+02,0,9.2257E+01,0,2.6855E+01,0,4.3464E+03,0,1.7133E+03,0,1.0657E+03,0,3.3963E+02,0,1.3218E+02,0,8.3734E+01,0,2.6049E+01,0,3.6279E+02,0,5.5935E+01,0,2.0699E+01,0,7.1176E+00,0,4.8625E+00,0,5.9502E-01,0,2.7007E+02,0,4.0877E+01,0,1.8045E+01,0,5.9097E+00,0,3.9677E+00,0,5.5927E-01
+2017-09-11 11:10:00.000,99999,-99999.0,0,2.2426E+03,0,1.3293E+03,0,3.9071E+02,0,1.4966E+02,0,9.1561E+01,0,2.6826E+01,0,4.4724E+03,0,1.7110E+03,0,1.0586E+03,0,3.4405E+02,0,1.3296E+02,0,8.3033E+01,0,2.5147E+01,0,3.6200E+02,0,5.6310E+01,0,2.0558E+01,0,7.0339E+00,0,4.7969E+00,0,5.9045E-01,0,2.7860E+02,0,3.9969E+01,0,1.8219E+01,0,6.0714E+00,0,4.1016E+00,0,5.4778E-01
+2017-09-11 11:15:00.000,99999,-99999.0,0,2.2467E+03,0,1.3313E+03,0,4.0059E+02,0,1.5300E+02,0,9.2520E+01,0,2.6517E+01,0,4.4986E+03,0,1.6712E+03,0,1.0399E+03,0,3.4336E+02,0,1.3248E+02,0,8.2472E+01,0,2.4952E+01,0,3.7276E+02,0,5.5184E+01,0,2.0939E+01,0,7.2985E+00,0,5.0104E+00,0,5.9028E-01,0,2.7139E+02,0,3.8665E+01,0,1.8170E+01,0,6.0778E+00,0,4.1114E+00,0,5.4036E-01
+2017-09-11 11:20:00.000,99999,-99999.0,0,2.1965E+03,0,1.3023E+03,0,3.9519E+02,0,1.5231E+02,0,9.3017E+01,0,2.7142E+01,0,4.3573E+03,0,1.5860E+03,0,9.9987E+02,0,3.3995E+02,0,1.3299E+02,0,8.3464E+01,0,2.5501E+01,0,3.6783E+02,0,5.3509E+01,0,2.0551E+01,0,7.1557E+00,0,4.9104E+00,0,5.9854E-01,0,2.5197E+02,0,3.6322E+01,0,1.7731E+01,0,6.0060E+00,0,4.0812E+00,0,5.5230E-01
+2017-09-11 11:25:00.000,99999,-99999.0,0,2.2078E+03,0,1.3192E+03,0,3.9741E+02,0,1.5385E+02,0,9.5031E+01,0,2.8212E+01,0,4.2373E+03,0,1.5631E+03,0,1.0047E+03,0,3.4290E+02,0,1.3300E+02,0,8.3382E+01,0,2.5518E+01,0,3.6071E+02,0,5.4371E+01,0,2.0748E+01,0,7.1174E+00,0,4.8583E+00,0,6.1977E-01,0,2.3619E+02,0,3.6059E+01,0,1.8121E+01,0,6.0350E+00,0,4.0761E+00,0,5.5033E-01
+2017-09-11 11:30:00.000,99999,-99999.0,0,2.2993E+03,0,1.3760E+03,0,4.1182E+02,0,1.5757E+02,0,9.6189E+01,0,2.8063E+01,0,4.3545E+03,0,1.5881E+03,0,1.0342E+03,0,3.5106E+02,0,1.3480E+02,0,8.4372E+01,0,2.5706E+01,0,3.7257E+02,0,5.6936E+01,0,2.1664E+01,0,7.4279E+00,0,5.0692E+00,0,6.1922E-01,0,2.3067E+02,0,3.7001E+01,0,1.8833E+01,0,6.1530E+00,0,4.1275E+00,0,5.5762E-01
+2017-09-11 11:35:00.000,99999,-99999.0,0,2.3774E+03,0,1.4446E+03,0,4.3857E+02,0,1.6640E+02,0,1.0001E+02,0,2.8325E+01,0,4.3859E+03,0,1.6320E+03,0,1.0593E+03,0,3.6170E+02,0,1.3763E+02,0,8.5282E+01,0,2.5545E+01,0,3.7416E+02,0,5.8929E+01,0,2.3041E+01,0,8.0140E+00,0,5.4973E+00,0,6.3528E-01,0,2.4207E+02,0,3.7592E+01,0,1.9489E+01,0,6.3847E+00,0,4.2870E+00,0,5.5821E-01
+2017-09-11 11:40:00.000,99999,-99999.0,0,2.4336E+03,0,1.4873E+03,0,4.4314E+02,0,1.6607E+02,0,9.9432E+01,0,2.8010E+01,0,4.4945E+03,0,1.6911E+03,0,1.1077E+03,0,3.6294E+02,0,1.3646E+02,0,8.4202E+01,0,2.5099E+01,0,3.7373E+02,0,6.1227E+01,0,2.3664E+01,0,8.0711E+00,0,5.4979E+00,0,6.2989E-01,0,2.3438E+02,0,4.0772E+01,0,1.9853E+01,0,6.3923E+00,0,4.2658E+00,0,5.4866E-01
+2017-09-11 11:45:00.000,99999,-99999.0,0,2.4829E+03,0,1.4935E+03,0,4.3889E+02,0,1.6351E+02,0,9.6990E+01,0,2.6921E+01,0,4.3924E+03,0,1.6548E+03,0,1.0752E+03,0,3.5995E+02,0,1.3546E+02,0,8.3141E+01,0,2.4479E+01,0,3.8929E+02,0,6.2742E+01,0,2.3455E+01,0,8.0488E+00,0,5.4948E+00,0,6.0825E-01,0,2.4034E+02,0,3.8856E+01,0,1.9556E+01,0,6.3846E+00,0,4.2817E+00,0,5.3997E-01
+2017-09-11 11:50:00.000,99999,-99999.0,0,2.4053E+03,0,1.4067E+03,0,4.0669E+02,0,1.5248E+02,0,9.1742E+01,0,2.6142E+01,0,4.2619E+03,0,1.5958E+03,0,1.0406E+03,0,3.5027E+02,0,1.3229E+02,0,8.1204E+01,0,2.3966E+01,0,4.0325E+02,0,5.9901E+01,0,2.1803E+01,0,7.3682E+00,0,5.0026E+00,0,5.8288E-01,0,2.2889E+02,0,3.7528E+01,0,1.8924E+01,0,6.2257E+00,0,4.1866E+00,0,5.2626E-01
+2017-09-11 11:55:00.000,99999,-99999.0,0,2.2696E+03,0,1.3317E+03,0,3.8913E+02,0,1.4681E+02,0,8.9510E+01,0,2.6067E+01,0,4.1713E+03,0,1.5606E+03,0,1.0150E+03,0,3.4129E+02,0,1.2961E+02,0,7.9853E+01,0,2.3655E+01,0,3.8869E+02,0,5.5547E+01,0,2.0918E+01,0,6.9682E+00,0,4.7068E+00,0,5.7676E-01,0,2.2474E+02,0,3.6757E+01,0,1.8340E+01,0,6.0601E+00,0,4.0816E+00,0,5.2010E-01
+2017-09-11 12:00:00.000,99999,-99999.0,0,2.2060E+03,0,1.2928E+03,0,3.6679E+02,0,1.3797E+02,0,8.4947E+01,0,2.5231E+01,0,4.1109E+03,0,1.5029E+03,0,9.8925E+02,0,3.3780E+02,0,1.2808E+02,0,7.8767E+01,0,2.3285E+01,0,3.7094E+02,0,5.5051E+01,0,2.0003E+01,0,6.4795E+00,0,4.3332E+00,0,5.5208E-01,0,2.1101E+02,0,3.5209E+01,0,1.8168E+01,0,6.0053E+00,0,4.0452E+00,0,5.1177E-01
+2017-09-11 12:05:00.000,99999,-99999.0,0,2.1739E+03,0,1.2703E+03,0,3.5637E+02,0,1.3376E+02,0,8.2729E+01,0,2.4881E+01,0,3.9721E+03,0,1.4403E+03,0,9.5783E+02,0,3.3291E+02,0,1.2689E+02,0,7.8728E+01,0,2.3579E+01,0,3.6754E+02,0,5.4339E+01,0,1.9590E+01,0,6.2523E+00,0,4.1593E+00,0,5.3833E-01,0,1.9909E+02,0,3.3354E+01,0,1.7909E+01,0,5.8737E+00,0,3.9455E+00,0,5.1679E-01
+2017-09-11 12:10:00.000,99999,-99999.0,0,2.1679E+03,0,1.2529E+03,0,3.5228E+02,0,1.3266E+02,0,8.2475E+01,0,2.4970E+01,0,4.0538E+03,0,1.4287E+03,0,9.6160E+02,0,3.2897E+02,0,1.2444E+02,0,7.6893E+01,0,2.2901E+01,0,3.8104E+02,0,5.3329E+01,0,1.9365E+01,0,6.1533E+00,0,4.0870E+00,0,5.4033E-01,0,1.8618E+02,0,3.3950E+01,0,1.7844E+01,0,5.8058E+00,0,3.8889E+00,0,5.0261E-01
+2017-09-11 12:15:00.000,99999,-99999.0,0,2.0841E+03,0,1.2168E+03,0,3.4477E+02,0,1.3116E+02,0,8.1837E+01,0,2.4853E+01,0,4.2367E+03,0,1.3851E+03,0,9.2434E+02,0,3.1927E+02,0,1.2246E+02,0,7.5725E+01,0,2.2624E+01,0,3.5252E+02,0,5.1978E+01,0,1.8713E+01,0,6.0330E+00,0,4.0278E+00,0,5.3876E-01,0,1.8492E+02,0,3.2748E+01,0,1.6945E+01,0,5.6779E+00,0,3.8432E+00,0,4.9355E-01
+2017-09-11 12:20:00.000,99999,-99999.0,0,2.1134E+03,0,1.2315E+03,0,3.5189E+02,0,1.3381E+02,0,8.3195E+01,0,2.5152E+01,0,4.0846E+03,0,1.4880E+03,0,9.5710E+02,0,3.1854E+02,0,1.2156E+02,0,7.5317E+01,0,2.2566E+01,0,3.6241E+02,0,5.2239E+01,0,1.9046E+01,0,6.1827E+00,0,4.1379E+00,0,5.4507E-01,0,2.2025E+02,0,3.5056E+01,0,1.7079E+01,0,5.6339E+00,0,3.7923E+00,0,4.9250E-01
+2017-09-11 12:25:00.000,99999,-99999.0,0,2.0876E+03,0,1.2326E+03,0,3.5333E+02,0,1.3404E+02,0,8.3463E+01,0,2.5210E+01,0,4.2647E+03,0,1.4643E+03,0,9.5362E+02,0,3.2099E+02,0,1.2139E+02,0,7.4446E+01,0,2.1993E+01,0,3.5042E+02,0,5.1742E+01,0,1.9225E+01,0,6.1880E+00,0,4.1290E+00,0,5.4935E-01,0,2.1039E+02,0,3.4465E+01,0,1.7289E+01,0,5.7163E+00,0,3.8510E+00,0,4.8091E-01

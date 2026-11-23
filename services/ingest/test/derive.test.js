@@ -17,7 +17,6 @@ import {
   revision,
   derivedEntry,
   loadPhysics,
-  NO_PHYSICS,
   VALID_MIN,
   HEARTBEAT_MS,
   LATEST,
@@ -97,11 +96,19 @@ function physicsRoot() {
   return root;
 }
 
+/**
+ * The post steps without the history, which has its own tests (history.test.js) and would spend
+ * its 30 s on the recorded days here.
+ */
+const JOB = POST_STEPS.filter((s) => s.id !== 'history');
+/** ... and without dose now, for runs that only need the feed documents. */
+const WITHOUT_DERIVE = JOB.filter((s) => s.id !== 'derive');
+
 /** Feed documents of one recorded run, as run.mjs hands them to the steps. */
 async function recordedDocs() {
   const out = tmp('derive-docs-');
   const up = upstreamDir();
-  await run({ out, fixtures: up, now: NOW });
+  await run({ out, fixtures: up, now: NOW, steps: WITHOUT_DERIVE });
   const docs = {};
   for (const f of FEEDS) docs[f.id] = readJ(out, `latest/${f.id}.json`);
   fs.rmSync(up, { recursive: true });
@@ -118,39 +125,41 @@ const historyRows = (out) => {
   return fs.existsSync(dir)
     ? fs
         .readdirSync(dir)
+        .filter((f) => f.endsWith('.ndjson'))
         .sort()
         .flatMap((f) => fs.readFileSync(path.join(dir, f), 'utf8').trim().split('\n').map(JSON.parse))
     : [];
 };
 
-test('the dose step is wired but off, and runs nothing while off', async () => {
+test('the dose step is on and runs the repository physics', async () => {
   const step = POST_STEPS.find((s) => s.id === 'derive');
   assert.ok(step, 'post.mjs lists the derive step');
-  assert.equal(step.enabled, false);
-  assert.ok(!activeSteps().includes(step));
-  assert.equal(await loadPhysics(), null, 'enable the step only once the physics has landed');
-
-  const out = tmp('derive-off-');
-  const up = upstreamDir();
-  const { summary, status } = await run({ out, fixtures: up, now: NOW });
-  assert.equal(status.steps.derive, undefined);
-  assert.equal(summary.derived, undefined);
-  assert.ok(!fs.existsSync(path.join(out, LATEST)));
-  assert.ok(status.revision);
-  fs.rmSync(out, { recursive: true });
-  fs.rmSync(up, { recursive: true });
+  assert.notEqual(step.enabled, false);
+  assert.ok(activeSteps().includes(step));
+  const physics = await loadPhysics();
+  assert.equal(typeof physics.doseNow, 'function');
+  assert.equal(await loadPhysics(), physics, 'built once per process');
 });
 
-test('enabled without physics, the step fails alone and says why', async () => {
-  const out = tmp('derive-nophys-');
+test('a failing physics fails the step alone, and the summary goes without its entry', async () => {
+  const out = tmp('derive-fail-');
   const up = upstreamDir();
-  const steps = POST_STEPS.map((s) => (s.id === 'derive' ? { ...s, enabled: true } : s));
+  const broken = {
+    ...stubPhysics(['services/ingest/derive.mjs']),
+    doseNow: () => {
+      throw new Error('the model failed');
+    },
+  };
+  const steps = JOB.map((s) =>
+    s.id === 'derive' ? { ...s, run: (ctx) => updateDerived(ctx, { physics: broken }) } : s,
+  );
   const { summary, status } = await run({ out, fixtures: up, now: NOW, steps });
-  assert.equal(status.steps.derive.error, NO_PHYSICS);
+  assert.equal(status.steps.derive.error, 'the model failed');
   assert.ok(!status.steps.index.error && !status.steps.storms.error);
   assert.ok(Object.values(status.feeds).every((s) => !s.error));
   assert.equal(summary.derived, undefined);
   assert.ok(summary.feeds.protons.newest);
+  assert.ok(!fs.existsSync(path.join(out, LATEST)));
   fs.rmSync(out, { recursive: true });
   fs.rmSync(up, { recursive: true });
 });
@@ -162,8 +171,8 @@ test('enabled with physics, a run publishes derived.json, the summary entry and 
   const physics = stubPhysics(['model/a.js', 'table.json']);
   const rev = revOf(physics.files, root);
   // post.mjs's entry, switched on and given the stand-in physics; its summary hook is the real one.
-  const steps = POST_STEPS.map((s) =>
-    s.id === 'derive' ? { ...s, enabled: true, run: (ctx) => updateDerived(ctx, { physics, rev }) } : s,
+  const steps = JOB.map((s) =>
+    s.id === 'derive' ? { ...s, run: (ctx) => updateDerived(ctx, { physics, rev }) } : s,
   );
   const { summary, status } = await run({ out, fixtures: up, now: NOW, steps });
   assert.equal(status.steps.derive.error, null);

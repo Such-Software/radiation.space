@@ -69,6 +69,37 @@ export const FLAGS = Object.freeze({
     text: 'The modulation potential is the newest published monthly value, held past its month; near solar maximum it changes by tens of MV from month to month.',
     refs: ['usoskin_2017'],
   },
+  // Raised by the dose now of the live job (services/ingest/physics.mjs), about a place or the whole.
+  trapped_static: {
+    about: 'dose',
+    text: 'Trapped belt protons come from the static AP8 solar-minimum map, an assumed epoch; no measurement moves them.',
+    refs: ['sawyer_vette_1976'],
+  },
+  electrons_static: {
+    about: 'dose',
+    text: 'Outer-belt electrons come from the static AE8 solar-minimum map; the GOES electron flux is recorded but does not rescale it yet.',
+    refs: ['vette_1991'],
+  },
+  acr_uncertain: {
+    about: 'dose',
+    text: 'Near solar maximum the anomalous cosmic rays are suppressed a hundredfold or more, and the model scales them only to within a factor of 3.',
+    refs: ['leske_2005'],
+  },
+  sep_unvalidated: {
+    about: 'dose',
+    text: 'No measurement yet checks the solar-particle dose behind these walls from a live GOES spectrum: its range is the steady range widened by the spectra the measured points allow.',
+    refs: [],
+  },
+  sep_event_partial: {
+    about: 'dose',
+    text: 'The dose since the event began counts from the first run of the live job that saw the event, which came later than its start: the early part is missing.',
+    refs: [],
+  },
+  sep_event_gap: {
+    about: 'dose',
+    text: 'For more than 15 minutes during this event the live job either did not run or could not fit a spectrum to the GOES channels; those minutes are not counted in the dose since the event began.',
+    refs: [],
+  },
 });
 
 /** Text of a flag code; throws on an unknown code, so a typo cannot reach a page. */

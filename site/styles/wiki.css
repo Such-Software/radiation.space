@@ -414,6 +414,17 @@ footer {
   .brand span {
     display: none;
   }
+  /* A long source name may wrap rather than push the page sideways; labels sit above values. */
+  .cite {
+    white-space: normal;
+  }
+  dl.model {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  dl.model dd + dt {
+    margin-top: 10px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   html {

@@ -1,0 +1,41 @@
+{
+  "v": 1,
+  "about": "What the five-minute job imports into the library, storm by storm, in this order (services/ingest/library/run.mjs). Adding a storm is a change to this file and to storms.json. Satellites: SWPC's primary of the time, checked against its event list where it covers the storm (docs/architecture/live-data.md, Storm library).",
+  "requests": [
+    {
+      "storm": "2003-10",
+      "sources": [
+        { "importer": "ncei_eps", "satellite": 11, "hepad": 11 },
+        { "importer": "ncei_xrs", "satellite": 12 },
+        { "importer": "gfz_kp" },
+        { "importer": "omni_1min" }
+      ]
+    },
+    {
+      "storm": "2024-05",
+      "sources": [
+        { "importer": "seed", "feeds": ["protons", "dprotons", "xrays"] },
+        { "importer": "gfz_kp" },
+        { "importer": "omni_1min" }
+      ]
+    },
+    {
+      "storm": "2017-09",
+      "sources": [
+        { "importer": "ncei_epead", "satellite": 13 },
+        { "importer": "ncei_xrs", "satellite": 15 },
+        { "importer": "gfz_kp" },
+        { "importer": "omni_1min" }
+      ]
+    },
+    {
+      "storm": "1989-10",
+      "sources": [
+        { "importer": "ncei_eps", "satellite": 7, "hepad": 6 },
+        { "importer": "ncei_xrs", "satellite": 7 },
+        { "importer": "gfz_kp" },
+        { "importer": "omni_1min" }
+      ]
+    }
+  ]
+}

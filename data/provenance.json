@@ -731,10 +731,82 @@
           "basis": "real-time measurement"
         },
         {
-          "used_for": "Estimated planetary Kp, 1-minute: recorded for the 3-hour interval not yet published; not shown or used by the model yet",
+          "used_for": "Estimated planetary Kp, 1-minute: for dose now, the Kp of the 3-hour interval not yet published (median of the last hour, in thirds); not shown yet",
           "refs": ["swpc_data"],
           "detail": "SWPC's running estimate in thirds, noisy; the 3-hour Kp stays the published value. Upstream keeps about 6 hours",
           "basis": "real-time estimate"
+        },
+        {
+          "used_for": "Dose now: the cutoffs of the ISS and geostationary orbits move with the newest planetary Kp (apps/shared/inputs/kp.js)",
+          "refs": ["swpc_data", "matzka_2021", "shea_smart_2015"],
+          "detail": "SWPC's 3-hour Kp is preliminary; GFZ Potsdam publishes the definitive index later. With neither a 3-hour value nor an estimate for 7 hours, Kp 2 is assumed and flagged",
+          "basis": "real-time measurement"
+        },
+        {
+          "used_for": "Dose now: the cosmic-ray modulation φ (apps/shared/inputs/phi.js)",
+          "refs": ["usoskin_2017"],
+          "detail": "The newest published monthly value (data/phi_monthly.json), with its month and age; not a live measurement",
+          "basis": "published dataset"
+        },
+        {
+          "used_for": "Dose now: the spectrum of a solar particle event in progress, fitted to the GOES integral channels ≥5 to ≥500 MeV (apps/shared/inputs/sepfit.js)",
+          "refs": ["swpc_data", "swpc_sep_list"],
+          "detail": "On while NOAA's proton event definition holds; each channel less its median over the day before the event; protons only, heavy ions at gradual-event abundances",
+          "basis": "real-time measurement, fitted"
+        },
+        {
+          "used_for": "Dose now: likely ranges around the model values (data/models.json, dose_now)",
+          "refs": ["berger_2016", "zeitlin_2013"],
+          "detail": "Measured over model on the ISS (DOSIS, through the station's shielding distribution) and in cruise to Mars (MSL/RAD): engine/validation/VALIDATION_RESULTS.md",
+          "basis": "validation"
+        }
+      ]
+    },
+    {
+      "id": "library",
+      "title": "Storm library (historical replay)",
+      "rows": [
+        {
+          "used_for": "GOES integral proton flux, >=1 to >=100 MeV, of the library storms before GOES-16 (October 1989, October 2003, September 2017)",
+          "refs": ["ncei_goes_sem", "swpc_sep_list"],
+          "detail": "NOAA-corrected integrals from EPS (GOES-7, GOES-11) and EPEAD (GOES-13, east detector, as SWPC used it); the satellite is SWPC's primary of the time, checked against the peaks of SWPC's event list. EPEAD above 30 MeV carries no cross-calibration",
+          "basis": "archived measurement"
+        },
+        {
+          "used_for": "GOES >=500 MeV proton flux of the library storms before GOES-16",
+          "refs": ["ncei_goes_sem"],
+          "detail": "Ours: HEPAD P10 times its band from 510 MeV to the P11 threshold, plus P11, plus the 500 to 510 MeV slice of a power law through P9 and P10. Quiet-time values come out near 0.09 pfu, where GOES-R reads about 0.2",
+          "basis": "derived from archived measurement"
+        },
+        {
+          "used_for": "GOES X-ray flux, 0.1 to 0.8 and 0.05 to 0.4 nm, of the library storms before GOES-16",
+          "refs": ["ncei_goes_sem", "ncei_xrs_readme_2025"],
+          "detail": "1-minute averages of SWPC's primary XRS (GOES-7, -12, -15). For GOES-8 to -15 the SWPC scaling factors are divided out (long / 0.7, short / 0.85), so classes read on today's GOES-R scale and 1.43 times the class reported then; GOES-7 is kept as archived",
+          "basis": "archived measurement, rescaled"
+        },
+        {
+          "used_for": "GOES-16 protons (integral and 13 differential channels) and X-rays of May 2024",
+          "refs": ["ncei_goesr_l2"],
+          "detail": "Read from NCEI netCDF on a developer machine (engine/scripts/build_library_seed.py) and committed as a seed with its manifest. Integrals below 500 MeV are ours, from the differential channels; on our recorded overlap with SWPC they run 1.4 to 2.1 times SWPC's own integrals at quiet times (median)",
+          "basis": "archived measurement; integrals derived"
+        },
+        {
+          "used_for": "Planetary Kp of the library storms",
+          "refs": ["gfz_kp", "matzka_2021"],
+          "detail": "Definitive values only; the live record keeps SWPC's preliminary Kp",
+          "basis": "published dataset"
+        },
+        {
+          "used_for": "Solar wind speed, density, temperature and the field (Bt, Bz GSM) of the library storms",
+          "refs": ["omni_hro", "king_papitashvili_2005"],
+          "detail": "OMNI 1-minute values time-shifted to the bow shock nose, not L1: the replay adds no further lead. Gaps where the upstream monitors had none (October 2003, October 1989)",
+          "basis": "archived measurement, time-shifted"
+        },
+        {
+          "used_for": "Storm titles, windows, reported flare classes, listed proton peaks, Kp maxima and ground level enhancements (services/ingest/library/storms.json)",
+          "refs": ["swpc_sep_list", "ngdc_goes_xrs_flares", "gfz_kp", "oulu_gle_db"],
+          "detail": "Each number names its source and whose reading it is; the job checks the listed proton peaks and the Kp maximum against what it imported (services/ingest/library/verify.mjs)",
+          "basis": "curated from published lists"
         }
       ]
     },

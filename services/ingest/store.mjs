@@ -22,6 +22,22 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+/** How the job names itself to every upstream server. */
+export const UA = 'radiation.space live ingest (+https://radiation.space/)';
+
+/** Rows must be [ISO time, ...values], values numbers, strings or null, as many as fields. */
+export function checkRows(feed, rows) {
+  if (!Array.isArray(rows)) throw new Error('normalizer did not return a list');
+  for (const r of rows) {
+    if (!Array.isArray(r) || r.length !== feed.fields.length + 1) throw new Error('row has the wrong width');
+    if (typeof r[0] !== 'string' || !Number.isFinite(Date.parse(r[0])))
+      throw new Error('row has no valid time');
+    for (const v of r.slice(1))
+      if (!(v === null || typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v))))
+        throw new Error('row has a value that is not a number, string or null');
+  }
+}
+
 export function writeAtomic(file, text) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = path.join(path.dirname(file), `.${path.basename(file)}.${process.pid}.tmp`);

@@ -1,0 +1,455 @@
+File name: g07_eps_5m_19891001_19891031
+Metadata Description:
+dimensions:
+record = UNLIMITED; //(8928 currently)
+orbit = 31;
+
+variables:
+double time_tag_orbit(orbit);
+time_tag_orbit:long_name = "Date and time for each west_longitude and inclination pair";
+time_tag_orbit:units = "Date and time in the format YYYY-mm-dd hh:mm:ss.SSS UTC";
+time_tag_orbit:calendar = "gregorian";
+
+float west_longitude(orbit);
+west_longitude:description = "West longitude of satellite sub-orbit point at the given date and time.";
+west_longitude:long_label = "West longitude";
+west_longitude:short_label = "w long";
+west_longitude:plot_label = "West longitude";
+west_longitude:lin_log = "lin";
+west_longitude:units = "degrees";
+west_longitude:format = "F5.1";
+west_longitude:nominal_min = " 70.0";
+west_longitude:nominal_max = "140.0";
+west_longitude:missing_value = "-99999";
+
+float inclination(orbit);
+inclination:description = "Inclination -- the angle between the plane of the orbit and the equatorial plane measured counter-clockwise from true East.";
+inclination:long_label = "inclination";
+inclination:short_label = "incl";
+inclination:plot_label = "inclination";
+inclination:lin_log = "lin";
+inclination:units = "degrees";
+inclination:format = "F6.3";
+inclination:nominal_min = "0.0";
+inclination:nominal_max = " 1.000";
+inclination:missing_value = "-99999";
+
+double time_tag(record) ;
+time_tag:long_name = "Date and time for each observation" ;
+time_tag:units = "Date and time in the format YYYY-mm-dd hh:mm:ss.SSS UTC" ;
+time_tag:calendar = "gregorian" ;
+
+float e2_flux_ic(record);
+e2_flux_ic:description = "E2 Electron integral flux > 2.0 MeV corrected unreliable during ion storms.";
+e2_flux_ic:long_label = "Electrons > 2.0 MeV corrected.";
+e2_flux_ic:short_label = "E2 fx ic";
+e2_flux_ic:plot_label = "E2(>2.0 MeV)ic";
+e2_flux_ic:lin_log = "log";
+e2_flux_ic:units = "e/(cm^2 s sr)";
+e2_flux_ic:format = "E10.4";
+e2_flux_ic:nominal_min = "1.0000E-02";
+e2_flux_ic:nominal_max = "1.0000E+06";
+e2_flux_ic:missing_value = "-99999";
+
+float p1_flux(record);
+p1_flux:description = "P1 Proton channel 0.6 - 4.2 MeV";
+p1_flux:long_label = "Protons 0.6 - 4.2 MeV";
+p1_flux:short_label = "P1 fx";
+p1_flux:plot_label = "P1(0.6-4.2 MeV)";
+p1_flux:lin_log = "log";
+p1_flux:units = "p/(cm^2 s sr MeV)";
+p1_flux:format = "E10.4";
+p1_flux:nominal_min = "1.0000E-04";
+p1_flux:nominal_max = "1.0000E+05";
+p1_flux:missing_value = "-99999";
+
+float p2_flux(record);
+p2_flux:description = "P2 Proton channel 4.2 - 8.7 MeV";
+p2_flux:long_label = "Protons 4.2 - 8.7 MeV";
+p2_flux:short_label = "P2 fx";
+p2_flux:plot_label = "P2(4.2-8.7 MeV)";
+p2_flux:lin_log = "log";
+p2_flux:units = "p/(cm^2 s sr MeV)";
+p2_flux:format = "E10.4";
+p2_flux:nominal_min = "1.0000E-04";
+p2_flux:nominal_max = "1.0000E+05";
+p2_flux:missing_value = "-99999";
+
+float p3_flux(record);
+p3_flux:description = "P3 Proton channel 8.7 - 14.5 MeV";
+p3_flux:long_label = "Protons 8.7 - 14.5 MeV";
+p3_flux:short_label = "P3 fx";
+p3_flux:plot_label = "P3(8.7-14.5 MeV)";
+p3_flux:lin_log = "log";
+p3_flux:units = "p/(cm^2 s sr MeV)";
+p3_flux:format = "E10.4";
+p3_flux:nominal_min = "1.0000E-04";
+p3_flux:nominal_max = "1.0000E+05";
+p3_flux:missing_value = "-99999";
+
+float p4_flux(record);
+p4_flux:description = "P4 Proton channel 15.0 - 44.0 MeV";
+p4_flux:long_label = "Protons 15.0 - 44.0 MeV";
+p4_flux:short_label = "P4 fx";
+p4_flux:plot_label = "P4(15-44 MeV)";
+p4_flux:lin_log = "log";
+p4_flux:units = "p/(cm^2 s sr MeV)";
+p4_flux:format = "E10.4";
+p4_flux:nominal_min = "1.0000E-04";
+p4_flux:nominal_max = "1.0000E+05";
+p4_flux:missing_value = "-99999";
+
+float p5_flux(record);
+p5_flux:description = "P5 Proton channel 39.0 - 82.0 MeV ";
+p5_flux:long_label = "Protons 39.0 - 82.0 MeV ";
+p5_flux:short_label = "P5 fx";
+p5_flux:plot_label = "P5(39-82 MeV)";
+p5_flux:lin_log = "log";
+p5_flux:units = "p/(cm^2 s sr MeV)";
+p5_flux:format = "E10.4";
+p5_flux:nominal_min = "1.0000E-04";
+p5_flux:nominal_max = "1.0000E+05";
+p5_flux:missing_value = "-99999";
+
+float p6_flux(record);
+p6_flux:description = "P6 Proton channel 84.0 - 200 MeV ";
+p6_flux:long_label = "Protons 84.0 - 200 MeV ";
+p6_flux:short_label = "P6 fx";
+p6_flux:plot_label = "P6(84-200 MeV)";
+p6_flux:lin_log = "log";
+p6_flux:units = "p/(cm^2 s sr MeV)";
+p6_flux:format = "E10.4";
+p6_flux:nominal_min = "1.0000E-04";
+p6_flux:nominal_max = "1.0000E+05";
+p6_flux:missing_value = "-99999";
+
+float p7_flux(record);
+p7_flux:description = "P7 Proton channel 110.0 - 500.0 MeV";
+p7_flux:long_label = "Protons 110.0 - 500.0 MeV";
+p7_flux:short_label = "P7 fx";
+p7_flux:plot_label = "P7(110-500 MeV)";
+p7_flux:lin_log = "log";
+p7_flux:units = "p/(cm^2 s sr MeV)";
+p7_flux:format = "E10.4";
+p7_flux:nominal_min = "1.0000E-04";
+p7_flux:nominal_max = "1.0000E+05";
+p7_flux:missing_value = "-99999";
+
+float a1_flux(record);
+a1_flux:description = "A1 Alpha-particles 3.8 - 9.9 MeV.";
+a1_flux:long_label = "Alpha-particles 3.8 - 9.9 MeV.";
+a1_flux:short_label = "A1 fx";
+a1_flux:plot_label = "A1(3.8-9.9 MeV)";
+a1_flux:lin_log = "log";
+a1_flux:units = "a/(cm2 s sr MeV)";
+a1_flux:format = "E10.4";
+a1_flux:nominal_min = "1.0000E-04";
+a1_flux:nominal_max = "1.0000E+05";
+a1_flux:missing_value = "-99999";
+
+float a2_flux(record);
+a2_flux:description = "A2 Alpha-particles 9.9 - 21.3 MeV.";
+a2_flux:long_label = "Alpha-particles 9.9 - 21.3 MeV.";
+a2_flux:short_label = "A2 fx";
+a2_flux:plot_label = "A2(9.9-21.3  MeV)";
+a2_flux:lin_log = "log";
+a2_flux:units = "a/(cm2 s sr MeV)";
+a2_flux:format = "E10.4";
+a2_flux:nominal_min = "1.0000E-04";
+a2_flux:nominal_max = "1.0000E+05";
+a2_flux:missing_value = "-99999";
+
+float a3_flux(record);
+a3_flux:description = "A3 Alpha-particles 21.3 - 61. MeV.";
+a3_flux:long_label = "Alpha-particles 21.3 - 61. MeV.";
+a3_flux:short_label = "A3 fx";
+a3_flux:plot_label = "A3(21.3-61. MeV)";
+a3_flux:lin_log = "log";
+a3_flux:units = "a/(cm2 s sr MeV)";
+a3_flux:format = "E10.4";
+a3_flux:nominal_min = "1.0000E-04";
+a3_flux:nominal_max = "1.0000E+05";
+a3_flux:missing_value = "-99999";
+
+float a4_flux(record);
+a4_flux:description = "A4 Alpha-particles 60.0 - 180 MeV.";
+a4_flux:long_label = "Alpha-particles 60.0 - 180 MeV.";
+a4_flux:short_label = "A4 fx";
+a4_flux:plot_label = "A4(60-180 MeV)";
+a4_flux:lin_log = "log";
+a4_flux:units = "a/(cm2 s sr MeV)";
+a4_flux:format = "E10.4";
+a4_flux:nominal_min = "1.0000E-04";
+a4_flux:nominal_max = "1.0000E+05";
+a4_flux:missing_value = "-99999";
+
+float a5_flux(record);
+a5_flux:description = "A5 Alpha-particles 160.0 - 260 MeV.";
+a5_flux:long_label = "Alpha-particles 160.0 - 260 MeV.";
+a5_flux:short_label = "A5 fx";
+a5_flux:plot_label = "A5(160-260 MeV)";
+a5_flux:lin_log = "log";
+a5_flux:units = "a/(cm2 s sr MeV)";
+a5_flux:format = "E10.4";
+a5_flux:nominal_min = "1.0000E-04";
+a5_flux:nominal_max = "1.0000E+05";
+a5_flux:missing_value = "-99999";
+
+float a6_flux(record);
+a6_flux:description = "A6 Alpha-particles 330.0 - 500 MeV.";
+a6_flux:long_label = "Alpha-particles 330.0 - 500 MeV.";
+a6_flux:short_label = "A6 fx";
+a6_flux:plot_label = "A6(330-500 MeV)";
+a6_flux:lin_log = "log";
+a6_flux:units = "a/(cm2 s sr MeV)";
+a6_flux:format = "E10.4";
+a6_flux:nominal_min = "1.0000E-04";
+a6_flux:nominal_max = "1.0000E+05";
+a6_flux:missing_value = "-99999";
+
+float p1_flux_c(record);
+p1_flux_c:description = "P1 Proton channel 0.6 - 4.2 MeV corrected.";
+p1_flux_c:long_label = "Protons 0.6 - 4.2 MeV corrected.";
+p1_flux_c:short_label = "P1 fx c";
+p1_flux_c:plot_label = "P1(0.6-4.2 MeV)c";
+p1_flux_c:lin_log = "log";
+p1_flux_c:units = "p/(cm^2 s sr MeV)";
+p1_flux_c:format = "E10.4";
+p1_flux_c:nominal_min = "1.0000E-04";
+p1_flux_c:nominal_max = "1.0000E+05";
+p1_flux_c:missing_value = "-99999";
+
+float p2_flux_c(record);
+p2_flux_c:description = "P2 Proton channel 4.2 - 8.7 MeV corrected.";
+p2_flux_c:long_label = "Protons 4.2 - 8.7 MeV corrected.";
+p2_flux_c:short_label = "P2 fx c";
+p2_flux_c:plot_label = "P2(4.2-8.7 MeV)c";
+p2_flux_c:lin_log = "log";
+p2_flux_c:units = "p/(cm^2 s sr MeV)";
+p2_flux_c:format = "E10.4";
+p2_flux_c:nominal_min = "1.0000E-04";
+p2_flux_c:nominal_max = "1.0000E+05";
+p2_flux_c:missing_value = "-99999";
+
+float p3_flux_c(record);
+p3_flux_c:description = "P3 Proton channel 8.7 - 14.5 MeV corrected.";
+p3_flux_c:long_label = "Protons 8.7 - 14.5 MeV corrected.";
+p3_flux_c:short_label = "P3 fx c";
+p3_flux_c:plot_label = "P3(8.7-14.5 MeV)c";
+p3_flux_c:lin_log = "log";
+p3_flux_c:units = "p/(cm^2 s sr MeV)";
+p3_flux_c:format = "E10.4";
+p3_flux_c:nominal_min = "1.0000E-04";
+p3_flux_c:nominal_max = "1.0000E+05";
+p3_flux_c:missing_value = "-99999";
+
+float p4_flux_c(record);
+p4_flux_c:description = "P4 Proton channel 15.0 - 44.0 MeV corrected.";
+p4_flux_c:long_label = "Protons 15.0 - 44.0 MeV corrected.";
+p4_flux_c:short_label = "P4 fx c";
+p4_flux_c:plot_label = "P4(15-44 MeV)c";
+p4_flux_c:lin_log = "log";
+p4_flux_c:units = "p/(cm^2 s sr MeV)";
+p4_flux_c:format = "E10.4";
+p4_flux_c:nominal_min = "1.0000E-04";
+p4_flux_c:nominal_max = "1.0000E+05";
+p4_flux_c:missing_value = "-99999";
+
+float p5_flux_c(record);
+p5_flux_c:description = "P5 Proton channel 39.0 - 82.0 MeV corrected. ";
+p5_flux_c:long_label = "Protons 39.0 - 82.0 MeV corrected. ";
+p5_flux_c:short_label = "P5 fx c";
+p5_flux_c:plot_label = "P5(39-82 MeV)c";
+p5_flux_c:lin_log = "log";
+p5_flux_c:units = "p/(cm^2 s sr MeV)";
+p5_flux_c:format = "E10.4";
+p5_flux_c:nominal_min = "1.0000E-04";
+p5_flux_c:nominal_max = "1.0000E+05";
+p5_flux_c:missing_value = "-99999";
+
+float p6_flux_c(record);
+p6_flux_c:description = "P6 Proton channel 84.0 - 200 MeV corrected. ";
+p6_flux_c:long_label = "Protons 84.0 - 200 MeV corrected. ";
+p6_flux_c:short_label = "P6 fx c";
+p6_flux_c:plot_label = "P6(84-200 MeV)c";
+p6_flux_c:lin_log = "log";
+p6_flux_c:units = "p/(cm^2 s sr MeV)";
+p6_flux_c:format = "E10.4";
+p6_flux_c:nominal_min = "1.0000E-04";
+p6_flux_c:nominal_max = "1.0000E+05";
+p6_flux_c:missing_value = "-99999";
+
+float p7_flux_c(record);
+p7_flux_c:description = "P7 Proton channel 110.0 - 500.0 MeV corrected.";
+p7_flux_c:long_label = "Protons 110.0 - 500.0 MeV corrected.";
+p7_flux_c:short_label = "P7 fx c";
+p7_flux_c:plot_label = "P7(110-500 MeV)c";
+p7_flux_c:lin_log = "log";
+p7_flux_c:units = "p/(cm^2 s sr MeV)";
+p7_flux_c:format = "E10.4";
+p7_flux_c:nominal_min = "1.0000E-04";
+p7_flux_c:nominal_max = "1.0000E+05";
+p7_flux_c:missing_value = "-99999";
+
+float p1_flux_ic(record);
+p1_flux_ic:description = "P1 Proton integral > 1 MeV corrected.  ";
+p1_flux_ic:long_label = "Protons > 1 MeV corrected.  ";
+p1_flux_ic:short_label = "P1 fx ic";
+p1_flux_ic:plot_label = "P1(> 1 MeV)ic";
+p1_flux_ic:lin_log = "log";
+p1_flux_ic:units = "p/(cm^2 s sr)";
+p1_flux_ic:format = "E10.4";
+p1_flux_ic:nominal_min = "1.0000E-04";
+p1_flux_ic:nominal_max = "1.0000E+05";
+p1_flux_ic:missing_value = "-99999";
+
+float p2_flux_ic(record);
+p2_flux_ic:description = "P2 Proton integral > 5 MeV corrected.  ";
+p2_flux_ic:long_label = "Protons > 5 MeV corrected.  ";
+p2_flux_ic:short_label = "P2 fx ic";
+p2_flux_ic:plot_label = "P2(> 5 MeV)ic";
+p2_flux_ic:lin_log = "log";
+p2_flux_ic:units = "p/(cm^2 s sr)";
+p2_flux_ic:format = "E10.4";
+p2_flux_ic:nominal_min = "1.0000E-04";
+p2_flux_ic:nominal_max = "1.0000E+05";
+p2_flux_ic:missing_value = "-99999";
+
+float p3_flux_ic(record);
+p3_flux_ic:description = "P3 Proton ingegral > 10 MeV corrected.";
+p3_flux_ic:long_label = "Protons > 10 MeV corrected.";
+p3_flux_ic:short_label = "P3 fx ic";
+p3_flux_ic:plot_label = "P3(> 10 MeV)ic";
+p3_flux_ic:lin_log = "log";
+p3_flux_ic:units = "p/(cm^2 s sr)";
+p3_flux_ic:format = "E10.4";
+p3_flux_ic:nominal_min = "1.0000E-04";
+p3_flux_ic:nominal_max = "1.0000E+05";
+p3_flux_ic:missing_value = "-99999";
+
+float p4_flux_ic(record);
+p4_flux_ic:description = "P4 Proton ingegral > 30 MeV corrected.";
+p4_flux_ic:long_label = "Protons > 30 MeV corrected.";
+p4_flux_ic:short_label = "P4 fx ic";
+p4_flux_ic:plot_label = "P4(> 30 MeV)ic";
+p4_flux_ic:lin_log = "log";
+p4_flux_ic:units = "p/(cm^2 s sr)";
+p4_flux_ic:format = "E10.4";
+p4_flux_ic:nominal_min = "1.0000E-04";
+p4_flux_ic:nominal_max = "1.0000E+05";
+p4_flux_ic:missing_value = "-99999";
+
+float p5_flux_ic(record);
+p5_flux_ic:description = "P5 Proton ingegral > 50 MeV corrected.";
+p5_flux_ic:long_label = "Protons > 50 MeV corrected.";
+p5_flux_ic:short_label = "P5 fx ic";
+p5_flux_ic:plot_label = "P5(> 50 MeV)ic";
+p5_flux_ic:lin_log = "log";
+p5_flux_ic:units = "p/(cm^2 s sr)";
+p5_flux_ic:format = "E10.4";
+p5_flux_ic:nominal_min = "1.0000E-04";
+p5_flux_ic:nominal_max = "1.0000E+05";
+p5_flux_ic:missing_value = "-99999";
+
+float p6_flux_ic(record);
+p6_flux_ic:description = "P6 Proton ingegral > 60 MeV corrected.";
+p6_flux_ic:long_label = "Protons > 60 MeV corrected.";
+p6_flux_ic:short_label = "P6 fx ic";
+p6_flux_ic:plot_label = "P6(> 60 MeV)ic";
+p6_flux_ic:lin_log = "log";
+p6_flux_ic:units = "p/(cm^2 s sr)";
+p6_flux_ic:format = "E10.4";
+p6_flux_ic:nominal_min = "1.0000E-04";
+p6_flux_ic:nominal_max = "1.0000E+05";
+p6_flux_ic:missing_value = "-99999";
+
+float p7_flux_ic(record);
+p7_flux_ic:description = "P7 Proton ingegral > 100 MeV corrected.";
+p7_flux_ic:long_label = "Protons > 100 MeV corrected.";
+p7_flux_ic:short_label = "P7 fx ic";
+p7_flux_ic:plot_label = "P7(> 100 MeV)ic";
+p7_flux_ic:lin_log = "log";
+p7_flux_ic:units = "p/(cm^2 s sr)";
+p7_flux_ic:format = "E10.4";
+p7_flux_ic:nominal_min = "1.0000E-04";
+p7_flux_ic:nominal_max = "1.0000E+05";
+p7_flux_ic:missing_value = "-99999";
+
+// global attributes
+:conventions = "GOES Space Weather"
+:title = "GOES Energetic Particle Sensor"
+:institution = "NOAA"
+:source = "Satellite Insitu Observations"
+:satellite_id = "GOES-07"
+:instrument = "Energetic Particle Sensor"
+:process-type = "Time averaged"
+:process-level = "level 2"
+:sample-time = "5"
+:sample-unit = "minutes"
+:creation_date = "2014-03-19 22:12:51.550 UTC"
+:start_date = "1989-10-01 00:00:00.000 UTC"
+:end_date = "1989-10-31 23:55:00.000 UTC"
+:records_present = "8928"
+:originating_agency = "DOC/NOAA/NCEP/NWS/SWPC"
+:archiving_agency = "DOC/NOAA/NESDIS/NGDC"
+
+satellite location:
+time_tag_orbit,west_longitude,inclination
+1989-10-01 00:00:00.0, 97.3,-99999.0
+1989-10-02 00:00:00.0, 97.3,-99999.0
+1989-10-03 00:00:00.0, 97.3,-99999.0
+1989-10-04 00:00:00.0, 97.3,-99999.0
+1989-10-05 00:00:00.0, 97.3,-99999.0
+1989-10-06 00:00:00.0, 97.3,-99999.0
+1989-10-07 00:00:00.0, 97.3,-99999.0
+1989-10-08 00:00:00.0, 97.3,-99999.0
+1989-10-09 00:00:00.0, 97.3,-99999.0
+1989-10-10 00:00:00.0, 97.3,-99999.0
+1989-10-11 00:00:00.0, 97.4,-99999.0
+1989-10-12 00:00:00.0, 97.4,-99999.0
+1989-10-13 00:00:00.0, 97.4,-99999.0
+1989-10-14 00:00:00.0, 97.5,-99999.0
+1989-10-15 00:00:00.0, 97.5,-99999.0
+1989-10-16 00:00:00.0, 97.5,-99999.0
+1989-10-17 00:00:00.0, 97.6,-99999.0
+1989-10-18 00:00:00.0, 97.6,-99999.0
+1989-10-19 00:00:00.0, 97.7,-99999.0
+1989-10-20 00:00:00.0, 97.7,-99999.0
+1989-10-21 00:00:00.0, 97.8,-99999.0
+1989-10-22 00:00:00.0, 98.0,-99999.0
+1989-10-23 00:00:00.0, 98.2,-99999.0
+1989-10-24 00:00:00.0, 98.5,-99999.0
+1989-10-25 00:00:00.0, 98.8,-99999.0
+1989-10-26 00:00:00.0, 99.1,-99999.0
+1989-10-27 00:00:00.0, 99.4,-99999.0
+1989-10-28 00:00:00.0, 99.7,-99999.0
+1989-10-29 00:00:00.0,100.0,-99999.0
+1989-10-30 00:00:00.0,100.2,-99999.0
+1989-10-31 00:00:00.0,100.4,-99999.0
+
+data: 
+time_tag,e2_flux_ic,p1_flux,p2_flux,p3_flux,p4_flux,p5_flux,p6_flux,p7_flux,a1_flux,a2_flux,a3_flux,a4_flux,a5_flux,a6_flux,p1_flux_c,p2_flux_c,p3_flux_c,p4_flux_c,p5_flux_c,p6_flux_c,p7_flux_c,p1_flux_ic,p2_flux_ic,p3_flux_ic,p4_flux_ic,p5_flux_ic,p6_flux_ic,p7_flux_ic
+1989-10-20 15:00:00.000,5.0800E+05,3.0000E+04,8.9900E+03,3.4500E+03,5.9800E+02,6.2200E+01,3.3600E+00,4.1400E-01,3.7800E+02,1.1900E+02,3.0600E+01,3.5800E+00,4.3300E-01,1.8900E-02,2.9800E+04,8.6900E+03,3.1900E+03,5.9000E+02,7.6700E+01,4.8600E+00,1.2300E+00,1.5200E+05,6.6400E+04,-99999.0,6.3200E+03,2.3200E+03,1.4900E+03,4.7800E+02
+1989-10-20 15:05:00.000,5.2200E+05,3.0900E+04,9.3500E+03,3.5600E+03,6.1800E+02,6.4000E+01,3.3200E+00,4.0400E-01,3.8700E+02,1.2400E+02,3.2500E+01,3.6500E+00,4.3600E-01,1.8900E-02,3.0700E+04,9.0400E+03,3.2900E+03,6.1000E+02,7.9100E+01,4.8100E+00,1.2000E+00,1.5700E+05,6.8700E+04,3.3800E+04,6.4900E+03,2.3500E+03,1.5000E+03,4.6900E+02
+1989-10-20 15:10:00.000,5.2800E+05,3.3000E+04,9.7500E+03,3.6000E+03,6.3200E+02,6.5200E+01,3.3300E+00,4.0300E-01,4.0600E+02,1.3100E+02,3.4000E+01,3.7200E+00,4.3800E-01,2.0600E-02,3.2800E+04,9.4200E+03,3.3300E+03,6.2400E+02,8.0500E+01,4.8200E+00,1.1900E+00,1.6500E+05,7.0600E+04,3.4400E+04,6.5900E+03,2.3800E+03,1.5100E+03,4.7000E+02
+1989-10-20 15:15:00.000,5.4200E+05,-99999.0,9.9100E+03,3.7000E+03,6.4600E+02,6.6800E+01,3.4800E+00,4.2000E-01,4.1800E+02,1.3700E+02,3.6300E+01,3.9900E+00,4.6900E-01,2.1600E-02,3.2500E+04,9.5700E+03,3.4200E+03,6.3700E+02,8.2400E+01,5.0500E+00,1.2500E+00,1.6600E+05,7.2100E+04,3.5200E+04,6.7800E+03,2.4600E+03,1.5700E+03,4.9100E+02
+1989-10-20 15:20:00.000,5.7100E+05,3.3400E+04,1.0500E+04,3.9200E+03,6.7900E+02,7.1900E+01,3.6800E+00,4.4200E-01,4.4900E+02,1.4900E+02,3.9400E+01,4.5100E+00,5.0600E-01,2.3200E-02,3.3200E+04,1.0100E+04,3.6200E+03,6.7000E+02,8.8700E+01,5.3500E+00,1.3100E+00,1.7300E+05,7.6400E+04,3.7200E+04,7.2300E+03,2.6200E+03,1.6700E+03,5.1800E+02
+1989-10-20 15:25:00.000,6.1700E+05,3.6600E+04,1.1300E+04,4.2500E+03,7.4000E+02,7.7400E+01,3.7700E+00,4.5300E-01,5.1600E+02,1.7100E+02,4.5400E+01,4.8600E+00,5.2500E-01,2.1500E-02,3.6300E+04,1.0900E+04,3.9300E+03,7.2900E+02,9.5700E+01,5.4600E+00,1.3400E+00,1.8800E+05,8.2600E+04,4.0400E+04,7.7600E+03,2.7800E+03,1.7400E+03,5.3100E+02
+1989-10-20 15:30:00.000,6.1400E+05,4.0300E+04,1.1900E+04,4.3500E+03,7.2800E+02,7.4300E+01,3.6700E+00,4.3800E-01,5.5000E+02,1.7500E+02,4.3900E+01,4.7000E+00,5.1600E-01,2.1100E-02,4.0000E+04,1.1500E+04,4.0400E+03,7.1800E+02,9.1600E+01,5.3300E+00,1.3000E+00,2.0000E+05,8.4500E+04,4.0300E+04,7.5000E+03,2.6800E+03,1.6900E+03,5.1500E+02
+1989-10-20 15:35:00.000,6.3200E+05,4.3300E+04,1.2700E+04,4.5000E+03,7.4600E+02,7.3300E+01,3.6100E+00,4.3100E-01,6.0100E+02,1.8600E+02,4.4900E+01,4.7000E+00,5.0200E-01,2.0300E-02,4.3000E+04,1.2300E+04,4.2000E+03,7.3600E+02,9.0600E+01,5.2400E+00,1.2800E+00,2.1200E+05,8.8300E+04,4.1400E+04,7.4800E+03,2.6400E+03,1.6600E+03,5.0700E+02
+1989-10-20 15:40:00.000,6.4700E+05,4.1500E+04,1.2700E+04,4.5700E+03,7.5700E+02,7.3300E+01,3.5600E+00,4.2400E-01,5.8500E+02,1.8800E+02,4.7100E+01,4.7200E+00,5.0200E-01,1.9300E-02,4.1300E+04,1.2300E+04,4.2800E+03,7.4800E+02,9.0600E+01,5.1600E+00,1.2600E+00,2.0900E+05,8.9100E+04,4.1900E+04,7.4800E+03,2.6200E+03,1.6500E+03,4.9900E+02
+1989-10-20 15:45:00.000,6.4300E+05,3.9800E+04,1.2600E+04,4.5300E+03,7.5200E+02,7.3300E+01,3.4700E+00,4.1000E-01,5.8100E+02,1.9200E+02,4.6300E+01,4.7800E+00,4.9500E-01,2.0000E-02,3.9600E+04,1.2200E+04,4.2400E+03,7.4300E+02,9.0600E+01,5.0400E+00,1.2200E+00,2.0500E+05,8.8300E+04,4.1600E+04,7.4600E+03,2.6000E+03,1.6200E+03,4.8500E+02
+1989-10-20 15:50:00.000,6.1700E+05,3.7600E+04,1.2200E+04,4.4600E+03,7.2800E+02,7.2400E+01,3.4400E+00,4.0900E-01,5.5000E+02,1.8600E+02,4.6100E+01,4.6800E+00,4.7400E-01,1.7600E-02,3.7300E+04,1.1800E+04,4.1700E+03,7.1900E+02,8.9500E+01,5.0000E+00,1.2100E+00,1.9600E+05,8.6100E+04,4.0700E+04,7.3500E+03,2.5700E+03,1.6100E+03,4.8300E+02
+1989-10-20 15:55:00.000,6.3500E+05,3.9100E+04,1.2500E+04,4.5600E+03,7.4300E+02,7.2400E+01,3.3800E+00,4.0400E-01,5.8300E+02,1.9700E+02,4.7500E+01,4.7500E+00,4.9100E-01,1.9800E-02,3.8900E+04,1.2100E+04,4.2700E+03,7.3500E+02,8.9700E+01,4.9000E+00,1.2000E+00,2.0200E+05,8.8100E+04,4.1500E+04,7.3600E+03,2.5600E+03,1.5900E+03,4.7500E+02
+1989-10-20 16:00:00.000,6.5000E+05,4.3300E+04,1.3100E+04,4.7600E+03,7.4500E+02,6.9700E+01,3.3400E+00,3.9900E-01,6.5000E+02,2.1300E+02,4.8500E+01,4.7200E+00,4.7800E-01,1.8800E-02,4.3000E+04,1.2700E+04,4.4900E+03,7.3600E+02,8.6100E+01,4.8500E+00,1.1800E+00,2.1600E+05,9.1200E+04,4.2200E+04,7.1900E+03,2.4800E+03,1.5500E+03,4.6900E+02
+1989-10-20 16:05:00.000,6.4900E+05,4.8200E+04,1.4200E+04,4.8100E+03,7.2900E+02,6.9000E+01,3.2900E+00,3.8700E-01,7.1100E+02,2.1500E+02,4.7900E+01,4.5300E+00,4.6800E-01,1.8700E-02,4.8000E+04,1.3900E+04,4.5300E+03,7.2100E+02,8.5100E+01,4.7800E+00,1.1500E+00,2.3300E+05,9.4200E+04,4.1900E+04,7.0800E+03,2.4500E+03,1.5300E+03,4.5900E+02
+1989-10-20 16:10:00.000,6.2200E+05,5.0400E+04,1.4300E+04,4.7600E+03,7.2600E+02,6.8900E+01,3.2000E+00,3.8200E-01,7.4500E+02,2.1600E+02,4.6300E+01,4.6200E+00,4.5300E-01,1.8100E-02,5.0100E+04,1.4000E+04,4.4900E+03,7.1800E+02,8.5300E+01,4.6500E+00,1.1300E+00,2.3800E+05,9.4200E+04,4.1700E+04,7.0500E+03,2.4300E+03,1.5100E+03,4.5000E+02
+1989-10-20 16:15:00.000,6.2200E+05,5.3500E+04,1.4400E+04,4.7600E+03,7.1800E+02,6.7800E+01,3.1400E+00,3.7400E-01,7.6700E+02,2.2300E+02,4.6900E+01,4.4400E+00,4.3700E-01,1.9000E-02,5.3200E+04,1.4100E+04,4.5000E+03,7.1000E+02,8.3900E+01,4.5600E+00,1.1100E+00,2.4400E+05,9.4200E+04,4.1400E+04,6.9500E+03,2.3900E+03,1.4800E+03,4.4100E+02
+1989-10-20 16:20:00.000,6.1700E+05,5.4600E+04,1.4300E+04,4.7000E+03,7.0100E+02,6.5200E+01,3.0500E+00,3.6500E-01,7.8700E+02,2.2500E+02,4.8100E+01,4.5100E+00,4.4900E-01,1.7300E-02,5.4500E+04,1.4000E+04,4.4400E+03,6.9300E+02,8.0700E+01,4.4200E+00,1.0800E+00,2.4500E+05,9.2900E+04,4.0600E+04,6.7100E+03,2.3000E+03,1.4300E+03,4.2900E+02
+1989-10-20 16:25:00.000,6.0000E+05,5.5000E+04,1.3600E+04,4.5000E+03,6.8200E+02,6.3800E+01,3.0100E+00,3.5500E-01,7.6400E+02,2.2200E+02,4.7800E+01,4.3600E+00,4.3800E-01,1.6100E-02,5.4700E+04,1.3300E+04,4.2400E+03,6.7500E+02,7.8900E+01,4.3700E+00,1.0500E+00,2.4000E+05,8.9100E+04,3.9200E+04,6.5800E+03,2.2600E+03,1.4100E+03,4.2100E+02
+1989-10-20 16:30:00.000,6.0400E+05,6.4900E+04,1.4500E+04,4.4400E+03,6.7800E+02,6.3100E+01,2.8900E+00,3.4700E-01,8.8100E+02,2.3100E+02,4.8100E+01,4.2800E+00,4.3200E-01,1.7100E-02,6.4700E+04,1.4200E+04,4.1900E+03,6.7000E+02,7.8200E+01,4.1900E+00,1.0300E+00,2.6500E+05,9.1000E+04,3.8800E+04,6.4900E+03,2.2200E+03,1.3700E+03,4.0700E+02
+1989-10-20 16:35:00.000,5.9600E+05,7.1000E+04,1.4600E+04,4.2300E+03,6.7100E+02,6.1700E+01,2.8000E+00,3.3300E-01,8.9900E+02,2.2500E+02,4.7100E+01,4.2500E+00,4.0600E-01,1.5400E-02,7.0800E+04,1.4300E+04,3.9900E+03,6.6400E+02,7.6400E+01,4.0600E+00,9.8600E-01,2.7700E+05,8.9500E+04,3.7800E+04,6.3500E+03,2.1600E+03,1.3300E+03,3.9300E+02
+1989-10-20 16:40:00.000,5.9000E+05,7.4800E+04,1.4700E+04,4.2000E+03,6.6400E+02,6.0700E+01,2.7500E+00,3.2700E-01,9.2300E+02,2.1900E+02,4.6500E+01,4.2200E+00,4.0600E-01,1.6500E-02,7.4600E+04,1.4400E+04,3.9600E+03,6.5800E+02,7.5200E+01,3.9900E+00,9.7100E-01,2.8400E+05,8.9500E+04,3.7400E+04,6.2700E+03,2.1200E+03,1.3100E+03,3.8600E+02
+1989-10-20 16:45:00.000,5.7900E+05,7.2900E+04,1.3900E+04,4.1200E+03,6.5800E+02,6.0000E+01,2.7100E+00,3.2600E-01,8.7500E+02,2.2000E+02,4.6600E+01,4.2500E+00,4.1000E-01,1.4800E-02,7.2800E+04,1.3600E+04,3.8900E+03,6.5200E+02,7.4500E+01,3.9300E+00,9.6600E-01,2.7500E+05,8.6700E+04,3.6900E+04,6.1900E+03,2.1000E+03,1.2900E+03,3.8200E+02
+1989-10-20 16:50:00.000,6.0800E+05,8.3900E+04,1.5100E+04,4.2700E+03,6.7500E+02,6.1000E+01,2.6500E+00,3.1800E-01,9.9800E+02,2.3900E+02,4.9200E+01,4.2800E+00,3.9500E-01,1.4000E-02,8.3800E+04,1.4800E+04,4.0300E+03,6.6800E+02,7.5700E+01,3.8400E+00,9.4200E-01,3.0500E+05,9.1400E+04,3.8000E+04,6.3000E+03,2.1000E+03,1.2900E+03,3.7300E+02
+1989-10-20 16:55:00.000,5.9600E+05,6.7900E+04,1.4100E+04,4.5800E+03,6.6500E+02,5.7500E+01,2.4900E+00,2.9800E-01,8.1800E+02,2.2300E+02,4.6900E+01,3.8500E+00,3.7700E-01,1.3600E-02,6.7800E+04,1.3800E+04,4.3600E+03,6.5900E+02,7.1400E+01,3.6100E+00,8.8300E-01,2.6900E+05,9.0400E+04,3.8700E+04,6.0100E+03,1.9800E+03,1.2100E+03,3.5000E+02

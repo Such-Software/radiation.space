@@ -26,6 +26,22 @@ Unresolved discrepancies:
   measurement in Columbus. The thinnest sectors, whose end point of 3 g/cm² is an assumption,
   carry most of the trapped-proton dose; behind a uniform 20 to 30 g/cm² the two agree better.
 
+## Live solar particle spectra
+
+During a solar particle event the live job fits a spectrum to the GOES proton channels every five
+minutes. Summed over the events of the storm library, those spectra can be set against the event
+fluence fits the model's presets use [@tylka_dietrich_2009] [@hu_semones_2022]. For the two
+storms that have such a preset, the measured spectra agree with it once each sum stops at the
+flare that began the next ground level enhancement: 0.92 to 1.03 times the preset for 19 to 22
+October 1989, and 0.78 to 1.23 times for 28 to 29 October 2003, above 10, 30, 60 and 100 MeV,
+within the 0.7 to 1.4 the presets themselves achieve against GOES. Summed over NOAA's whole
+event [@swpc_sep_list], which runs on through the later enhancements, October 1989 is 1.5 to 1.8
+times the preset and October 2003 0.92 to 1.46 times. Over the same spans the summed fits are 0.84
+to 1.17 times the summed GOES channels they were fitted to, and those channels, summed to the X10
+flare of 29 October 2003, give the GOES fluences Cane et al. (2006) published for that event
+within 1 %. The table "SEP spectra fitted to GOES in the storm library" below has every event of
+the four storms.
+
 ## Figures
 
 {{figure: engine/validation/fig_gcr_vs_ams02.png | GCR proton flux at 1 AU compared with AMS-02 (2011 to 2013). Blue: φ from neutron monitors; orange: φ refit to 670 MV. Lower panel: model/measurement.}}

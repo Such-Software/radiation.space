@@ -15,6 +15,10 @@ same rows.
 | Replay, hour not yet derived | the browser                         | the archive or library day files of t and the day before |
 | Model mode                   | nobody: the visitor sets the inputs |                                                          |
 
+The live job's call is in `services/ingest/physics.mjs`: it reads the archive back from the
+protons window until an event in progress has its start and the day before it, up to
+`sepLookbackDays` (14), and publishes the result in dose now (live-data.md).
+
 ## The contract
 
 `inputsAt(snapshot)` in `inputs.js` takes
@@ -27,13 +31,15 @@ same rows.
 | `sepSince` | optional: the start of an event in progress when the rows do not reach it                     |
 | `kp`       | rows of the `kp` feed, `[interval start, Kp]`                                                 |
 | `kp1m`     | rows of the `kp1m` feed, `[time, estimated Kp]`                                               |
-| `wind`     | optional: the newest L1 solar-wind row                                                        |
+| `wind`     | optional: the newest L1 solar-wind row, `{ t, speed }`                                        |
 
-and returns `{ t, phi, kp, sep, solar, wind, flags, conventions, rules }`. Each input carries its
-value, whether it was measured, its source, its basis in words and its own flags. `sep` is null
-outside an event; during one it holds the fitted Band parameters or the fallback table, each
-channel's measurement, background, point or limit and fit, and `spectrum`, the object
-`evaluate()` takes with `sepMode: 'rate'`. `scenarioInputs(inputs)` gives the scenario fields
+and returns `{ t, phi, kp, protons, sep, solar, wind, flags, conventions, rules }`. Each input
+carries `value` (null when there is none), `measured` (a measurement, or a published or assumed
+value), its basis in words, its source and its own flags; `protons` is the newest ≥10 MeV flux,
+the measurement that decides whether an event is on. `sep` is null outside an event; during one it
+holds the fitted Band parameters or the fallback table, each channel's measurement, background,
+point or limit and fit, its basis, and `spectrum`, the object `evaluate()` takes with
+`sepMode: 'rate'`. `scenarioInputs(inputs)` gives the scenario fields
 (`phi`, `kp`, `solar`, `sep`, `sepMode`) for the model.
 
 ## Rules and choices
@@ -46,8 +52,9 @@ channel's measurement, background, point or limit and fit, and `spectrum`, the o
 - `CONVENTIONS`, our own choices, each with its reason in a comment: the background (median of
   the day before the event start), the point-or-limit rule (I − B ≥ B), the fitted channels (≥5 to
   ≥500 MeV, not ≥1 MeV), the fit's bounds and starting grid, the gap and staleness limits (the
-  feeds' own `staleMin`), the Kp estimate's median window, the default Kp and the assumed belt
-  epoch (AP8/AE8 MIN).
+  feeds' own `staleMin`), the Kp estimate's median window, the default Kp, the assumed belt
+  epoch (AP8/AE8 MIN), how far back the live job looks for an event's start, and the digits of
+  dose-now ranges.
 
 A test holds the staleness limits and the fitted channels to `services/ingest/feeds.mjs`.
 
@@ -72,8 +79,9 @@ A fit takes 2 to 50 ms in Node.
 ## Flags
 
 `flags.js` gives each flag code one text and its references; the live job, the card and Details
-print those words. A test fails when a module raises a code without a text, or a text has no
-raiser.
+print those words. The inputs raise the codes about φ, Kp and the SEP; dose now raises those
+marked `about: 'dose'` (`DOSE_FLAGS` in `services/ingest/physics.mjs`). A test fails when a module
+raises a code without a text, or a text has no raiser.
 
 ## Tests and fixtures
 
@@ -90,8 +98,8 @@ raiser.
 
 ## Not yet
 
-- The derived product that publishes these inputs and the doses computed with them (the live job's
-  `derive.mjs`), and their use in the browser.
+- Their use in the browser: the live scenario from `summary.derived.inputs`, and replay from the
+  derived history (`derive.mjs` publishes both; see live-data.md, "Dose now").
 - For GOES-16 onward, comparing the fitted spectrum with SWPC's 13 differential channels (a
   reported number, not a gate).
 - φ from neutron monitors, hourly, and the licensing switch that goes with it.

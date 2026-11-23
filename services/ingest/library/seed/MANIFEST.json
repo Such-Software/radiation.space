@@ -1,0 +1,802 @@
+{
+ "v": 1,
+ "generator": "engine/scripts/build_library_seed.py",
+ "version": 1,
+ "files": [
+  {
+   "path": "dprotons/2024/2024-05-03.ndjson.gz",
+   "feed": "dprotons",
+   "day": "2024-05-03",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 9843,
+   "sha256": "eaa1de98c75f6f8cba2e713193b9d97a87a7ff53a1e7e3e2cb3fe3b73b966446",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240503_v3-0-2.nc",
+     "bytes": 602477,
+     "sha256": "4460c1af9362dff3e740d924fcf2adbfa3cf9c26c258f86cc85e1e473e512745"
+    }
+   ]
+  },
+  {
+   "path": "dprotons/2024/2024-05-04.ndjson.gz",
+   "feed": "dprotons",
+   "day": "2024-05-04",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 9037,
+   "sha256": "dd7c51ae95b806f6ca6e141a421ab4c429dbf4521c8086c54d3acde6f05d861e",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240504_v3-0-2.nc",
+     "bytes": 593358,
+     "sha256": "97189dfab75f49ce53b9f0fa71a80d6b39bd95b3e92c0a79aec228e48053d66f"
+    }
+   ]
+  },
+  {
+   "path": "dprotons/2024/2024-05-05.ndjson.gz",
+   "feed": "dprotons",
+   "day": "2024-05-05",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 8927,
+   "sha256": "28680adc4ac2ac73a126d83c1cac1281dd6ffbb7f6c44ccc9cdc5ce52f5dafce",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240505_v3-0-2.nc",
+     "bytes": 593272,
+     "sha256": "6ec7a94c0c4b597ce35c6e75546c401854b9125e23cd9f92f08952c17ca48095"
+    }
+   ]
+  },
+  {
+   "path": "dprotons/2024/2024-05-06.ndjson.gz",
+   "feed": "dprotons",
+   "day": "2024-05-06",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 8722,
+   "sha256": "8001d6487c73fb6a2335f356f7681c7a4642271ddda3c9eeb7ee5e1a2c3caae7",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240506_v3-0-2.nc",
+     "bytes": 589681,
+     "sha256": "94c4f004072022e82c29798202fbaf21961872b18ca30dd6d34cc1dabe80b623"
+    }
+   ]
+  },
+  {
+   "path": "dprotons/2024/2024-05-07.ndjson.gz",
+   "feed": "dprotons",
+   "day": "2024-05-07",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 8510,
+   "sha256": "23a9706f4e15bd91cd5a83b76597821319d5af67112d2753e3b6810c37f4a7ee",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240507_v3-0-2.nc",
+     "bytes": 587488,
+     "sha256": "9fac31a7b35119a1aceb7a64292f2725bcecc4d3cb213fc2c0a05fcf54bb14c2"
+    }
+   ]
+  },
+  {
+   "path": "dprotons/2024/2024-05-08.ndjson.gz",
+   "feed": "dprotons",
+   "day": "2024-05-08",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 9132,
+   "sha256": "57352f28c107b6738b1455ab8a258dc831da71df9e7f6f8a49a6bc153755faba",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240508_v3-0-2.nc",
+     "bytes": 592594,
+     "sha256": "99aced3448e8feacb5821a513b3d8908a47d5a7bcfef38fa94d94a58e1afd054"
+    }
+   ]
+  },
+  {
+   "path": "dprotons/2024/2024-05-09.ndjson.gz",
+   "feed": "dprotons",
+   "day": "2024-05-09",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 10930,
+   "sha256": "a20e2e21e9659d11221399a5a23ec2f3f5b6eb3fad4ff6c0157696bda22c3161",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240509_v3-0-2.nc",
+     "bytes": 620787,
+     "sha256": "8b9cc7032bb79bf1812d7fe1f1a843014e584aa4845329abe96525747aa05ed6"
+    }
+   ]
+  },
+  {
+   "path": "dprotons/2024/2024-05-10.ndjson.gz",
+   "feed": "dprotons",
+   "day": "2024-05-10",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 11636,
+   "sha256": "fb4f13528c0397a3904e25d7d15d5c09c9e0d1bdb234bad7f8fe044312dfd4e5",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240510_v3-0-2.nc",
+     "bytes": 636186,
+     "sha256": "e58ea0c0f384934d5814a5f1f00d9fa7374ac6f0f8d096e5038aca7a423fd912"
+    }
+   ]
+  },
+  {
+   "path": "dprotons/2024/2024-05-11.ndjson.gz",
+   "feed": "dprotons",
+   "day": "2024-05-11",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 12029,
+   "sha256": "981d3e9859e13181b617551e19edf289a643089f0b0878944e83847488d9c19c",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240511_v3-0-2.nc",
+     "bytes": 644250,
+     "sha256": "c515d1218cd56eae62acd559f7d5a0e3a6cd57e7e5695d395c7f53cd8b2e4ea3"
+    }
+   ]
+  },
+  {
+   "path": "dprotons/2024/2024-05-12.ndjson.gz",
+   "feed": "dprotons",
+   "day": "2024-05-12",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 11987,
+   "sha256": "9440a7d01470b413c5d3cc57c7dcda34ace6b00af00862bc0e31d6a69cbec122",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240512_v3-0-2.nc",
+     "bytes": 636873,
+     "sha256": "4cc099256096389e009c87f9f1c24ae8538b5253f2c896cadea902e4cd8b84c8"
+    }
+   ]
+  },
+  {
+   "path": "dprotons/2024/2024-05-13.ndjson.gz",
+   "feed": "dprotons",
+   "day": "2024-05-13",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 11624,
+   "sha256": "016911f1318a3fa4fcfe277e887c8d1de6a34b4ebe5223c4e4c3f30e7aa00d4c",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240513_v3-0-2.nc",
+     "bytes": 635436,
+     "sha256": "914ca1f34e77690a8cdc9ea28ad6b1ce7fffbb5264fae38ad01495494daf6437"
+    }
+   ]
+  },
+  {
+   "path": "dprotons/2024/2024-05-14.ndjson.gz",
+   "feed": "dprotons",
+   "day": "2024-05-14",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 11487,
+   "sha256": "6b8af857701ea1918c2408ec044c7141635b3de5bb136f32247408034dc44f08",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240514_v3-0-2.nc",
+     "bytes": 638033,
+     "sha256": "29ee6653f293142f9c81fe4ad6b4288e74373d214b957d044a21260d5fcf5e14"
+    }
+   ]
+  },
+  {
+   "path": "dprotons/2024/2024-05-15.ndjson.gz",
+   "feed": "dprotons",
+   "day": "2024-05-15",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 11370,
+   "sha256": "520495746824c1dfdbddebd380b659b77b532e9d43676e317a3c6a06929e2f1a",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240515_v3-0-2.nc",
+     "bytes": 638804,
+     "sha256": "11b2725f120fb5e515b5826cd09ab092f42dd153c7e30c192c6d661b4831df16"
+    }
+   ]
+  },
+  {
+   "path": "dprotons/2024/2024-05-16.ndjson.gz",
+   "feed": "dprotons",
+   "day": "2024-05-16",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 11197,
+   "sha256": "31b09f32b275f068cef72662513a65ffef260596d1cf9cdf9a8ae8bd06d012e0",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240516_v3-0-2.nc",
+     "bytes": 634720,
+     "sha256": "8676902702bb95736cfac9307f9b648850af1a5dde918b63a83725b8b0bf9996"
+    }
+   ]
+  },
+  {
+   "path": "protons/2024/2024-05-03.ndjson.gz",
+   "feed": "protons",
+   "day": "2024-05-03",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 6314,
+   "sha256": "1932b71f36732ec3f1bf51f43e786c6b18bf89e41ae93f20006668b1d0c7ead6",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240503_v3-0-2.nc",
+     "bytes": 602477,
+     "sha256": "4460c1af9362dff3e740d924fcf2adbfa3cf9c26c258f86cc85e1e473e512745"
+    }
+   ]
+  },
+  {
+   "path": "protons/2024/2024-05-04.ndjson.gz",
+   "feed": "protons",
+   "day": "2024-05-04",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 6265,
+   "sha256": "6dd77b93dd316ae56d1dd24d769c9d15678b1752ddc0d827fde18c8b6bb3b818",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240504_v3-0-2.nc",
+     "bytes": 593358,
+     "sha256": "97189dfab75f49ce53b9f0fa71a80d6b39bd95b3e92c0a79aec228e48053d66f"
+    }
+   ]
+  },
+  {
+   "path": "protons/2024/2024-05-05.ndjson.gz",
+   "feed": "protons",
+   "day": "2024-05-05",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 6288,
+   "sha256": "4ddb3f5189fd63f34e8edc91e8116633f00af15dbff88a6407d8e2c496d4395c",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240505_v3-0-2.nc",
+     "bytes": 593272,
+     "sha256": "6ec7a94c0c4b597ce35c6e75546c401854b9125e23cd9f92f08952c17ca48095"
+    }
+   ]
+  },
+  {
+   "path": "protons/2024/2024-05-06.ndjson.gz",
+   "feed": "protons",
+   "day": "2024-05-06",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 6321,
+   "sha256": "45c9bf275f02e06c64c693e93415494798c8c107b104a30899d61d3546c3c540",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240506_v3-0-2.nc",
+     "bytes": 589681,
+     "sha256": "94c4f004072022e82c29798202fbaf21961872b18ca30dd6d34cc1dabe80b623"
+    }
+   ]
+  },
+  {
+   "path": "protons/2024/2024-05-07.ndjson.gz",
+   "feed": "protons",
+   "day": "2024-05-07",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 6196,
+   "sha256": "fb26599345e8b2d0d16809589259966cd5881c783e0df5c74f60dedc8a96300c",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240507_v3-0-2.nc",
+     "bytes": 587488,
+     "sha256": "9fac31a7b35119a1aceb7a64292f2725bcecc4d3cb213fc2c0a05fcf54bb14c2"
+    }
+   ]
+  },
+  {
+   "path": "protons/2024/2024-05-08.ndjson.gz",
+   "feed": "protons",
+   "day": "2024-05-08",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 6250,
+   "sha256": "8459965130fc3509f8a3fe3434569c19fbc181ffc9d6db2df6824f9e1b218504",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240508_v3-0-2.nc",
+     "bytes": 592594,
+     "sha256": "99aced3448e8feacb5821a513b3d8908a47d5a7bcfef38fa94d94a58e1afd054"
+    }
+   ]
+  },
+  {
+   "path": "protons/2024/2024-05-09.ndjson.gz",
+   "feed": "protons",
+   "day": "2024-05-09",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 6558,
+   "sha256": "9e093444ef7bb5d9477612e2535143696a1d276ea5fcc1ae9c970f33da901fbf",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240509_v3-0-2.nc",
+     "bytes": 620787,
+     "sha256": "8b9cc7032bb79bf1812d7fe1f1a843014e584aa4845329abe96525747aa05ed6"
+    }
+   ]
+  },
+  {
+   "path": "protons/2024/2024-05-10.ndjson.gz",
+   "feed": "protons",
+   "day": "2024-05-10",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 7146,
+   "sha256": "793658719d4b3e66c867f4a5738faba927b1142f9cf83c9276c4a62c175831f4",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240510_v3-0-2.nc",
+     "bytes": 636186,
+     "sha256": "e58ea0c0f384934d5814a5f1f00d9fa7374ac6f0f8d096e5038aca7a423fd912"
+    }
+   ]
+  },
+  {
+   "path": "protons/2024/2024-05-11.ndjson.gz",
+   "feed": "protons",
+   "day": "2024-05-11",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 7261,
+   "sha256": "66507875d81fcf100ff2f0439d2e5b9b0bb48c118b98cdbd3a3f852f0fff0f42",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240511_v3-0-2.nc",
+     "bytes": 644250,
+     "sha256": "c515d1218cd56eae62acd559f7d5a0e3a6cd57e7e5695d395c7f53cd8b2e4ea3"
+    }
+   ]
+  },
+  {
+   "path": "protons/2024/2024-05-12.ndjson.gz",
+   "feed": "protons",
+   "day": "2024-05-12",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 7219,
+   "sha256": "4e3e4108a2d7fbe9232007bebfccf8e2d5fb9746dfca3aaefe2cdcc410621e1b",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240512_v3-0-2.nc",
+     "bytes": 636873,
+     "sha256": "4cc099256096389e009c87f9f1c24ae8538b5253f2c896cadea902e4cd8b84c8"
+    }
+   ]
+  },
+  {
+   "path": "protons/2024/2024-05-13.ndjson.gz",
+   "feed": "protons",
+   "day": "2024-05-13",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 7107,
+   "sha256": "bbfa51778a1bc6e2d41f5c95f7e15a7adca6404d498d5dd89cec4c5ac0d3a473",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240513_v3-0-2.nc",
+     "bytes": 635436,
+     "sha256": "914ca1f34e77690a8cdc9ea28ad6b1ce7fffbb5264fae38ad01495494daf6437"
+    }
+   ]
+  },
+  {
+   "path": "protons/2024/2024-05-14.ndjson.gz",
+   "feed": "protons",
+   "day": "2024-05-14",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 7153,
+   "sha256": "eb617fd83758df2a22dfb119f2d349a711dfee24f76bff21a723b3302284e422",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240514_v3-0-2.nc",
+     "bytes": 638033,
+     "sha256": "29ee6653f293142f9c81fe4ad6b4288e74373d214b957d044a21260d5fcf5e14"
+    }
+   ]
+  },
+  {
+   "path": "protons/2024/2024-05-15.ndjson.gz",
+   "feed": "protons",
+   "day": "2024-05-15",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 6880,
+   "sha256": "5acd27492dcfc90649331ac5e6431bc9dd399eaea2dea7b278bafa0f529bc622",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240515_v3-0-2.nc",
+     "bytes": 638804,
+     "sha256": "11b2725f120fb5e515b5826cd09ab092f42dd153c7e30c192c6d661b4831df16"
+    }
+   ]
+  },
+  {
+   "path": "protons/2024/2024-05-16.ndjson.gz",
+   "feed": "protons",
+   "day": "2024-05-16",
+   "storm": "2024-05",
+   "rows": 288,
+   "bytes": 6908,
+   "sha256": "85313f1ad597da2154120757170611963374608b89193b94781b7d3c3fc36d00",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240516_v3-0-2.nc",
+     "bytes": 634720,
+     "sha256": "8676902702bb95736cfac9307f9b648850af1a5dde918b63a83725b8b0bf9996"
+    }
+   ]
+  },
+  {
+   "path": "xrays/2024/2024-05-03.ndjson.gz",
+   "feed": "xrays",
+   "day": "2024-05-03",
+   "storm": "2024-05",
+   "rows": 1440,
+   "bytes": 4519,
+   "sha256": "43b06e57965928c9a1bb29449d72b221040d2fbca795acd7d9b0f2f7bb696e07",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/xrsf-l2-avg1m_science/2024/05/sci_xrsf-l2-avg1m_g16_d20240503_v2-2-2.nc",
+     "bytes": 241923,
+     "sha256": "790c2c594dc27e3908430583bd43d0149ca8bb2363372286302f85c720d4dc8f"
+    }
+   ],
+   "flagged_values": 2700
+  },
+  {
+   "path": "xrays/2024/2024-05-04.ndjson.gz",
+   "feed": "xrays",
+   "day": "2024-05-04",
+   "storm": "2024-05",
+   "rows": 1440,
+   "bytes": 12099,
+   "sha256": "18e860d4006e63355c786f80f29f36497843ff34b9e56e0ea582510f3f808f97",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/xrsf-l2-avg1m_science/2024/05/sci_xrsf-l2-avg1m_g16_d20240504_v2-2-2.nc",
+     "bytes": 300706,
+     "sha256": "b6a310fe5931d7f059d577a4569f6e7112fc65519bb99bd3386edc0169459d6e"
+    }
+   ],
+   "flagged_values": 0
+  },
+  {
+   "path": "xrays/2024/2024-05-05.ndjson.gz",
+   "feed": "xrays",
+   "day": "2024-05-05",
+   "storm": "2024-05",
+   "rows": 1440,
+   "bytes": 12347,
+   "sha256": "29fd4d04a107d44aca227f22ea5ad15975adc63a61fc91fcc70f6e0ecf3a9424",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/xrsf-l2-avg1m_science/2024/05/sci_xrsf-l2-avg1m_g16_d20240505_v2-2-2.nc",
+     "bytes": 300857,
+     "sha256": "41c93cb4f4e01edb7448842b1d9f2c9a75673a6735ca1d79b7eb7921090f609c"
+    }
+   ],
+   "flagged_values": 0
+  },
+  {
+   "path": "xrays/2024/2024-05-06.ndjson.gz",
+   "feed": "xrays",
+   "day": "2024-05-06",
+   "storm": "2024-05",
+   "rows": 1440,
+   "bytes": 12414,
+   "sha256": "d2fb7df15b030e16ff7ed2120d1d8bf46b9754f58fe0c5ec71eaa13a433662c7",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/xrsf-l2-avg1m_science/2024/05/sci_xrsf-l2-avg1m_g16_d20240506_v2-2-2.nc",
+     "bytes": 300751,
+     "sha256": "ae62df22417f91c3e903d18fd6be026730b388b52e9e02d8f0e3626650fbd770"
+    }
+   ],
+   "flagged_values": 0
+  },
+  {
+   "path": "xrays/2024/2024-05-07.ndjson.gz",
+   "feed": "xrays",
+   "day": "2024-05-07",
+   "storm": "2024-05",
+   "rows": 1440,
+   "bytes": 12222,
+   "sha256": "3671a904b1ae1d5f454872cd9775ca90c81a815359c5c862fdb96be2f84d43d0",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/xrsf-l2-avg1m_science/2024/05/sci_xrsf-l2-avg1m_g16_d20240507_v2-2-2.nc",
+     "bytes": 301209,
+     "sha256": "0733f4e6915861959c1d161ae606a52167131c88ad8edcf16b88f06c935b063b"
+    }
+   ],
+   "flagged_values": 0
+  },
+  {
+   "path": "xrays/2024/2024-05-08.ndjson.gz",
+   "feed": "xrays",
+   "day": "2024-05-08",
+   "storm": "2024-05",
+   "rows": 1440,
+   "bytes": 12285,
+   "sha256": "a61f3240c1a3e67726bd877f491e757b36d8742c42a583aa91374ca5ee495516",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/xrsf-l2-avg1m_science/2024/05/sci_xrsf-l2-avg1m_g16_d20240508_v2-2-2.nc",
+     "bytes": 299790,
+     "sha256": "68439b93411d8c43076fc9dc08fcf81c7f9b85dbd6936e69e8ca8ffd4a97b7f1"
+    }
+   ],
+   "flagged_values": 0
+  },
+  {
+   "path": "xrays/2024/2024-05-09.ndjson.gz",
+   "feed": "xrays",
+   "day": "2024-05-09",
+   "storm": "2024-05",
+   "rows": 1440,
+   "bytes": 12206,
+   "sha256": "e73952546fb15af909da51d1607f7b7124bf14f912682250989d57ea633f66da",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/xrsf-l2-avg1m_science/2024/05/sci_xrsf-l2-avg1m_g16_d20240509_v2-2-2.nc",
+     "bytes": 300481,
+     "sha256": "0f457f2ed5bb51fc8522d19e95c1006d58768af87684b9cc054d73bdd347d936"
+    }
+   ],
+   "flagged_values": 6
+  },
+  {
+   "path": "xrays/2024/2024-05-10.ndjson.gz",
+   "feed": "xrays",
+   "day": "2024-05-10",
+   "storm": "2024-05",
+   "rows": 1440,
+   "bytes": 12149,
+   "sha256": "cf1d52076b7cbfd671b034f34a4c611a81ea333bed9ec056c198ac8b922808fc",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/xrsf-l2-avg1m_science/2024/05/sci_xrsf-l2-avg1m_g16_d20240510_v2-2-2.nc",
+     "bytes": 301570,
+     "sha256": "93146eb0a920a8c0cfe5f74897c90978e17006f8280dcc73a5f99aeafec8ba16"
+    }
+   ],
+   "flagged_values": 8
+  },
+  {
+   "path": "xrays/2024/2024-05-11.ndjson.gz",
+   "feed": "xrays",
+   "day": "2024-05-11",
+   "storm": "2024-05",
+   "rows": 1440,
+   "bytes": 12287,
+   "sha256": "c9f53b0a4278de018658308fffb1a649e7f334003b1804271ab6316807ff43c4",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/xrsf-l2-avg1m_science/2024/05/sci_xrsf-l2-avg1m_g16_d20240511_v2-2-2.nc",
+     "bytes": 302358,
+     "sha256": "3c182c423a4c94bd87872705362d7ae1f209b5e42cdfe7ac86ef78db3498e3fc"
+    }
+   ],
+   "flagged_values": 0
+  },
+  {
+   "path": "xrays/2024/2024-05-12.ndjson.gz",
+   "feed": "xrays",
+   "day": "2024-05-12",
+   "storm": "2024-05",
+   "rows": 1440,
+   "bytes": 12079,
+   "sha256": "a9883baa383f0b2de225a952e4824c6038b307045c8bd9a55ecb2c37b82426f8",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/xrsf-l2-avg1m_science/2024/05/sci_xrsf-l2-avg1m_g16_d20240512_v2-2-2.nc",
+     "bytes": 301657,
+     "sha256": "924c0f020a67a16ea2da2f881ea9f313e694ab0cae8b77b0bfdf08f646d51a80"
+    }
+   ],
+   "flagged_values": 0
+  },
+  {
+   "path": "xrays/2024/2024-05-13.ndjson.gz",
+   "feed": "xrays",
+   "day": "2024-05-13",
+   "storm": "2024-05",
+   "rows": 1440,
+   "bytes": 11929,
+   "sha256": "50e89d2364bbd136ec019195d517003e7e3d47d803bf793206e7166548e2b823",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/xrsf-l2-avg1m_science/2024/05/sci_xrsf-l2-avg1m_g16_d20240513_v2-2-2.nc",
+     "bytes": 300339,
+     "sha256": "15afd5e7cd3ec49b9210d71dacce8f82f96a424977890dbca1f3ffdbcdfab44d"
+    }
+   ],
+   "flagged_values": 2
+  },
+  {
+   "path": "xrays/2024/2024-05-14.ndjson.gz",
+   "feed": "xrays",
+   "day": "2024-05-14",
+   "storm": "2024-05",
+   "rows": 1440,
+   "bytes": 12084,
+   "sha256": "f9a3f40b591eba2cb314219e7ce6fadc07b65dab1aeeec97158866645904d540",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/xrsf-l2-avg1m_science/2024/05/sci_xrsf-l2-avg1m_g16_d20240514_v2-2-2.nc",
+     "bytes": 299251,
+     "sha256": "28b92060002b8ab075f6c8ee80727c98c9ca706da594c273830fcd9c94995ffd"
+    }
+   ],
+   "flagged_values": 0
+  },
+  {
+   "path": "xrays/2024/2024-05-15.ndjson.gz",
+   "feed": "xrays",
+   "day": "2024-05-15",
+   "storm": "2024-05",
+   "rows": 1440,
+   "bytes": 12050,
+   "sha256": "1a009449deb8e16bfcd0745dfc8123e71f600ec7b7cc57cab9da0d09d6426cf6",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/xrsf-l2-avg1m_science/2024/05/sci_xrsf-l2-avg1m_g16_d20240515_v2-2-2.nc",
+     "bytes": 298920,
+     "sha256": "d189a414386ac5529e01d9cf057d45acabb3e1379148cc192d8eccc242f7f5d8"
+    }
+   ],
+   "flagged_values": 0
+  },
+  {
+   "path": "xrays/2024/2024-05-16.ndjson.gz",
+   "feed": "xrays",
+   "day": "2024-05-16",
+   "storm": "2024-05",
+   "rows": 1440,
+   "bytes": 11280,
+   "sha256": "a1a164b2f3d8b1bbbd29834c518ebd7791034b50e70cd7f2df3f887bbf117587",
+   "upstream": [
+    {
+     "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/xrsf-l2-avg1m_science/2024/05/sci_xrsf-l2-avg1m_g16_d20240516_v2-2-2.nc",
+     "bytes": 296395,
+     "sha256": "b9df3116a60678c63762a73a89ad08994ed619335adeb3db95ffeebe26a49d66"
+    }
+   ],
+   "flagged_values": 0
+  }
+ ],
+ "storms": {
+  "2024-05": {
+   "satellite": "GOES-16",
+   "days": 14,
+   "dprotons_bands_keV": [
+    [
+     1020,
+     1860
+    ],
+    [
+     1900,
+     2300
+    ],
+    [
+     2310,
+     3340
+    ],
+    [
+     3400,
+     6480
+    ],
+    [
+     5840,
+     11000
+    ],
+    [
+     11640,
+     23270
+    ],
+    [
+     25400,
+     38600
+    ],
+    [
+     40750,
+     73850
+    ],
+    [
+     83300,
+     99150
+    ],
+    [
+     98150,
+     119500
+    ],
+    [
+     114500,
+     145500
+    ],
+    [
+     160000,
+     242000
+    ],
+    [
+     276000,
+     404000
+    ]
+   ],
+   "dprotons_effective_keV": [
+    1377,
+    2090,
+    2778,
+    4694,
+    8015,
+    16458,
+    31312,
+    54858,
+    90879,
+    108288,
+    129065,
+    196774,
+    333922
+   ]
+  }
+ },
+ "provenance": {
+  "protons": {
+   "source": "ncei_goesr_l2",
+   "product": "sgps-l2-avg5m",
+   "instrument": "SEISS SGPS (both sensors)",
+   "convention": "ge1 to ge100 derived by us from the 13 differential channels (power law between effective energies, integrated to 500 MeV, plus P11); ge500 is P11 >500 MeV as measured",
+   "derived": {
+    "ge1..ge100": "ours: engine/scripts/build_library_seed.py integrals()"
+   },
+   "shifted_to": null,
+   "license": "NOAA: \"These data may be redistributed and used without restriction.\"",
+   "satellite": "GOES-16"
+  },
+  "dprotons": {
+   "source": "ncei_goesr_l2",
+   "product": "sgps-l2-avg5m",
+   "instrument": "SEISS SGPS (both sensors)",
+   "convention": "AvgDiffProtonFlux, mean of the two sensors; band edges are the satellite's own (bands_keV), close to but not the labels SWPC publishes for GOES-18 and -19",
+   "derived": null,
+   "shifted_to": null,
+   "license": "NOAA: \"These data may be redistributed and used without restriction.\"",
+   "satellite": "GOES-16"
+  },
+  "xrays": {
+   "source": "ncei_goesr_l2",
+   "product": "xrsf-l2-avg1m_science",
+   "instrument": "EXIS XRS",
+   "convention": "science irradiance (xrsb_flux, xrsa_flux; electron contamination removed); minutes flagged eclipse, bad data or interpolated are missing; the scale SWPC uses since GOES-16",
+   "derived": null,
+   "shifted_to": null,
+   "license": "NOAA: \"These data may be redistributed and used without restriction.\"",
+   "satellite": "GOES-16"
+  }
+ }
+}

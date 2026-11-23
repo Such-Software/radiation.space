@@ -1,0 +1,130 @@
+{
+  "v": 1,
+  "about": "The curated storms of the historical library, the titles and checked numbers that events.mjs merges with the storm episodes found in the imported days (archive/events.json). Every number names its source in `ref`; `as` says whose reading it is. The window includes quiet days before and after. share_t is the moment a shared link to the storm opens on.",
+  "storms": [
+    {
+      "id": "2003-10",
+      "title": "Halloween storms, 2003",
+      "from": "2003-10-19",
+      "to": "2003-11-08",
+      "share_t": "2003-10-29T06:15:00Z",
+      "preset": "sep2003_oct28",
+      "summary": "Region 10486 produced X17, X10 and X28 flares between 28 October and 4 November 2003. Protons above 10 MeV reached 29,500 pfu, three ground level enhancements were recorded, and Kp reached 9.",
+      "flares": [
+        { "t": "2003-10-28T11:10:00Z", "class": "X17.2", "as": "as reported", "ref": "ngdc_goes_xrs_flares" },
+        { "t": "2003-10-29T20:49:00Z", "class": "X10", "as": "as reported", "ref": "ngdc_goes_xrs_flares" },
+        { "t": "2003-11-02T17:25:00Z", "class": "X8.3", "as": "as reported", "ref": "ngdc_goes_xrs_flares" },
+        { "t": "2003-11-04T19:50:00Z", "class": "X28", "as": "as reported", "ref": "ngdc_goes_xrs_flares" }
+      ],
+      "protons": [
+        { "t": "2003-10-29T06:15:00Z", "ge10_pfu": 29500, "as": "SWPC event list", "ref": "swpc_sep_list" }
+      ],
+      "kp_max": {
+        "value": 9,
+        "t": ["2003-10-29T06:00:00Z", "2003-10-30T18:00:00Z", "2003-10-30T21:00:00Z"],
+        "ref": "gfz_kp"
+      },
+      "gle": [
+        { "n": 65, "day": "2003-10-28" },
+        { "n": 66, "day": "2003-10-29" },
+        { "n": 67, "day": "2003-11-02" }
+      ],
+      "refs": ["swpc_sep_list", "ngdc_goes_xrs_flares", "gfz_kp", "oulu_gle_db"]
+    },
+    {
+      "id": "2024-05",
+      "title": "The May 2024 G5 storm",
+      "from": "2024-05-03",
+      "to": "2024-05-16",
+      "share_t": "2024-05-11T00:00:00Z",
+      "preset": null,
+      "summary": "An interplanetary shock reached the bow shock at 17:05 UTC on 10 May 2024, when the solar wind jumped from about 450 to 700 km/s, and Kp rose to 9, the top of NOAA's G scale. GOES-16 recorded X-class flares through the week, and a ground level enhancement followed on 11 May.",
+      "flares": [
+        {
+          "t": "2024-05-06T06:35:00Z",
+          "class": "X4.5",
+          "as": "GOES-16 science, our reading",
+          "ref": "ncei_goesr_l2"
+        },
+        {
+          "t": "2024-05-10T06:54:00Z",
+          "class": "X3.9",
+          "as": "GOES-16 science, our reading",
+          "ref": "ncei_goesr_l2"
+        },
+        {
+          "t": "2024-05-11T01:23:00Z",
+          "class": "X5.8",
+          "as": "GOES-16 science, our reading",
+          "ref": "ncei_goesr_l2"
+        },
+        {
+          "t": "2024-05-14T16:51:00Z",
+          "class": "X8.7",
+          "as": "GOES-16 science, our reading",
+          "ref": "ncei_goesr_l2"
+        }
+      ],
+      "protons": [
+        {
+          "t": "2024-05-10T17:45:00Z",
+          "ge10_pfu": 330.6,
+          "as": "GOES-16, integral derived by us from the differential channels",
+          "ref": "ncei_goesr_l2"
+        }
+      ],
+      "kp_max": { "value": 9, "t": ["2024-05-11T00:00:00Z", "2024-05-11T09:00:00Z"], "ref": "gfz_kp" },
+      "gle": [{ "n": 74, "day": "2024-05-11" }],
+      "refs": ["ncei_goesr_l2", "omni_hro", "gfz_kp", "oulu_gle_db", "swpc_scales"]
+    },
+    {
+      "id": "2017-09",
+      "title": "September 2017 flares",
+      "from": "2017-08-30",
+      "to": "2017-09-16",
+      "share_t": "2017-09-11T11:45:00Z",
+      "preset": null,
+      "summary": "Region 12673 produced an X9.3 flare on 6 September and an X8 on 10 September 2017. Protons above 10 MeV reached 844 pfu on 8 September and 1,490 pfu on 11 September, with a ground level enhancement on 10 September; Kp reached 8+.",
+      "flares": [
+        {
+          "t": "2017-09-06T12:02:00Z",
+          "class": "X9.3",
+          "as": "GOES-15 operational, our reading",
+          "ref": "ncei_goes_sem"
+        },
+        { "t": "2017-09-10T16:06:00Z", "class": "X8", "as": "SWPC event list", "ref": "swpc_sep_list" }
+      ],
+      "protons": [
+        { "t": "2017-09-08T00:35:00Z", "ge10_pfu": 844, "as": "SWPC event list", "ref": "swpc_sep_list" },
+        { "t": "2017-09-11T11:45:00Z", "ge10_pfu": 1490, "as": "SWPC event list", "ref": "swpc_sep_list" }
+      ],
+      "kp_max": { "value": 8.333, "t": ["2017-09-08T12:00:00Z"], "ref": "gfz_kp" },
+      "gle": [{ "n": 72, "day": "2017-09-10" }],
+      "refs": ["swpc_sep_list", "ncei_goes_sem", "gfz_kp", "oulu_gle_db"]
+    },
+    {
+      "id": "1989-10",
+      "title": "October 1989 proton storms",
+      "from": "1989-10-12",
+      "to": "1989-11-01",
+      "share_t": "1989-10-20T16:00:00Z",
+      "preset": "sep1989_oct19",
+      "summary": "An X13 flare in region 5747 on 19 October 1989 started a proton event that reached 40,000 pfu above 10 MeV the next day. Two more X flares followed, with three ground level enhancements in six days; Kp reached 8+.",
+      "flares": [
+        { "t": "1989-10-19T12:55:00Z", "class": "X13", "as": "as reported", "ref": "ngdc_goes_xrs_flares" },
+        { "t": "1989-10-22T17:57:00Z", "class": "X2.9", "as": "as reported", "ref": "ngdc_goes_xrs_flares" },
+        { "t": "1989-10-24T18:31:00Z", "class": "X5.7", "as": "as reported", "ref": "ngdc_goes_xrs_flares" }
+      ],
+      "protons": [
+        { "t": "1989-10-20T16:00:00Z", "ge10_pfu": 40000, "as": "SWPC event list", "ref": "swpc_sep_list" }
+      ],
+      "kp_max": { "value": 8.333, "t": ["1989-10-20T18:00:00Z", "1989-10-21T09:00:00Z"], "ref": "gfz_kp" },
+      "gle": [
+        { "n": 43, "day": "1989-10-19" },
+        { "n": 44, "day": "1989-10-22" },
+        { "n": 45, "day": "1989-10-24" }
+      ],
+      "refs": ["swpc_sep_list", "ngdc_goes_xrs_flares", "gfz_kp", "oulu_gle_db"]
+    }
+  ]
+}

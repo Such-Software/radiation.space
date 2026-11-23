@@ -1,0 +1,82 @@
+# PURPOSE: This file distributes the Kp index and ap index (one line per three-hour interval)
+# LICENSE: CC BY 4.0
+# SOURCE: Geomagnetic Observatory Niemegk, GFZ Helmholtz Centre for Geosciences
+# PLEASE CITE: Matzka, J., Stolle, C., Yamazaki, Y., Bronkalla, O. and Morschhauser, A., 2021. The geomagnetic Kp index 
+# and derived indices of geomagnetic activity. Space Weather, https://doi.org/10.1029/2020SW002641
+#
+# Kp, ap and Ap
+# The three-hourly equivalent planetary amplitude ap is derived from Kp and the daily equivalent planetary amplitude Ap is the daily mean of ap.
+# Kp is unitless. Ap and ap are unitless and can be multiplied by 2 nT to yield the average geomagnetic disturbance at 50 degree geomagnetic latitude.
+# Kp, ap and Ap were introduced by Bartels (1949, 1957) and are produced by Geomagnetic Observatory Niemegk, GFZ Helmholtz Centre for Geosciences.
+# Described in: Matzka et al. (2021), see reference above.
+# Data publication: Matzka, J., Bronkalla, O., Tornow, K., Elger, K. and Stolle, C., 2021. Geomagnetic Kp index. V. 1.0. GFZ Data Services, 
+# https://doi.org/10.5880/Kp.0001
+#
+# Short file description (for a detailed file description, see Kp_ap_Ap_SN_F107_format.txt):
+# 30 header lines, all starting with #
+# ASCII, blank separated and fixed length, missing data indicated by -1.000 for Kp and -1 for ap
+# YYYY MM DD is date of UT day, hh.h is starting time in hours of interval for which Kp and ap are given
+# hh._m is mid time in hours of interval for which Kp and ap are given 
+# days is days since 1932-01-01 00:00 UT to start of interval, days_m is days since 1932-01-01 00:00 UT to mid of interval
+# Kp, ap
+# D indicates if the Kp and ap values are definitive (D = 1) or preliminary (D=0)
+#
+#
+#
+#
+# The format for each line is (i stands for integer, f for float):
+#iii ii ii ff.f ff.ff fffff.fffff fffff.fffff ff.fff iiii i
+# The parameters in each line are:
+#YYY MM DD hh.h hh._m        days      days_m     Kp   ap D
+1989 10 20 00.0 01.50 21112.00000 21112.06250  2.333    9 1
+1989 10 20 03.0 04.50 21112.12500 21112.18750  3.000   15 1
+1989 10 20 06.0 07.50 21112.25000 21112.31250  4.333   32 1
+1989 10 20 09.0 10.50 21112.37500 21112.43750  6.667  111 1
+1989 10 20 12.0 13.50 21112.50000 21112.56250  7.667  179 1
+1989 10 20 15.0 16.50 21112.62500 21112.68750  7.667  179 1
+1989 10 20 18.0 19.50 21112.75000 21112.81250  8.333  236 1
+1989 10 20 21.0 22.50 21112.87500 21112.93750  7.000  132 1
+2003 10 29 00.0 01.50 26234.00000 26234.06250  4.667   39 1
+2003 10 29 03.0 04.50 26234.12500 26234.18750  4.000   27 1
+2003 10 29 06.0 07.50 26234.25000 26234.31250  9.000  400 1
+2003 10 29 09.0 10.50 26234.37500 26234.43750  8.000  207 1
+2003 10 29 12.0 13.50 26234.50000 26234.56250  7.667  179 1
+2003 10 29 15.0 16.50 26234.62500 26234.68750  7.667  179 1
+2003 10 29 18.0 19.50 26234.75000 26234.81250  8.667  300 1
+2003 10 29 21.0 22.50 26234.87500 26234.93750  8.667  300 1
+2003 10 30 00.0 01.50 26235.00000 26235.06250  8.667  300 1
+2003 10 30 03.0 04.50 26235.12500 26235.18750  7.333  154 1
+2003 10 30 06.0 07.50 26235.25000 26235.31250  5.333   56 1
+2003 10 30 09.0 10.50 26235.37500 26235.43750  4.667   39 1
+2003 10 30 12.0 13.50 26235.50000 26235.56250  5.000   48 1
+2003 10 30 15.0 16.50 26235.62500 26235.68750  7.000  132 1
+2003 10 30 18.0 19.50 26235.75000 26235.81250  9.000  400 1
+2003 10 30 21.0 22.50 26235.87500 26235.93750  9.000  400 1
+2017 09 08 00.0 01.50 31297.00000 31297.06250  8.000  207 1
+2017 09 08 03.0 04.50 31297.12500 31297.18750  4.667   39 1
+2017 09 08 06.0 07.50 31297.25000 31297.31250  4.333   32 1
+2017 09 08 09.0 10.50 31297.37500 31297.43750  5.000   48 1
+2017 09 08 12.0 13.50 31297.50000 31297.56250  8.333  236 1
+2017 09 08 15.0 16.50 31297.62500 31297.68750  7.333  154 1
+2017 09 08 18.0 19.50 31297.75000 31297.81250  6.333   94 1
+2017 09 08 21.0 22.50 31297.87500 31297.93750  4.667   39 1
+2024 05 10 00.0 01.50 33733.00000 33733.06250  2.667   12 1
+2024 05 10 03.0 04.50 33733.12500 33733.18750  2.667   12 1
+2024 05 10 06.0 07.50 33733.25000 33733.31250  2.333    9 1
+2024 05 10 09.0 10.50 33733.37500 33733.43750  2.000    7 1
+2024 05 10 12.0 13.50 33733.50000 33733.56250  3.667   22 1
+2024 05 10 15.0 16.50 33733.62500 33733.68750  7.667  179 1
+2024 05 10 18.0 19.50 33733.75000 33733.81250  8.667  300 1
+2024 05 10 21.0 22.50 33733.87500 33733.93750  8.667  300 1
+2024 05 11 00.0 01.50 33734.00000 33734.06250  9.000  400 1
+2024 05 11 03.0 04.50 33734.12500 33734.18750  8.333  236 1
+2024 05 11 06.0 07.50 33734.25000 33734.31250  8.333  236 1
+2024 05 11 09.0 10.50 33734.37500 33734.43750  9.000  400 1
+2024 05 11 12.0 13.50 33734.50000 33734.56250  8.667  300 1
+2024 05 11 15.0 16.50 33734.62500 33734.68750  8.333  236 1
+2024 05 11 18.0 19.50 33734.75000 33734.81250  7.667  179 1
+2024 05 11 21.0 22.50 33734.87500 33734.93750  7.667  179 1
+2026 11 22 12.0 13.50 34659.50000 34659.56250  0.000    0 0
+2026 11 22 15.0 16.50 34659.62500 34659.68750  0.000    0 0
+2026 11 22 18.0 19.50 34659.75000 34659.81250  0.667    3 0
+2026 11 22 21.0 22.50 34659.87500 34659.93750  1.333    5 0

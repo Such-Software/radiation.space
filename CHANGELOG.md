@@ -23,6 +23,48 @@ Notable changes to radiation.space. The format follows
   past time. No page uses it yet; it is written for the 3D view's replay clock and live strip,
   which adopt it in their own change. See "The series client" in
   `docs/architecture/live-data.md`.
+- The storm library: October 1989, the Halloween storms of 2003, September 2017 and May 2024 are
+  imported into the live archive by the five-minute job itself, a little each run (new jobs start
+  for 30 s, and one in progress finishes), from NOAA NCEI (GOES protons and X-rays), GFZ Potsdam
+  (definitive Kp) and NASA OMNI (solar wind and field). Imported days have the live feeds' rows and units and are marked in
+  `archive/<feed>/provenance.json` with satellite, product, upstream URL, size and sha256; a day
+  we recorded is never replaced. GOES-16 days for May 2024 come from a small committed seed built
+  from NCEI netCDF by `engine/scripts/build_library_seed.py`. Values that are ours are labeled:
+  ≥500 MeV from HEPAD before GOES-16, GOES-16 integrals below 500 MeV, X-rays rescaled to true
+  irradiance for GOES-8 to -15. The imported proton peaks reproduce SWPC's event list (29,500 pfu
+  at 06:15 on 29 October 2003). `archive/events.json` lists the curated storms with what the
+  archive holds of each, and storm episodes inside a storm's window carry its title. The wiki's
+  Live space weather page describes each storm with its sources. `node
+services/ingest/backfill.mjs` fills a local live directory at once.
+
+- Dose now: every five minutes the live job runs the site's model for the measured inputs (φ from
+  the newest published month, Kp from SWPC, the spectrum of a solar particle event in progress
+  fitted to GOES, the belt epoch assumed) at three places: the ISS crew inside the station, deep
+  space near Earth and geostationary orbit, both behind 10 g/cm² of aluminum. Each place has its
+  steady dose per day, a likely range from the comparisons with DOSIS and MSL/RAD (dose
+  equivalent 1 to 3 times the model value, absorbed dose 0.5 to 1.2 times) and its flags in
+  words; during an event, the rate now in µSv/h and the dose since the event began. Published in
+  `/live/latest/derived.json`, compactly in the summary, with an hourly history under
+  `/live/derived/`. The registry gains entries for the three live inputs and for dose now, shown
+  on the wiki's Live space weather page.
+- Dose-now history over the past: a new last step of the live job, `services/ingest/history.mjs`,
+  runs dose now over every five minutes the archive holds, the storm library once imported and
+  the days the job missed, with the live step's own code, so a rebuilt day holds the rows the job
+  would have written (every five minutes during a solar particle event, about hourly otherwise,
+  the dose since an event began counted from the first run that saw it, carried across runs that
+  could not fit a spectrum). A deploy that changes the model revision rebuilds the history, a
+  little each run within 30 s, resuming where the last run stopped; `derived/YYYY/index.json` gives each day's revision, `archive/events.json` how much of
+  each storm is covered, and `archive/index.json` what is pending. History rows gain the event's
+  start and, when the fit was not accepted, the joined points the dose used.
+  `backfill.mjs --derive` and `history.mjs --all` do the same at once on a developer machine.
+- Validation of the live SEP fit against the model's reference events: every spectrum the live job
+  fits to GOES during the library's storms is summed over its event and compared, at 10, 30, 60
+  and 100 MeV, with the event fits of October 1989 and October 2003 that the model's presets use,
+  and with the GOES channels themselves (`engine/validation/run_validation.py`, inputs written by
+  `history.mjs --sep-extract`; the wiki's Validation page).
+- `services/ingest/run.mjs --fixtures services/ingest/test/fixtures` runs the whole job offline on
+  the recorded upstream files: a fixture is read by its upstream name, else by its feed's id.
+
 - A purpose-built chart in `apps/shared/chart/` to replace Plotly: log, linear and UTC time axes,
   series grouped by unit (event fluence gets its own legend group, readout group, right-hand axis
   title and CSV unit), reference lines from the NOAA scales, step and bar marks, gaps at outages,
@@ -212,6 +254,19 @@ Notable changes to radiation.space. The format follows
 
 ### Changed
 
+- Storm episodes derived from imported days: an S episode needs three consecutive five-minute
+  values at or above 10 pfu to start, NOAA's event definition, and three below to end, so a decay
+  through the threshold is one episode instead of dozens.
+- Wiki on phones: a long source name wraps instead of widening the page, and the labeled blocks
+  (model method and checks, the storm library) put each label above its value.
+
+- Measured inputs (`apps/shared/inputs/`): every input carries `value`, `measured` and `basis`,
+  with a new `protons` input (the ≥10 MeV reading that decides whether an event is on), the
+  wind's speed as its value, units on φ and the SEP's basis in words.
+- `archive/index.json` points at dose now (`derived`: its result, history path, columns and days)
+  instead of `archive/catalog.json`, which nothing wrote; the storm list stays `latest/storms.json`.
+- The storm list's backfilled-day levels import `apps/shared/swpc-scales.js` directly; the
+  comments and tests that waited for it are gone.
 - Fly to Mars shares through the site's shared helpers (`apps/shared/share.js`, `save.js`): result
   links are always on the public site, also from the one-file copy or a native shell, and the card
   is saved as the chart's exports are (the share sheet on phones). `share()` takes files for that.
