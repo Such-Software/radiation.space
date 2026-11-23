@@ -27,7 +27,12 @@ export function createLive({ base = 'live/', poll = POLL_MS } = {}) {
     for (const fn of statusSubs) fn(status);
   }
 
+  // A page opened from disk (the one-file offline copy) has no live directory a browser lets it
+  // read, and a refused fetch still logs an error; it is offline without asking.
+  const fromDisk = globalThis.location?.protocol === 'file:';
+
   async function load() {
+    if (fromDisk) return setStatus('offline');
     try {
       const res = await fetch(base + 'latest/summary.json', { cache: 'no-cache' });
       if (!res.ok) {
@@ -60,6 +65,7 @@ export function createLive({ base = 'live/', poll = POLL_MS } = {}) {
 
   /** Another file of the live directory, parsed, or null: for Details, never for the card. */
   async function file(rel) {
+    if (fromDisk) return null;
     try {
       const res = await fetch(base + rel, { cache: 'no-cache' });
       return res.ok ? await res.json() : null;

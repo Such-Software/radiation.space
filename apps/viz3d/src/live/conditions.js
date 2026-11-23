@@ -151,8 +151,11 @@ export function installLive(app) {
   // The first script's poll; a page without it (a test, an old cached first script) makes its own.
   const live = (rs.live ||= createLive());
   // The replay client reads the same directory and takes each summary from the page's one poll
-  // (poll 0: it never polls summary.json itself).
-  const series = createSeries({ poll: 0, live });
+  // (poll 0: it never polls summary.json itself). Opened from disk (the one-file offline copy) it
+  // has no live directory a browser lets it read, and a refused fetch still logs an error, so it
+  // never asks.
+  const fromDisk = globalThis.location?.protocol === 'file:';
+  const series = createSeries({ poll: 0, live, ...(fromDisk ? { fetch: null } : {}) });
   rs.provide('series', series);
 
   let cond = conditionsAt({ st, series, now: Date.now() }, st.ms);
