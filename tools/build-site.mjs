@@ -19,6 +19,8 @@ import { gzipSync } from 'node:zlib';
 import { buildWiki } from './lib/wiki.mjs';
 import { repoRoot } from './lib/files.mjs';
 import { loadAnalytics, sharedHead as buildHead, SITE_URL } from './lib/site.mjs';
+import { minify, hostedTable, inlineTable, putTable } from './lib/table-slot.mjs';
+import { DATA_ELEMENT as MISSION_DATA } from '../apps/mission/src/data.js';
 
 const ROOT = repoRoot(import.meta.url);
 const args = process.argv.slice(2);
@@ -162,46 +164,26 @@ function singleFile(html, css, js) {
 }
 
 /**
- * A JSON table an app loads at run time instead of bundling, in the page's {{data}} slot, under the
- * element id the app looks for: on a hosted page a preload link to the hashed file (the app
- * fetches its href), in the one-file copy the table itself, inline. Minified; `<` is escaped so
- * the inline copy cannot close its script element.
- */
-function dataSlot(id, rel) {
-  const json = JSON.stringify(JSON.parse(read(rel)));
-  const hosted = (root) =>
-    `<link rel="preload" id="${id}" href="${root}${emitHashed(id, 'json', json)}" as="fetch" type="application/json" crossorigin />`;
-  const inline = `<script type="application/json" id="${id}">${json.replace(/</g, '\\u003c')}</script>`;
-  return { hosted, inline };
-}
-
-/**
  * Build one app. Its stylesheet is the site tokens, then the shared stylesheets it lists in `css`
  * (site check rejects @import), then its own styles.css. `image` and `imageAlt` name its own link
- * preview card in place of the site's. `data` is { elementId: 'data/file.json' }, a table the app
- * loads at run time (dataSlot), filled into the template's {{data}}.
+ * preview card in place of the site's.
  */
-async function buildApp({ id, dir, outDir, title, description, css: shared = [], image, imageAlt, data }) {
+async function buildApp({ id, dir, outDir, title, description, css: shared = [], image, imageAlt }) {
   const root = outDir ? '../' : '';
   const tokens = read('site/styles/tokens.css');
   const css = [tokens, ...shared.map(read), read(`${dir}/styles.css`)].join('\n');
   const { text: js, parts } = await bundle(`${dir}/src/main.js`);
   const template = read(`${dir}/index.html`);
   const values = { root, version: site.version, revision: site.revision, title };
-  const slots = Object.entries(data || {}).map(([elId, rel]) => dataSlot(elId, rel));
   const page = fill(template.replace(/<!--\/?online-->\n?/g, ''), {
     ...values,
-    ...(data && { data: slots.map((d) => d.hosted(root)).join('\n    ') }),
     head: sharedHead(root, { title, description, image, imageAlt }),
     css: root + emitHashed(id, 'css', css),
     js: root + emitHashed(id, 'js', js),
   });
   const bytes = emit(path.join(outDir, 'index.html'), page);
   const { root: _unused, ...offlineValues } = values;
-  const offline = fill(singleFile(template, css.replace(/@font-face[^}]*\}\n?/g, ''), js), {
-    ...offlineValues,
-    ...(data && { data: slots.map((d) => d.inline).join('\n') }),
-  });
+  const offline = fill(singleFile(template, css.replace(/@font-face[^}]*\}\n?/g, ''), js), offlineValues);
   const offlineBytes = emit(`download/radiation-space-${id}.html`, offline);
   return { id, bytes, js: Buffer.byteLength(js), offlineBytes, parts };
 }
@@ -243,9 +225,22 @@ apps.push(
       'and the wall, shelter the crew, fly the course corrections and the aerocapture, and see the dose the model gives them.',
     image: 'og-mission.jpg',
     imageAlt: 'Fly to Mars: a transfer orbit from Earth to Mars around the Sun, and the game title',
-    data: { 'mission-data': 'data/mission.json' },
   }),
 );
+addTable(apps.at(-1), 'mission', { id: MISSION_DATA, file: 'data/mission.json' });
+
+/**
+ * Give a built app the JSON table it loads at run time instead of bundling (tools/lib/table-slot.mjs):
+ * a preload link to the hashed file on its hosted page, the table inline in its one-file copy,
+ * both under element `id`, which the app names itself (so the two cannot drift apart).
+ */
+function addTable(app, outDir, { id, file }) {
+  const json = minify(read(file));
+  const href = `${outDir ? '../' : ''}${emitHashed(id, 'json', json)}`;
+  const put = (rel, element) => emit(rel, putTable(fs.readFileSync(path.join(OUT, rel), 'utf8'), element));
+  app.bytes = put(path.join(outDir, 'index.html'), hostedTable(id, href));
+  app.offlineBytes = put(`download/radiation-space-${app.id}.html`, inlineTable(id, json));
+}
 
 // Self-hosted fonts: the files named in site/styles/tokens.css, copied next to the stylesheets.
 const fontFiles = [
