@@ -105,8 +105,7 @@ export const FLARES = freeze(['M1', 'X1', 'X5', 'X10', 'X17', 'X28']);
  * Panels a link can open (`u`). The names are the live-ux track's: `now` the Now card's Details
  * (the Now sheet on a phone), `dose` and `spectra` the Dose and spectra drawer on its tab,
  * `layers` the Layers drawer, `places` the phone's Places sheet (a desktop has the navigation bar
- * and ignores it), `help` the shortcuts; `time` is reserved for the time panel and is accepted and
- * ignored until it is restored.
+ * and ignores it), `help` the shortcuts, `time` the time panel (the full-height sheet on a phone).
  */
 export const PANELS = freeze(['now', 'dose', 'spectra', 'layers', 'time', 'help', 'places']);
 

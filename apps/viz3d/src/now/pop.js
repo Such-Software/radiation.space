@@ -7,7 +7,9 @@
  * openPop(el, anchor, { side, align, sheet, near, onClose }) shows `el` (position: fixed) above or
  * below `anchor` (or the element `near` names), aligned to its start, center or end and kept
  * inside the window, or, with `sheet`, where its styles put it (a phone's sheet); the anchor gets
- * aria-expanded. closePop() closes the open one and says whether there was one.
+ * aria-expanded. closePop() closes the open one and says whether there was one. The body's
+ * data-pop names the open one, which the history (state/history.js) observes: on a touch screen
+ * a popover is a Back step.
  */
 import { rsApp } from './rsapp.js';
 
@@ -52,6 +54,8 @@ export function openPop(el, anchor, opts = {}) {
   closePop();
   el.hidden = false;
   el.classList.add('open');
+  // the body names the open popover, so the history can give it a Back step on a touch screen
+  document.body.dataset.pop = el.id || 'pop';
   anchor?.setAttribute('aria-expanded', 'true');
   if (anchor && !opts.sheet) place(el, anchor, opts);
   else {
@@ -73,6 +77,7 @@ export function openPop(el, anchor, opts = {}) {
       removeEventListener('resize', reflow);
       el.classList.remove('open');
       el.hidden = true;
+      delete document.body.dataset.pop;
       anchor?.setAttribute('aria-expanded', 'false');
       opts.onClose?.();
     },

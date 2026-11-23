@@ -242,3 +242,37 @@ test('a panel opened from the address the tab arrived with goes Back to it when 
   }
   assert.deepEqual(tab.log, [['push', '?v=2&u=places&shot=1'], ['back']]);
 });
+
+test('on a touch screen a popover is a Back step: the time panel by its address, More by an entry', () => {
+  const { tab, app, hist } = setup('', { coarse: true });
+  const body = (tab.win.document.body = { dataset: {} });
+  tab.win.history.back = () => {
+    tab.log.push(['back']);
+    tab.back('');
+  };
+  hist.start();
+  const pop = (id, panel = null) => {
+    if (id) body.dataset.pop = id;
+    else delete body.dataset.pop;
+    app.panel = panel;
+    app.store.touch('ui');
+    app.store.flush();
+    tab.advance(1000);
+  };
+  // the time panel names itself in the address; closed from the page, it goes Back
+  pop('timepanel', 'time');
+  assert.deepEqual(tab.log, [['push', '?v=2&u=time']]);
+  pop(null);
+  assert.deepEqual(tab.log.slice(1), [['back']]);
+  // More leaves the address as it is: an entry with the same address, popped when it closes
+  pop('more-menu');
+  assert.deepEqual(tab.log.slice(2), [['push', '']]);
+  pop(null);
+  assert.deepEqual(tab.log.slice(3), [['back']]);
+  // the Back gesture while it is open closes it, and applies nothing
+  pop('more-menu');
+  assert.deepEqual(tab.log.slice(4), [['push', '']]);
+  const applied = app.applied.length;
+  tab.back('');
+  assert.equal(app.applied.length, applied, 'the view was already that entry');
+});

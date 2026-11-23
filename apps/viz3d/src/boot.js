@@ -189,7 +189,7 @@ export function applyShare(app, share, { instant = false, place = true } = {}) {
     app.probe.setPin(share.pin);
   } else if (st.pin) app.clearPin();
   // Panels: the Dose and spectra drawer on its tab, Layers or Places (a phone's), the Now card's
-  // Details, the help.
+  // Details, the help, the time panel.
   if (share.panel === 'dose' || share.panel === 'spectra') {
     app.closeCard();
     app.drawer.open(share.panel);
@@ -198,6 +198,9 @@ export function applyShare(app, share, { instant = false, place = true } = {}) {
   app.setLeft(share.panel === 'layers' ? 'layers' : share.panel === 'places' && phone ? 'places' : false);
   rsApp().actions.setNow?.(share.panel === 'now');
   $('help').classList.toggle('open', share.panel === 'help');
+  // the time panel, a popover (the full-height sheet on a phone)
+  if (share.panel === 'time') app.timePanelOpen?.() || app.openTimePanel?.();
+  else app.closeTimePanel?.();
   // The tour stop, or a population card.
   if (share.tour !== null) app.tourStep(share.tour);
   else {

@@ -101,12 +101,13 @@ rsApp().provide('createChart', createChart);
 
 // ------------------------------------------------------------------ boot
 /**
- * The panel a link reopens: the shortcuts, the Dose and spectra drawer on its tab, the Now card's
- * Details (the Now sheet on a phone), Places or Layers.
+ * The panel a link reopens: the shortcuts, the time panel, the Dose and spectra drawer on its tab,
+ * the Now card's Details (the Now sheet on a phone), Places or Layers.
  */
 function openPanel() {
   const body = document.body;
   if ($('help').classList.contains('open')) return 'help';
+  if (app.timePanelOpen?.()) return 'time';
   const right = body.dataset.right;
   if (right === 'dose' || right === 'spectra') return right;
   if (body.classList.contains('now-open') || body.classList.contains('now-sheet')) return 'now';

@@ -342,11 +342,28 @@
   align-items: center;
   gap: 8px;
 }
+/* plain 24-hour UTC text (2003-10-29 06:00), styled as the Share link field */
 .tp-date input {
   flex: 1;
   min-width: 0;
-  max-width: 260px;
+  max-width: 220px;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #343944;
+  border-radius: 8px;
+  background: #0b0d11;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
   color-scheme: dark;
+}
+.tp-date input:focus {
+  outline: 2px solid var(--acc);
+  outline-offset: -1px;
+}
+.tp-date input::placeholder {
+  color: var(--muted);
 }
 .tp-utc {
   font-size: 12px;
@@ -402,6 +419,11 @@
   .tp-hint {
     flex-basis: 100%;
     margin-left: 0;
+  }
+  /* 16 px, so a phone does not zoom the page when the field takes focus */
+  .tp-date input {
+    height: 40px;
+    font-size: 16px;
   }
   .tp-spans button {
     min-width: 0;

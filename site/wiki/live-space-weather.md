@@ -76,7 +76,8 @@ The date in the bar opens the time panel. Its four tracks show the protons, the 
 the solar wind over a day, a week, a month or the whole record, hatched where there is none, with
 a marker at each storm (S1, G2 or R3 and above: the record keeps every level). Dragging along the
 tracks sets the clock to that moment; the right end is live. Each storm in the list below them has
-a Replay, which starts the clock an hour before it at five minutes a second.
+a Replay, which starts the clock an hour before it at five minutes a second. Any date, at the
+foot of the panel, takes a time in UTC, typed as 2003-10-29 06:00 (24-hour).
 
 A replay shows measured values and the magnetopause they set. The 3D view does not draw measured
 solar protons: its solar-storm particles are the model's reference events, started from the

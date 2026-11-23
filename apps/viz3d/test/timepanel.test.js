@@ -6,7 +6,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { shownEpisodes, peakText, SHOW_FROM, SPANS, TRACKS, parseDate } from '../src/now/timepanel.js';
+import {
+  shownEpisodes,
+  peakText,
+  SHOW_FROM,
+  SPANS,
+  TRACKS,
+  parseDate,
+  dateText,
+} from '../src/now/timepanel.js';
 import { S, R, G } from '../../shared/swpc-scales.js';
 
 const S1 = JSON.parse(
@@ -61,4 +69,10 @@ test('spans, tracks and their storm lines come from the NOAA scales', () => {
   assert.equal(TRACKS[1].ref.v, R.levels[0].min);
   assert.equal(TRACKS[2].ref.v, G.levels[0].min);
   assert.equal(parseDate('2003-10-29T06:00'), Date.UTC(2003, 9, 29, 6));
+  // the Any date field is plain 24-hour UTC text, never the browser's 12-hour local control
+  assert.equal(parseDate(' 2003-10-29 18:05 '), Date.UTC(2003, 9, 29, 18, 5));
+  assert.equal(parseDate('1989-10-19'), Date.UTC(1989, 9, 19));
+  assert.equal(dateText(Date.UTC(2003, 9, 29, 18, 5, 30)), '2003-10-29 18:05');
+  for (const bad of ['2003-02-30', '2003-10-29 24:00', '10/29/2003, 06:00 PM', '1799-12-31', ''])
+    assert.equal(parseDate(bad), null, bad);
 });

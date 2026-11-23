@@ -7,8 +7,11 @@
  * before it; starting or ending the tour pushes too. Everything else (layers, display, conditions,
  * the clock's rate, the camera settling) replaces the current entry after a short pause, at most
  * once a second. Opening a panel pushes on touch screens, so the Back gesture closes it, and
- * closing it from the page goes Back to the entry before it; elsewhere panels replace. The running clock never writes; its moment is written when it is
- * paused, set, or shared.
+ * closing it from the page goes Back to the entry before it; elsewhere panels replace. A popover
+ * (now/pop.js: the time panel, More, the speed menu, Share) does the same on touch screens: the
+ * time panel names itself in the address (`u=time`), the others push an entry with the same
+ * address, which Back pops by closing them. The running clock never writes; its moment is written
+ * when it is paused, set, or shared.
  *
  * Back and forward decode the entry's address and apply it as a visitor's clicks would (boot.js
  * applyShare), with the camera flying there. A legacy link is rewritten once, as a v2 link of the
@@ -17,6 +20,7 @@
  */
 import { decode, versionOf, addressQuery } from './url.js';
 import { defaultShare, PRESENTATION_KEYS, DEV_KEYS } from './schema.js';
+import { closePop } from '../now/pop.js';
 
 /** A replace waits this long after the last change (ms); the camera waits for its damping to settle. */
 export const SETTLE_MS = 500;
@@ -97,12 +101,16 @@ export function installHistory(app, win = window) {
     applying = false,
     enabled = true,
     wasTour = false,
-    // The entry a panel's opening pushed on a touch screen, and the address before it: closing the
-    // panel from the page (its ×, its tab, a swipe) goes Back to that address instead of adding a
-    // third entry, so the history keeps one step per panel and Back never reopens it.
-    panelEntry = null,
+    // The entries panels and popovers pushed on a touch screen, newest last: { base, q, pop }, the
+    // address before it, the address it wrote and the popover open before it. Closing the newest
+    // from the page (its ×, its tab, a swipe, a tap outside) goes Back to its base instead of
+    // adding another entry, so the history keeps one step per panel and Back never reopens it.
+    entries = [],
+    lastPop = null,
     expectPop = false;
   const current = () => win.location.search.replace(/^\?/, '');
+  /** The open popover's id (now/pop.js marks the body), or null. */
+  const popOf = () => (win.document.body.dataset && win.document.body.dataset.pop) || null;
   const query = () => addressQuery(app.shareState(), new URLSearchParams(win.location.search));
   const href = (q) => win.location.pathname + (q ? '?' + q : '') + win.location.hash;
   // A page opened from disk may not be allowed to change its address; then the bar stays as it is.
@@ -147,29 +155,50 @@ export function installHistory(app, win = window) {
     const p = new URLSearchParams(q);
     return versionOf(p) === 2 ? addressQuery(decode(p, Date.now()).share, p) : q;
   };
-  /** A panel opened or closed on a touch screen: an entry for it, or Back out of the one it had. */
+  /**
+   * A panel or popover opened or closed on a touch screen: an entry for it, or Back out of the one
+   * it had.
+   */
   function panelChange() {
     const before = current();
     const q = query();
-    const back = panelEntry && before === panelEntry.q && q === canon(panelEntry.base);
+    const pop = popOf();
+    const was = lastPop;
+    lastPop = pop;
+    const top = entries[entries.length - 1];
+    const back = top && before === top.q && q === canon(top.base) && pop === top.pop;
     if (back && win.history.back) {
-      panelEntry = null;
+      entries.pop();
       policy.cancel();
       expectPop = true;
       win.history.back();
       return;
     }
-    if (policy.push() === 'push') panelEntry = { base: before, q: current() };
+    const add = (e) => {
+      entries.push(e);
+      if (entries.length > 32) entries.shift();
+    };
+    if (q !== before) {
+      if (policy.push() === 'push') add({ base: before, q: current(), pop: was });
+    } else if (pop && !was) {
+      // a popover that leaves the address as it is: an entry with the same address
+      policy.cancel();
+      call('pushState', before);
+      add({ base: before, q: before, pop: null });
+    }
   }
 
-  // The open panel is the DOM's (the help's open class, the drawers on the body: data-left,
-  // data-right), so it is observed rather than set.
+  // The open panel is the DOM's (the help's open class, the drawers and the open popover on the
+  // body: data-left, data-right, data-pop), so it is observed rather than set.
   const ui = new MutationObserver(() => {
     if (!applying) store.touch('ui');
   });
   const help = win.document.getElementById('help');
   if (help) ui.observe(help, { attributes: true, attributeFilter: ['class'] });
-  ui.observe(win.document.body, { attributes: true, attributeFilter: ['data-left', 'data-right', 'class'] });
+  ui.observe(win.document.body, {
+    attributes: true,
+    attributeFilter: ['data-left', 'data-right', 'data-pop', 'class'],
+  });
 
   /** Apply the view an address names, as clicks would, without writing history. */
   function apply(search) {
@@ -196,13 +225,26 @@ export function installHistory(app, win = window) {
 
   win.addEventListener('popstate', () => {
     policy.cancel();
-    panelEntry = null;
+    // Back to the base of the newest entry pops it; any other move forgets them.
+    const top = entries[entries.length - 1];
+    if (top && current() === top.base) entries.pop();
+    else entries = [];
     // Back from a panel the page closed: the view is already what the entry says.
     if (expectPop) {
       expectPop = false;
+      lastPop = popOf();
       return;
     }
+    // Back closes an open popover; when that was all the entry held, nothing else changes.
+    if (popOf()) {
+      applying = true;
+      closePop();
+      queueMicrotask(() => (applying = false));
+      lastPop = null;
+      if (canon(current()) === query()) return;
+    }
     apply(win.location.search);
+    lastPop = popOf();
   });
   // Write a pending change before the tab goes away, so a reload restores it.
   win.addEventListener('pagehide', () => policy.pending && policy.flush());

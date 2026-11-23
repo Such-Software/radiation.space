@@ -31,11 +31,23 @@ import { kpText } from '../../../shared/kp.js';
 export const DATE_MIN = Date.UTC(1800, 0, 1);
 export const DATE_MAX = Date.UTC(2050, 11, 31, 23, 59);
 
-/** A datetime-local value (UTC, minutes) as ms, or null outside the range. Pure. */
+/**
+ * A typed UTC date as ms: "2003-10-29 06:00" (24-hour), with a T in place of the space, or a day
+ * alone (its 00:00); null for anything else or outside the range. The field is plain text, not
+ * the browser's datetime-local, which shows the visitor's 12-hour local format beside "UTC". Pure.
+ */
 export function parseDate(v) {
-  const t = Date.parse(String(v || '') + 'Z');
-  return Number.isFinite(t) && t >= DATE_MIN && t <= DATE_MAX ? t : null;
+  const m = /^\s*(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T]+(\d{1,2}):(\d{2}))?\s*$/.exec(String(v || ''));
+  if (!m) return null;
+  const [y, mo, d, h = 0, mi = 0] = m.slice(1).map((x) => (x == null ? undefined : +x));
+  const t = Date.UTC(y, mo - 1, d, h, mi);
+  const back = new Date(t);
+  const real = back.getUTCMonth() === mo - 1 && back.getUTCDate() === d && h < 24 && mi < 60;
+  return real && t >= DATE_MIN && t <= DATE_MAX ? t : null;
 }
+
+/** A time as the Any date field shows it: "2003-10-29 06:00", UTC. Pure. */
+export const dateText = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
 
 const HOUR = 3600e3;
 const DAY = 86400e3;
@@ -127,7 +139,10 @@ export function peakText(e) {
   return `peak ${cls}${(v / base).toFixed(1)}`;
 }
 
-/** Install the time panel on the app: publishes openTimePanel, simulateStorm, replayAt. */
+/**
+ * Install the time panel on the app: publishes openTimePanel, closeTimePanel, timePanelOpen,
+ * simulateStorm, replayAt. A link opens it with `u=time` (state/registry.js PANELS).
+ */
 export function installTimePanel(app) {
   const { st, $ } = app;
   const rs = rsApp();
@@ -139,6 +154,7 @@ export function installTimePanel(app) {
   let loadKey = '';
   let showAll = false;
   let drag = null;
+  let drawnLive = null; // whether the axis was drawn for a live clock
 
   el.innerHTML =
     `<div class="tp-h"><h2 id="tp-title">Time</h2>` +
@@ -168,7 +184,7 @@ export function installTimePanel(app) {
       })
       .join('')}</ul>` +
     `<p class="tp-note">The model's version of each event: its measured proton spectrum, released by its recorded flare at the flare's date. The camera stays where it is.</p></section>` +
-    `<section class="tp-sec"><h3>Any date</h3><form class="tp-date" id="tp-date"><input type="datetime-local" id="tp-when" min="1800-01-01T00:00" max="2050-12-31T23:59" aria-label="Date and time, UTC" /><span class="tp-utc">UTC</span><button type="submit" class="btn sm">Go</button></form>` +
+    `<section class="tp-sec"><h3>Any date</h3><form class="tp-date" id="tp-date"><input type="text" id="tp-when" autocomplete="off" spellcheck="false" placeholder="YYYY-MM-DD HH:MM" aria-label="Date and time, UTC, 24-hour: year-month-day hours:minutes" /><span class="tp-utc">UTC</span><button type="submit" class="btn sm">Go</button></form>` +
     `<p class="tp-note">1800 to 2050. Before our record and in the future: modeled only.</p></section>`;
   el.setAttribute('aria-labelledby', 'tp-title');
   const plot = $('tp-plot');
@@ -263,9 +279,13 @@ export function installTimePanel(app) {
     }
     ctx.fillStyle = '#8f8d86';
     ctx.textBaseline = 'alphabetic';
+    // live, the playhead's "Live" tag sits at the right end of the axis row: no label under it
+    const keep = st.live ? W - Math.max($('tp-hl').offsetWidth, 40) - 8 : W;
+    drawnLive = !!st.live;
     for (const tk of ticks.ticks) {
       const tw = ctx.measureText(tk.label).width;
       const x = Math.max(0, Math.min(W - tw, tk.p - tw / 2));
+      if (x + tw > keep) continue;
       ctx.fillText(tk.label, x, H - 6);
     }
 
@@ -427,6 +447,8 @@ export function installTimePanel(app) {
       $('tp-hl').textContent = st.live ? 'Live' : when(t, year).replace(' UTC', '');
     }
     head.dataset.live = String(!!st.live);
+    // the axis leaves room for the Live tag only while live: draw again when that changes
+    if (drawnLive !== !!st.live) draw();
     plot.setAttribute(
       'aria-valuenow',
       String(Math.round(((Math.min(Math.max(t, t0), t1) - t0) / (t1 - t0)) * 100)),
@@ -583,7 +605,7 @@ export function installTimePanel(app) {
       b.setAttribute('aria-checked', String(b.dataset.span === span));
   }
   function openTimePanel(anchor) {
-    $('tp-when').value = new Date(st.ms).toISOString().slice(0, 16);
+    $('tp-when').value = dateText(st.ms);
     for (const b of el.querySelectorAll('[data-k]'))
       b.setAttribute('aria-current', String(st.event.on && b.dataset.k === st.event.key));
     // the clock outside the chosen span: show it all
@@ -645,7 +667,7 @@ export function installTimePanel(app) {
     e.preventDefault();
     const t = parseDate($('tp-when').value);
     if (t == null) {
-      $('tp-when').setCustomValidity('A date from 1800 to 2050');
+      $('tp-when').setCustomValidity('A UTC date from 1800 to 2050, as 2003-10-29 06:00');
       $('tp-when').reportValidity();
       return;
     }
@@ -663,7 +685,9 @@ export function installTimePanel(app) {
     if (name !== 'time' && isPopOpen(el) && el.classList.contains('as-sheet')) closePop();
   });
 
-  Object.assign(app, { openTimePanel, simulateStorm, replayAt });
+  const timePanelOpen = () => isPopOpen(el);
+  const closeTimePanel = () => timePanelOpen() && closePop();
+  Object.assign(app, { openTimePanel, closeTimePanel, timePanelOpen, simulateStorm, replayAt });
   return { openTimePanel, simulateStorm, replayAt };
 }
 
