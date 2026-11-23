@@ -24,11 +24,16 @@
  * number needs before it ships, and each is met: phi is the newest published monthly value with
  * its month and age, the belt epoch is stated as assumed with its reason, and a solar particle
  * event in progress enters as a spectrum fitted to GOES, or a flag says why it does not.
+ *
+ * The history step (history.mjs) then runs the same model over the past: the library storms once
+ * imported, days the job missed, and everything again after a deploy changes the model revision,
+ * a little each run.
  */
 import { updateIndex } from './index.mjs';
 import { updateStorms } from './storms.mjs';
 import { updateEvents } from './events.mjs';
 import { updateDerived, derivedEntry } from './derive.mjs';
+import { updateHistory } from './history.mjs';
 import { runLibrary } from './library/run.mjs';
 
 export const POST_STEPS = [
@@ -47,6 +52,8 @@ export const POST_STEPS = [
       return derived ? { derived } : {};
     },
   },
+  // Last: the model over the past the archive holds, within its own time budget (30 s).
+  { id: 'history', title: 'dose-now history', run: (ctx) => updateHistory(ctx) },
 ];
 
 /** The steps that run. */

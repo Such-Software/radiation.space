@@ -32,6 +32,21 @@ services/ingest/backfill.mjs` fills a local live directory at once.
   `/live/latest/derived.json`, compactly in the summary, with an hourly history under
   `/live/derived/`. The registry gains entries for the three live inputs and for dose now, shown
   on the wiki's Live space weather page.
+- Dose-now history over the past: a new last step of the live job, `services/ingest/history.mjs`,
+  runs dose now over every five minutes the archive holds, the storm library once imported and
+  the days the job missed, with the live step's own code, so a rebuilt day holds the rows the job
+  would have written (every five minutes during a solar particle event, about hourly otherwise,
+  the dose since an event began counted from its start). A deploy that changes the model
+  revision rebuilds the history, a little each run within 30 s, resuming where the last run
+  stopped; `derived/YYYY/index.json` gives each day's revision, `archive/events.json` how much of
+  each storm is covered, and `archive/index.json` what is pending. History rows gain the event's
+  start and, when the fit was not accepted, the joined points the dose used.
+  `backfill.mjs --derive` and `history.mjs --all` do the same at once on a developer machine.
+- Validation of the live SEP fit against the model's reference events: every spectrum the live job
+  fits to GOES during the library's storms is summed over its event and compared, at 10, 30, 60
+  and 100 MeV, with the event fits of October 1989 and October 2003 that the model's presets use,
+  and with the GOES channels themselves (`engine/validation/run_validation.py`, inputs written by
+  `history.mjs --sep-extract`; the wiki's Validation page).
 - `services/ingest/run.mjs --fixtures services/ingest/test/fixtures` runs the whole job offline on
   the recorded upstream files: a fixture is read by its upstream name, else by its feed's id.
 

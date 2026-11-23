@@ -8,8 +8,9 @@
  * Per storm: the curated title, window, summary, share time, flares, proton peaks, Kp maximum and
  * ground level enhancements, each with its source; then, from the archive, which feeds hold which
  * days of the window (with the satellite and source of each range, from provenance.json), whether
- * the import is complete, and the storm episodes of latest/storms.json inside the window with the
- * highest level of each scale. The series client finds the file through archive/index.json
+ * the import is complete, the storm episodes of latest/storms.json inside the window with the
+ * highest level of each scale, and how much of the window the dose-now history covers (`derived`:
+ * days, of, and the model revisions; history.mjs builds it once the import is complete). The series client finds the file through archive/index.json
  * (`catalog`), and the replay and share code resolve a storm id to its window and share time here.
  *
  * Written by rename, only when it changed. Cost: one read of each feed's per-year index for the
@@ -50,6 +51,25 @@ function coverage(out, feedId, from, to) {
     satellite: sat.length ? sat.join('; ') : null,
     source: src.length ? src.join('; ') : null,
     shifted_to: ranges.find((r) => r.shifted_to)?.shifted_to || null,
+  };
+}
+
+/**
+ * The dose-now history of [from, to] (derived/YYYY/index.json, history.mjs): days held, of how
+ * many, and the model revisions they were computed under. null when there is none.
+ */
+function derivedCoverage(out, from, to) {
+  const years = [...new Set([from.slice(0, 4), to.slice(0, 4)])];
+  const held = [];
+  for (const y of years) {
+    const idx = readJSON(path.join(out, 'derived', y, 'index.json'), null);
+    for (const [d, e] of Object.entries((idx && idx.days) || {})) if (d >= from && d <= to) held.push(e);
+  }
+  if (!held.length) return null;
+  return {
+    days: held.length,
+    of: daysBetween(from, to).length,
+    revs: [...new Set(held.flatMap((e) => e.revs || [e.rev]).filter(Boolean))].sort(),
   };
 }
 
@@ -109,6 +129,7 @@ export function buildEvents(out, { now = Date.now(), library = loadLibrary() } =
       source: 'library',
       status: done ? 'complete' : any ? 'importing' : 'pending',
       feeds,
+      derived: derivedCoverage(out, s.from, s.to),
       max,
       episodes,
     };

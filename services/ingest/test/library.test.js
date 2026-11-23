@@ -387,7 +387,9 @@ test('events.json is rewritten only when something but its time changed; the job
   for (const f of FEEDS)
     fs.copyFileSync(path.join(HERE, 'fixtures', `${f.id}.json`), path.join(up, `${f.id}.json`));
   const out2 = tmp();
-  const { status } = await run({ out: out2, fixtures: up, now: NOW });
+  // Without the history step, which has its own tests and would spend its 30 s here.
+  const steps = (await import('../post.mjs')).POST_STEPS.filter((s) => s.id !== 'history');
+  const { status } = await run({ out: out2, fixtures: up, now: NOW, steps });
   assert.equal(status.steps.library.error, null);
   const ev = JSON.parse(fs.readFileSync(path.join(out2, 'archive/events.json'), 'utf8'));
   assert.deepEqual(

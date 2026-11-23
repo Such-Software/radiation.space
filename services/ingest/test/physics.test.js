@@ -11,6 +11,8 @@ import { FEEDS } from '../feeds.mjs';
 import { run, fixtureFile } from '../run.mjs';
 import { appendArchive } from '../store.mjs';
 import { updateDerived, revOf, LATEST } from '../derive.mjs';
+import { POST_STEPS } from '../post.mjs';
+import { updateHistory } from '../history.mjs';
 import {
   createPhysics,
   physicsFiles,
@@ -43,14 +45,19 @@ const MIN = 60e3,
   HOUR = 3600e3;
 
 const physics = createPhysics();
+/** The job's steps, with the history step held to one five-minute step a run instead of 30 s. */
+const STEPS = POST_STEPS.map((s) =>
+  s.id === 'history' ? { ...s, run: (ctx) => updateHistory(ctx, { budgetMs: 0 }) } : s,
+);
 const INPUT_KEYS = ['phi', 'kp', 'protons', 'solar', 'wind'];
 
 test('the job runs offline on the recorded fixtures as they are named, and publishes dose now', async () => {
   const out = tmp('physics-run-');
   // The recorded set is named by feed id; --fixtures reads it without renaming.
-  const { summary, status } = await run({ out, fixtures: FIX, now: NOW });
+  const { summary, status } = await run({ out, fixtures: FIX, now: NOW, steps: STEPS });
   assert.ok(Object.values(status.feeds).every((s) => !s.error));
   assert.equal(status.steps.derive.error, null);
+  assert.equal(status.steps.history.error, null);
 
   const doc = readJ(out, LATEST);
   // Every input says what it is.
@@ -109,7 +116,7 @@ test('the job runs offline on the recorded fixtures as they are named, and publi
   assert.deepEqual(rows[0].slice(2, 8), [908, 'monthly', 2.67, 'swpc_3h', 0, null]);
 
   // The archive index points at dose now and lists its history days on the next run.
-  await run({ out, fixtures: FIX, now: NOW + 5 * MIN });
+  await run({ out, fixtures: FIX, now: NOW + 5 * MIN, steps: STEPS });
   const index = readJ(out, 'archive/index.json');
   assert.equal(index.catalog, 'archive/events.json');
   assert.equal(index.derived.latest, LATEST);
@@ -118,6 +125,11 @@ test('the job runs offline on the recorded fixtures as they are named, and publi
     [index.derived.first, index.derived.last, index.derived.days],
     ['2026-11-18', '2026-11-18', 1],
   );
+  // The history step indexes the live day under its revision, and has the closed days to build.
+  assert.equal(index.derived.rev, doc.model.rev);
+  assert.ok(index.derived.pending > 0);
+  const day = readJ(out, 'derived/2026/index.json').days['2026-11-18'];
+  assert.deepEqual([day.n, day.rev, day.built], [1, doc.model.rev, 'live']);
   fs.rmSync(out, { recursive: true });
 });
 
@@ -195,6 +207,20 @@ test('during an event the start and its quiet day come from the archive, past th
   assert.ok(windowOnly.flags.some((f) => /background_partial|no_background/.test(f)));
 });
 
+test('Kp of an imported day is named as GFZ definitive', () => {
+  const snap = (imported) => ({
+    t: '2003-10-29T07:00:00Z',
+    feeds: { kp: { fields: ['kp'], rows: [['2003-10-29T06:00:00Z', 9]], ...(imported ? { imported } : {}) } },
+  });
+  const own = physics.inputsAt(snap(null), {}).kp;
+  assert.deepEqual([own.value, own.src, own.basis], [9, 'swpc_3h', 'SWPC planetary Kp']);
+  const gfz = physics.inputsAt(snap({ source: 'gfz_kp' }), {}).kp;
+  assert.deepEqual(
+    [gfz.value, gfz.src, gfz.basis, gfz.license],
+    [9, 'gfz_definitive', 'GFZ Potsdam definitive Kp', 'cite'],
+  );
+});
+
 test("the server's event dose is the model's for the same scenario, as the browser would build it", () => {
   const t = Date.parse('2003-10-29T06:15:00Z');
   const snap = {
@@ -235,6 +261,15 @@ test("the server's event dose is the model's for the same scenario, as the brows
   assert.ok(iss.sep.range.uSv_h[0] <= iss.sep.uSv_h && iss.sep.uSv_h <= iss.sep.range.uSv_h[1]);
   // Deep space is far above the ISS during an event: no geomagnetic shield, no Earth shadow.
   assert.ok(places.deep.sep.uSv_h > 10 * iss.sep.uSv_h);
+
+  // For the history (history.mjs) the other spectra are skipped: the row is the same.
+  const hist = physics.doseNow(inputs, { history: true });
+  assert.equal(hist.places.iss.sep.spectra, 1);
+  const rowOf = (res) => physics.row({ inputs, places: res.places, flags: res.flags });
+  assert.deepEqual(rowOf(hist), rowOf({ places, flags }));
+  const r = rowOf(hist);
+  assert.equal(r.length, physics.fields.length);
+  assert.deepEqual(r.slice(-2), ['2003-10-28T12:15:00Z', null]);
 });
 
 test('the dose since the event began: trapezoids over the runs, a gap left out and flagged', async () => {

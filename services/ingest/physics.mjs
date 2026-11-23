@@ -281,8 +281,11 @@ export function createPhysics({ root = ROOT, tables } = {}) {
     };
   }
 
-  /** One place for a set of inputs. */
-  function placeDose(place, inputs, dayMs) {
+  /**
+   * One place for a set of inputs. envelope: false leaves out the other spectra the measurement
+   * allows, which only widen the SEP range (the history rows carry no range).
+   */
+  function placeDose(place, inputs, dayMs, envelope = true) {
     const main = doses(evaluate(scenario(place, inputs, dayMs)), place.wall);
     const flags = [...place.flags];
     const out = {
@@ -303,7 +306,7 @@ export function createPhysics({ root = ROOT, tables } = {}) {
       // µ per hour from m per day: x 1000 / 24.
       const perH = (d) => (d * 1000) / 24;
       const rates = [main.sep];
-      for (const s of sepEnvelope(inputs.sep)) {
+      for (const s of envelope ? sepEnvelope(inputs.sep) : []) {
         const d = doses(evaluate(scenario(place, inputs, dayMs, s)), place.wall).sep;
         if (d) rates.push(d);
       }
@@ -340,16 +343,24 @@ export function createPhysics({ root = ROOT, tables } = {}) {
       'tail',
       ...PLACES.flatMap((p) => [`${p.id}_mGy`, `${p.id}_mSv`, `${p.id}_sep_uSv_h`, `${p.id}_event_mSv`]),
       'flags',
+      // Appended after the flags, so the columns before them keep their places.
+      'sep_since',
+      'sep_table',
     ],
     meta: {
       expect: { dose_now: entry.expect },
       refs: entry.refs,
     },
 
+    /**
+     * The inputs at the snapshot's time. A feed of the snapshot may say which archive its rows were
+     * imported from (`imported`, history.mjs, from provenance.json): Kp of an imported day is GFZ
+     * Potsdam's definitive value, not SWPC's, and says so.
+     */
     inputsAt(snapshot, ctx) {
       const t = Date.parse(snapshot.t);
       const feed = (id) => (snapshot.feeds[id] ? snapshot.feeds[id].rows : []);
-      return inputsAt({
+      const res = inputsAt({
         t,
         phiTable: T.phi,
         protons: protonRows(snapshot, ctx, t),
@@ -357,6 +368,10 @@ export function createPhysics({ root = ROOT, tables } = {}) {
         kp1m: feed('kp1m'),
         wind: windOf(snapshot),
       });
+      const kp = snapshot.feeds.kp;
+      if (kp && kp.imported && kp.imported.source === 'gfz_kp' && res.kp.src === 'swpc_3h')
+        res.kp = { ...res.kp, src: 'gfz_definitive', basis: 'GFZ Potsdam definitive Kp', license: 'cite' };
+      return res;
     },
 
     /** What decides the numbers: not the run's time, the wind, or ages and times shown beside them. */
@@ -372,10 +387,11 @@ export function createPhysics({ root = ROOT, tables } = {}) {
       };
     },
 
-    doseNow(inputs) {
+    /** ctx.history (history.mjs): a row of the history, whose columns need no range. */
+    doseNow(inputs, ctx) {
       const dayMs = day(inputs.t);
       const places = {};
-      for (const p of PLACES) places[p.id] = placeDose(p, inputs, dayMs);
+      for (const p of PLACES) places[p.id] = placeDose(p, inputs, dayMs, !(ctx && ctx.history));
       const flags = [...inputs.flags];
       if (inputs.phi.value > ACR_FLAG_PHI) flags.push('acr_uncertain');
       for (const p of Object.values(places)) for (const f of p.flags) if (!flags.includes(f)) flags.push(f);
@@ -474,6 +490,9 @@ export function createPhysics({ root = ROOT, tables } = {}) {
         s ? s.tail : null,
         ...PLACES.flatMap((p) => place(p.id)),
         doc.flags.join(' '),
+        s ? s.since : null,
+        // The joined points when the fit was not accepted, so a replay of the row has the spectrum.
+        s && s.table ? s.table : null,
       ];
     },
   };

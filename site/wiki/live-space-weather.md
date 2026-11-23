@@ -139,7 +139,10 @@ of the explorer has no live data and shows no strip.
 
 The job also writes the dose now, `latest/derived.json` with every input, place, range and flag,
 and a compact copy in the summary that the page reads first. A history row is added each time an
-input changes, and at least hourly, under `/live/derived/`.
+input changes, and at least hourly, under `/live/derived/`. The job then runs the same model over
+the past, a little each run: the imported storms, any hours it missed, and all of it again when
+the model changes, so the history is always of the model the site runs today, and each day says
+which revision of the model wrote it.
 
 The job keeps an index of what the archive holds, day by day and feed by feed, with hourly and
 daily summaries (minimum, maximum, mean and last value) for long charts and fast replay. It also
@@ -190,6 +193,11 @@ Some values are ours, not the archive's, and are labeled as such where they are 
   values at or above 10 pfu, NOAA's own event definition [@swpc_sep_list], and ends after three
   below. G levels are not derived from imported Kp yet (see the storm episodes in the developer
   notes).
+
+Once a storm is imported, the job computes its dose now as if it had been running then: every
+five minutes while the protons were above NOAA's event threshold, about hourly otherwise, with
+the spectrum fitted to that moment's GOES channels, φ of that month, and GFZ's definitive Kp
+[@gfz_kp]. The dose since each event began is counted from its start.
 
 {{storm-library}}
 

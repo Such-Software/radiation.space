@@ -190,6 +190,32 @@ checks pass.
    `services/ingest/test/fixtures/library/` when a new instrument era appears.
 5. `make check`, and for a seed also the engine tests. Once deployed, the job imports the storm
    by itself within a few runs; `library/state.json` in the live directory shows its progress.
+   The history step then computes its dose-now history (`derived/history.json` shows what is
+   pending), and the next step below adds it to the SEP validation.
+
+## Rebuild the dose-now history and the SEP validation
+
+The job rebuilds the history by itself after a deploy that changes the model revision. On a
+developer machine, and to refresh the SEP validation (needed after a change to the fit, the
+model's reference events or the library):
+
+```
+node services/ingest/backfill.mjs --out <local live dir>        # the library, if not there yet
+node services/ingest/history.mjs --out <local live dir> --all \
+  --sep-extract engine/validation/inputs                         # about 25 minutes
+cd engine && python validation/run_validation.py                 # the engine venv, with SpacePy
+```
+
+`--sep-extract` writes `engine/validation/inputs/library_derived_<storm>.ndjson.gz`: every
+five-minute point of each solar particle event in the storm windows, with the spectrum the
+history used and the GOES channels it was fitted to, each point checked against the history row
+of the same minute. It refuses a storm whose history is missing or of another revision.
+`run_validation.py` integrates the spectra over each event and compares them with the reference
+events of `model/src/sep.js` (section "SEP spectra fitted to GOES in the storm library" of
+`VALIDATION_RESULTS.md`, shown on the wiki's Validation page).
+
+Verification: the extract reports as many points checked against the history as it wrote, and
+the validation's fluences above 10 MeV agree with the GOES channel sums.
 
 ## Rebuild the Mars game data
 

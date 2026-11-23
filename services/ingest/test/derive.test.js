@@ -96,8 +96,13 @@ function physicsRoot() {
   return root;
 }
 
-/** The post steps without dose now, for runs that only need the feed documents. */
-const WITHOUT_DERIVE = POST_STEPS.filter((s) => s.id !== 'derive');
+/**
+ * The post steps without the history, which has its own tests (history.test.js) and would spend
+ * its 30 s on the recorded days here.
+ */
+const JOB = POST_STEPS.filter((s) => s.id !== 'history');
+/** ... and without dose now, for runs that only need the feed documents. */
+const WITHOUT_DERIVE = JOB.filter((s) => s.id !== 'derive');
 
 /** Feed documents of one recorded run, as run.mjs hands them to the steps. */
 async function recordedDocs() {
@@ -120,6 +125,7 @@ const historyRows = (out) => {
   return fs.existsSync(dir)
     ? fs
         .readdirSync(dir)
+        .filter((f) => f.endsWith('.ndjson'))
         .sort()
         .flatMap((f) => fs.readFileSync(path.join(dir, f), 'utf8').trim().split('\n').map(JSON.parse))
     : [];
@@ -144,7 +150,7 @@ test('a failing physics fails the step alone, and the summary goes without its e
       throw new Error('the model failed');
     },
   };
-  const steps = POST_STEPS.map((s) =>
+  const steps = JOB.map((s) =>
     s.id === 'derive' ? { ...s, run: (ctx) => updateDerived(ctx, { physics: broken }) } : s,
   );
   const { summary, status } = await run({ out, fixtures: up, now: NOW, steps });
@@ -165,7 +171,7 @@ test('enabled with physics, a run publishes derived.json, the summary entry and 
   const physics = stubPhysics(['model/a.js', 'table.json']);
   const rev = revOf(physics.files, root);
   // post.mjs's entry, switched on and given the stand-in physics; its summary hook is the real one.
-  const steps = POST_STEPS.map((s) =>
+  const steps = JOB.map((s) =>
     s.id === 'derive' ? { ...s, run: (ctx) => updateDerived(ctx, { physics, rev }) } : s,
   );
   const { summary, status } = await run({ out, fixtures: up, now: NOW, steps });

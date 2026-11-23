@@ -273,7 +273,9 @@ export function updateIndex({
 
 /**
  * Dose now as a client finds it: latest/derived.json, and the history days under derived/ with
- * the columns derived.json declares (null until the dose step has run).
+ * the columns derived.json declares (null until the dose step has run). `index` holds each day's
+ * model revision (history.mjs), `rev` is the revision of the present result, and `pending` counts
+ * the days the history step has still to build under it.
  */
 export function derivedIndex(out) {
   const days = [];
@@ -284,13 +286,17 @@ export function derivedIndex(out) {
     }
   days.sort();
   const latest = readJSON(path.join(out, 'latest', 'derived.json'), null);
+  const hist = readJSON(path.join(out, 'derived', 'history.json'), null);
   return {
     latest: 'latest/derived.json',
     history: 'derived/YYYY/YYYY-MM-DD.ndjson',
+    index: 'derived/YYYY/index.json',
     fields: (latest && latest.history && latest.history.fields) || null,
+    rev: (latest && latest.model && latest.model.rev) || null,
     first: days[0] || null,
     last: days[days.length - 1] || null,
     days: days.length,
+    pending: hist && typeof hist.pending === 'number' ? hist.pending : null,
   };
 }
 

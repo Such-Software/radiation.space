@@ -165,17 +165,22 @@ a shape, and the numbers printed come from the feed entries.
   "derived": {
     "latest": "latest/derived.json",
     "history": "derived/YYYY/YYYY-MM-DD.ndjson",
-    "fields": ["t", "rev", "phi", "phi_src", "kp", "...", "flags"],
-    "first": "2026-11-23",
+    "index": "derived/YYYY/index.json",
+    "fields": ["t", "rev", "phi", "phi_src", "kp", "...", "flags", "sep_since", "sep_table"],
+    "rev": "r-91c08875fc54",
+    "first": "1989-10-12",
     "last": "2026-11-23",
-    "days": 1
+    "days": 82,
+    "pending": 0
   }
 }
 ```
 
 `derived` points at [dose now](#dose-now): its present result, and the history's path, columns
-(as `latest/derived.json` declares them) and the days it holds. The index step runs before the
-dose step, so a history day begun by a run is listed from the next one. The storm episodes are
+(as `latest/derived.json` declares them), per-day index, the model revision of the present
+result, the days it holds and the days the [history step](#dose-now-history) has still to build
+under that revision. The index step runs before the dose and history steps, so a history day
+written by a run is listed from the next one. The storm episodes are
 `latest/storms.json` (`storms`); the curated storms of the [storm library](#storm-library) are
 `archive/events.json` (`catalog`).
 
@@ -457,6 +462,7 @@ storms (29,500 pfu exactly for 2003; 42,200 against a listed 40,000 for 1989).
         }
       },
       "max": { "S": 4, "R": 5 },
+      "derived": { "days": 21, "of": 21, "revs": ["r-91c08875fc54"] },
       "episodes": [{ "id": "S-20031028T1215Z", "scale": "S", "start": "…", "end": "…", "peak": {} }]
     }
   ]
@@ -464,7 +470,9 @@ storms (29,500 pfu exactly for 2003; 42,200 against a listed 40,000 for 1989).
 ```
 
 `status` is `pending` before any day is imported, `importing` while some are, `complete` once every
-requested feed holds every day of the window. A storm id resolves to its window and share time
+requested feed holds every day of the window. `derived` says how many days of the window the
+[dose-now history](#dose-now-history) holds and under which model revisions (null before the
+first). A storm id resolves to its window and share time
 here.
 
 ## Dose now
@@ -541,7 +549,8 @@ Nothing is estimated for the missing part.
 - **History**: `derived/YYYY/YYYY-MM-DD.ndjson`, rows of `[t, rev, ...]` with the columns
   `derived.json` declares: φ and its source, Kp and its source, whether an event is on, the Band
   parameters and the ≥500 MeV tail, then per place `mGy`, `mSv`, `sep_uSv_h` and `event_mSv`,
-  then the flags. A row is appended when the memo key changes and at least hourly, about 24 to 50
+  then the flags, the event's start (`sep_since`) and, when no Band fit was accepted, the joined
+  points the dose used (`sep_table`, `[[E, J(>E)], ...]`), so a replay of a row has its spectrum. A row is appended when the memo key changes and at least hourly, about 24 to 50
   rows on a quiet day rather than 288. A changed `rev` changes the key, so the first row under a
   new model is written at once.
 - **Checks.** Inputs, results and history rows must survive JSON unchanged (no NaN, Infinity or
@@ -553,6 +562,85 @@ Nothing is estimated for the missing part.
   changed tree), else `unknown`; `status.json` records it on every run. Today's deploy writes no
   `REVISION` file, so the job asks git.
 - **By hand**: `node services/ingest/derive.mjs --out DIR` runs the step once over `DIR/latest`.
+
+## Dose-now history
+
+`services/ingest/history.mjs` runs dose now over the past the archive holds: the storm library,
+the days the job missed, and everything again when a deploy changes the model revision. It is the
+last post step, with its own budget of 30 s a run (our choice, as the library's).
+
+**The same rows as the live step.** For each five-minute mark of a day it builds the snapshot a
+live run at that moment would have seen (each input feed's window, `keepHours` long, from the day
+files) and calls `runStep` of `derive.mjs` with the same physics, memo, event carry and row rule.
+A rebuilt day is therefore the day the live job would have written: a row per change of inputs
+and at least hourly, which is every five minutes during a solar particle event and about 30 rows
+on a quiet day. Two differences, neither in what a row means: Kp is that of the three-hour
+interval holding the moment, which the record holds once the interval has closed, where a live
+run had SWPC's estimate; and the history's rows carry no range, so the physics skips the other
+spectra a measurement allows (`ctx.history`), which only widen the SEP range of `derived.json`.
+
+**Imported days.** The snapshot of a feed whose day was imported carries its provenance
+(`imported`: source, product, satellite). Kp of an imported day is then labeled as what it is:
+`kp_src` is `gfz_definitive` and its basis "GFZ Potsdam definitive Kp", not SWPC's.
+
+**Which days, in order.**
+
+1. Library storms, in the order of `library/requests.json`, once `archive/events.json` says their
+   import is `complete`.
+2. Our own record: closed days only, since today belongs to the live step; the newest run of days
+   first.
+
+A day is stale when it has no history; when any of its rows has another `rev`; when the history
+step built it from archive days that have changed since (`sources`, their sizes); or, for a day
+the live step wrote, when it lacks rows for longer than 75 minutes (the hour's heartbeat and three
+missed runs: the job was down). Days are built in order within each run of stale days, so the dose
+since an event began accumulates from its start: when an event is on at 00:00 of the first stale
+day, the build starts at the event's start, at most `sepLookbackDays` earlier, and writes nothing
+before that day.
+
+**Atomic days, resumable runs.** Each day file is replaced whole, by rename, once its last step
+has run. A run that spends its budget keeps its place, with the rows of the day in progress, the
+memo and the event carry, in `derived/history.json`, and the next run continues there; a new
+`rev` or a day that is no longer stale starts over. A step that throws is counted on its day,
+which is still written with `errors` and the first `error` in its index entry, and fails the step
+for the run, so the operator hears of it; the day is not retried until the revision changes.
+
+`derived/YYYY/index.json`, kept by the history step for the days it writes and the days the live
+step appends to:
+
+```json
+{
+  "v": 1,
+  "year": 2003,
+  "days": {
+    "2003-10-29": {
+      "n": 288,
+      "first": "2003-10-29T00:00:00Z",
+      "last": "2003-10-29T23:55:00Z",
+      "rev": "r-91c08875fc54",
+      "gap_min": 5,
+      "bytes": 97083,
+      "built": "history",
+      "sources": { "protons": 19205, "kp": 236, "kp1m": 0 },
+      "at": "2026-11-23T01:45:15Z"
+    }
+  }
+}
+```
+
+`revs` appears when a day holds rows of several revisions (a deploy during the day), so a chart
+spanning a boundary can say so.
+
+**Cost, measured on a laptop.** A quiet day takes about 3 s (288 snapshots, an evaluation when
+Kp or the day changes), a day with an event on about 40 s (an evaluation of the three places
+every five minutes, about 0.13 s each). The four library storms are 74 days, 37 of them with an
+event on for part of the day: about 25 minutes of work, so about 50 runs of the job, four hours,
+after a change of `rev`, during which the older days keep the previous revision's rows. Their
+history is 3.1 MB. Two builds of the same days, one in budgeted runs and one at once, give the
+same bytes.
+
+**By hand**: `node services/ingest/history.mjs --out DIR [--all] [--storm ID]`; `--all` builds
+every stale day without a budget.
 
 ## Operation
 
@@ -566,8 +654,8 @@ Nothing is estimated for the missing part.
 - **Alerts.** A feed past its stale limit raises a `warn` alert with key
   `radiation-space:live:<feed>` through such-hq, repeated hourly while it lasts, and resolved
   when the feed is fresh again. A failing post step does the same under
-  `radiation-space:live:<step>` (`library`, `index`, `storms`, `events`, `derive`). such-hq
-  delivers to Telegram.
+  `radiation-space:live:<step>` (`library`, `index`, `storms`, `events`, `derive`, `history`).
+  such-hq delivers to Telegram.
 - **Upstream load.** Requests carry the previous ETag, so an unchanged file costs a 304; normal
   runs read 6-hour files. About 39 MB a day, compressed, of which the three feeds added in
   November 2026 take about 4 MB (the 6-hour differential proton file is 11 kB compressed, and
@@ -596,10 +684,11 @@ by its feed's id, so a directory of real upstream downloads works too. The recor
 library from `<fixtures>/library/` when there is one, and otherwise leaves it alone.
 
 To fill a local live directory with the whole library at once, without the job's budget, and see
-the checks against the curated numbers:
+the checks against the curated numbers, then build its dose-now history (`--derive`):
 
 ```sh
-node services/ingest/backfill.mjs --out ~/Build/radiation.space/live [--storm 2003-10]
+node services/ingest/backfill.mjs --out ~/Build/radiation.space/live [--storm 2003-10] [--derive]
+node services/ingest/history.mjs --out ~/Build/radiation.space/live --all   # every stale day, now
 ```
 
 ## Next

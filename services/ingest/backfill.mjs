@@ -3,11 +3,13 @@
  * Import the storm library into a live directory now, without the five-minute job's time budget:
  * for development, for checking a new importer or storm, and for a local preview.
  *
- *   node services/ingest/backfill.mjs --out DIR [--storm ID] [--fixtures DIR]
+ *   node services/ingest/backfill.mjs --out DIR [--storm ID] [--fixtures DIR] [--derive]
  *
  * --out       the live directory
  * --storm     one storm of services/ingest/library/storms.json (default: every requested storm)
  * --fixtures  read upstream files from DIR by their upstream names instead of the network
+ * --derive    then build the dose-now history of the storms (history.mjs), without a budget: about
+ *             25 minutes for the four storms of the first release
  *
  * Runs the same code as the job's library step (library/run.mjs), then the archive index, the
  * storm episodes and archive/events.json, and prints the checks of library/verify.mjs: each proton
@@ -20,18 +22,27 @@ import { verifyStorm } from './library/verify.mjs';
 import { updateIndex } from './index.mjs';
 import { updateStorms } from './storms.mjs';
 import { updateEvents } from './events.mjs';
+import { updateHistory } from './history.mjs';
 
 function args(argv) {
   const o = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith('--')) throw new Error(`unexpected argument ${a}`);
-    o[a.slice(2)] = argv[++i];
+    if (a === '--derive') o.derive = true;
+    else o[a.slice(2)] = argv[++i];
   }
   return o;
 }
 
-export async function backfill({ out, storm = null, fixtures = null, now = Date.now(), log = console.log }) {
+export async function backfill({
+  out,
+  storm = null,
+  fixtures = null,
+  derive = false,
+  now = Date.now(),
+  log = console.log,
+}) {
   if (!out) throw new Error('--out is required');
   const library = loadLibrary();
   if (storm && !library.storms.some((s) => s.id === storm))
@@ -44,7 +55,13 @@ export async function backfill({ out, storm = null, fixtures = null, now = Date.
   );
   updateIndex({ out, now, touched });
   updateStorms({ out, now });
-  const events = updateEvents({ out, now, library });
+  let events = updateEvents({ out, now, library });
+  if (derive) {
+    const h = await updateHistory({ out, now, log }, { budgetMs: Infinity, library, only: storm });
+    log(`history: ${h.built.length} days built (${Math.round(h.ms / 1e3)} s), rev ${h.rev}`);
+    updateIndex({ out, now });
+    events = updateEvents({ out, now, library });
+  }
   log(`backfill: ${r.done.length} jobs done, ${r.failed.length} failed (${Date.now() - t0} ms)`);
   let bad = r.failed.length;
   for (const s of events.storms) {
@@ -65,7 +82,7 @@ export async function backfill({ out, storm = null, fixtures = null, now = Date.
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const o = args(process.argv.slice(2));
-  backfill({ out: o.out, storm: o.storm || null, fixtures: o.fixtures || null }).then(
+  backfill({ out: o.out, storm: o.storm || null, fixtures: o.fixtures || null, derive: !!o.derive }).then(
     (r) => process.exit(r.bad ? 1 : 0),
     (e) => {
       console.error(`backfill: ${e.message}`);
