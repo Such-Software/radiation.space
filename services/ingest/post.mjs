@@ -13,9 +13,10 @@
  * optional summary(ctx) returns members for summary.json, read after all steps ran, also when the
  * step failed this run (its previous result may still be valid).
  *
- * The dose step stays disabled until the live-model physics exists (derive.mjs, loadPhysics), and
- * then until a "now" number may ship (architecture 7.1: a dated phi, a cited belt epoch, and a
- * measured SEP or a flag saying it is missing). Enabling it is this one line.
+ * The dose step (derive.mjs with physics.mjs) runs every run. Architecture 7.1 set what a "now"
+ * number needs before it ships, and each is met: phi is the newest published monthly value with
+ * its month and age, the belt epoch is stated as assumed with its reason, and a solar particle
+ * event in progress enters as a spectrum fitted to GOES, or a flag says why it does not.
  */
 import { updateIndex } from './index.mjs';
 import { updateStorms } from './storms.mjs';
@@ -27,7 +28,6 @@ export const POST_STEPS = [
   {
     id: 'derive',
     title: 'dose now',
-    enabled: false,
     run: (ctx) => updateDerived(ctx),
     summary: (ctx) => {
       const derived = derivedEntry(ctx.out, ctx.now);

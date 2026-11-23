@@ -8,10 +8,14 @@
  * --notify    such-hq's /api/notify; a feed past its stale limit raises an alert there, and
  *             the alert is resolved when the feed is fresh again. Omitted: no alerts.
  * --only      run these feeds only
- * --fixtures  read upstream files from DIR (named as the upstream file) instead of the network
+ * --fixtures  read upstream files from DIR instead of the network: each file by its upstream name
+ *             (noaa-planetary-k-index.json), else by its feed's id (kp.json), the naming of the
+ *             recorded set in services/ingest/test/fixtures/. Every window of a feed then reads
+ *             the same file, so `--fixtures services/ingest/test/fixtures` runs the whole job
+ *             offline on the recorded upstream files.
  *
- * After the feeds, the post steps (post.mjs) update the archive index, the rollups and the storm
- * episodes (and, once enabled, the dose now of derive.mjs); then the summary is written, with
+ * After the feeds, the post steps (post.mjs) update the archive index, the rollups, the storm
+ * episodes and the dose now of derive.mjs; then the summary is written, with
  * 24-hour sparklines (spark.mjs) and what the steps add to it. status.json records the revision of
  * the code that ran (derive.mjs revision(): a REVISION file, else git).
  *
@@ -41,9 +45,16 @@ function args(argv) {
   return o;
 }
 
-async function fetchUpstream(url, etag, fixtures) {
+/** The fixture file standing for an upstream URL: its upstream name, else `<feed id>.json`. */
+export function fixtureFile(dir, url, feedId) {
+  const named = path.join(dir, path.basename(new URL(url).pathname));
+  if (fs.existsSync(named) || !feedId) return named;
+  return path.join(dir, `${feedId}.json`);
+}
+
+async function fetchUpstream(url, etag, fixtures, feedId) {
   if (fixtures) {
-    const text = fs.readFileSync(path.join(fixtures, path.basename(new URL(url).pathname)), 'utf8');
+    const text = fs.readFileSync(fixtureFile(fixtures, url, feedId), 'utf8');
     return { status: 200, json: JSON.parse(text), etag: null };
   }
   const headers = { 'User-Agent': UA, Accept: 'application/json' };
@@ -80,13 +91,13 @@ async function runFeed(feed, out, st, now, fixtures, touched) {
   const prev = readJSON(file, null);
   const url = pickWindow(feed, st.mark ? Date.parse(st.mark.t) : null, now);
   st.attempted = new Date(now).toISOString();
-  const up = await fetchUpstream(url, st.url === url ? st.etag : null, fixtures);
+  const up = await fetchUpstream(url, st.url === url ? st.etag : null, fixtures, feed.id);
   if (up.status === 304 && prev) {
     st.ok = st.attempted;
     st.error = null;
     return prev;
   }
-  const json = up.status === 304 ? (await fetchUpstream(url, null, fixtures)).json : up.json;
+  const json = up.status === 304 ? (await fetchUpstream(url, null, fixtures, feed.id)).json : up.json;
   const rows = feed.normalize(json);
   checkRows(feed, rows);
   if (!rows.length && feed.staleMin > 0) throw new Error('upstream returned no usable rows');

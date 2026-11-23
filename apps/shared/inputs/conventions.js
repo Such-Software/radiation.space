@@ -37,6 +37,12 @@ export const CONVENTIONS = Object.freeze({
    * day before.
    */
   sepBackgroundHours: 24,
+  /**
+   * How far back the live job looks in its own record for the start of an event in progress (and
+   * the day before it). Proton events last from hours to several days; two weeks covers a run of
+   * them, and keeps the read of the archive bounded.
+   */
+  sepLookbackDays: 14,
   /** Below this fraction of the expected 5-minute points the background is flagged as partial. */
   sepBackgroundMinCoverage: 0.5,
   /**
@@ -92,4 +98,9 @@ export const CONVENTIONS = Object.freeze({
    * higher trapped-proton flux, so for the ISS the assumption errs high.
    */
   beltEpoch: 'min',
+  /**
+   * Significant digits of a dose-now range, rounded outward so the range never narrows. Two
+   * digits, as the page prints; one decimal place would turn 0.19 into 0.1, a factor of two.
+   */
+  doseRangeDigits: 2,
 });

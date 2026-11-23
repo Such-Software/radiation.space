@@ -15,7 +15,7 @@ import { phiForDate } from '../../../model/src/gcr.js';
 /**
  * @param {number} t time, ms
  * @param {{first: string, last: string, mv: number[]}} table data/phi_monthly.json
- * @returns {{value: number, measured: false, src: 'monthly', month: string, age_days: number,
+ * @returns {{value: number, unit: 'MV', measured: false, src: 'monthly', month: string, age_days: number,
  *   license: 'cite', basis: string, flags: string[]}} value in MV, to the nearest MV
  */
 export function phiAt(t, table) {
@@ -23,6 +23,7 @@ export function phiAt(t, table) {
     held = r.ageDays > 0;
   return {
     value: Math.round(r.phi),
+    unit: 'MV',
     measured: false,
     src: 'monthly',
     month: r.month,

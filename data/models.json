@@ -180,6 +180,51 @@
       "checked_against": "",
       "expect": "No heavy ions or neutrons, so deep-shielding cosmic-ray dose is underestimated.",
       "refs": ["seltzer_1994"]
+    },
+    {
+      "id": "live_phi",
+      "name": "φ for the present",
+      "page": "live-space-weather",
+      "method": "The published monthly series of Usoskin et al. (2017), interpolated between month midpoints; past the newest published month its value is held and its age stated. Not measured live yet.",
+      "checked_against": "The series itself: values to 2016 equal the paper's Table 2.",
+      "expect": "Near solar maximum φ changes by tens of MV from month to month, so a value held for months can be off by 50 MV or more. In the model, ±50 MV around 908 MV moves the deep-space dose by about ±5 % and the ISS dose by about ±2 %.",
+      "refs": ["usoskin_2017"]
+    },
+    {
+      "id": "live_kp",
+      "name": "Kp for the present",
+      "page": "live-space-weather",
+      "method": "SWPC's planetary Kp of the newest closed 3-hour interval; for the interval in progress, the median of SWPC's 1-minute estimate over the last hour, in thirds; with neither for 7 hours, Kp 2 assumed and flagged. Kp moves every geomagnetic cutoff by 0.75° of invariant latitude per step.",
+      "checked_against": "",
+      "expect": "SWPC's Kp is preliminary; GFZ Potsdam publishes the definitive index later. In the model, Kp 2 to 5 raises the ISS dose by about 4 %. In storms of Kp 7 and above measured cutoffs fall further than the linear shift, so solar-particle dose in low and geostationary orbit is likely low.",
+      "refs": ["swpc_data", "matzka_2021", "shea_smart_2015", "swpc_scales", "kress_2010"]
+    },
+    {
+      "id": "live_sep_fit",
+      "name": "Solar particle spectrum from GOES",
+      "page": "live-space-weather",
+      "method": "While NOAA's proton event definition holds (≥10 MeV at or above 10 pfu for three 5-minute points), the GOES integral channels from ≥5 to ≥500 MeV, less each channel's median over the day before the event, are fitted with the Band function in rigidity used for the reference events. A channel that has not risen above twice its quiet level enters as an upper limit. A fit that misses any channel by more than 0.7 to 1.4 is replaced by the measured points joined, with an exponential tail. Heavy ions keep gradual-event abundances.",
+      "checked_against": "GOES-11 in October 2003 and GOES-7 with GOES-6 HEPAD in October 1989, from NOAA's archived 5-minute data: the fit is accepted at each event's peak, every channel within 0.7 to 1.4.",
+      "expect": "The spectrum of one moment, as GOES sees it from geostationary orbit, assuming the flux is the same in every direction, which early in an event it is not. Above 500 MeV, the energies that dominate the dose behind thick walls, the spectrum is often only an upper limit.",
+      "refs": [
+        "swpc_sep_list",
+        "band_1993",
+        "raukunen_2018",
+        "tylka_dietrich_2009",
+        "king_1974",
+        "reames_2014"
+      ]
+    },
+    {
+      "id": "dose_now",
+      "name": "Dose now",
+      "page": "live-space-weather",
+      "method": "The site's model run by the live job for the measured inputs above, at three places: the ISS crew inside the station's shielding distribution, deep space near Earth and geostationary orbit, both behind 10 g/cm² of aluminum. Absorbed dose in water at the wall and dose equivalent 5 g/cm² deeper, per day; during a solar particle event, its present rate per hour and the dose since the event began, apart from the steady part.",
+      "checked_against": "DOSIS inside the ISS Columbus module in 2010 and 2012, compared through the station's shielding distribution, and MSL/RAD in cruise to Mars against the model behind 10 g/cm².",
+      "expect": "Dose equivalent is likely low: measured over model 0.99 to 1.5 on the ISS and about 1.3 in cruise, and the dose fold itself is good to a factor 2 to 3 with a mean quality factor that runs low, so the likely range is 1 to 3 times the model value. Absorbed dose: measured over model 0.57 to 0.79 on the ISS and 1.09 in cruise, so 0.5 to 1.2 times. Solar-particle dose from a live spectrum is not checked against any measurement.",
+      "range": { "mSv": [1, 3], "mGy": [0.5, 1.2] },
+      "bias": "low",
+      "refs": ["berger_2016", "zeitlin_2013", "koontz_2005"]
     }
   ]
 }

@@ -11,6 +11,7 @@ import { inputsAt, scenarioInputs } from '../inputs/inputs.js';
 import { CONVENTIONS, RULES } from '../inputs/conventions.js';
 import { FLAGS, flagText } from '../inputs/flags.js';
 import { FEEDS } from '../../../services/ingest/feeds.mjs';
+import { DOSE_FLAGS } from '../../../services/ingest/physics.mjs';
 import * as SR from '../../../model/index.js';
 
 const read = (rel) => JSON.parse(fs.readFileSync(new URL(rel, import.meta.url), 'utf8'));
@@ -90,6 +91,12 @@ test('inputs on a quiet day: measured Kp, held phi, no SEP, belts assumed', () =
   assert.equal(inp.solar.value, 'min');
   assert.equal(inp.solar.measured, false);
   assert.equal(inp.wind.measured, true);
+  // every input says what it is: a value, whether it is measured, and on what basis
+  for (const k of ['phi', 'kp', 'protons', 'solar', 'wind'])
+    assert.ok('value' in inp[k] && typeof inp[k].measured === 'boolean' && inp[k].basis, k);
+  assert.equal(inp.protons.measured, true);
+  assert.ok(inp.protons.value < RULES.sepEvent.pfu);
+  assert.match(inp.protons.basis, /no solar particle event/);
   assert.deepEqual(inp.flags, ['phi_held']);
   assert.equal(inp.conventions, CONVENTIONS);
   // the scenario fields run in the model as they are
@@ -104,6 +111,8 @@ test('inputs in a storm: the fitted spectrum in rate mode, and the storm cutoff 
   const t = T('2003-10-29T06:15:00Z');
   const inp = inputsAt({ t, phiTable: PHI, protons: g, kp: [['2003-10-29T06:00:00Z', 9]] });
   assert.ok(inp.sep && inp.sep.band);
+  assert.match(inp.sep.basis, /Band function fitted/);
+  assert.match(inp.protons.basis, /event is on/);
   assert.ok(inp.flags.includes('storm_cutoffs'));
   assert.ok(inp.flags.includes('sep_ge500_limit'));
   const sc = scenarioInputs(inp);
@@ -111,7 +120,9 @@ test('inputs in a storm: the fitted spectrum in rate mode, and the storm cutoff 
   assert.deepEqual(sc.sep, { kind: 'band', band: inp.sep.band });
   SR.checkMeasured(sc.sep);
   // no proton rows at all: the SEP is unknown, and says so
-  assert.ok(inputsAt({ t, phiTable: PHI }).flags.includes('protons_missing'));
+  const none = inputsAt({ t, phiTable: PHI });
+  assert.ok(none.flags.includes('protons_missing'));
+  assert.deepEqual([none.protons.value, none.protons.measured], [null, false]);
 });
 
 test('conventions are frozen and agree with the feeds they describe', () => {
@@ -134,6 +145,8 @@ test('every flag the inputs can raise has one text, and its sources resolve', ()
     .map((f) => fs.readFileSync(new URL(`../inputs/${f}`, import.meta.url), 'utf8'))
     .join('\n');
   const raised = new Set([...src.matchAll(/'((?:sep|kp|phi|protons|storm)_[a-z0-9_]+)'/g)].map((m) => m[1]));
+  // Dose now, in the live job, raises its own (services/ingest/physics.mjs).
+  for (const code of DOSE_FLAGS) raised.add(code);
   for (const code of raised) assert.ok(FLAGS[code], `${code} is raised but has no text in flags.js`);
   for (const code of Object.keys(FLAGS))
     assert.ok(raised.has(code), `${code} has a text but nothing raises it`);

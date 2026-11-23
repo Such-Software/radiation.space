@@ -8,8 +8,8 @@
  * five-minute job runs it from post.mjs once the step is enabled there).
  *
  * This file is the harness: when to evaluate, what to remember, what to write. The physics, which
- * measured value becomes which model input and what dose each place gets, belongs to the live-model
- * track and plugs in as one object:
+ * measured value becomes which model input and what dose each place gets, is physics.mjs (inputsAt
+ * of apps/shared/inputs/ and the dose of model/src/targets.js); it plugs in as one object:
  *
  *   physics = {
  *     files     repository paths whose content decides the numbers (model code, tables, input
@@ -24,6 +24,12 @@
  *     compact(doc) -> the summary's entry beyond t, valid_until, rev and flags (optional)
  *     fields    names of the history columns that row() returns
  *     row(doc) -> those values, appended after [t, rev]
+ *     carry(doc, carried, now) -> { places, flags, carry } (optional): what one run hands the
+ *               next, such as the dose since a solar particle event began. It runs every run, memo
+ *               hit or not, after the evaluation; `carried` is what it returned last run (null at
+ *               first), stored in derived/state.json
+ *     meta      static members of derived.json (optional), such as the registry text it carries;
+ *               the harness's own members win
  *   }
  *   ctx: { now, archive: { rows(feed, fromMs, toMs) } }, the archive for what the latest windows do
  *        not hold (the 24 hours before a proton event's start)
@@ -229,6 +235,7 @@ export function derive({ snapshot, now, revision: rv, rev, physics, memo, ctx })
     flags: res.flags || [],
     history: { path: 'derived/YYYY/YYYY-MM-DD.ndjson', fields: ['t', 'rev', ...physics.fields] },
   };
+  for (const [k, v] of Object.entries(physics.meta || {})) if (!(k in doc)) doc[k] = v;
   return { doc, key, hit };
 }
 
@@ -243,16 +250,12 @@ export function compactOf(doc, physics) {
   };
 }
 
-/**
- * The physics of the live-model track, or null while it has not landed. Its parts are in the tree:
- * the dose code in model/src/targets.js and the input policy (inputsAt, the SEP fit, Kp and phi)
- * in apps/shared/inputs/; the adapter that assembles the places from them replaces this function.
- */
+/** The dose-now physics (physics.mjs), built once per process: it reads the tables once. */
+let physicsOnce = null;
 export async function loadPhysics() {
-  return null;
+  physicsOnce ||= import('./physics.mjs').then((m) => m.createPhysics());
+  return physicsOnce;
 }
-export const NO_PHYSICS =
-  'no dose physics: the adapter from apps/shared/inputs and model/src/targets.js to the places has not landed';
 
 /**
  * The post step. ctx: { out, now, docs, revision }. Options for tests and for the adapter:
@@ -261,7 +264,6 @@ export const NO_PHYSICS =
  */
 export async function updateDerived(ctx, { physics, rev } = {}) {
   physics ||= await loadPhysics();
-  if (!physics) throw new Error(NO_PHYSICS);
   checkPhysics(physics);
   rev ||= revOf(physics.files);
   const { out, now } = ctx;
@@ -277,6 +279,14 @@ export async function updateDerived(ctx, { physics, rev } = {}) {
     memo,
     ctx: { now, archive: archiveReader(out) },
   });
+  let carried = null;
+  if (physics.carry) {
+    const c = physics.carry(doc, (memo && memo.carry) || null, now);
+    doc.places = c.places;
+    doc.flags = c.flags;
+    carried = c.carry ?? null;
+    checkResult(doc);
+  }
 
   let lastRow = memo && memo.lastRow;
   let row = null;
@@ -304,6 +314,7 @@ export async function updateDerived(ctx, { physics, rev } = {}) {
       flags: doc.flags,
       lastRow,
       compact,
+      carry: carried,
     }),
   );
   return { hit, key, rev, row, compact };

@@ -13,6 +13,10 @@
  *   archive/<feed>/rollup/1h/YYYY/YYYY-MM.ndjson   hourly rollups (rollup.mjs)
  *   archive/<feed>/rollup/1d/YYYY.ndjson           daily rollups
  *
+ * archive/index.json also points at the storm list and at dose now (derive.mjs): its present
+ * result, its history's path and columns, and the days that history holds. The index step runs
+ * before the dose step, so a history day the dose step starts is listed from the next run.
+ *
  * A run of the ingest job recounts the days it appended to and checks every other day of the
  * current year by size, recounting a day whose file no longer matches its entry (a restore, a
  * manual edit, a backfill that did not call this tool). Rollups are recomputed for the days that
@@ -242,7 +246,7 @@ export function updateIndex({
       digits: DIGITS,
     },
     storms: 'latest/storms.json',
-    catalog: 'archive/catalog.json',
+    derived: derivedIndex(out),
   };
   const report = {};
   for (const f of feeds) {
@@ -263,6 +267,29 @@ export function updateIndex({
   }
   writeIfChanged(path.join(out, 'archive', 'index.json'), JSON.stringify(index));
   return { index, report };
+}
+
+/**
+ * Dose now as a client finds it: latest/derived.json, and the history days under derived/ with
+ * the columns derived.json declares (null until the dose step has run).
+ */
+export function derivedIndex(out) {
+  const days = [];
+  for (const y of listDir(path.join(out, 'derived')).filter((d) => YEAR_RE.test(d)))
+    for (const f of listDir(path.join(out, 'derived', y))) {
+      const m = f.match(DAY_FILE_RE);
+      if (m && m[1].startsWith(y)) days.push(m[1]);
+    }
+  days.sort();
+  const latest = readJSON(path.join(out, 'latest', 'derived.json'), null);
+  return {
+    latest: 'latest/derived.json',
+    history: 'derived/YYYY/YYYY-MM-DD.ndjson',
+    fields: (latest && latest.history && latest.history.fields) || null,
+    first: days[0] || null,
+    last: days[days.length - 1] || null,
+    days: days.length,
+  };
 }
 
 function args(argv) {

@@ -9,9 +9,14 @@
  *
  *   phi    monthly modulation potential (phi.js)
  *   kp     3-hour or estimated Kp for the cutoffs (kp.js)
+ *   protons  the GOES >=10 MeV proton flux that decides whether an event is on
  *   sep    the spectrum of a solar particle event in progress, fitted to GOES (sepfit.js), or null
  *   solar  the trapped-belt epoch, assumed (conventions.js, beltEpoch)
  *   wind   the L1 solar wind: shapes the magnetopause, changes no dose
+ *
+ * Each input carries `value` (null when there is none), `measured` (true for a measurement,
+ * false for an assumed or published value) and `basis`, words the page prints as they are. `sep`
+ * is null outside an event; during one it is the measured spectrum, with its own basis.
  *
  * Every rule and choice is in conventions.js; every flag's text is in flags.js.
  */
@@ -35,10 +40,11 @@ const iso = (t) => new Date(t).toISOString().replace('.000Z', 'Z');
  *   reach it (the live job keeps it between runs)
  * @param {Array} [snap.kp] `kp` feed rows, [interval start, Kp]
  * @param {Array} [snap.kp1m] `kp1m` feed rows, [time, estimated Kp]
- * @param {{t: string}} [snap.wind] the newest L1 solar-wind row at t
- * @returns {{t: string, phi: object, kp: object, sep: object|null, solar: object, wind: object|null,
- *   flags: string[], conventions: object, rules: object}} `flags` gathers the flags of every
- *   input; `sep` also carries its own
+ * @param {{t: string, speed?: number|null}} [snap.wind] the newest L1 solar-wind row at t, with its
+ *   speed in km/s
+ * @returns {{t: string, phi: object, kp: object, protons: object, sep: object|null, solar: object,
+ *   wind: object|null, flags: string[], conventions: object, rules: object}} `flags` gathers the
+ *   flags of every input; `sep` also carries its own
  */
 export function inputsAt(snap) {
   const t = snap.t;
@@ -52,22 +58,40 @@ export function inputsAt(snap) {
     const s = sepAt(snap.protons, t, { since: snap.sepSince });
     if (s && s.state === 'unknown') sepFlags.push(...s.flags);
     else if (s) {
-      sep = { ...s, license: LICENSES.swpc };
+      sep = { ...s, basis: sepBasis(s), license: LICENSES.swpc };
       sepFlags.push(...s.flags);
     }
   } else sepFlags.push('protons_missing');
+  const ge10 = snap.protons ? newestAt(snap.protons, RULES.sepEvent.channel, t) : null;
+  const protons = {
+    value: ge10 ? ge10.value : null,
+    unit: 'pfu',
+    measured: !!ge10,
+    t: ge10 ? iso(ge10.t) : null,
+    basis: !ge10
+      ? `no GOES proton measurement in the last ${CONVENTIONS.protonsMaxAgeMin} minutes`
+      : `GOES ≥10 MeV protons: ${sep ? 'a solar particle event is on' : 'no solar particle event'} (NOAA's threshold, ${RULES.sepEvent.pfu} pfu)`,
+    license: LICENSES.swpc,
+  };
   const solar = {
     value: CONVENTIONS.beltEpoch,
     measured: false,
     basis: `assumed, AP8/AE8 ${CONVENTIONS.beltEpoch.toUpperCase()}`,
   };
   const wind = snap.wind
-    ? { measured: true, t: snap.wind.t, basis: 'shapes the magnetopause; does not change this dose' }
+    ? {
+        value: typeof snap.wind.speed === 'number' ? snap.wind.speed : null,
+        unit: 'km/s',
+        measured: true,
+        t: snap.wind.t,
+        basis: 'shapes the magnetopause; does not change this dose',
+      }
     : null;
   return {
     t: iso(t),
     phi,
     kp,
+    protons,
     sep,
     solar,
     wind,
@@ -75,6 +99,27 @@ export function inputsAt(snap) {
     conventions: CONVENTIONS,
     rules: RULES,
   };
+}
+
+/** What the SEP input rests on, in words. */
+function sepBasis(s) {
+  if (s.band)
+    return 'Band function fitted to the GOES integral channels, less the quiet level of the day before';
+  if (s.table) return 'GOES integral channels joined, not fitted';
+  return 'too few GOES channels above their quiet level to describe the spectrum';
+}
+
+/** The newest value of a proton channel at or before t, no older than protonsMaxAgeMin. */
+function newestAt(protons, name, t) {
+  const i = protons.fields.findIndex((f) => (typeof f === 'string' ? f : f.name) === name);
+  if (i < 0) return null;
+  let best = null;
+  for (const r of protons.rows) {
+    const ms = typeof r[0] === 'number' ? r[0] : Date.parse(r[0]);
+    if (ms > t || typeof r[i + 1] !== 'number') continue;
+    if (!best || ms > best.t) best = { t: ms, value: r[i + 1] };
+  }
+  return best && t - best.t <= CONVENTIONS.protonsMaxAgeMin * 60e3 ? best : null;
 }
 
 /**
