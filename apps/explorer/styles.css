@@ -216,6 +216,18 @@ input:focus-visible {
   font-size: 11px;
   color: var(--muted);
 }
+.tile.pending .v {
+  color: var(--muted);
+}
+/* A compute that takes a while (an orbit average, a slider drag) dims the results it will replace. */
+#results .tiles,
+#results .card {
+  transition: opacity 0.15s;
+}
+#results[aria-busy='true'] .tiles,
+#results[aria-busy='true'] .card {
+  opacity: 0.6;
+}
 .card {
   background: var(--panel);
   border: 1px solid var(--line);

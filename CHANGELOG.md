@@ -8,6 +8,20 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- The model engine, `apps/shared/engine/`: the model and the shielding table in one script that
+  runs in a Web Worker, so an orbit average (0.1 to 0.5 s on a desktop, longer on a phone) never
+  stalls the page. The spectrum explorer computes there: a slider drag keeps the page responsive,
+  only the newest scenario waits behind the one computing, and results that take a while dim
+  while they are replaced. The one-file offline copy runs the same script as a `blob:` worker; a
+  browser that refuses workers runs it on the page. The explorer's script drops from about 1 MB
+  to 530 kB; the engine is 515 kB (235 kB gzip), loaded by the worker. `site-check` holds every
+  app that can start the engine to shipping it. See `docs/architecture/overview.md`.
+- The series client, `apps/shared/series/`: a live feed's value at any time and its rows over any
+  span, from the latest window, the day files or the rollups as the clock's rate or the chart's
+  span needs, with outages reported as outages, closed files kept in Cache Storage, at most three
+  files a feed for a replay clock at any rate, and the summary and model inputs as they read at a
+  past time. The 3D view's replay builds on it. See "The series client" in
+  `docs/architecture/live-data.md`.
 - A purpose-built chart in `apps/shared/chart/` to replace Plotly: log, linear and UTC time axes,
   series grouped by unit (event fluence gets its own legend group, readout group, right-hand axis
   title and CSV unit), reference lines from the NOAA scales, step and bar marks, gaps at outages,

@@ -92,6 +92,40 @@ All three apps are plain browser code bundled by esbuild.
   The script bundles `data/mission.json` (about 110 kB), so it is about 163 kB minified, above
   the 120 kB the design aimed for; loading the table as its own file would bring it under.
 
+### The model engine
+
+The model's expensive calls run in a Web Worker, the model engine in `apps/shared/engine/`, so a
+slider drag or a moving clock never stalls the page: a low-Earth orbit average takes 0.1 to 0.5 s
+on a desktop and longer on a phone, while a frame has 16 ms. The spectrum explorer computes there;
+the 3D view's probe and dose panel are to follow. The engine is one script,
+`assets/engine-<hash>.js` (the model and the 500 kB shielding table, 235 kB gzip), which therefore
+leaves the page bundles of the apps that use it. A page asks with `engine.call(op, args)`
+(`client.js`; ops and result shapes in `protocol.js`), and the engine answers by structured clone.
+
+| Where the page runs               | How the engine runs                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------- |
+| the hosted site, a native shell   | a worker of the file the page's `radiation-space-engine` meta element names           |
+| a one-file offline copy           | a worker of a `blob:` URL of the same script, carried in `<script type="text/plain">` |
+| a browser that refuses the worker | the same script on the page, its handler called a task later                          |
+
+A worker that reports an error, or is not ready within 4 s, is terminated before the page takes
+over, so two engines never answer, and calls in flight are sent again. Calls on one channel are
+latest wins: while one is computing, a newer call replaces the one waiting, which resolves to
+null, so a drag ends on its last value with at most two evaluations outstanding. The engine keeps
+the last eight raw results by id (`rid`), so a dose panel can ask for another wall without sending
+spectra back. The hosted pages' policy needs no change: `worker-src` falls back to
+`script-src 'self'`. `apps/shared/scenario.js` builds the probe's scenario for any caller, and
+`apps/shared/shield-grid.js` lists the wall thicknesses for menus (a test holds it to the table).
+
+### Live data in the apps
+
+`apps/shared/series/` is the one client for the live directory: a feed's value at any time
+(`at`, and `peek` for the frame loop, which never waits), its rows over a span (`range`, decimated
+to a point budget with every spike kept), the summary and the model-input snapshot as they read at
+a past time (`summaryAt`, `snapshotAt`), and a bounded `prefetch` for a replay clock. It chooses
+the file (latest window, day file, hourly or daily rollup), keeps closed files in Cache Storage,
+and is described in [Live data](live-data.md#the-series-client).
+
 ### Charts
 
 The spectrum explorer draws with the site's own chart in `apps/shared/chart/`, not a general
@@ -143,6 +177,7 @@ the harness asks for one.
 | `wiki/*.html`         | `site/wiki/*.md`, rendered by `tools/lib/wiki.mjs`                |
 | `download/*.html`     | each app as one self-contained file                               |
 | `assets/`             | scripts and styles with a content hash in the name, and the fonts |
+| `assets/engine-*.js`  | the model engine, `apps/shared/engine/entry.js`                   |
 | root files            | `site/static/`: icons, manifest, `robots.txt`, link-preview card  |
 
 Design choices, each with its reason:
@@ -151,7 +186,9 @@ Design choices, each with its reason:
   The one exception is the link-preview image, which previews require as an absolute URL.
 - **No resource from another origin.** Fonts and libraries are bundled. Every hosted page
   declares a content security policy that allows this origin only, and
-  `tools/site-check.mjs` scans the output for violations and for dead local links.
+  `tools/site-check.mjs` scans the output for violations and for dead local links, and checks
+  that an app that can start the model engine names an engine file that exists (hosted) or
+  carries exactly one engine block (one-file copy).
 - **Analytics is optional, single and declared.** With no `SITE_ANALYTICS` variable and no `site/analytics.json` the
   site runs none. With one, each hosted page loads exactly that script, the policy opens exactly that
   origin for scripts and reports, the tag reports only from the listed hostnames and honors Do

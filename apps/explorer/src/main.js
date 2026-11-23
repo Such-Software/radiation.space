@@ -1,6 +1,7 @@
 import * as SR from '../../../model/index.js';
 import ORBITS from '../../../data/orbit_data.json' with { type: 'json' };
-import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
+import { createEngine } from '../../shared/engine/client.js';
+import { SHIELD_THICKNESSES, shellLabel } from '../../shared/shield-grid.js';
 import { createChart, exportName, dashFor } from '../../shared/chart/index.js';
 import { fmt } from '../../shared/format.js';
 import { colorOf, dashOf } from '../../shared/palette.js';
@@ -90,14 +91,7 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
   $('alt').value = 400;
   $('inc').value = 51.6;
   Object.entries(SR.EVENTS).forEach(([k, e]) => $('sep').add(new Option(e.label, k)));
-  if (typeof SHIELD !== 'undefined')
-    SHIELD.thicknesses.forEach((t) =>
-      $('shield').add(new Option(t + ' g/cm² Al (' + ((t / 2.699) * 10).toPrecision(2) + ' mm)', t)),
-    );
-  else {
-    $('shield').disabled = true;
-    $('shield-hint').textContent = 'Shielding data not loaded.';
-  }
+  SHIELD_THICKNESSES.forEach((t) => $('shield').add(new Option(shellLabel(t), t)));
   TABS.forEach(([k, l]) => {
     const b = document.createElement('button');
     b.textContent = l;
@@ -141,20 +135,46 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
   }
   const fluenceMode = () => !!(st.sep || st.sneut) && st.sepMode === 'fluence';
   // integral of one component, or of the Total (event components left out in fluence mode)
-  const integ = (sp, a, b, comp) => integrateOf(res, sp, a, b, { comp, fluence: fluenceMode() });
+  const integ = (sp, a, b, comp) => integrateOf(res, sp, a, b, { comp, fluence: resFluence });
 
+  // The model runs in the engine (apps/shared/engine), a Web Worker where the browser allows one, so
+  // a slider drag never stalls the page. All computes share one channel: while a result is on its
+  // way, only the newest scenario waits behind it. Each result is drawn as it lands, with the
+  // fluence mode it was computed in, so a drag shows its progress and units always match.
+  const engine = createEngine();
   let dose = null;
+  let resFluence = false;
+  let failed = null;
+  let asked = 0;
+  let busyTimer = null;
+  const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  function busy(on) {
+    clearTimeout(busyTimer);
+    // Only a compute that takes a while dims the results; a quick one never flickers.
+    if (on) busyTimer = setTimeout(() => $('results').setAttribute('aria-busy', 'true'), 180);
+    else $('results').removeAttribute('aria-busy');
+  }
   function compute() {
-    const r0 = SR.evaluate(scenario());
-    if (st.shield > 0 && typeof SHIELD !== 'undefined') {
-      // event components in fluence mode are folded too (fold is linear); totals still exclude them
-      res = SR.shield(r0, st.shield, SHIELD);
-      dose = SR.dose(res, SHIELD, EVENT_COMPS, fluenceMode());
-    } else {
-      res = r0;
-      dose = null;
-    }
-    render();
+    const n = ++asked;
+    const fluence = fluenceMode();
+    busy(true);
+    engine
+      .call('spectrum', { sc: scenario(), shield: st.shield, eventComps: EVENT_COMPS, fluenceMode: fluence })
+      .then(
+        (r) => {
+          if (!r) return; // replaced by a newer scenario before it ran
+          res = r.res;
+          dose = r.dose;
+          resFluence = fluence;
+          failed = null;
+          render();
+        },
+        (e) => {
+          failed = e.message;
+          render();
+        },
+      )
+      .finally(() => n === asked && busy(false));
   }
 
   function render() {
@@ -198,17 +218,32 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
       (st.where === 'orbit' ? 'orbit-averaged ' : '') +
       'omnidirectional flux';
 
-    // tiles
+    // tiles: before the first result they hold their places, with the values still to come
     const unitF = 'cm⁻² s⁻¹';
-    const tiles = [
-      ['Protons > 10 MeV', integ('H', 10, 1e5)],
-      ['Protons > 100 MeV', integ('H', 100, 1e5)],
-      ['Electrons > 1 MeV', integ('e-', 1, 1e5)],
-      ['He > 10 MeV/n', integ('He', 10, 1e5)],
-      ['Fe > 10 MeV/n', integ('Fe', 10, 1e5)],
-      ['Neutrons > 1 MeV', integ('n', 1, 1e5)],
-      ['Photons 10 keV–10 MeV', integ('gamma', 0.01, 10)],
-    ].map((t) => [...t, unitF]);
+    const TILES = [
+      ['Protons > 10 MeV', 'H', 10, 1e5],
+      ['Protons > 100 MeV', 'H', 100, 1e5],
+      ['Electrons > 1 MeV', 'e-', 1, 1e5],
+      ['He > 10 MeV/n', 'He', 10, 1e5],
+      ['Fe > 10 MeV/n', 'Fe', 10, 1e5],
+      ['Neutrons > 1 MeV', 'n', 1, 1e5],
+      ['Photons 10 keV–10 MeV', 'gamma', 0.01, 10],
+    ];
+    if (!res) {
+      $('tiles').innerHTML = TILES.map(
+        ([k]) =>
+          '<div class="tile pending"><div class="k">' +
+          k +
+          '</div><div class="v">…</div><div class="u">' +
+          unitF +
+          '</div></div>',
+      ).join('');
+      $('flags').innerHTML = failed
+        ? '<div class="flag">The model could not compute this scenario (' + esc(failed) + ').</div>'
+        : '';
+      return;
+    }
+    const tiles = TILES.map(([k, sp, a, b]) => [k, integ(sp, a, b), unitF]);
     if (dose) {
       tiles.push([
         'Dose rate (water)',
@@ -232,7 +267,13 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
 
     // flags
     const fl = res.flags.slice();
-    if (fluenceMode())
+    if (failed)
+      fl.unshift(
+        'The model could not compute this scenario (' +
+          esc(failed) +
+          '); the results shown are the last it did.',
+      );
+    if (resFluence)
       fl.push(
         'SEP / solar-neutron event shown as fluence (cm⁻² MeV⁻¹ and cm⁻² per bin). Excluded from totals, tiles and dose, which stay in rate units.',
       );
@@ -256,7 +297,7 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
       // every component on the whole grid, also those under the chart's floor
       csv: () =>
         spectrumCSV(res, st.tab, {
-          fluence: fluenceMode(),
+          fluence: resFluence,
           header: [stamp('exported'), $('meta').textContent],
         }),
       csvLabel: 'Download spectrum (CSV)',
@@ -274,7 +315,7 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
 
   function drawChart() {
     const sp = st.tab;
-    const fluence = fluenceMode();
+    const fluence = resFluence;
     const spec = chartSpec(res, sp, { fluence, edges: parseEdges(edgesFor(sp)) });
     $('chart-title').textContent =
       tabLabel(sp) + (sp === 'gamma' ? ' (X/γ, ≥ 1 keV; sunlight is in the table)' : '');
@@ -301,7 +342,7 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
       (ion(sp) ? '1, 10, 30, 100, 300, 1000, 3000, 10000, 100000' : DEF_EDGES.H)
     );
   }
-  const binRows = () => binTable(res, st.tab, parseEdges(edgesFor(st.tab)), { fluence: fluenceMode() });
+  const binRows = () => binTable(res, st.tab, parseEdges(edgesFor(st.tab)), { fluence: resFluence });
 
   // a swatch drawn with the series' dash, as in the chart's legend
   const swatch = (c) => {
@@ -318,7 +359,7 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
 
   function drawBins() {
     $('edges').value = edgesFor(st.tab);
-    const fluence = fluenceMode();
+    const fluence = resFluence;
     const { sp, comps, rows } = binRows();
     $('bin-unit').textContent = binUnitNote(sp, comps, fluence);
     const cols = [...comps, 'total'];
@@ -410,7 +451,7 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
               '">' +
               fmt(s) +
               '</td><td>' +
-              fmt(g + (fluenceMode() ? 0 : s)) +
+              fmt(g + (resFluence ? 0 : s)) +
               '</td>',
           )
           .join('') +
@@ -556,13 +597,15 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
   });
   on('edges', 'change', (e) => {
     st.edges[st.tab] = e.target.value;
+    if (!res) return;
     drawBins();
     drawChart(); // the bands the table rows highlight
   });
-  on('zthr', 'change', drawZ);
+  on('zthr', 'change', () => res && drawZ());
   on('copy', 'click', async () => {
+    if (!res) return;
     const t = binRows();
-    const csv = binsCSV(t, { fluence: fluenceMode(), header: [stamp('exported'), $('meta').textContent] });
+    const csv = binsCSV(t, { fluence: resFluence, header: [stamp('exported'), $('meta').textContent] });
     let said = 'Copied';
     try {
       await navigator.clipboard.writeText(csv);
@@ -579,5 +622,6 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
     setTimeout(() => ($('copy').textContent = 'Copy CSV'), 1500);
   });
   syncAddress();
+  render();
   compute();
 })();
