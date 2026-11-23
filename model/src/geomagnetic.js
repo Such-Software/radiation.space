@@ -2,8 +2,9 @@
  * Geomagnetic shielding: vertical cutoff rigidity, penumbral transmission and the Earth's shadow.
  *
  *   - Vertical cutoff: Stormer, Rc = 14.5 GV / L^2 in McIlwain L [ref:smart_shea_2009].
- *   - Storm-time weakening: the cutoff latitude moves equatorward by about 0.75 degrees of
- *     invariant latitude per Kp step [ref:shea_smart_2015].
+ *   - Storm-time weakening: the cutoff latitude moves equatorward by 0.75 degrees of invariant
+ *     latitude per Kp step, the "as much as approximately three quarters of a degree" per Kp step
+ *     of [ref:shea_smart_2015] (an upper bound there) taken here as the shift.
  *   - No shielding above L = 5: the ECSS-E-ST-10-04C convention [ref:ecss_e_st_10_04c], 9.2.4.
  *   - Penumbra: the smooth step 1 / (1 + (R/Rc)^-12), exponent 6 for electrons and positrons
  *     [ref:cumani_2019].

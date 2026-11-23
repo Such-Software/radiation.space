@@ -1,8 +1,9 @@
 /**
  * Kp for the geomagnetic cutoff, from SWPC's measurements.
  *
- * The model shifts every cutoff by 0.75 degrees of invariant latitude per Kp step
- * [ref:shea_smart_2015], so Kp is a live input for any Earth orbit. Sources, in order of use at a
+ * The model shifts every cutoff by 0.75 degrees of invariant latitude per Kp step, the upper
+ * bound "as much as approximately three quarters of a degree" of [ref:shea_smart_2015] taken as
+ * the shift, so Kp is a live input for any Earth orbit. Sources, in order of use at a
  * time t:
  *
  *   1. the 3-hour planetary Kp of the interval holding t, when the data have it (only after the

@@ -237,8 +237,11 @@ Some values are ours, not the archive's, and are labeled as such where they are 
   long ones in October 1989 and around the arrival of the Halloween storms of 2003.
 - **Storms in the imported days.** NOAA's S and R levels follow from the measurements with the
   thresholds the pages use [@swpc_scales]. An S storm begins with three consecutive five-minute
-  values at or above 10 pfu, NOAA's own event definition [@swpc_sep_list], and ends after three
-  below. G levels are not derived from imported Kp yet (see the storm episodes in the developer
+  values at or above 10 pfu, NOAA's own event definition [@swpc_sep_list]. NOAA ends an event at
+  its last value at or above 10 pfu, and so does the dose model's event (its dose stops counting at
+  the first value below). The storm list waits for three values below before it closes the storm
+  and dates its end at the first of them: our choice, so a flux wavering around 10 pfu as it decays
+  is one storm, not dozens. G levels are not derived from imported Kp yet (see the storm episodes in the developer
   notes).
 
 Once a storm is imported, the job computes its dose now as if it had been running then: every

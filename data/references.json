@@ -1475,7 +1475,7 @@
     "verify": true,
     "verified_via": "conference page",
     "accessed": "2026-11-15",
-    "note": "The bibliography this project started from called this an \"ICRC 2015 (Honolulu) invited abstract\"; the abstract belongs to the AMS-02 era workshop in Honolulu, not the 34th ICRC (The Hague). An abstract only; the 0.75 degree per Kp step value was not checked."
+    "note": "The bibliography this project started from called this an \"ICRC 2015 (Honolulu) invited abstract\"; the abstract belongs to the AMS-02 era workshop in Honolulu, not the 34th ICRC (The Hague). An abstract only. It says cutoffs shift \"as much as approximately three quarters of a degree in latitude with each increment of Kp\": an upper bound, which the model applies as the shift (checked against the abstract, 2026-11-22)."
   },
   "shih_2009": {
     "kind": "paper",

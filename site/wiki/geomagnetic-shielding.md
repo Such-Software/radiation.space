@@ -22,8 +22,9 @@ unshielded segments. The Earth also occults about one third of the sky at 400 km
 
 - **Cutoff.** Størmer approximation R_c = 14.5 GV / L², with McIlwain L from the International
   Geomagnetic Reference Field [@smart_shea_2009] [@baldini_2014].
-- **Geomagnetic activity.** The cutoff latitude shifts equatorward by about 0.75° per unit Kp
-  [@shea_smart_2015].
+- **Geomagnetic activity.** The cutoff latitude shifts equatorward by 0.75° per unit Kp. The
+  source gives this as an upper bound, cutoffs moving "as much as approximately three quarters
+  of a degree" per Kp step [@shea_smart_2015]; the model uses it as the shift.
 - **Open field lines.** No shielding above L = 5, following ECSS [@ecss_e_st_10_04c]; optional.
 - **Penumbra.** Transmission 1 / (1 + (R/R_c)⁻¹²), with exponent 6 for electrons and positrons
   [@cumani_2019].
