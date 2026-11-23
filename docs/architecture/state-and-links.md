@@ -27,23 +27,23 @@ only. Values use the characters a chat app keeps in a link (`A-Z a-z 0-9 - . _ ~
 percent-encoding; a link never ends in `.`, `_` or `~`. Defaults are left out, so the live view at
 Earth is the bare address.
 
-| Key    | Meaning                                                      | Example                    |
-| ------ | ------------------------------------------------------------ | -------------------------- |
-| `v`    | codec version, present with any other key                    | `v=2`                      |
-| `t`    | the moment, UTC                                              | `t=20241010T1815Z`         |
-| `r`    | clock rate in seconds per second; it plays                   | `r=3600`                   |
-| `p`    | paused                                                       | `p=1`                      |
-| `f`    | focus: a body, a probe, an orbit, or free                    | `f=voyager1`, `f=iss`      |
-| `c`    | camera: distance (`re`, `au`), azimuth, elevation            | `c=30re_215_22`            |
-| `o`    | the probe's orbit, when not following                        | `o=geo`                    |
-| `l`    | populations: a preset, then changes                          | `l=belts.sep01.~te`        |
-| `d`    | display flags added (`field`) or removed (`~stars`)          | `d=field.~stars`           |
-| `k`    | conditions set by hand                                       | `k=phi550_smax_dp4.5_bz-8` |
-| `e`    | simulated event, flare, site, seconds since onset            | `e=2003oct28_X17_W60_7200` |
-| `pin`  | pinned point, Earth-fixed (Earth radii) or heliocentric (AU) | `pin=g_1.8_0.2_-0.4`       |
-| `u`    | open panel: `dose`, `help`, `layers`, `spectra`              | `u=dose`                   |
-| `tour` | tour stop, from 1                                            | `tour=5`                   |
-| `s`    | open population card                                         | `s=gcrp`                   |
+| Key    | Meaning                                                          | Example                    |
+| ------ | ---------------------------------------------------------------- | -------------------------- |
+| `v`    | codec version, present with any other key                        | `v=2`                      |
+| `t`    | the moment, UTC                                                  | `t=20241010T1815Z`         |
+| `r`    | clock rate in seconds per second; it plays                       | `r=3600`                   |
+| `p`    | paused                                                           | `p=1`                      |
+| `f`    | focus: a body, a probe, an orbit, or free                        | `f=voyager1`, `f=iss`      |
+| `c`    | camera: distance (`re`, `au`), azimuth, elevation                | `c=30re_215_22`            |
+| `o`    | the probe's orbit, when not following                            | `o=geo`                    |
+| `l`    | populations: a preset, then changes                              | `l=belts.sep01.~te`        |
+| `d`    | display flags added (`field`) or removed (`~stars`)              | `d=field.~stars`           |
+| `k`    | conditions set by hand                                           | `k=phi550_smax_dp4.5_bz-8` |
+| `e`    | simulated event, flare, site, seconds since onset                | `e=2003oct28_X17_W60_7200` |
+| `pin`  | pinned point, Earth-fixed (Earth radii) or heliocentric (AU)     | `pin=g_1.8_0.2_-0.4`       |
+| `u`    | open panel: `dose`, `help`, `layers`, `now`, `places`, `spectra` | `u=dose`                   |
+| `tour` | tour stop, from 1                                                | `tour=5`                   |
+| `s`    | open population card                                             | `s=gcrp`                   |
 
 **Live.** A link is live when it has none of `t`, `r`, `p`, `e` and `tour`: the rule the explorer
 always had, with the v2 names. A moment link (`t`) opens paused; with `r` it plays at that rate,
@@ -77,23 +77,28 @@ Developer parameters (`debug`, `hover`, `flow`, `gS`, `gT`, `gK`, `hint`, `welco
 ## What a link opens
 
 - A link that names any part of a view opens on it at once, without the opening flight.
-- The welcome card and the hint appear as they do on the bare address, unless the link opens the
-  tour, a card or a panel of its own.
-- `shot=1` turns off the opening flight, the welcome and the hint, for screenshot tooling.
+- The bare address opens with the flight in from the Sun on a first visit and a short move in at
+  Earth on a later one (`story/intro.js`), then the coach line until it is dismissed
+  (`story/coach.js`). A link shows the coach line as the bare address does, unless it opens the
+  tour, a card or a panel of its own; `welcome=1` and `hint=1` show it anyway.
+- `shot=1` turns off the opening and the coach line, for screenshot tooling.
+- `u=now` opens the Now card's Details (the Now sheet on a phone); `u=places` opens Places on a
+  phone and is ignored where the navigation bar shows the bodies.
 
 ## The address bar follows the view
 
 `state/history.js` owns `history.pushState` and `replaceState`. It subscribes to the state store;
 the places that change the view mark what changed (`store.touch`).
 
-| Change                                                     | Address bar                              |
-| ---------------------------------------------------------- | ---------------------------------------- |
-| Fly somewhere, follow an orbit, Go live, set the time      | new entry                                |
-| Start or end the tour                                      | new entry; tour stops replace            |
-| Open or close a panel                                      | new entry on touch screens, else replace |
-| Populations, display, conditions, rate, play or pause, pin | replace, 0.5 s after the last change     |
-| The camera settling after a drag or zoom                   | replace, after 1 s                       |
-| The clock running                                          | nothing                                  |
+| Change                                                     | Address bar                                |
+| ---------------------------------------------------------- | ------------------------------------------ |
+| Fly somewhere, follow an orbit, Go live, set the time      | new entry                                  |
+| Start or end the tour                                      | new entry; tour stops replace              |
+| Open a panel                                               | new entry on touch screens, else replace   |
+| Close it from the page (its ×, its tab, a swipe)           | Back to the entry before, on touch screens |
+| Populations, display, conditions, rate, play or pause, pin | replace, 0.5 s after the last change       |
+| The camera settling after a drag or zoom                   | replace, after 1 s                         |
+| The clock running                                          | nothing                                    |
 
 Replaces are throttled to one a second with a trailing write, well under the 100 calls in 30 s
 that Safari allows. Back and Forward decode the entry and apply it as clicks would
@@ -105,8 +110,8 @@ closes a drawer or a sheet before it leaves the page.
 An address without `v` is a legacy link and is decoded by `state/legacy.js` exactly as before:
 the keys in the wiki's quick start (`preset`, `focus`, `dist`, `az`, `el`, `event`, `tau`, `rate`,
 `pause`, `t`, `tour`, `orbit`, `follow`, `ctx`, `phi`, `pin`, `dose`, `spot`, `help`) and the
-developer ones. Any parameter makes it a scripted view (no opening flight, welcome or hint), as it
-always did.
+developer ones. Any parameter makes it a scripted view (no opening flight and no coach line), as it
+always did. Without `ctx` the display switches are today's defaults, the magnetopause included.
 
 Once its boot actions settle (the dose panel at 300 ms, a pin given in screen pixels at 400 ms),
 the address is rewritten once, with `replaceState`, as the v2 link of what it opened. The rewrite
@@ -123,6 +128,14 @@ else to the clipboard; files (the Fly to Mars result card) go to a share sheet t
 them, and the link goes alone otherwise. The game shares and copies its result links through it,
 on `/mission/`. `apps/shared/kp.js` writes Kp in thirds (`5+`, `5-`), as it is published.
 
+The 3D explorer's Share (`src/now/share.js`) builds its link from the share state: Live drops the
+time (`t`, `r`, `p`), This moment keeps it and opens paused, and without "Camera, place and layers"
+the place, camera, populations, display and panel go back to their defaults. A share made during
+the tour is of the view on screen with the visitor's own display switches, not the stop's.
+`shareText()` composes the words that go with it, with their time, measured values first and a
+model number only with the word "model": "Space weather at 18:31 UTC, 22 Nov 2026: quiet. ISS
+crew dose 0.61 mSv/day (model)." The title is always "radiation.space".
+
 `window.radiationSpace` is the page's small public surface: `version`, `revision`, `ready` (a
 promise, settled after boot), `navigate(address)` (a new entry, then the view: a shell's deep
 link), `shareUrl()` (the link to the view now) and `snapshot()` (the share state). `?debug=1` adds
@@ -131,7 +144,8 @@ link), `shareUrl()` (the link to the view now) and `snapshot()` (the share state
 ## Tests
 
 - `apps/viz3d/test/url.test.js`: round trip of generated states against `normalize()`, one link
-  per state, the live table row by row, presets set populations only, link safety, damaged links.
+  per state, the live table row by row, presets set populations only, link safety, damaged links
+  (a `t` or `r` that does not read leaves the view live).
 - `apps/viz3d/test/registry.test.js`: every name has a slug; slugs are safe and unambiguous; no
   shipped slug changes.
 - `apps/viz3d/test/history.test.js`: the write policy and throttle, the decoder choice, the share

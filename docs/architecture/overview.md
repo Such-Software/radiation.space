@@ -110,18 +110,21 @@ them in order and boots:
   spiral, Earth and station (`world.js`); the probes' positions and panel text (`probes3d.js`,
   free of three.js so node tests load it) and their drawn tracks (`probetracks.js`); the particle
   populations (`populations.js`) and emphasis (`emphasis.js`); the focus, flights, following and
-  chase camera around a floating origin (`flight.js`); the spacecraft orbit rings (`earthsats.js`).
+  chase camera around a floating origin (`flight.js`); the spacecraft orbit rings (`earthsats.js`);
+  the device tier (`tier.js`: a slow touch device draws half the tracers, without the glow).
 - `hud/`: labels (`labels.js`), the controls and legend, the scale line, the probe and dose
   panels, the small-screen sheets.
 - `input/`: the pointer, picking and pins (`pointer.js`), the keyboard (`keys.js`).
-- `story/`: population cards, the tour and welcome, the idle highlights, the opening flight.
+- `story/`: population cards, the tour (it starts with the present), the coach line of a first
+  visit (`coach.js`), the idle highlights, the opening (`intro.js`: the flight in on a first
+  visit, a short move in at Earth on a later one).
 - `time.js` (the simulated clock), `live/conditions.js` (going live, the measured magnetopause),
   `live/adjust.js` (the model inputs a visitor sets, and who set each), `format.js`.
 - `now/`: the page's first script and the Now card (below).
 - `state/`: the state store (`store.js`); the address, decoded by `url.js` (codec v2 in
   `codec.js`, older links in `legacy.js`), and kept in step with the view by `history.js`
   (see [State and links](state-and-links.md)); nothing else reads or writes the query.
-- `boot.js`: what the address asks for at load (a view, the tour, a panel), or the opening flight.
+- `boot.js`: what the address asks for at load (a view, the tour, a panel), or the opening.
 - `loop.js`: the frame loop. Each frame builds a frame context `F` and runs the modules' frame
   steps in a fixed order (`FRAME_STEPS`, held by `test/loop.test.js`): positions first, then the
   camera, magnification, populations, labels and picking targets, rings, pointer, interface, draw.
@@ -133,13 +136,14 @@ imports. `testhook.js` gives regression tooling a state snapshot, without a quer
 the harness asks for one.
 
 Styles are split the same way: `apps/viz3d/css/base.css` holds what predates the split, and each
-newer part of the interface owns one file beside it (`now.css` for the Now card). The build
+newer part of the interface owns one file beside it (`now.css` for the Now card, `phone.css` for
+the phone layout, `share.css`, `coach.css`). The build
 concatenates `base.css` first, then the others in name order.
 
 ### The page's two scripts
 
 The 3D page loads two scripts, in order. The first, `now` (`src/now/entry.js`), holds the one
-live poll, the Now card, the toolbar and More; the build fails if it grows past 20 kB gzip (16.4 kB
+live poll, the Now card, the toolbar and More; the build fails if it grows past 20 kB gzip (16.5 kB
 today), so the
 measured space weather is on screen while the scene's 2.5 MB script still downloads. It creates
 `globalThis.RS_APP` (`src/now/rsapp.js`), the handoff to the second script, the scene: IIFE
@@ -149,15 +153,17 @@ and hands back what the card needs from it. `RS_APP` carries:
 - `live`, the poll (`live.js`): the summary, its changes, and whether the last poll reached the
   server;
 - `actions`, named entry points that the keyboard and the toolbar call: `goLive` (`L`), `now`
-  (`N`, the card's Details), `share` (`S`, still to come), `closeNow` (Esc), and from the scene
-  `layers`, `dose`, `tour`, `help`, and `more` from the first script. An action that has not
+  (`N`, the card's Details), `setNow` (a link's `u=now`), `closeNow` (Esc), and from the scene
+  `layers`, `places`, `dose`, `share` (`S`, and the toolbar's and Now header's Share),
+  `shareOptions`, `tour`, `help`, and `more` from the first script. An action that has not
   landed does nothing;
 - events: `sheet` (one phone sheet at a time, the Now sheet included), `now-open` (Details took the
   left column), `panels` (which drawer is open on each side), `more` and `mode` (Live, Recorded or
   Modeled) and `inputs` (the model inputs the scene uses, and who set each);
 - `pop`, the one open popover (`src/now/pop.js`; both scripts open popovers, so its state lives
   here);
-- provided values: the scene provides `createChart`, the chart component, too large for the
+- provided values: the scene provides `share` (the Share buttons appear then) and
+  `createChart`, the chart component, too large for the
   first script, with which Details draws its charts.
 
 The one-file offline copy inlines both scripts in the same order. The coach line's mount point
@@ -221,7 +227,12 @@ the game, the explorer, the wiki, the shortcuts, the version). On the left, Laye
 to its one-line pill; on the right, Dose and spectra (`src/hud/panels.js`) names the place and
 holds the Dose tab (`src/dose.js`) and the Spectra tab (`src/probe.js`). The open drawers are on
 the body (`data-left`, `data-right`), which the styles and the address read (`u=layers`,
-`u=dose`, `u=spectra`). On a phone each drawer is a sheet over a tab bar (`src/hud/sheets.js`).
+`u=dose`, `u=spectra`). On a phone (`src/now/media.js`: narrow or short windows) each drawer is
+a sheet over a tab bar of four (`src/hud/sheets.js`), half or full height by its handle, and the
+navigation bar moves into Places (`src/now/places.js`, `data-left="places"`, `u=places`); on its
+side the sheets are a panel on the right. Share (`src/now/share.js`) builds the link and its
+words (`apps/shared/share.js`); the system share sheet, the shell's bridge or the share popover
+send it.
 The legend is a row of names at the bottom left, with the scale line; "Legend" opens the full one.
 
 Dose and spectra reads the model through an engine interface (`src/engine.js`): `call(op, args)`,

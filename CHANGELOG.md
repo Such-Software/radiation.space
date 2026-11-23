@@ -8,6 +8,36 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- 3D explorer: Share. One button (at the top right, and in the Now header on a phone) and `S`. On
+  a touch screen with a system share sheet it opens at once; elsewhere, and from More › Share
+  options on a phone, a popover offers Live (the link opens on whatever is happening) or This
+  moment (paused at the clock's time), with or without the camera, place and layers, the link,
+  Copy link and Save image. Links are always on radiation.space, and the words that go with them
+  carry their time and say "model" for a model number ("Space weather at 18:31 UTC, 22 Nov 2026:
+  quiet. ISS crew dose 0.61 mSv/day (model)."). A native shell's share bridge is used when
+  present.
+- 3D explorer on phones: Places, a fourth tab, with the bodies as a grid of named buttons, the
+  deep-space probes with their distance in light hours, the reference orbits with Follow, and Fly
+  to Mars ("Play the trip"). The navigation bar moves there. Sheets open at half height above the
+  timeline and their head is a handle: drag up for the full height, down to close. Back closes a
+  sheet, and closing one from the page goes back rather than adding a step.
+- 3D explorer: a phone on its side, or any window under 501 px tall, gets the phone layout with a
+  one-line Now header, the timeline and the tabs in one bottom row, and the sheets as a panel on
+  the right.
+- 3D explorer: on a touch screen a long press near Earth shows the readout of the field, belts and
+  cutoff that a mouse gets on hover, and the dose ladders' references show their tip on a tap.
+- 3D explorer: the coach line. A first visit ends its flight with one line above the timeline on
+  how to move around, with Take the tour and ×; it goes after 12 seconds or at the first input,
+  and does not come back once dismissed, once the tour starts, or after its third showing. A
+  later visit opens at Earth with a short move in instead of the flight from the Sun.
+- 3D explorer: the magnetopause is on by default, drawn with the bow shock on the side facing the
+  Sun, and labeled at its nose with its distance: "Magnetopause 9.1 Rₑ · live" while the solar
+  wind measured at L1 sets it.
+- 3D explorer: a device tier. A touch device with four cores or fewer, or 4 GB of memory or less,
+  draws half the tracers and starts without the glow.
+- Visual checks: views for Share, Places, the Now sheet, the landscape phone, the tour's first
+  stop on a phone, and Fly to Mars (its title, a plan and a result link).
+
 - 3D explorer: the timeline, one row at the bottom of the view for the clock: the mode, always a
   word (Live, or Go live and Recorded where this site has measurements for the time, or Modeled),
   the date, play and pause, and a speed menu from real time (1×) to five days per second. The date
@@ -228,6 +258,18 @@ Notable changes to radiation.space. The format follows
 
 ### Changed
 
+- 3D explorer: the tour starts with the present: its first stop is today's space weather, the Now
+  card and then the timeline. Its stops are worded for the toolbar and the tab bar, point at the
+  phone's tabs on a phone, and the old "Space radiation" opening is the second stop, so a
+  `tour=N` link now opens what was stop N − 1 (`tour=1` is the present).
+- 3D explorer: the coach line replaces the hint line under the view and the welcome card;
+  `welcome=1` and `hint=1` (developer) show the coach line.
+- 3D explorer: Save image moved from Display to the share popover; it reads a frame as it draws
+  it, so the renderer keeps no drawing buffer (a frame-rate cost on phones). The file is
+  `radiation-space-<UTC time>.png`, shared on a phone that takes files.
+- 3D explorer: More names the game "Fly to Mars".
+- 3D explorer: a link may open the Now card's Details (`u=now`) or Places on a phone
+  (`u=places`), and the address bar records them.
 - 3D explorer: pausing keeps the view live for ten minutes (and its link a live link); play
   returns to the present. A longer pause leaves live, as setting a date or a speed does.
 - 3D explorer: the left panel is now the Layers drawer, closed by default: Views (Everything,

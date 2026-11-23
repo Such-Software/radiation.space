@@ -10,12 +10,14 @@ updated: 2026-11-22
 
 The [3D explorer](../) opens live, at the present in real time with measured
 [space weather](live-space-weather.md), showing every steady population at one band each. A first
-visit starts on the Sun and flies in to Earth's radiation belts; any click, scroll or key takes
-over. The guided tour has eleven stops, about two minutes in total: the heliosphere, the solar
-wind and Parker spiral, galactic cosmic rays, Voyager 1, Jovian electrons, the radiation belts,
-cosmic-ray access and albedo neutrons, a solar particle event, the probe and dose, and today's
-space weather. At each stop the other populations stay in view, dimmed, and the stop's own
-population steps forward.
+visit starts on the Sun and flies in to Earth's radiation belts; a later visit opens at Earth with
+a short move in. Any click, scroll or key takes over. Until you dismiss it, a line above the
+timeline says how to move around and offers the tour. The guided tour has eleven stops, about two
+minutes in total, and starts with the present: today's space weather and the timeline, then the
+heliosphere, the solar wind and Parker spiral, galactic cosmic rays, Voyager 1, Jovian electrons,
+the radiation belts and the magnetopause, cosmic-ray access and albedo neutrons, a solar particle
+event, and dose and spectra. At each stop the other populations stay in view, dimmed, and the
+stop's own population steps forward. When the tour ends, the display switches are yours again.
 
 **Highlights and glow.** While nobody touches anything, one population in view now and then steps
 forward for a few seconds with its name; clicking the name opens its card. Hovering a name in the
@@ -32,7 +34,8 @@ highlights and the opening flight.
 | Set the probe orbit | Near Earth, click an orbit ring                                                                           |
 | Follow a spacecraft | Double-click its ring, or `F`; `Esc` stops                                                                |
 | Simulation clock    | The timeline: play or pause (`Space`), the speed menu (`,` and `.`), Go live (`L`), the date (time panel) |
-| Guided tour         | `T`; arrow keys step, `Esc` exits                                                                         |
+| Guided tour         | `T`, or More; arrow keys step, `Esc` exits                                                                |
+| Share this view     | Share at the top right (in the Now header on a phone), or `S`                                             |
 | Hide panels         | `H`                                                                                                       |
 | Control reference   | `?`                                                                                                       |
 
@@ -75,8 +78,23 @@ its clock, and opens the flare's class and site: the recorded flare, or an illus
 draw instead. "Simulate a solar event here" in the Dose tab starts the chosen event at the clock's
 time.
 
-**Near Earth.** A cursor readout gives the local L shell, trapped flux and cosmic-ray cutoff.
-Seven rings mark the reference orbits, from a Space Station orbit to geostationary transfer.
+**Near Earth.** A cursor readout gives the local L shell, trapped flux and cosmic-ray cutoff (on
+a touch screen, a long press). Seven rings mark the reference orbits, from a Space Station orbit
+to geostationary transfer. The magnetopause and the bow shock are drawn on the side facing the
+Sun; the label at the magnetopause's nose gives its distance in Earth radii, with "live" while the
+solar wind measured at L1 sets it.
+
+**Share.** Share opens the choices: Live (the link opens on whatever is happening when it is
+opened) or This moment (the time on the clock, paused), with or without the camera, place and
+layers, then Copy link or Save image. On a phone Share goes straight to the system share sheet,
+with words that carry their time ("Space weather at 18:31 UTC, 22 Nov 2026: quiet."); More ›
+Share options opens the same choices. Links are always on radiation.space.
+
+**On a phone.** The tab bar holds Layers, Places, Dose and More. Places has the bodies, the
+deep-space probes with their distance in light hours, the reference orbits with Follow, and Fly
+to Mars. A sheet opens at half height above the timeline; drag its head up for the full height or
+down to close it, and Back closes it too. Turned on its side, the phone shows the sheets as a
+panel on the right.
 
 The mapping from intensity to tracers is described in [visual encoding](visual-encoding.md).
 

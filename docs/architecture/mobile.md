@@ -15,13 +15,35 @@ already on the GPU, and the model answers in milliseconds.
 
 ## What is in place
 
-- **A layout for small screens.** Below 760 px the Now card is a header at the top, the
-  timeline sits above a tab bar (Layers, Dose, More), and the Layers drawer, Dose and spectra and
-  More open as bottom sheets above the timeline, one at a time, the Now sheet included. A card
-  over the view closes them, so the 3D view is never fully covered. The spectrum explorer and the wiki reflow on their own.
+- **A layout for small screens.** A window narrower than 761 px or shorter than 501 px (one
+  media query, `src/now/media.js`, spelled the same in the stylesheets) gets the phone layout. The
+  Now card is a header at the top with Share at its right; the timeline sits above a tab bar of
+  four (Layers, Places, Dose, More); the navigation bar moves into Places (the bodies as a grid
+  of named buttons, the deep-space probes with their light time, the reference orbits with
+  Follow, and Fly to Mars). Each panel is a bottom sheet above the timeline, one at a time, the
+  Now sheet included: it opens at half height, so the view and the clock stay in sight, and its
+  head is a handle (drag up for the full height, down for half or to close, tap to switch). A
+  card over the view closes them, so the 3D view is never fully covered. The spectrum explorer
+  and the wiki reflow on their own.
+- **A phone on its side.** Below 501 px of height in landscape the Now header is one line, the
+  timeline and the tab bar (icons only) share the bottom row, and every sheet is a 360 px panel
+  on the right, as tall as the screen allows.
+- **Back.** On a touch screen opening a sheet adds a history entry, so the Back gesture closes
+  it; closing it from the page goes Back to the entry before, so Back never reopens it
+  (`state/history.js`).
 - **Touch.** Targets are at least 44 px on coarse pointers. Hover tips are off where nothing
-  can hover, so none gets stuck open.
-- **Safe areas.** The viewport covers display cutouts, and fixed bars respect the insets.
+  can hover, so none gets stuck open; the dose ladders' references and bar segments show their
+  tip on a tap instead, and the readout of the field and belts at a point near Earth (a hover
+  with a mouse) comes with a long press, staying a few seconds after the finger lifts.
+- **Sharing.** Share (the Now header's button) hands the view to the system share sheet at once
+  where there is one, with the link on the public site and words that carry their time; else, and
+  from More › Share options, the share choices open as a sheet. Save image is among them.
+- **A device tier.** A touch device with four cores or fewer, or 4 GB of memory or less, draws
+  half the tracers and starts without the glow (`src/scene/tier.js`); the state hook reports the
+  tier so visual checks can pin it. The renderer keeps no drawing buffer: Save image draws a frame
+  and reads it in the same task.
+- **Safe areas.** The viewport covers display cutouts, and the header, the timeline, the tab bar
+  and the side panels respect the insets.
 - **A web app manifest** (`site/static/manifest.webmanifest`), so the site can be installed or
   added to a home screen: the vector favicon, PNG icons at 180, 192 and 512 px, a separate
   maskable icon whose artwork sits inside the 80 % safe circle (a maskable crop of the full-bleed
@@ -33,8 +55,9 @@ already on the GPU, and the model answers in milliseconds.
 - **Self-containment.** Relative links, bundled fonts and libraries, and no cross-origin request
   other than the optional analytics script, which an app shell build should leave out.
 
-Verified so far in a desktop browser engine at phone size with touch emulation: the layout, the
-sheets, and dropping a dose pin by touch. Not yet verified on a physical phone.
+Verified so far in a desktop browser engine at phone size (390 x 844 and 844 x 390) with touch
+emulation: the layout, the sheets and their heights, Places, Share, the coach line and the tour,
+and dropping a dose pin by touch. Not yet verified on a physical phone.
 
 **Fly to Mars on phones.** The game turns its habitat upright when the screen is portrait, takes
 a floating stick under the thumb (two fingers pause), keeps its map and coach lines in a band
@@ -56,8 +79,8 @@ apps, and the one-file copies show no live data.
   network on each visit. The one-file copies and a native shell do not.
 - **Splash screens.** Browsers build one from the manifest's name, icon and background color;
   a native shell would need its own.
-- **Performance on real devices.** Tracer counts are fixed and the renderer keeps its drawing
-  buffer for screenshots, which costs frame rate on mobile GPUs. Both want a device tier.
+- **Performance on real devices.** The device tier's thresholds are a first guess, not yet
+  measured on phones.
 - **Hover-only readouts.** The local readout near Earth and the source tips on the dose ladder
   have no touch equivalent yet. The same sources are on the wiki.
 
