@@ -53,9 +53,9 @@ export function installTour(app) {
     }
     if (s.keep) app.emphasize(null);
     if (s.highlight) {
+      if (s.highlight === 'drawer') app.drawer.open('spectra');
       const el = $(s.highlight);
-      app.flash(el);
-      if (s.highlight === 'probe') app.probe.open();
+      if (el) app.flash(el);
     }
     app.card.innerHTML = `<button class="x" aria-label="Exit tour" data-tip="Exit the tour (Esc)">×</button>
     <div class="ct">${esc(s.title)}<span class="ck">${i + 1} / ${TOUR.length}</span></div><p>${s.text}</p>
@@ -90,7 +90,7 @@ export function installTour(app) {
     const own = () => {
       app.closeCard();
       remember.set('welcomed', '1');
-      app.flash($('left'));
+      app.flash($('tb-layers'));
     };
     app.card.querySelector('.x').onclick = own;
     app.card.querySelector('#c-own').onclick = own;

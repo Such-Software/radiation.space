@@ -64,7 +64,6 @@ const earthsats = installEarthSats(app);
 
 // ------------------------------------------------------------------ panels, pointer, cards, clock, controls
 const panels = installPanels(app);
-const { dose } = panels;
 const pointer = installPointer(app);
 installCards(app);
 installTour(app);
@@ -92,13 +91,12 @@ installAdjust(app);
 rsApp().provide('createChart', createChart);
 
 // ------------------------------------------------------------------ boot
-const smallScreen = matchMedia('(max-width: 760px)');
-/** The panel a link reopens: the shortcuts, the dose panel, or a sheet on a small screen. */
+/** The panel a link reopens: the shortcuts, the Dose and spectra drawer on its tab, or Layers. */
 function openPanel() {
   if ($('help').classList.contains('open')) return 'help';
-  if (dose.isOpen) return 'dose';
-  const sheet = smallScreen.matches ? document.body.dataset.sheet : '';
-  return sheet === 'left' ? 'layers' : sheet === 'probe' ? 'spectra' : null;
+  const right = document.body.dataset.right;
+  if (right === 'dose' || right === 'spectra') return right;
+  return document.body.dataset.left ? 'layers' : null;
 }
 /** The share state of the view now (state/url.js): the state, the settled camera, the panel, the tour and card. */
 const shareState = () =>

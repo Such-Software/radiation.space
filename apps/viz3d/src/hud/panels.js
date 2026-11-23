@@ -1,31 +1,95 @@
 /**
- * The probe panel (spectra at the focused body, an orbit or a pinned point) and the dose panel,
- * wired to the rest of the explorer, and the dose strip that sums up the selected orbit.
+ * The Dose and spectra drawer (live-ux 5.5): one panel on the right for the numbers about a place,
+ * under one head that names the place, with a Dose tab (dose.js) and a Spectra tab (probe.js). It
+ * opens from the toolbar, the D key, a click on an orbit ring or in empty space (a pin), and a
+ * link (`u=dose`, `u=spectra`); on a phone it is the Dose sheet.
+ *
+ * Both tabs read the model through the engine (engine.js); the probe's scenario takes Kp measured
+ * by NOAA while the clock is live (architecture T16), the value the Now card's dose uses.
  */
 import { Probe } from '../probe.js';
-import { DosePanel, orbitDose, wallText } from '../dose.js';
-import { ORBIT_CLASSES, ORBIT_BY_KEY } from '../orbits.js';
-import { esc } from '../ui.js';
+import { DosePanel, MEASURED } from '../dose.js';
+import { createPageEngine } from '../engine.js';
 import { locate } from '../scene/probes3d.js';
+import { fresh } from '../live.js';
+import { isValid } from '../now/derived.js';
+import { kpText } from '../../../shared/kp.js';
+import { rsApp } from '../now/rsapp.js';
 import * as SR from '../../../../model/index.js';
 
-// Measured doses shown beside the model for the same orbit. Values and sources: data/provenance.json.
-const MEASURED = {
-  'c_400_51.6': {
-    range: '0.20–0.36',
-    tip: '<b>Measured: 0.20 to 0.36 mGy/day</b><br>Passive dosimeters at 11 places in the Columbus module (Berger et al. 2016, DOSIS).',
-  },
-};
+const ISS = 'c_400_51.6';
+/** Kp the probe assumes without a measurement: the value it always used. */
+export const KP_DEFAULT = 2;
 
-/** Install the panels on the app: publishes probe and dose; update(F) is frame step 21. */
+/**
+ * Kp for the probe's cutoffs: the server's (the Now card's dose input) while the clock is live and
+ * the derived product is valid, else SWPC's newest 3-hour value while it is current, else the
+ * default. Off live it is the default until replay gives the value at the clock's time. Pure.
+ */
+export function kpForProbe({ live, summary, now }) {
+  const none = (why) => ({ value: KP_DEFAULT, measured: false, basis: `assumed, Kp ${KP_DEFAULT}: ${why}` });
+  if (!live) return none('the clock is not live');
+  const d = summary && summary.derived;
+  const k = d && isValid(d, now) && d.inputs && d.inputs.kp;
+  if (k && Number.isFinite(k[0]) && k[1] !== 'default')
+    return { value: k[0], measured: true, basis: `Kp ${kpText(k[0])}, the value the Now card's dose uses` };
+  const f = fresh(summary, 'kp', now);
+  if (f && Number.isFinite(f.kp))
+    return { value: f.kp, measured: true, basis: `Kp ${kpText(f.kp)}, SWPC 3-hour` };
+  return none('no current measurement');
+}
+
+/**
+ * Why the dose tab's numbers are not the Now card's ISS dose, or null when they are (live-ux 3.4
+ * rule 2). Only at the card's place, the ISS orbit: elsewhere there is no Now value to compare.
+ * `phi` is { value, origin }, `server` the derived product's compact inputs. Pure.
+ */
+export function notNowReason({ atIss, wall, live, event, phi, solar, server }) {
+  if (!atIss) return null;
+  const why = [];
+  if (event) why.push('a simulated event is running');
+  if (!live) why.push('the clock is not live');
+  if (phi.origin === 'you' || phi.origin === 'link')
+    why.push(`φ set by ${phi.origin === 'you' ? 'you' : 'the link'}`);
+  else if (
+    server &&
+    server.phi &&
+    Number.isFinite(server.phi[0]) &&
+    Math.abs(server.phi[0] - phi.value) > 0.5
+  )
+    why.push(`φ ${phi.value} MV here, ${Math.round(server.phi[0])} MV for the card`);
+  if (solar.origin === 'you' || solar.origin === 'link')
+    why.push(`belts set by ${solar.origin === 'you' ? 'you' : 'the link'}`);
+  if (wall !== SR.ISS_INTERIOR.id) why.push('a different wall');
+  return why.length ? why.join(', ') : null;
+}
+
+/** Install the drawer on the app: publishes probe, dose and drawer ({ open, close, toggle, tab }). */
 export function installPanels(app) {
   const { st, $ } = app;
-  const probe = new Probe($('probe'), () => st);
+  const rs = rsApp();
+  const engine = createPageEngine();
+  const el = $('drawer');
+  let tab = 'dose';
+
+  const probe = new Probe({ where: $('dr-where'), body: $('probe') }, () => st, engine);
+  const dose = new DosePanel($('dose'), engine);
   probe.locate = locate;
+  probe.isVisible = () => isOpen() && tab === 'spectra';
+  dose.isVisible = () => isOpen() && tab === 'dose';
+  probe.kp = () => kpForProbe({ live: st.live, summary: rs.live && rs.live.summary, now: Date.now() });
+  // the check against measurement is the ISS orbit's absorbed dose inside the station
+  probe.stripWall = (p) => (p.loc === 'earth' && MEASURED[p.orbit] ? SR.ISS_INTERIOR.id : null);
+  probe.onPlace = ({ eyebrow, name, detail }) => {
+    $('dr-eyebrow').textContent = eyebrow;
+    $('dr-name').textContent = name;
+    $('dr-detail').textContent = detail;
+    $('dr-detail').hidden = !detail;
+  };
   probe.onAct = (act) => {
     if (act === 'now') app.goLive();
     if (act === 'cruise') {
-      st.playing = true;
+      app.setPlaying(true);
       app.setRate(86400);
     }
   };
@@ -39,51 +103,118 @@ export function installPanels(app) {
     else app.follow(k);
   };
   probe.onSlow = (k) => app.setRate(app.followRate(k));
-  // Shielding for the strip: the station's as-built distribution on the ISS orbit, otherwise 10 g/cm2 Al
-  const stripWall = (key) => (key === 'c_400_51.6' ? SR.ISS_INTERIOR.id : 10);
-  const dose = new DosePanel($('dose'));
-  probe.onResult = (raw, where, flags, evi) => {
-    dose.defaultWall(probe.loc === 'earth' ? stripWall(probe.orbit) : 10);
-    dose.update(raw, where, flags, evi);
-    doseStrip(raw, evi);
-  };
-  function doseStrip(raw, evi) {
-    const el = $('dstrip');
-    if (probe.loc !== 'earth') {
-      el.hidden = true;
-      return;
-    }
-    const o = ORBIT_BY_KEY[st.orbit],
-      c = ORBIT_CLASSES[o.cls],
-      wall = stripWall(o.key),
-      d = orbitDose(raw, wall),
-      m = MEASURED[o.key],
-      f = (v) => (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toFixed(2));
-    el.hidden = false;
-    el.style.setProperty('--oc', c.css);
-    el.innerHTML =
-      `<span class="on" data-tip="<b>${esc(o.label)}</b><br>${esc(c.name)}"><i></i><b>${esc(o.name)}</b><span class="cls">${o.cls}</span></span>` +
-      `<span class="dval" data-tip="<b>Model: absorbed dose, ${esc(wallText(wall))}</b><br>Orbit average${evi && evi.on ? ' at the event peak' : ''}, in water. Dose equivalent to blood-forming organs a further 5 g/cm² deep: ${f(d.mSv)} mSv/day. Expected accuracy: a factor of 2 to 3.">` +
-      `<b>${f(d.mGy)}</b> mGy/day <span class="m">model</span></span>` +
-      (m
-        ? `<span class="dval meas" data-tip="${esc(m.tip)}"><b>${m.range}</b> <span class="m">measured</span></span>`
-        : '') +
-      `<button class="btn sm" id="dstrip-more">Dose details</button>`;
-    $('dstrip-more').onclick = () => {
-      app.closeCard();
-      dose.open();
-    };
-  }
-  dose.onStartEvent = () => $('go').click();
-  probe.onDose = () => {
-    app.closeCard();
-    dose.toggle();
-  };
   probe.onUnpin = () => app.clearPin();
-  Object.assign(app, { probe, dose });
+  probe.onOpen = () => open();
+  // Shielding the place calls for: the station's as-built distribution on the ISS orbit, otherwise 10 g/cm2 Al
+  const placeWall = (p) => (p.loc === 'earth' && p.orbit === ISS ? SR.ISS_INTERIOR.id : 10);
+  probe.onResult = (out, where, flags, evi) => {
+    dose.defaultWall(placeWall(probe));
+    dose.update(out, where, flags, { ...evi, place: probe.loc === 'earth' ? probe.orbit : null });
+  };
+  dose.onStartEvent = () => app.simulateEvent();
+  dose.reconcile = ({ wall }) => {
+    const inputs = rs.last('inputs') || { origin: {} };
+    const s = rs.live && rs.live.summary;
+    const d = s && s.derived && isValid(s.derived, Date.now()) ? s.derived : null;
+    return notNowReason({
+      atIss: probe.loc === 'earth' && probe.orbit === ISS,
+      wall,
+      live: st.live,
+      event: st.event.on,
+      phi: { value: st.phi, origin: inputs.origin.phi },
+      solar: { value: st.solar, origin: inputs.origin.solar },
+      server: d && d.inputs,
+    });
+  };
+
+  // ------------------------------------------------------------ open, close, tabs
+  function isOpen() {
+    return !!document.body.dataset.right;
+  }
+  function setTab(t) {
+    tab = t === 'spectra' ? 'spectra' : 'dose';
+    $('dr-t-dose').setAttribute('aria-selected', String(tab === 'dose'));
+    $('dr-t-spectra').setAttribute('aria-selected', String(tab === 'spectra'));
+    $('dose').hidden = tab !== 'dose';
+    $('probe').hidden = tab !== 'spectra';
+    if (isOpen()) {
+      document.body.dataset.right = tab;
+      announce();
+      shown();
+    }
+  }
+  function shown() {
+    if (tab === 'dose') dose.shown();
+    else {
+      probe.draw();
+      probe.track(st, true);
+    }
+  }
+  function announce() {
+    rs.emit('panels', { left: document.body.dataset.left || '', right: document.body.dataset.right || '' });
+  }
+  /** Open the drawer, on tab `t` if given (else the last one). */
+  function open(t) {
+    if (t) setTab(t);
+    if (isOpen()) return;
+    app.closeCard?.();
+    document.body.dataset.right = tab;
+    el.hidden = false;
+    app.panelOpened?.('right');
+    announce();
+    shown();
+  }
+  function close() {
+    if (!isOpen()) return;
+    delete document.body.dataset.right;
+    el.hidden = true;
+    announce();
+  }
+  const toggle = (t) => (isOpen() && (!t || t === tab) ? close() : open(t));
+  $('dr-x').onclick = () => close();
+  $('dr-tabs').onclick = (e) => {
+    const b = e.target.closest('[role="tab"]');
+    if (b) setTab(b.id === 'dr-t-spectra' ? 'spectra' : 'dose');
+  };
+  $('dr-tabs').onkeydown = (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    setTab(tab === 'dose' ? 'spectra' : 'dose');
+    $(tab === 'dose' ? 'dr-t-dose' : 'dr-t-spectra').focus();
+    e.preventDefault();
+  };
+  setTab('dose');
+  el.hidden = true;
+
+  // A new summary can bring a new measured Kp: recompute when it changed.
+  let kpWas = null;
+  rs.live?.subscribe?.(() => {
+    const k = probe.kp().value;
+    if (kpWas !== null && k !== kpWas) probe.dirty = true;
+    kpWas = k;
+  });
+  rs.on('inputs', () => dose.isOpen && dose.render());
+
+  const drawer = {
+    open,
+    close,
+    toggle,
+    setTab,
+    isOpen,
+    get tab() {
+      return tab;
+    },
+  };
+  rs.actions.dose = () => toggle();
+  // The dose panel's old entry points, for the code that still calls them
+  Object.assign(dose, {
+    open: () => open('dose'),
+    close,
+    toggle: () => toggle('dose'),
+  });
+  Object.assign(app, { probe, dose, drawer });
   /** Frame step 21: the probe recomputes when its inputs changed or its clock moved on. */
   function update() {
     probe.tick();
   }
-  return { probe, dose, update };
+  return { probe, dose, drawer, update };
 }

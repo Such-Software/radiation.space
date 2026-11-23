@@ -260,6 +260,15 @@ export function installTimeline(app) {
     if (tick % 60 === 0) syncMode();
   }
   phone.addEventListener('change', () => drawClock(true));
+  // What sits above the dock (cards, captions, phone sheets) reads its top edge from --dock-top.
+  const dockTop = () =>
+    document.body.style.setProperty(
+      '--dock-top',
+      `${Math.round(innerHeight - $('dock').getBoundingClientRect().top)}px`,
+    );
+  if (typeof ResizeObserver === 'function') new ResizeObserver(dockTop).observe($('dock'));
+  addEventListener('resize', dockTop);
+  dockTop();
 
   // A new summary or a fresh index can change what the clock time has on record.
   rs.live?.subscribe?.(() => {

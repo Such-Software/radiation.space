@@ -132,12 +132,10 @@ export function installPointer(app) {
     st.pin = pin;
     app.store.touch('pin');
     app.probe.setPin(pin);
-    app.probe.open();
     placePin();
-    if (!app.dose.isOpen) {
-      app.closeCard();
-      app.dose.open();
-    }
+    // the numbers about the point: the Dose tab (live-ux 5.5)
+    app.closeCard();
+    app.drawer.open('dose');
     hideTip();
     dismissHint();
   }

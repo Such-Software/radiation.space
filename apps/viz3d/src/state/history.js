@@ -129,16 +129,14 @@ export function installHistory(app, win = window) {
     else policy.replace(keys.has('cam') && keys.size === 1 ? CAMERA_SETTLE_MS : SETTLE_MS);
   });
 
-  // The open panel is the DOM's (the dose panel's and the help's open class, the sheets on small
-  // screens), so it is observed rather than set.
+  // The open panel is the DOM's (the help's open class, the drawers on the body: data-left,
+  // data-right), so it is observed rather than set.
   const ui = new MutationObserver(() => {
     if (!applying) store.touch('ui');
   });
-  for (const id of ['dose', 'help']) {
-    const el = win.document.getElementById(id);
-    if (el) ui.observe(el, { attributes: true, attributeFilter: ['class'] });
-  }
-  ui.observe(win.document.body, { attributes: true, attributeFilter: ['data-sheet'] });
+  const help = win.document.getElementById('help');
+  if (help) ui.observe(help, { attributes: true, attributeFilter: ['class'] });
+  ui.observe(win.document.body, { attributes: true, attributeFilter: ['data-left', 'data-right'] });
 
   /** Apply the view an address names, as clicks would, without writing history. */
   function apply(search) {

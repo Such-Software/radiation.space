@@ -4,9 +4,10 @@
  * opening another closes it. Both of the page's scripts open popovers, so which one is open is
  * kept on RS_APP, not in this module: each script has its own copy of this file.
  *
- * openPop(el, anchor, { side, align, onClose }) shows `el` (position: fixed) above or below
- * `anchor`, aligned to its start, center or end and kept inside the window; the anchor gets
- * aria-expanded. closePop() closes the open one and says whether there was one.
+ * openPop(el, anchor, { side, align, sheet, onClose }) shows `el` (position: fixed) above or
+ * below `anchor`, aligned to its start, center or end and kept inside the window, or, with
+ * `sheet`, where its styles put it (a phone's sheet); the anchor gets aria-expanded. closePop()
+ * closes the open one and says whether there was one.
  */
 import { rsApp } from './rsapp.js';
 
@@ -52,12 +53,16 @@ export function openPop(el, anchor, opts = {}) {
   el.hidden = false;
   el.classList.add('open');
   anchor?.setAttribute('aria-expanded', 'true');
-  if (anchor) place(el, anchor, opts);
+  if (anchor && !opts.sheet) place(el, anchor, opts);
+  else {
+    el.style.left = '';
+    el.style.top = '';
+  }
   const outside = (e) => {
     if (el.contains(e.target) || anchor?.contains(e.target)) return;
     closePop();
   };
-  const reflow = () => anchor && place(el, anchor, opts);
+  const reflow = () => anchor && !opts.sheet && place(el, anchor, opts);
   document.addEventListener('pointerdown', outside, true);
   addEventListener('resize', reflow);
   rs.pop = {

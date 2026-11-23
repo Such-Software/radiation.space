@@ -240,6 +240,7 @@ export function mountNow(rs) {
     $('now-details').hidden = !open;
     $('now-open').setAttribute('aria-expanded', String(open));
     if (open) {
+      rs.emit('now-open', true);
       details.open();
       if (at) requestAnimationFrame(() => scrollToSection(at));
       else $('now-sheet').scrollTop = 0;
@@ -275,10 +276,10 @@ export function mountNow(rs) {
   }
 
   const isOpen = () => (phoneQuery.matches ? state.sheet : state.open);
-  /** Close what is open; true when something was. */
-  function close() {
+  /** Close what is open; true when something was. Focus goes back to Details unless told not to. */
+  function close({ focus = true } = {}) {
     if (!isOpen()) return false;
-    setOpen(false, { focus: !phoneQuery.matches });
+    setOpen(false, { focus: focus && !phoneQuery.matches });
     return true;
   }
 
@@ -291,10 +292,13 @@ export function mountNow(rs) {
     setOpen(true, { at: 'nd-model' });
   });
   $('now-close').addEventListener('click', () => setOpen(false, { focus: true }));
-  // the phone's header, and the pill a short desktop window shows in place of the card
-  $('now-bar').addEventListener('click', () =>
-    phoneQuery.matches ? setSheet(!state.sheet) : setOpen(!state.open, { focus: true }),
-  );
+  // the phone's header, and the pill a desktop shows in place of the card while Layers is open
+  // (it gives the column back to the card) or in a short window
+  $('now-bar').addEventListener('click', () => {
+    if (phoneQuery.matches) setSheet(!state.sheet);
+    else if (document.body.dataset.left) rs.actions.layers?.(false);
+    else setOpen(!state.open, { focus: true });
+  });
   $('nd-adjust-btn').addEventListener('click', () => {
     const open = $('nd-adjust').hidden;
     $('nd-adjust').hidden = !open;

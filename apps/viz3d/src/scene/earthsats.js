@@ -62,8 +62,8 @@ export function installEarthSats(app) {
     if (st.focus !== 'earth' && !st.follow) app.flyTo('earth');
     if (st.follow && st.follow !== key) app.follow(key);
     if (!quiet) {
-      app.probe.open();
-      app.flash($('probe'));
+      app.drawer.open();
+      app.flash($('drawer'));
     }
   }
   function ringLabel(key) {

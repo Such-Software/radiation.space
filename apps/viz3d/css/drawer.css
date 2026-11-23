@@ -1,0 +1,191 @@
+/*
+ * Drawers (live-ux 5.4, 5.5): Layers in the left column under the Now card's pill
+ * (css/layers.css), Dose and spectra on the right under the toolbar (css/dose.css). This file is
+ * what they share: the surface, the head line with its close button, the section titles, and the
+ * places they take on each size of screen. At most one drawer per side; on a phone each is a
+ * bottom sheet above the tab bar, one at a time.
+ */
+.drawer {
+  --dr-pad: 14px;
+  padding: 0 var(--dr-pad) var(--dr-pad);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #2e333d transparent;
+  border-radius: 12px;
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.4);
+}
+.drawer[hidden] {
+  display: none;
+}
+.dr-top {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 calc(-1 * var(--dr-pad));
+  padding: 12px var(--dr-pad) 8px;
+  background: linear-gradient(rgb(14, 16, 21) 80%, rgba(14, 16, 21, 0));
+}
+.dr-top h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  color: var(--ink);
+}
+.drawer .x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: -4px -6px 0 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.drawer .x:hover {
+  background: #1b2029;
+  color: var(--ink);
+}
+.drawer .x:focus-visible {
+  outline: 2px solid var(--acc);
+}
+.drawer h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+}
+.drawer h3 .badge {
+  margin-left: auto;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+  color: var(--ink2);
+}
+.drawer .m {
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- desktop */
+@media (min-width: 761px) {
+  .drawer.open-anim {
+    animation: dr-in 0.18s ease-out;
+  }
+  #drawer {
+    position: fixed;
+    right: 10px;
+    top: 58px;
+    width: 380px;
+    height: auto;
+    max-height: calc(100vh - 68px);
+    z-index: 6;
+    animation: dr-in-r 0.18s ease-out;
+  }
+  #leftcol > #left {
+    position: relative;
+    inset: auto;
+    width: auto;
+    flex: 0 1 auto;
+    min-height: 0;
+    animation: dr-in-l 0.18s ease-out;
+  }
+  /* the right side reserves the drawer's width while it is open (wide windows only) */
+  body[data-right] {
+    --rw: 400px;
+    --dock-r: 400px;
+  }
+  body[data-left],
+  body.now-open {
+    --dock-l: var(--lw);
+  }
+}
+@keyframes dr-in-r {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+@keyframes dr-in-l {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+/* Between 761 and 1250 px the drawers lie over the view rather than reserving their width. */
+@media (min-width: 761px) and (max-width: 1250px) {
+  body[data-right] {
+    --rw: 10px;
+    --dock-r: 10px;
+  }
+  body[data-right] #dock {
+    right: 400px;
+  }
+}
+
+/* ---------------------------------------------------------------- phones: sheets */
+@media (max-width: 760px) {
+  #left,
+  #drawer {
+    position: fixed;
+    left: calc(8px + env(safe-area-inset-left));
+    right: calc(8px + env(safe-area-inset-right));
+    top: auto;
+    bottom: calc(var(--dock-top, 126px) + 8px);
+    width: auto;
+    max-height: min(58dvh, calc(100dvh - 230px));
+    z-index: 9;
+    border-radius: 16px;
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.55);
+    background: rgba(14, 16, 21, 0.97);
+    animation: dr-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .dr-top {
+    padding-top: 14px;
+  }
+  .dr-top::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 5px;
+    width: 36px;
+    height: 4px;
+    margin-left: -18px;
+    border-radius: 2px;
+    background: #3a3f49;
+  }
+  .drawer .x {
+    width: var(--touch-min);
+    height: var(--touch-min);
+    margin: -8px -10px 0 0;
+  }
+}
+@keyframes dr-up {
+  from {
+    opacity: 0.4;
+    transform: translateY(24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #drawer,
+  #leftcol > #left,
+  #left,
+  .drawer {
+    animation: none;
+  }
+}

@@ -231,6 +231,20 @@ export const EVERYTHING = {
   alb: [0],
 };
 
+/**
+ * The Views of the Layers drawer (live-ux 13), in order: presets by name, with the label shown.
+ * Overview is left out (Everything covers it; links that name it still work) and All bands is the
+ * drawer's Every band button.
+ */
+export const VIEWS = [
+  { preset: 'Everything', label: 'Everything' },
+  { preset: 'Radiation belts', label: 'Radiation belts' },
+  { preset: 'Inner heliosphere', label: 'Inner heliosphere' },
+  { preset: 'Jovian electrons', label: 'Jovian electrons' },
+  { preset: 'Cosmic rays near Earth', label: 'Cosmic rays near Earth' },
+  { preset: 'Solar storm', label: 'Solar storm, simulated' },
+];
+
 export const PRESETS = {
   Overview: {
     focus: 'earth',
@@ -350,13 +364,13 @@ export const TOUR = [
   },
   {
     title: 'Voyager 1, a light-day out',
-    text: 'Voyager 1 crossed the heliopause on August 25, 2012, at 121.6 AU, and is now more than a light-day from Earth. Out there the cosmic rays are the interstellar spectrum, no longer held back by the solar wind. Labels on its track mark where it crossed the termination shock in 2004 and the heliopause in 2012; the right panel gives the free-space flux where it is now.',
+    text: 'Voyager 1 crossed the heliopause on August 25, 2012, at 121.6 AU, and is now more than a light-day from Earth. Out there the cosmic rays are the interstellar spectrum, no longer held back by the solar wind. Labels on its track mark where it crossed the termination shock in 2004 and the heliopause in 2012; Dose and spectra gives the free-space flux where it is now.',
     focus: 'voyager1',
     dist: 400,
     az: 160,
     el: 30,
     rate: 86400,
-    highlight: 'probe',
+    highlight: 'drawer',
     layers: { gcr_p: [1] },
     ctx: ['probes', 'labels', 'stars'],
   },
@@ -407,7 +421,7 @@ export const TOUR = [
   },
   {
     title: 'Spectra and dose: the probe',
-    text: 'The right panel shows spectra at the focused body, here an ISS orbit during the event. Selecting a wall thickness folds the spectra through Geant4 aluminum-shell responses and gives the internal dose. Tabs select the species.',
+    text: 'Dose and spectra shows the spectra at the focused body, here an ISS orbit during the event. Selecting a wall thickness folds the spectra through Geant4 aluminum-shell responses and gives the internal dose. Tabs select the species; the Dose tab puts a person and a chip on log ladders of familiar doses.',
     focus: 'earth',
     dist: 30 * RE,
     az: 205,
@@ -415,7 +429,7 @@ export const TOUR = [
     rate: 600,
     event: TOUR_EVENT,
     shield: 10,
-    highlight: 'probe',
+    highlight: 'drawer',
     layers: { tp: [1], te: [1], sep: [1] },
     ctx: ['field', 'mp', 'sats', 'labels', 'stars'],
   },
@@ -435,8 +449,8 @@ export const TOUR = [
   },
   {
     title: 'Your turn',
-    text: 'Populations are toggled individually in the left panel; each has an introductory card on first use. Tooltips explain each control; planets and satellites are selectable; ? lists the shortcuts.',
+    text: 'Layers, at the top right, picks a view or toggles each population; each has an introductory card on first use. Tooltips explain each control; planets and satellites are selectable; ? lists the shortcuts.',
     keep: true,
-    highlight: 'left',
+    highlight: 'tb-layers',
   },
 ];

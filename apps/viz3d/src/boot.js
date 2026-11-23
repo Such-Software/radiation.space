@@ -77,7 +77,7 @@ function bootLegacy(app, link) {
   if (boot.dose)
     setTimeout(() => {
       app.closeCard();
-      app.dose.open();
+      app.drawer.open('dose');
     }, 300);
   if (boot.pin)
     setTimeout(() => {
@@ -184,16 +184,14 @@ export function applyShare(app, share, { instant = false, place = true } = {}) {
   if (share.pin) {
     st.pin = share.pin;
     app.probe.setPin(share.pin);
-    app.probe.open();
   } else if (st.pin) app.clearPin();
-  // Panels.
-  if (share.panel === 'dose' && !app.dose.isOpen) {
+  // Panels: the Dose and spectra drawer on its tab, Layers, the help.
+  if (share.panel === 'dose' || share.panel === 'spectra') {
     app.closeCard();
-    app.dose.open();
-  } else if (share.panel !== 'dose' && app.dose.isOpen) app.dose.close();
+    app.drawer.open(share.panel);
+  } else app.drawer.close();
+  app.setLeft(share.panel === 'layers');
   $('help').classList.toggle('open', share.panel === 'help');
-  const sheet = share.panel === 'layers' ? 'left' : share.panel === 'spectra' ? 'probe' : '';
-  if ((document.body.dataset.sheet || '') !== sheet) app.setSheet(sheet);
   // The tour stop, or a population card.
   if (share.tour !== null) app.tourStep(share.tour);
   else {

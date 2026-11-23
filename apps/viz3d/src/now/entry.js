@@ -7,7 +7,9 @@
 import { rsApp } from './rsapp.js';
 import { createLive } from '../live.js';
 import { mountNow } from './card.js';
+import { mountToolbar } from './toolbar.js';
 
 const rs = rsApp();
 rs.live ||= createLive();
 mountNow(rs);
+mountToolbar(rs);

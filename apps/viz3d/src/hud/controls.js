@@ -1,10 +1,13 @@
 /**
- * The interface around the 3D view: the navigation bar, the population matrix and presets, the
- * transport bar, the event and display controls, and the legend (the model inputs are in the Now
- * card's Details, live/adjust.js); buildUI wires them and the sync functions bring them in line
- * with the state.
+ * The interface around the 3D view: the navigation bar, the Layers drawer (Views, the population
+ * matrix, Display) and the legend, a row of names with the full legend one click away (the clock
+ * is now/timeline.js, the model inputs are in the Now card's Details, live/adjust.js); buildUI
+ * wires them and the sync functions bring them in line with the state.
  */
-import { ROWS, PRESETS } from '../layers.js';
+import { ROWS, PRESETS, VIEWS } from '../layers.js';
+import { layersOf, sameLayers } from '../state/schema.js';
+import { openPop, isPopOpen } from '../now/pop.js';
+import { rsApp } from '../now/rsapp.js';
 import { initTips, hideTip, fmt, esc } from '../ui.js';
 import { bodyIcon } from '../icons.js';
 import { bandIntensity } from '../helio.js';
@@ -14,7 +17,7 @@ const GROUP_TIP = {
   Heliosphere:
     '<b>Heliosphere</b><br>Steady populations: solar wind, galactic and anomalous cosmic rays, and Jovian electrons, from the Sun to beyond Neptune.',
   'Solar event':
-    '<b>Solar event</b><br>Present only during an event. Select a reference SEP event and a flare class, then <b>Start event</b>: photons, neutrons and protons propagate from the Sun at physical speeds.',
+    '<b>Solar event</b><br>Present only during a simulated event: start one from the time panel (the date on the timeline) or from Dose and spectra. Photons, neutrons and protons propagate from the Sun at physical speeds.',
   Earth:
     "<b>Earth</b><br>Earth's magnetosphere: the AP8/AE8 radiation belts, albedo neutrons from cosmic rays hitting the atmosphere, and where the field lets cosmic rays in.",
 };
@@ -124,17 +127,25 @@ export function installControls(app) {
           +c.dataset.b,
         );
     };
-    $('presets').innerHTML = Object.entries(PRESETS)
-      .map(([k, p]) => `<button class="btn sm" data-p="${k}" data-tip="${esc(p.tip || '')}">${k}</button>`)
-      .join('');
+    // Views: the presets a visitor picks from, each with the colors of the populations it shows
+    $('presets').innerHTML = VIEWS.map(({ preset, label }) => {
+      const p = PRESETS[preset];
+      const dots = Object.keys(p.layers)
+        .map((id) => ROWS.find((r) => r.id === id))
+        .filter(Boolean)
+        .map((r) => `<i style="background:${r.color}"></i>`)
+        .join('');
+      return `<button type="button" class="view" data-p="${esc(preset)}" aria-pressed="false" data-tip="${esc(p.tip || '')}"><span class="vn">${esc(label)}</span><span class="vd" aria-hidden="true">${dots}</span></button>`;
+    }).join('');
     $('presets').onclick = (e) => {
-      const b = e.target.closest('button');
+      const b = e.target.closest('button[data-p]');
       if (b) applyPreset(b.dataset.p);
     };
     $('alloff').onclick = () => {
       app.clearLayers();
       syncUI();
     };
+    $('allbands').onclick = () => applyPreset('All bands');
     $('magnify').onchange = (e) => {
       st.magnify = e.target.checked;
     };
@@ -163,9 +174,11 @@ export function installControls(app) {
       a.href = app.canvas.toDataURL('image/png');
       a.click();
     };
-    // header
-    $('tourbtn').onclick = () => app.tourStep(0);
-    $('helpbtn').onclick = () => $('help').classList.add('open');
+    // the shortcuts (opened from More and with ?) and the tour, for the first script's More menu
+    Object.assign(rsApp().actions, {
+      help: () => $('help').classList.add('open'),
+      tour: () => app.tourStep(0),
+    });
     $('helpx').onclick = () => $('help').classList.remove('open');
     $('help').onclick = (e) => {
       if (e.target === $('help')) $('help').classList.remove('open');
@@ -189,7 +202,11 @@ export function installControls(app) {
     document
       .querySelectorAll('#matrix .mrow')
       .forEach((r) => r.classList.toggle('on', app.rowOn(ROWS.find((x) => x.id === r.dataset.row))));
-    $('popcount').textContent = st.on.size ? st.on.size + ' on' : '';
+    $('popcount').textContent = st.on.size ? st.on.size + ' on' : 'none';
+    const now = layersOf(st.on);
+    document
+      .querySelectorAll('#presets .view')
+      .forEach((b) => b.setAttribute('aria-pressed', String(sameLayers(now, PRESETS[b.dataset.p].layers))));
     $('evsum').hidden = !st.event.on;
     document.querySelectorAll('#matrix .grp').forEach((g) => {
       const rows = ROWS.filter((r) => r.section === g.dataset.sect && app.rowOn(r));
@@ -256,7 +273,8 @@ export function installControls(app) {
     app.startEvent();
     syncUI();
   }
-  function legend() {
+  /** The populations shown: one entry per row, its bands and the number to print beside it. */
+  function legendGroups() {
     const groups = new Map();
     for (const key of st.on) {
       const L = app.layers[key];
@@ -265,8 +283,28 @@ export function installControls(app) {
       if (!groups.has(row.id)) groups.set(row.id, { row, items: [] });
       groups.get(row.id).items.push({ b, info });
     }
+    return [...groups.values()];
+  }
+  /**
+   * The legend: on the view, the names of the populations shown (not interactive); "Legend" opens
+   * the full legend, with each population's bands and fluxes, where hovering one makes it step
+   * forward and a click hides it.
+   */
+  function legend() {
+    const groups = legendGroups();
+    const row = groups
+      .map(
+        ({ row }) =>
+          `<span class="ln"><i style="background:${row.color}"></i>${esc(row.short || row.name)}</span>`,
+      )
+      .join('');
+    if ($('legend').innerHTML !== row) $('legend').innerHTML = row;
+    $('legrow').classList.toggle('empty', !groups.length);
+    if (isPopOpen($('legpop'))) fullLegend(groups);
+  }
+  function fullLegend(groups = legendGroups()) {
     const out = [];
-    for (const { row, items } of groups.values()) {
+    for (const { row, items } of groups) {
       items.sort((p, q) => p.b - q.b);
       let q = '';
       if (items[0].info.flux1AU !== undefined)
@@ -279,36 +317,33 @@ export function installControls(app) {
         `<div class="li" data-row="${row.id}" data-tip="<b>${esc(row.name)}</b><br>${esc(row.info.split('. ')[0])}.<br><span class='m'>Click to hide</span>"><span class="sw" style="background:${row.color}"></span><b>${row.short || row.name}</b><span class="bd">${items.map((i) => row.bands[i.b].label).join(', ')}</span><span class="q">${q}</span></div>`,
       );
     }
-    // Past four populations the legend folds to one line of names, so it does not cover the view.
-    const compact = out.length > 4 && !legendOpen;
-    $('legend').classList.toggle('compact', compact);
-    $('legend').innerHTML = !out.length
-      ? ''
-      : compact
-        ? out.join('') +
-          `<button class="more" data-tip="Show each population's band and flux">Fluxes ▾</button>`
-        : out.join('') +
-          `<div class="note">Density ∝ log intensity. Numbers are omnidirectional band fluxes.${out.length > 4 ? ' <button class="more">Fold ▴</button>' : ''}</div>`;
+    const html =
+      `<div class="pm-h">Legend</div>` +
+      (out.length ? out.join('') : '<p class="lg-none">No population is shown. Pick one in Layers.</p>') +
+      `<p class="pm-note">Tracer density follows the log of intensity. Numbers are omnidirectional band fluxes. Hover a population to bring it forward; click to hide it.</p>`;
+    if ($('legpop').innerHTML !== html) $('legpop').innerHTML = html;
   }
-  let legendOpen = false,
-    hoverEmph = false;
+  $('legbtn').onclick = () => {
+    fullLegend();
+    openPop($('legpop'), $('legbtn'), {
+      side: 'top',
+      align: 'start',
+      onClose: () => hoverEmph && app.emphasize(null),
+    });
+  };
+  let hoverEmph = false;
   // Hovering a legend entry makes its population step forward in the view.
-  $('legend').addEventListener('pointerover', (e) => {
+  $('legpop').addEventListener('pointerover', (e) => {
     const li = e.target.closest('.li');
     if (!li || app.tour) return;
     app.emphasize([li.dataset.row], { dim: 0.25, strength: 0.6 });
     hoverEmph = true;
   });
-  $('legend').addEventListener('pointerleave', () => {
+  $('legpop').addEventListener('pointerleave', () => {
     if (hoverEmph) app.emphasize(null);
     hoverEmph = false;
   });
-  $('legend').onclick = (e) => {
-    if (e.target.closest('.more')) {
-      legendOpen = !legendOpen;
-      legend();
-      return;
-    }
+  $('legpop').onclick = (e) => {
     const li = e.target.closest('.li');
     if (!li) return;
     const row = ROWS.find((r) => r.id === li.dataset.row);
