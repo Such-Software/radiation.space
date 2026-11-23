@@ -171,6 +171,26 @@ date on the [Oulu φ page](https://cosmicrays.oulu.fi/phi/phi.html) changes.
 Verification: `data/phi_monthly.json` ends at the newest month of the downloaded file, and the
 checks pass.
 
+## Add a storm to the library
+
+1. Pick the window (a few quiet days before and after) and find SWPC's primary satellites of the
+   time: NCEI's XRS readme lists them for X-rays [ref:ncei_xrs_readme_2025]; for protons, check
+   that the candidate's ≥10 MeV peak matches SWPC's event list [ref:swpc_sep_list].
+2. Add the storm to `services/ingest/library/storms.json`: title, window, share time, summary, and
+   each flare, proton peak, Kp maximum and ground level enhancement with its `ref` and `as`
+   (whose reading it is). Every ref must be in `data/references.json`.
+3. Add its sources to `services/ingest/library/requests.json`: `ncei_eps` (GOES-6 to -12, with
+   `hepad`), `ncei_epead` (GOES-13 to -15), `ncei_xrs`, `gfz_kp`, `omni_1min`. For GOES-16 and
+   later, download the SGPS `sgps-l2-avg5m` and XRS `xrsf-l2-avg1m_science` days of the window
+   from NCEI into a directory and run
+   `cd engine && python scripts/build_library_seed.py --storm <id> --raw <dir> [--satellite N]`,
+   then request the `seed` importer.
+4. Run `node services/ingest/backfill.mjs --out <local live dir> --storm <id>`: every job must
+   finish and every check pass. Add trimmed upstream fixtures to
+   `services/ingest/test/fixtures/library/` when a new instrument era appears.
+5. `make check`, and for a seed also the engine tests. Once deployed, the job imports the storm
+   by itself within a few runs; `library/state.json` in the live directory shows its progress.
+
 ## Rebuild the Mars game data
 
 `data/mission.json` is computed from the browser model, the shielding table, the planet

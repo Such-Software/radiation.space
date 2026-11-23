@@ -14,6 +14,8 @@
  *   {{analytics-notice}}       what this build does about analytics, from site/analytics.json
  *   {{figure: <path> | <caption>}}   an image from the repository, with its caption
  *   {{include: <repo path>}}   a generated Markdown file, for example the validation results
+ *   {{storm-library}}          the curated storms of the historical library, with their sources,
+ *                              from services/ingest/library/storms.json and requests.json
  *
  * A citation of an unknown id, a link to a missing page and an unknown directive all stop the
  * build with a message that names the page.
@@ -23,6 +25,7 @@ import path from 'node:path';
 import { marked } from 'marked';
 import { loadRefs, escapeHtml } from './refs.mjs';
 import { analyticsNotice } from './site.mjs';
+import { stormLibrary } from './storm-library.mjs';
 
 const slug = (text) =>
   text
@@ -186,6 +189,9 @@ export function buildWiki({ root, site, cssHref, jsHref, sharedHead, emit, analy
           `${(f.bytes / 1024).toFixed(0)} kB`,
         ]),
       );
+    },
+    'storm-library'(arg, page) {
+      return stormLibrary(root, { cite: (id) => cite(id, page), inline });
     },
     include(arg, page, renderer) {
       const file = path.join(root, arg);

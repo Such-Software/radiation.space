@@ -8,6 +8,20 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- The storm library: October 1989, the Halloween storms of 2003, September 2017 and May 2024 are
+  imported into the live archive by the five-minute job itself, a little each run within 30 s,
+  from NOAA NCEI (GOES protons and X-rays), GFZ Potsdam (definitive Kp) and NASA OMNI (solar
+  wind and field). Imported days have the live feeds' rows and units and are marked in
+  `archive/<feed>/provenance.json` with satellite, product, upstream URL, size and sha256; a day
+  we recorded is never replaced. GOES-16 days for May 2024 come from a small committed seed built
+  from NCEI netCDF by `engine/scripts/build_library_seed.py`. Values that are ours are labeled:
+  ≥500 MeV from HEPAD before GOES-16, GOES-16 integrals below 500 MeV, X-rays rescaled to true
+  irradiance for GOES-8 to -15. The imported proton peaks reproduce SWPC's event list (29,500 pfu
+  at 06:15 on 29 October 2003). `archive/events.json` lists the curated storms with what the
+  archive holds of each, and storm episodes inside a storm's window carry its title. The wiki's
+  Live space weather page describes each storm with its sources. `node
+services/ingest/backfill.mjs` fills a local live directory at once.
+
 - Dose now: every five minutes the live job runs the site's model for the measured inputs (φ from
   the newest published month, Kp from SWPC, the spectrum of a solar particle event in progress
   fitted to GOES, the belt epoch assumed) at three places: the ISS crew inside the station, deep
@@ -209,6 +223,12 @@ Notable changes to radiation.space. The format follows
 - Link previews: a page can name its own card; the game's is `og-mission.jpg`.
 
 ### Changed
+
+- Storm episodes derived from imported days: an S episode needs three consecutive five-minute
+  values at or above 10 pfu to start, NOAA's event definition, and three below to end, so a decay
+  through the threshold is one episode instead of dozens.
+- Wiki on phones: a long source name wraps instead of widening the page, and the labeled blocks
+  (model method and checks, the storm library) put each label above its value.
 
 - Measured inputs (`apps/shared/inputs/`): every input carries `value`, `measured` and `basis`,
   with a new `protons` input (the ≥10 MeV reading that decides whether an event is on), the

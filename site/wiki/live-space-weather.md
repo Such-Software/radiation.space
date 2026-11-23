@@ -1,7 +1,7 @@
 ---
 title: Live space weather
 nav: Live space weather
-summary: The measured conditions the 3D explorer shows, the dose the model gives for them at three places, where both come from and how far to trust them.
+summary: The measured conditions the 3D explorer shows, the dose the model gives for them at three places, the famous storms the archive holds from before our record, where all of it comes from and how far to trust it.
 status: draft
 updated: 2026-11-22
 ---
@@ -152,6 +152,51 @@ These are real-time products, not the science-quality records that NOAA's Nation
 Environmental Information publish later. They contain occasional gaps and spikes that the
 definitive data correct.
 
+## The storm library
+
+The archive also holds famous storms from before our record began. The same job imports them, a
+little each run, from the public archives that keep the measurements: NOAA's National Centers for
+Environmental Information for GOES [@ncei_goes_sem] [@ncei_goesr_l2], GFZ Potsdam for the
+definitive Kp [@gfz_kp] and NASA's OMNI for the solar wind [@omni_hro]. An imported day has the
+same rows and units as a day we recorded, and is marked as imported together with the satellite,
+product, upstream file and checksum it came from. A day we recorded is never replaced, and an
+imported day is written once.
+
+The satellite for each storm is the one NOAA used as primary at the time. Where NOAA's event list
+covers a storm, its listed proton peaks are reproduced by what was imported: 29,500 pfu above 10
+MeV at 06:15 UTC on 29 October 2003, and 844 and 1,490 pfu on 8 and 11 September 2017, to the five
+minutes [@swpc_sep_list]. For October 1989 the list gives a rounded 40,000 pfu; GOES-7 recorded
+42,200 in the same five minutes.
+
+Some values are ours, not the archive's, and are labeled as such where they are stored:
+
+- **Protons above 500 MeV before GOES-16.** NOAA published no such integral then; it is summed
+  from the HEPAD channels above 500 MeV. At quiet times it reads about 0.09 pfu, where GOES-16 and
+  later read about 0.2, so compare storms, not baselines, across that change.
+- **Proton integrals from GOES-16.** NCEI archives the 13 differential channels and the integral
+  above 500 MeV only, so the integrals from 1 to 100 MeV are integrated from the channels. Applied
+  to the channels SWPC publishes today, the same method gives 1.4 to 2.1 times SWPC's own
+  integrals at quiet times (median over six days we recorded, 2 at ≥10 MeV); how they compare
+  during an event is not yet measured.
+- **X-rays from GOES-8 to GOES-15.** NOAA's operational values were scaled by 0.7 (0.1 to 0.8 nm)
+  and 0.85 (0.05 to 0.4 nm) to match GOES-7; the scaling is removed, as NOAA now prescribes
+  [@ncei_xrs_readme_2025]. A flare reads 1.43 times its class as reported then: the X17.2 of 28
+  October 2003 reads X24.6 on today's scale. The list below keeps the class as reported.
+- **Solar wind.** OMNI shifts its values to the nose of the bow shock [@king_papitashvili_2005], so
+  a replay applies no further lead from L1. OMNI has gaps where no monitor upstream had data,
+  long ones in October 1989 and around the arrival of the Halloween storms of 2003.
+- **Storms in the imported days.** NOAA's S and R levels follow from the measurements with the
+  thresholds the pages use [@swpc_scales]. An S storm begins with three consecutive five-minute
+  values at or above 10 pfu, NOAA's own event definition [@swpc_sep_list], and ends after three
+  below. G levels are not derived from imported Kp yet (see the storm episodes in the developer
+  notes).
+
+{{storm-library}}
+
 ## Sources
 
 {{sources: live}}
+
+### Storm library
+
+{{sources: library}}
