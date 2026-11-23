@@ -143,7 +143,7 @@ concatenates `base.css` first, then the others in name order.
 ### The page's two scripts
 
 The 3D page loads two scripts, in order. The first, `now` (`src/now/entry.js`), holds the one
-live poll, the Now card, the toolbar and More; the build fails if it grows past 20 kB gzip (16.5 kB
+live poll, the Now card, the toolbar and More; the build fails if it grows past 20 kB gzip (18.3 kB
 today), so the
 measured space weather is on screen while the scene's 2.5 MB script still downloads. It creates
 `globalThis.RS_APP` (`src/now/rsapp.js`), the handoff to the second script, the scene: IIFE

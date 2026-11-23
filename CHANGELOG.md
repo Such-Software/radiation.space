@@ -400,6 +400,24 @@ Notable changes to radiation.space. The format follows
 
 ### Fixed
 
+- 3D explorer: in a page left open, the time panel's 7-day and 30-day tracks and a fast replay
+  stopped at the hour the page first read them, and the newest stretch was hatched as "no record".
+  Each new summary now reads again every day file, monthly and yearly rollup whose period was
+  still open.
+- 3D explorer: on a phone the Back gesture left the site from the time panel, More, the speed menu
+  and Share options; it now closes them, as it closes the other sheets. A link with `u=time` opens
+  the time panel, and opening it writes `u=time` to the address.
+- 3D explorer: without the server's dose, Details listed "Kp 2 assumed" while the Dose and spectra
+  drawer used the measured Kp; it now lists the Kp the drawer uses, measured or assumed.
+- 3D explorer: the summary is fetched once per change, by the page's one poll; the replay client
+  no longer fetches it again. The storm library's catalog is asked for once a session.
+- 3D explorer: off live, a time before every feed's record no longer names one start date for the
+  whole record; times ahead of the clock are Modeled from the first second, not after 5 minutes.
+  Any date is typed as 24-hour UTC (2003-10-29 06:00) instead of the browser's local 12-hour
+  control. The time panel's "Live" tag no longer covers the last date on its axis, and the Now
+  card's title is in sentence case live and off live alike.
+- Visual checks: a base build without an element a view acts on counts as a difference instead of
+  stopping the run, and the temporary copies of the S1 fixture are deleted.
 - 3D explorer: a version 2 link whose time or rate does not read (`t=2024`, `r=fast`, often a
   link cut short in a message) opened on a guessed moment at a minute per second. The damaged key
   is ignored and the view opens live; a key counts only when its value reads.
