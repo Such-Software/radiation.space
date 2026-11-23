@@ -8,6 +8,31 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- 3D explorer: storm replays. The date in the timeline opens the time panel: protons, X-rays, Kp
+  and the solar wind as recorded by this site over 24 hours, 7 days, 30 days or the whole record,
+  hatched where a feed has no record and each saying since when it is recorded, with a marker at
+  every storm of S1, G2 or R3 and above. Drag along the tracks to set the clock (the right end is
+  live), or Replay a storm from the list (an hour before it, at 5 min/s). The library's curated
+  storms list there too once the archive holds them. The panel says that replays show measured
+  values and the magnetopause, and that the 3D view does not draw measured solar protons.
+- 3D explorer: the Now card off live. At a recorded time it is titled with that time and shows
+  each feed as recorded then, or "No record at this time", or "Not recorded before" the feed's
+  first day, never an older value as current; its sparklines are the 24 hours up to that time,
+  and during a recorded radiation storm one line says the 3D view does not draw measured solar
+  protons. Before the record and in the future it says "No measurements for this time", why, and
+  Go live. Details describes the same time. The magnetopause follows the wind recorded then
+  ("· recorded"). Recorded and Modeled in the timeline now follow each feed's samples, gaps
+  included, not the days of the archive index.
+- 3D explorer: Details charts the solar-wind speed and Bz at L1 beside the protons, X-rays and
+  Kp, each broken at the gaps its feed's cadence allows.
+- The site works offline once visited: a service worker, generated with each build, keeps the 3D
+  page, its scripts and fonts, and opens a shared link without a network. It never answers for the
+  live data, which always come from the network. Not in the one-file copies or a native shell.
+- Visual checks: the frozen live data are the ingest job's own output for one snapshot of NOAA's
+  files (`tools/visual/live-fixture.mjs`), now with the archive index, the rollups and the storm
+  episodes, plus an S1 variant (a synthetic storm in progress and a GOES outage) laid over it.
+  New views: the live card during S1, a replay inside the storm, the plain phone screen and the
+  time panel on a phone; the desktop time panel shows the storm and the outage.
 - 3D explorer: Share. One button (at the top right, and in the Now header on a phone) and `S`. On
   a touch screen with a system share sheet it opens at once; elsewhere, and from More › Share
   options on a phone, a popover offers Live (the link opens on whatever is happening) or This

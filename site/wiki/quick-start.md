@@ -51,10 +51,13 @@ modeled yet.
 
 **The timeline.** The bar at the bottom holds the clock. "Live" is the present at real time; a
 pause stops the scene and keeps the view live for ten minutes, and play returns to the present.
-Anywhere else the bar says "Recorded" (this site has measurements for that time) or "Modeled"
-(before our record or in the future), with "Go live" beside it. The speed menu runs from real time
-to five days per second. The date opens the time panel: any date from 1800 to 2050, and the
-simulated storms.
+Anywhere else the bar says "Recorded" (this site has measurements for that time, and the Now card
+shows them as they were) or "Modeled" (before our record, in a gap of every feed or in the future),
+with "Go live" beside it. The speed menu runs from real time to five days per second. The date
+opens the time panel: the record of protons, X-rays, Kp and the solar wind over 24 h, 7 d, 30 d or
+all of it, with its storms marked; drag along it to set the clock (the right end is live), or
+Replay a storm from the list. Below are the simulated storms and any date from 1800 to 2050. See
+[live space weather](live-space-weather.md#replays).
 
 **Layers.** The Layers button at the top right opens Views (presets that set the populations and
 the camera together) and the populations, grouped as Heliosphere, Solar event and Earth. Each

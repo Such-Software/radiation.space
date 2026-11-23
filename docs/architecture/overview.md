@@ -191,8 +191,10 @@ The card (`src/now/card.js`; its words and rules are pure functions in `model.js
   in that storm line only.
 
 The whole card body opens Details (`details.js`): NOAA's scales and forecast; the measured last
-24 hours with charts (protons with the S lines, X-rays with the R lines and flare classes, Kp bars
-by G level), the solar wind and field at L1; "What the model uses now", each input marked
+24 hours with five charts (chart.md T8: protons with the S lines on the ≥10 MeV series, X-rays
+with the R lines and flare classes, Kp bars by G level, the solar-wind speed and Bz at L1, each
+broken at gaps longer than its feed's cadence allows), read through the series client the scene
+provides (`RS_APP` `series`); "What the model uses now", each input marked
 measured, published, assumed or not modeled yet with its basis as the derived product states it
 (`latest/derived.json`, fetched when Details opens; from the summary's compact entry, the same
 words are rebuilt from each input's source); the dose behind the line with its likely range and
@@ -200,6 +202,20 @@ flags; Adjust inputs; SWPC's messages; the sources. Adjust inputs (`live/adjust.
 model of the 3D view and of Dose and spectra, never the card's dose: each input says
 whether it is the default, measured, set by a link or set by you, with "Use default" or "Use
 measured" to undo.
+
+Off live (live-ux 7.6) the card describes the clock's time, from the conditions the scene hands it
+(`RS_APP` `conditions`, below). Recorded: the title is the time ("Space weather at 22 Nov 2026,
+22:25 UTC · ◐ Recorded"), the headline and chips follow SWPC's levels recorded then (or the
+measured channels), each row shows its feed at that time, or "No record at this time" in a gap,
+or "Not recorded before 22 Nov" before the feed's first day; a value never stands in for a
+missing one. The sparklines are the 24 hours up to that time, built by the ingest job's own
+`spark.mjs` from the series. The server's dose is for the present only, so it leaves the card;
+while S is 1 or more, one line says "Measured values. The 3D view does not draw measured solar
+protons." The source line reads "Recorded by this site", or "NOAA archival data" for the
+historical library. Modeled: the card collapses to "No measurements for this time", why (before
+the record, a gap of every feed, the future) and Go live. Details follows: the scales and
+messages as they read then, its five charts over the 24 hours up to the clock, and the page's own
+model inputs.
 
 On a desktop the card is the top of the left column and Details expands it in place; under
 640 px of height it shows as a one-line pill. On a phone it is a two-line header (in a storm, the
@@ -211,15 +227,43 @@ changed value fades in over 150 ms. The offline copy says that live data are not
 
 One home per thing (live-ux, section 2). Time lives in the timeline (`src/now/timeline.js`, at the
 bottom): the mode, the date, play and pause, the speed menu. The mode is derived, never stored:
-Live while the clock is the present; Recorded where the archive index (`live/archive/index.json`)
-lists a measured feed (protons, X-rays, Kp, wind, field) for the clock's day, until the series
-client gives gaps per feed; Modeled elsewhere. A pause is a viewing action (`time.js`): the clock
+Live while the clock is the present; Recorded where one measured feed (protons, X-rays, Kp, wind,
+field) has a sample within its `staleMin` at the clock's time (Replay, below); Modeled elsewhere. A pause is a viewing action (`time.js`): the clock
 stops, the view and its link stay live for `LIVE_WINDOW_MS` (10 minutes, DECISIONS D12), play
-inside that window returns to the present, and a longer pause leaves live. The date opens the time
-panel (`src/now/timepanel.js`): any date, and the simulated storms, each started at its flare's
-recorded time (`data/sep_event_flares.json`, read by `src/flares.js`) with the camera kept. A
-running event shows a chip above the timeline; its popover names the recorded flare and labels the
-drawn one "as recorded" or "illustrative".
+inside that window returns to the present, and a longer pause leaves live. A running event shows a
+chip above the timeline; its popover names the recorded flare and labels the drawn one "as
+recorded" or "illustrative".
+
+The date opens the time panel (`src/now/timepanel.js`, `css/timepanel.css`; a 720 px popover, the
+full-height sheet on a phone). Four tracks, protons, X-rays, Kp and the solar wind, over 24 h,
+7 d, 30 d or all of the record, read through the series client from the latest windows, the
+hourly or the daily rollups as the span asks. A track is drawn only where its feed has rows:
+outages and the time before a feed's first day are hatched, and each track says since when it is
+recorded, so no single "record starts" date appears. Storm markers and the list below come from
+`latest/storms.json`, at S1, G2 or R3 and above (a display filter); the library's curated storms
+(`archive/events.json`, the index's `catalog`) list beside them once the archive holds them. A
+drag on the tracks (a sideways one on touch; vertical swipes scroll the sheet) leaves live and
+pauses at that moment, and the right end is live again; the plot is a slider for the keyboard.
+Replay sets the clock an hour before the storm at 5 min/s and flies to Earth unless a drawer is
+open. The panel says once that replays show measured values and the magnetopause, and that the
+3D view does not draw measured solar protons. Below: the simulated storms, each started at its
+flare's recorded time (`data/sep_event_flares.json`, read by `src/flares.js`) with the camera
+kept, and any date from 1800 to 2050.
+
+**Replay** (`src/live/conditions.js`, architecture 6.8). `conditionsAt` gives the conditions at the
+clock's time: live, the newest summary; otherwise `series.summaryAt(t)`, the summary as it read
+then (each feed's `valid_until` its row time plus `staleMin`, so the live rules apply unchanged),
+with a reason for each feed without a value (`gap`, `before_first`). The mode is Recorded when one
+of protons, X-rays, Kp, wind or field has a value, else Modeled; the timeline reads it, falling
+back to the archive index's days while the files load. The frame loop never waits: the conditions
+are recomputed from memory four times a second while the clock moves, and a miss starts
+`series.prefetch(t, rate)` (day files up to 1 h/s, then the hourly and daily rollups). The
+magnetopause follows the wind and field recorded then when both have a value (its label says "·
+recorded"), else the defaults. The series client is created by the scene with no poll of its own:
+the page's one poll of `summary.json` tells it to look again. It is published on `RS_APP` as
+`series` for the card's Details. Until lane S's `apps/shared/series/client.js` is on the
+integration branch, `src/live/series.js` stands in for it with the same interface over the same
+files; it is the one import to change.
 
 The toolbar (`src/now/toolbar.js`) opens the two drawers and More (`src/now/more.js`: the tour,
 the game, the explorer, the wiki, the shortcuts, the version). On the left, Layers

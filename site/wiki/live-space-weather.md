@@ -45,8 +45,9 @@ While the explorer is live, the magnetopause follows the measured solar wind: dy
 m_p n v² and IMF Bz replace the slider values [@shue_1997] (see
 [geomagnetic shielding](geomagnetic-shielding.md)). The values are those measured at L1, about
 1.5 million km upstream; the wind reaches Earth 40 to 80 minutes later, and no propagation is
-applied. Setting a time, changing the clock speed or pausing leaves live, and the sliders return
-to their defaults. Moving a slider by hand overrides the measurement until the page is reloaded.
+applied. At a time this site recorded, it follows the wind and field recorded then, and its label
+says "recorded"; with no record at that time, and in the future, it takes the defaults. Moving a
+slider by hand overrides the measurement until the page is reloaded.
 
 The dose on the card is the model's, labeled so, computed on the server from the measured
 conditions with the same code the page runs, never in the browser: dose equivalent to the organs
@@ -61,13 +62,34 @@ protons yet." where it does not.
 3D view and Dose and spectra; each says who set it, with a way back to the default or
 the measurement. The card's dose does not move with them.
 
+## Replays
+
+The clock can be set to any past moment, and where this site recorded the feeds the card shows
+them as they were: the bar under the view says "Recorded", the card's title gives the time, and
+each condition is the value recorded at or just before it. Where a feed has no record at that
+time (an outage, or before the day this site started recording it) the card says so, and never
+shows an older value as if it were current. Each feed's record starts on its own day: the GOES
+channels, Kp and the solar wind were not all recorded from the same date. Before the record and
+in the future the bar says "Modeled" and the card "No measurements for this time".
+
+The date in the bar opens the time panel. Its four tracks show the protons, the X-rays, Kp and
+the solar wind over a day, a week, a month or the whole record, hatched where there is none, with
+a marker at each storm (S1, G2 or R3 and above: the record keeps every level). Dragging along the
+tracks sets the clock to that moment; the right end is live. Each storm in the list below them has
+a Replay, which starts the clock an hour before it at five minutes a second.
+
+A replay shows measured values and the magnetopause they set. The 3D view does not draw measured
+solar protons: its solar-storm particles are the model's reference events, started from the
+simulated storms. While a recorded radiation storm is under way the card says so. The server's
+dose on the card is for the present only, so it is not shown for past times.
+
 ## How the data reach the page
 
 The browser does not contact NOAA. A job on the server that hosts this site fetches each source
 every five minutes, checks and converts it to one documented format, and writes it under
 `/live/` on this site; the page reads the summary from there once a minute while it is visible.
-The job also appends every new value to a dated archive, the record from which past conditions
-will be replayed. Upstream revisions of values already recorded are not applied. An offline copy
+The job also appends every new value to a dated archive, the record past conditions are replayed
+from, with hourly and daily summaries of it for long spans and fast clocks. Upstream revisions of values already recorded are not applied. An offline copy
 of the explorer has no live data, and its card says so.
 
 The job keeps an index of what the archive holds, day by day and feed by feed, with hourly and

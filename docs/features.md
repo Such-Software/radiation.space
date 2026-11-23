@@ -22,21 +22,23 @@ owns it. A feature without an owner document is hidden; add the row when you add
 
 ## The explorers
 
-| Feature              | What it does                                                                          | Owner                                                              |
-| -------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| 3D explorer          | Populations as tracers from the heliopause to low orbit; tour; presets                | wiki: Using the explorers, What the 3D view draws                  |
-| Share                | Live or this moment, with or without the place; system share sheet; words with time   | [architecture/state-and-links.md](architecture/state-and-links.md) |
-| Coach line           | First visits: how to move around, and the tour; never back once dismissed             | wiki: Using the explorers                                          |
-| Probe                | Spectra at a body, on an orbit or at a pinned point                                   | wiki: Using the explorers                                          |
-| Dose here            | Dose to a person and a chip at any point, on a ladder of reference doses              | wiki: Dose                                                         |
-| Deep-space probes    | Voyagers, New Horizons, Pioneers on Horizons tracks; distance, light time             | wiki: Using the explorers                                          |
-| Live space weather   | Opens at the present; measured NOAA conditions, magnetopause from L1 wind             | [architecture/live-data.md](architecture/live-data.md)             |
-| Measured inputs      | φ, Kp and a fitted SEP spectrum from the recorded measurements at a time              | [architecture/live-inputs.md](architecture/live-inputs.md)         |
-| Solar event playback | Photons, neutrons and protons leaving the Sun at their true speeds                    | wiki: What the 3D view draws                                       |
-| Small-screen layout  | Four tabs, Places, sheets at two heights, a landscape side panel; touch-sized targets | [architecture/mobile.md](architecture/mobile.md)                   |
-| Scripted views       | Starting state from the address, for links and screenshots                            | wiki: Using the explorers                                          |
-| Spectrum explorer    | Spectra, editable energy bins, nuclei table; CSV copy, spectrum CSV and image export  | wiki: Using the explorers                                          |
-| One-file copies      | Each app as a single file that works without a network                                | [architecture/overview.md](architecture/overview.md#the-build)     |
+| Feature              | What it does                                                                           | Owner                                                              |
+| -------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| 3D explorer          | Populations as tracers from the heliopause to low orbit; tour; presets                 | wiki: Using the explorers, What the 3D view draws                  |
+| Share                | Live or this moment, with or without the place; system share sheet; words with time    | [architecture/state-and-links.md](architecture/state-and-links.md) |
+| Coach line           | First visits: how to move around, and the tour; never back once dismissed              | wiki: Using the explorers                                          |
+| Probe                | Spectra at a body, on an orbit or at a pinned point                                    | wiki: Using the explorers                                          |
+| Dose here            | Dose to a person and a chip at any point, on a ladder of reference doses               | wiki: Dose                                                         |
+| Deep-space probes    | Voyagers, New Horizons, Pioneers on Horizons tracks; distance, light time              | wiki: Using the explorers                                          |
+| Live space weather   | Opens at the present; measured NOAA conditions, magnetopause from L1 wind              | [architecture/live-data.md](architecture/live-data.md)             |
+| Storm replays        | Time panel: the record as tracks with storms; scrub or replay; the card as it was then | [architecture/overview.md](architecture/overview.md)               |
+| Measured inputs      | φ, Kp and a fitted SEP spectrum from the recorded measurements at a time               | [architecture/live-inputs.md](architecture/live-inputs.md)         |
+| Solar event playback | Photons, neutrons and protons leaving the Sun at their true speeds                     | wiki: What the 3D view draws                                       |
+| Small-screen layout  | Four tabs, Places, sheets at two heights, a landscape side panel; touch-sized targets  | [architecture/mobile.md](architecture/mobile.md)                   |
+| Scripted views       | Starting state from the address, for links and screenshots                             | wiki: Using the explorers                                          |
+| Spectrum explorer    | Spectra, editable energy bins, nuclei table; CSV copy, spectrum CSV and image export   | wiki: Using the explorers                                          |
+| One-file copies      | Each app as a single file that works without a network                                 | [architecture/overview.md](architecture/overview.md#the-build)     |
+| Installable site     | Manifest and a service worker that opens the site offline and never caches live data   | [architecture/mobile.md](architecture/mobile.md)                   |
 
 ## The Mars game
 
