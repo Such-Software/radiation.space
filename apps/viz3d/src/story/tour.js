@@ -7,6 +7,7 @@ import { ROWS, TOUR, EVERYTHING } from '../layers.js';
 import { remember, esc } from '../ui.js';
 import { expose } from '../app.js';
 import { PHONE } from '../now/media.js';
+import { HOME_CAM } from '../state/schema.js';
 
 /** How long after a stop opens its second highlight pulses (ms). */
 const THEN_MS = 1800;
@@ -16,6 +17,7 @@ export function installTour(app) {
   const { st, $ } = app;
   let tour = null;
   let userCtx = null; // the visitor's display switches, kept while the tour runs
+  let userShield = null; // and the wall of Dose and spectra
   let thenTimer = null;
 
   /** The first of a stop's highlights that is on screen (the toolbar's on a desktop, the tab bar's on a phone). */
@@ -40,6 +42,7 @@ export function installTour(app) {
     // A stop's display switches are the stop's, not the visitor's: they go back when the tour
     // ends, so they neither stay on nor reach the address bar and the links made after it.
     userCtx ??= [...st.ctx];
+    userShield ??= app.probe.shield || 0;
     app.coach?.hide({ dismiss: true });
     remember.set('welcomed', '1');
     tour = { i };
@@ -92,12 +95,24 @@ export function installTour(app) {
     app.syncUI();
   }
   /**
-   * Leave the tour, with the visitor's display switches back, unless `restore` is false: Back or
-   * Forward to a view that names its own (boot.js applyShare sets them).
+   * Leave the tour (Start exploring, the close button, Esc) for the present: live clock, no
+   * simulated event, every population, the drawer closed, the visitor's display switches and wall
+   * back, and the camera home at Earth. The stops run the clock fast and start the 2003 event, and
+   * a tour must not leave the visitor in a modeled future storm. `restore` false skips all this:
+   * Back or Forward to a view that names its own state (boot.js applyShare sets it).
    */
   function endTour({ restore = true } = {}) {
-    if (tour && restore && userCtx) app.setCtx(userCtx);
+    if (tour && restore) {
+      if (userCtx) app.setCtx(userCtx);
+      app.stopEvent();
+      app.setLayers(EVERYTHING);
+      app.drawer.close();
+      app.probe.setShield(userShield || 0);
+      app.goLive();
+      app.flyTo('earth', { ...HOME_CAM });
+    }
     userCtx = null;
+    userShield = null;
     clearTimeout(thenTimer);
     tour = null;
     app.store.touch('tour');
