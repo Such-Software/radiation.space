@@ -563,7 +563,10 @@ export function installTimePanel(app) {
             ? `<button type="button" class="lnk tp-more" data-more="1">All ${eps.length} storms</button>`
             : ''
         }${NOTE}`
-      : `<p class="tp-note">No storms recorded here yet. Our record grows every five minutes.</p>`;
+      : document.querySelector('meta[name="radiation-space-wiki"]')
+        ? `<p class="tp-note">No storms recorded here yet. Our record grows every five minutes.</p>`
+        : // the one-file offline copy carries no live record
+          `<p class="tp-note">This offline copy has no recorded data. The simulated storms below work offline.</p>`;
 
     // the historical library: curated storms with their imported days (archive/events.json)
     const lib = ((data.catalog && data.catalog.storms) || []).filter((s) => s.status !== 'pending');
