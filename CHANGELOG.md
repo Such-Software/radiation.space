@@ -341,6 +341,29 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 
 ### Changed
 
+- Dose now: the ISS dose equivalent is compared with the DOSTEL measurement in Columbus (up to
+  0.647 mSv/day, May 2016, Berger et al. 2017) instead of absorbed dose times a quality factor of
+  3.3, which is one detector box in 2009 (Hofstätter et al. 2012) and not in Berger et al. 2016.
+  Measured over model is 0.79 there and about 1.3 in cruise, so the likely range is 0.7 to 2 times
+  the model, with no direction claimed. The Now card prints the range ("likely 0.38-1.1 mSv/day");
+  Details says absorbed dose is at the wall and dose equivalent 5 g/cm² inside the body.
+- The Dose and spectra drawer uses the server's φ while live, as the Now card's dose does, and
+  prints φ with its basis.
+- The storm dose line counts from the first run that saw the event, with its day, and says when
+  the event began earlier.
+- The storm cutoff flag starts at Kp 7- (G3, strong), where the G scale starts G3.
+- Ending the tour returns to the live present at Earth; Views keep the clock live and offer their
+  rate ("Play at 1 day/s"); library replays start at the storm, with a "from the start" link.
+- The timeline's Live chip reads "Live · data late" (amber) while a headline feed is past its
+  valid_until; the phone header shows Kp only while it is current.
+- Replays of imported storms name NCEI, GFZ and OMNI, describe OMNI wind as already at the bow
+  shock, and say SWPC messages were not imported.
+- Large screens: the 3D page's panels are zoomed 1.5x from 2400x1300 and 2x from 3000x1600.
+- Phones: the view centers its focus in the part a sheet or the tour card leaves uncovered.
+- Live job: feeds are fetched four at a time within one 180 s deadline, status.json is saved
+  after each feed and alert, an upstream outage sends one alert, and the library starts at most
+  one fetching job a run, none past 150 MB resident.
+
 - Storm episodes derived from imported days: an S episode needs three consecutive five-minute
   values at or above 10 pfu to start, NOAA's event definition, and three below to end, so a decay
   through the threshold is one episode instead of dozens.
@@ -491,6 +514,21 @@ services/ingest/backfill.mjs` fills a local live directory at once.
   engine.
 
 ### Fixed
+
+- Old `?tour=N` links open the stop they named before Space weather now moved first.
+- A run killed after appending no longer doubles the day files; a torn line no longer swallows the
+  next row; the library alert no longer resolves between retries.
+- Replay sparklines on the Now card appear (their timer was reset every 250 ms).
+- The magnetopause and planet orbits free their GPU buffers when rebuilt.
+- Engine calls made while it falls back to the page engine wait for it instead of failing.
+- The time panel and Details say when a record could not load instead of drawing it as no record,
+  and try again; the drawer says when the model could not compute.
+- Damaged legacy links (`?t=garbage`, `?rate=abc`, an unknown event or spot) open instead of
+  failing at boot.
+- Scene labels hide under popovers; More closes an open phone sheet; a shared link leaves an open
+  sheet out.
+- Fly to Mars: trajectory numbers no longer carry the dose model's accuracy note; Launch now reads
+  the live φ; "highest" marks only a dose that is.
 
 - Spectrum explorer, "Event fluence" mode: the event lines have their own range on the right
   axis, so the fluence (up to 10¹⁰ cm⁻² MeV⁻¹) no longer sets the range of the rates and cuts
