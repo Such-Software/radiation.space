@@ -26,7 +26,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { repoRoot } from '../lib/files.mjs';
-import { launch, openView, serveSite, defaultProfile } from './browser.mjs';
+import { launch, openView, serveSite, defaultProfile, liveDir } from './browser.mjs';
 import { compareRGBA, diffLines } from './diff.mjs';
 import { VIEWS, resolveView, viewHref } from './views.mjs';
 
@@ -312,16 +312,30 @@ try {
   log(`working tree: built in ${build(ROOT, headSite)} s`);
   const baseSite = baseSha ? buildBase() : null;
 
-  const head = { ...(await serveSite(headSite)), revision: revisionOf(headSite) };
+  const head = { ...(await serveSite(headSite)), revision: revisionOf(headSite), site: headSite };
   servers.push(head);
-  const base = baseSite ? { ...(await serveSite(baseSite)), revision: revisionOf(baseSite) } : null;
+  const base = baseSite
+    ? { ...(await serveSite(baseSite)), revision: revisionOf(baseSite), site: baseSite }
+    : null;
   if (base) servers.push(base);
+  // A view of a live fixture variant (`live: 's1'`) is served by a second server of the same site.
+  const variants = new Map();
+  const on = async (srv, v) => {
+    if (!v.live) return srv;
+    const k = `${srv.site}|${v.live}`;
+    if (!variants.has(k)) {
+      const s = { ...(await serveSite(srv.site, { live: liveDir(v.live) })), revision: srv.revision };
+      servers.push(s);
+      variants.set(k, s);
+    }
+    return variants.get(k);
+  };
   log(`profile ${profileName}, ${views.length} view(s)`);
 
   if (update) {
     fs.mkdirSync(goldDir, { recursive: true });
     for (const v of views) {
-      const h = await capture(browser, head, v, sceneScale);
+      const h = await capture(browser, await on(head, v), v, sceneScale);
       fs.writeFileSync(path.join(goldDir, `${v.name}.png`), h.png);
       fs.writeFileSync(path.join(goldDir, `${v.name}.hud.txt`), h.hud);
       if (h.state) fs.writeFileSync(path.join(goldDir, `${v.name}.state.json`), h.state);
@@ -335,9 +349,9 @@ try {
     for (const v of views) {
       const dir = path.join(runDir, v.name);
       fs.mkdirSync(dir, { recursive: true });
-      const h = await capture(browser, head, v, sceneScale);
+      const h = await capture(browser, await on(head, v), v, sceneScale);
       let b;
-      if (base) b = await capture(browser, base, v, sceneScale);
+      if (base) b = await capture(browser, await on(base, v), v, sceneScale);
       else {
         const g = (ext) => {
           const f = path.join(goldDir, `${v.name}${ext}`);

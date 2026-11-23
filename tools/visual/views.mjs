@@ -13,6 +13,8 @@
  *   storage    localStorage entries set before the page loads
  *   hideUi     scene only: every element but the canvas is hidden; renders at the profile's
  *              sceneScale
+ *   live       a variant of the frozen live data laid over it ('s1': tools/visual/fixtures/live-s1,
+ *              a synthetic S1 storm in progress and a four-hour GOES outage two days before)
  *   hud        selectors whose visible text is recorded in hud.txt (defaults by page below)
  *
  * 3D view queries are v2 links (docs/architecture/state-and-links.md), written in the codec's own
@@ -20,13 +22,15 @@
  * Every 3D view passes nohl=1 (no idle highlights) and shot=1 (no opening flight, welcome or
  * hint), the screen a legacy link with any parameter gave. Each was taken from the address the
  * explorer rewrote the legacy view's link to, and boots to the same state snapshot. The live data
- * are the frozen directory tools/visual/fixtures/live, served at /live/, taken at FIXTURE_NOW.
+ * are the frozen directory tools/visual/fixtures/live, served at /live/, taken at FIXTURE_NOW: the
+ * ingest job's own output for one snapshot of NOAA's files (tools/visual/live-fixture.mjs), with
+ * the latest windows, the archive index, the rollups and the storm episodes.
  */
 
 import { writeTime } from '../../apps/viz3d/src/state/codec.js';
 
 /** When the frozen live data were fetched; every feed in the fixture is current at this time. */
-export const FIXTURE_NOW = '2026-11-22T18:30:00Z';
+export const FIXTURE_NOW = '2026-11-23T02:25:00Z';
 
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
@@ -37,6 +41,8 @@ const V2 = { v: '2' };
 const PAUSED = { t: writeTime(Date.parse(FIXTURE_NOW)) };
 /** Presentation and developer keys, last, as the address bar keeps them. */
 const SHOT = { nohl: '1', shot: '1' };
+/** A moment inside the S1 variant's storm, four hours before the fixture time, paused. */
+const IN_STORM = { t: writeTime(Date.parse(FIXTURE_NOW) - 4 * 3600e3) };
 
 /** Text recorded per page when a view names no `hud` list. Hidden elements are skipped. */
 export const DEFAULT_HUD = {
@@ -118,6 +124,20 @@ export const VIEWS = [
     viewport: DESKTOP,
   },
   {
+    name: 'ui-desktop-s1',
+    path: '',
+    query: { ...V2, ...SHOT },
+    viewport: DESKTOP,
+    live: 's1',
+  },
+  {
+    name: 'replay-s1',
+    path: '',
+    query: { ...V2, ...IN_STORM, ...SHOT },
+    viewport: DESKTOP,
+    live: 's1',
+  },
+  {
     name: 'now-details',
     path: '',
     query: { ...V2, ...SHOT },
@@ -147,7 +167,8 @@ export const VIEWS = [
     path: '',
     query: { ...V2, ...SHOT },
     viewport: DESKTOP,
-    actions: [{ click: '#tl-date' }],
+    live: 's1',
+    actions: [{ click: '#tl-date' }, { wait: 1500 }],
   },
   {
     name: 'tour-voyager',
@@ -168,6 +189,22 @@ export const VIEWS = [
     query: { ...V2, f: 'mars', ...SHOT },
     viewport: DESKTOP,
     actions: [{ click: '#tb-share' }],
+  },
+  {
+    name: 'phone-live',
+    path: '',
+    query: { ...V2, ...SHOT },
+    viewport: PHONE,
+    touch: true,
+  },
+  {
+    name: 'phone-time',
+    path: '',
+    query: { ...V2, ...SHOT },
+    viewport: PHONE,
+    touch: true,
+    live: 's1',
+    actions: [{ click: '#tl-date' }, { wait: 1500 }],
   },
   {
     name: 'phone',

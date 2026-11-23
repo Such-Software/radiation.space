@@ -27,6 +27,21 @@ const ROOT = repoRoot(import.meta.url);
 /** The frozen live directory the harness and the card renderer serve at /live/. */
 export const FIXTURE_LIVE = path.join(ROOT, 'tools/visual/fixtures/live');
 
+/**
+ * The live directory a view reads: the frozen fixture, or with `variant` ('s1') the files of
+ * tools/visual/fixtures/live-<variant> laid over it, in a temporary copy. Both are made by
+ * tools/visual/live-fixture.mjs.
+ */
+export function liveDir(variant) {
+  if (!variant) return FIXTURE_LIVE;
+  const over = path.join(ROOT, 'tools/visual/fixtures', `live-${variant}`);
+  if (!fs.existsSync(over)) throw new Error(`no live fixture variant ${over}`);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `rs-live-${variant}-`));
+  fs.cpSync(FIXTURE_LIVE, dir, { recursive: true });
+  fs.cpSync(over, dir, { recursive: true });
+  return dir;
+}
+
 export const SETUP_HELP = `Set PLAYWRIGHT_CORE to a playwright-core folder and CHROME to a Chromium binary, for example:
 
   npm install --prefix ~/.cache/rs-playwright playwright-core@1.56.1
@@ -224,6 +239,8 @@ export async function openView(browser, baseUrl, view, { scale = 1, deviceScaleF
     hasTouch: !!view.touch,
     reducedMotion: 'no-preference',
     colorScheme: 'dark',
+    // the site's service worker would download the whole precache during a capture
+    serviceWorkers: 'block',
   });
   const page = await context.newPage();
   const errors = [];

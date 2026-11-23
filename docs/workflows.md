@@ -65,8 +65,18 @@ What keeps two renders of the same code identical:
 
 - The page runs on a fake clock that starts paused at the view's time and steps in 16 ms frames,
   with `Math.random` seeded; CSS animations are finished or held before the screenshot.
-- Live data come from `tools/visual/fixtures/live`, a frozen copy of the ingest job's `latest/`
-  served at `/live/`, current at `FIXTURE_NOW` in `views.mjs`. The network is never used.
+- Live data come from `tools/visual/fixtures/live`, served at `/live/` and current at
+  `FIXTURE_NOW` in `views.mjs`: the ingest job's own output (the latest windows, the summary, the
+  archive index, the rollups, the storm episodes) for one snapshot of NOAA's files. A view with
+  `live: 's1'` reads `tools/visual/fixtures/live-s1` laid over it: the same snapshot with a
+  synthetic S1 storm in progress and a four-hour GOES outage, for the storm, replay and time panel
+  views. The network is never used.
+
+To refresh the fixtures, save a snapshot of the upstream files and run the ingest code on it:
+`node tools/visual/live-fixture.mjs --fetch DIR`, then
+`node tools/visual/live-fixture.mjs --upstream DIR`, which prints the `FIXTURE_NOW` to set in
+`views.mjs`. Nothing in them is written by hand.
+
 - 3D views are v2 links with `nohl=1` and `shot=1`, so idle highlights never fire and there is
   no opening flight, welcome or hint; scene views also hide the interface.
 - The footer's build revision is written the same in both builds.

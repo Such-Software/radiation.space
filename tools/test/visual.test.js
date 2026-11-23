@@ -92,7 +92,24 @@ test('views have unique names, sizes and known pages', () => {
     assert.ok(Number.isFinite(Date.parse(v.time)), `${v.name}: time`);
     assert.ok(v.settleMs >= 0, `${v.name}: settleMs`);
     assert.ok(!/^(\/|[a-z]+:)/.test(viewHref(v)), `${v.name}: address is relative to the site root`);
+    if (v.live)
+      assert.ok(
+        fs.existsSync(path.join(ROOT, `tools/visual/fixtures/live-${v.live}/latest/summary.json`)),
+        `${v.name}: live variant ${v.live} exists`,
+      );
   }
+});
+
+test('the S1 variant holds a storm in progress at the fixture time', () => {
+  const s = JSON.parse(read('tools/visual/fixtures/live-s1/latest/summary.json'));
+  const storms = JSON.parse(read('tools/visual/fixtures/live-s1/latest/storms.json'));
+  assert.equal(s.feeds.scales.S, 1);
+  assert.ok(s.feeds.protons.ge10 >= 10);
+  assert.ok(Date.parse(s.feeds.protons.valid_until) > Date.parse(FIXTURE_NOW));
+  assert.deepEqual(
+    storms.episodes.map((e) => [e.scale, e.ongoing]),
+    [['S', true]],
+  );
 });
 
 test('every selector a view uses exists on its page', () => {
