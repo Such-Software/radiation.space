@@ -96,7 +96,11 @@ test('views have unique names, sizes and known pages', () => {
 });
 
 test('every selector a view uses exists on its page', () => {
-  const pages = { '': read('apps/viz3d/index.html'), 'explorer/': read('apps/explorer/index.html') };
+  const pages = {
+    '': read('apps/viz3d/index.html'),
+    'explorer/': read('apps/explorer/index.html'),
+    'mission/': read('apps/mission/index.html'),
+  };
   for (const v of VIEWS.map(resolveView)) {
     const sels = [
       ...v.hud,

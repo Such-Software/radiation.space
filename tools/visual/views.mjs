@@ -30,6 +30,7 @@ export const FIXTURE_NOW = '2026-11-22T18:30:00Z';
 
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
+const LANDSCAPE = { width: 844, height: 390 };
 /** The codec version, first in every 3D view's query. */
 const V2 = { v: '2' };
 /** A moment opens paused (a v2 `t` without `r`). */
@@ -50,9 +51,12 @@ export const DEFAULT_HUD = {
     '#card',
     '#spotcap',
     '#tabbar',
+    '#places',
+    '#sharepop',
     '#labels',
   ],
   'explorer/': ['#meta', '#tiles', '#flags', '#chart-title'],
+  'mission/': ['#title', '#plan', '#challenge', '#wx'],
 };
 
 export const VIEWS = [
@@ -146,10 +150,24 @@ export const VIEWS = [
     actions: [{ click: '#tl-date' }],
   },
   {
-    name: 'tour-3',
+    name: 'tour-voyager',
     path: '',
-    query: { ...V2, tour: '4', ...SHOT },
+    query: { ...V2, tour: '5', ...SHOT },
     viewport: DESKTOP,
+  },
+  {
+    name: 'tour-now',
+    path: '',
+    query: { ...V2, tour: '1', ...SHOT },
+    viewport: PHONE,
+    touch: true,
+  },
+  {
+    name: 'share-popover',
+    path: '',
+    query: { ...V2, f: 'mars', ...SHOT },
+    viewport: DESKTOP,
+    actions: [{ click: '#tb-share' }],
   },
   {
     name: 'phone',
@@ -166,6 +184,52 @@ export const VIEWS = [
     viewport: PHONE,
     touch: true,
     actions: [{ click: '#tab-dose' }],
+  },
+  {
+    name: 'phone-places',
+    path: '',
+    query: { ...V2, ...SHOT },
+    viewport: PHONE,
+    touch: true,
+    actions: [{ click: '#tab-places' }],
+  },
+  {
+    name: 'phone-now',
+    path: '',
+    query: { ...V2, ...SHOT },
+    viewport: PHONE,
+    touch: true,
+    actions: [{ click: '#now-bar' }],
+  },
+  {
+    name: 'phone-landscape',
+    path: '',
+    query: { ...V2, ...SHOT },
+    viewport: LANDSCAPE,
+    touch: true,
+    actions: [{ click: '#tab-places' }],
+  },
+  // Fly to Mars (mars-game T12): its title with the frozen live data, the plan of a cycle 23
+  // window, and the title a result link opens (the challenge, at a fixed seed).
+  {
+    name: 'mission-title',
+    path: 'mission/',
+    query: {},
+    viewport: DESKTOP,
+  },
+  {
+    name: 'mission-plan',
+    path: 'mission/',
+    query: {},
+    viewport: DESKTOP,
+    actions: [{ click: '#go-pick' }],
+  },
+  {
+    name: 'mission-result-link',
+    path: 'mission/',
+    query: { v: '1', m: 'w', w: '2003', tr: 'eco', wall: '20', s: '20030608', r: '290_5_1' },
+    viewport: PHONE,
+    touch: true,
   },
   {
     name: 'explorer',
