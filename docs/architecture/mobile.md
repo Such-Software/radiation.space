@@ -54,6 +54,22 @@ already on the GPU, and the model answers in milliseconds.
   for the v2 link format.
 - **Self-containment.** Relative links, bundled fonts and libraries, and no cross-origin request
   other than the optional analytics script, which an app shell build should leave out.
+- **A service worker, never stale live data** (live-ux 10.2). `tools/build-site.mjs` writes
+  `sw.js` at the site root with this build's files (`tools/lib/sw.mjs`); it is never edited by
+  hand. The 3D page's first script registers it after load (`src/now/pwa.js`), on the hosted site
+  only: not in the one-file copies, not under a native shell (`RadiationSpaceShell`), and only
+  where the browser offers service workers. It never answers for `live/` (no handler, nothing
+  stored: the server's revalidate-always headers apply, and the series client keeps its own copies
+  of closed archive files in `rs-archive-v1`) or `download/`. Hashed `assets/` are cache first,
+  the 3D page's own precached at install and the explorer's and the game's kept on their first
+  visit; pages are network first with a three-second timeout, then the copy kept without its
+  query, so a shared link opens offline with the scene and the model working and the Now card
+  saying what it last had and when. A new worker installs in the background and takes over on the
+  next launch, with no banner; older `rs-site-*` caches go on activation. The policy is
+  unchanged (`worker-src` falls back to `script-src 'self'`). `tools/site-check.mjs` checks that
+  `sw.js` exists, names no other origin, leaves `live/` to the network and precaches only files
+  of the build; `tools/test/sw.test.js` runs the generated worker against fake caches. The visual
+  harness blocks service workers so a capture never downloads the precache.
 
 Verified so far in a desktop browser engine at phone size (390 x 844 and 844 x 390) with touch
 emulation: the layout, the sheets and their heights, Places, Share, the coach line and the tour,
@@ -75,8 +91,6 @@ apps, and the one-file copies show no live data.
 
 - **Native shells.** No iOS or Android project exists yet. The web root for either is the
   output of `make site`.
-- **Offline for the hosted site.** There is no service worker, so the hosted site needs a
-  network on each visit. The one-file copies and a native shell do not.
 - **Splash screens.** Browsers build one from the manifest's name, icon and background color;
   a native shell would need its own.
 - **Performance on real devices.** The device tier's thresholds are a first guess, not yet

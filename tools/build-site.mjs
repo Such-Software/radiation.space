@@ -2,7 +2,8 @@
 /**
  * Build the static site: the 3D explorer at the root (two scripts: a small first one with the live
  * Now card, then the scene), the spectrum explorer under explorer/, the Fly to Mars game under
- * mission/, the wiki under wiki/, and one-file offline copies of the apps under download/.
+ * mission/, the wiki under wiki/, one-file offline copies of the apps under download/, and the
+ * service worker sw.js with this build's files (tools/lib/sw.mjs).
  *
  *   node tools/build-site.mjs [--out DIR] [--dev]
  *
@@ -17,7 +18,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { buildWiki } from './lib/wiki.mjs';
-import { repoRoot } from './lib/files.mjs';
+import { repoRoot, walk } from './lib/files.mjs';
+import { serviceWorker, precacheList } from './lib/sw.mjs';
 import { loadAnalytics, sharedHead as buildHead, SITE_URL } from './lib/site.mjs';
 
 const ROOT = repoRoot(import.meta.url);
@@ -295,6 +297,9 @@ emit(
   'version.json',
   `${JSON.stringify({ name: site.name, version: site.version, revision: site.revision }, null, 2)}\n`,
 );
+// The service worker, with this build's own files to precache (tools/lib/sw.mjs).
+const precache = precacheList(walk(OUT, '.', () => true).map((f) => f.replace(/^\.\//, '')));
+emit('sw.js', serviceWorker(precache, { revision: site.revision }));
 
 const kb = (n) => `${(n / 1024).toFixed(0)} kB`;
 console.log(`site ${site.version} (${site.revision}) -> ${OUT}`);
