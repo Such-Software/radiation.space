@@ -1,6 +1,6 @@
 /**
- * The keyboard: Esc closes or steps back (help, the Now card's Details, tour, card, pin, dose,
- * follow, then the free view), the arrows walk the tour, Space plays and pauses, and single keys
+ * The keyboard: Esc closes or steps back (a popover, help, the Now card's Details, tour, card,
+ * pin, dose, follow, then the free view), the arrows walk the tour, Space plays and pauses, and single keys
  * for the panels, the tour, following, the clock's speed and the places (0 to 9). Shortcuts are
  * listed in the help.
  *
@@ -8,6 +8,7 @@
  * share. Each part registers its action there; a key whose action has not landed does nothing.
  */
 import { rsApp } from '../now/rsapp.js';
+import { closePop } from '../now/pop.js';
 
 /** The key of each RS_APP action. */
 export const ACTION_KEYS = Object.freeze({ l: 'goLive', n: 'now', s: 'share' });
@@ -19,6 +20,7 @@ export function installKeys(app) {
   window.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
     if (e.key === 'Escape') {
+      if (closePop()) return;
       if ($('help').classList.contains('open')) $('help').classList.remove('open');
       else if (rs.actions.closeNow && rs.actions.closeNow()) {
         // the Now card's Details closed
@@ -28,7 +30,6 @@ export function installKeys(app) {
       else if (app.dose.isOpen) app.dose.close();
       else if (st.follow) app.stopFollow();
       else if (st.focus !== 'free') app.freeView();
-      $('datepop').classList.remove('open');
       return;
     }
     if (app.tour && e.key === 'ArrowRight') {
@@ -49,10 +50,8 @@ export function installKeys(app) {
       return;
     }
     if (e.code === 'Space') {
-      st.playing = !st.playing;
-      app.store.touch('playing');
-      if (!st.playing) app.setLive(false);
-      app.syncBar();
+      // a pause keeps a live view live for a while (time.js)
+      app.togglePlay();
       e.preventDefault();
     } else if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('hide-panels');
     else if (e.key === 't' || e.key === 'T') app.tourStep(0);

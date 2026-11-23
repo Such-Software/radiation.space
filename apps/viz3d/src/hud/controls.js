@@ -8,9 +8,7 @@ import { ROWS, PRESETS } from '../layers.js';
 import { initTips, hideTip, fmt, esc } from '../ui.js';
 import { bodyIcon } from '../icons.js';
 import { bandIntensity } from '../helio.js';
-import { RATES, RATE_TXT } from '../time.js';
 import { hms } from '../format.js';
-import * as SR from '../../../../model/index.js';
 
 const GROUP_TIP = {
   Heliosphere:
@@ -22,8 +20,8 @@ const GROUP_TIP = {
 };
 
 /**
- * Install the controls on the app: publishes buildUI, syncNav, syncBar, syncUI, applyPreset, legend,
- * openGroup, and the setters a link uses (setCtx, setEvent).
+ * Install the controls on the app: publishes buildUI, syncNav, syncUI, applyPreset, legend,
+ * openGroup, simulateEvent, and the setters a link uses (setCtx, setEvent).
  */
 export function installControls(app) {
   const { st, $ } = app;
@@ -85,11 +83,6 @@ export function installControls(app) {
     }
     h += '</div></div>';
     $('matrix').innerHTML = h;
-    $('matrix').querySelector('.grp[data-sect="Solar event"] .gb').prepend($('evctl'));
-    $('evctl').insertAdjacentHTML(
-      'afterbegin',
-      '<div class="eh">These populations only exist during a flare. Pick a measured event and a flare, then press Start.</div>',
-    );
     $('matrix').onclick = (e) => {
       const gh = e.target.closest('.gh');
       if (gh) {
@@ -142,27 +135,6 @@ export function installControls(app) {
       app.clearLayers();
       syncUI();
     };
-    // transport bar
-    $('play').onclick = () => {
-      st.playing = !st.playing;
-      app.store.touch('playing');
-      if (!st.playing) app.setLive(false);
-      syncBar();
-    };
-    $('slower').onclick = () => app.stepRate(-1);
-    $('faster').onclick = () => app.stepRate(1);
-    $('rate').oninput = (e) => app.setRate(RATES[+e.target.value]);
-    $('now').onclick = app.goLive;
-    $('clock').onclick = () => {
-      $('date').value = new Date(st.ms).toISOString().slice(0, 16);
-      $('datepop').classList.toggle('open');
-    };
-    $('dateok').onclick = () => {
-      const t = Date.parse($('date').value + 'Z');
-      if (isFinite(t)) app.setTime(t);
-      $('datepop').classList.remove('open');
-    };
-    $('evx').onclick = app.stopEvent;
     $('magnify').onchange = (e) => {
       st.magnify = e.target.checked;
     };
@@ -176,63 +148,6 @@ export function installControls(app) {
       st.highlights = e.target.checked;
       if (!st.highlights) app.endHighlight();
     };
-    // event
-    const ev = $('event');
-    ev.innerHTML = Object.entries(SR.EVENTS)
-      .map(([k, e]) => `<option value="${k}">${e.label}</option>`)
-      .join('');
-    ev.value = st.event.key;
-    ev.onchange = (e) => {
-      st.event.key = e.target.value;
-      app.store.touch('event');
-      app.probe.dirty = true;
-      syncUI();
-    };
-    $('flare').value = st.event.flare;
-    $('flare').onchange = (e) => {
-      st.event.flare = e.target.value;
-      app.store.touch('event');
-      app.probe.dirty = true;
-      syncUI();
-    };
-    $('west').oninput = (e) => {
-      st.event.west = +e.target.value;
-      app.store.touch('event');
-      $('westv').textContent = (st.event.west >= 0 ? 'W' : 'E') + Math.abs(st.event.west);
-    };
-    $('go').onclick = () => {
-      if (!ROWS.some((r) => r.event && app.rowOn(r))) {
-        app.setLayer(
-          ROWS.find((r) => r.id === 'sep'),
-          0,
-          true,
-        );
-        app.setLayer(
-          ROWS.find((r) => r.id === 'sep'),
-          1,
-          true,
-        );
-        app.setLayer(
-          ROWS.find((r) => r.id === 'flare'),
-          0,
-          true,
-        );
-        app.setLayer(
-          ROWS.find((r) => r.id === 'sn'),
-          0,
-          true,
-        );
-      }
-      if (st.rate > 3600) app.setRate(600);
-      app.startEvent();
-      if (!app.seen.has('sep'))
-        app.spotlight(
-          ROWS.find((r) => r.id === 'sep'),
-          { auto: true },
-        );
-      else if (st.focus !== 'sun') app.flyTo('sun', { dist: 2.4, az: 285, el: 55 });
-    };
-    $('stop').onclick = app.stopEvent;
     // display
     document.querySelectorAll('[data-ctx]').forEach((cb) => {
       cb.checked = st.ctx.has(cb.dataset.ctx);
@@ -267,17 +182,6 @@ export function installControls(app) {
         ),
       );
   }
-  function syncBar() {
-    $('now').setAttribute('aria-pressed', st.live);
-    $('now').dataset.tip = st.live
-      ? 'Live: now, in real time. Space weather from NOAA SWPC, every 5 min.'
-      : 'Go live: now, in real time, with NOAA space weather';
-    $('play').textContent = st.playing ? '❚❚' : '▶';
-    $('play').dataset.tip = (st.playing ? 'Pause' : 'Play') + ' the clock <kbd>Space</kbd>';
-    const i = RATES.indexOf(st.rate);
-    $('speed').textContent = i >= 0 ? RATE_TXT[i] : st.rate + ' s/s';
-    $('rate').value = i >= 0 ? i : RATES.findIndex((r) => r >= st.rate);
-  }
   function syncUI() {
     document
       .querySelectorAll('#matrix .chip')
@@ -292,9 +196,7 @@ export function installControls(app) {
       g.querySelector('.gdots').innerHTML = rows.map((r) => `<i style="background:${r.color}"></i>`).join('');
       g.querySelector('.gn').textContent = rows.length ? rows.length + ' on' : 'off';
     });
-    $('stop').disabled = !st.event.on;
-    $('evbadge').classList.toggle('on', st.event.on);
-    syncBar();
+    app.syncBar();
     syncNav();
     legend();
   }
@@ -326,11 +228,33 @@ export function installControls(app) {
   /** Choose the simulated event's reference event, flare class and site (it does not start it). */
   function setEvent({ key, flare, west }) {
     Object.assign(st.event, { key, flare, west });
-    $('event').value = key;
-    $('flare').value = flare;
-    $('west').value = west;
-    $('westv').textContent = (west >= 0 ? 'W' : 'E') + Math.abs(west);
+    app.store.touch('event');
     app.probe.dirty = true;
+  }
+  /**
+   * Simulate the chosen event from the clock's time, as the time panel and the dose panel do: its
+   * populations come on if none is, the clock runs at `rate` (by default a clock faster than an
+   * hour per second slows to 10 min/s, a slower one is left alone), and the camera stays where it
+   * is (live-ux 12.11).
+   */
+  function simulateEvent({ rate = null } = {}) {
+    if (!ROWS.some((r) => r.event && app.rowOn(r))) {
+      const on = (id, b) =>
+        app.setLayer(
+          ROWS.find((r) => r.id === id),
+          b,
+          true,
+        );
+      on('sep', 0);
+      on('sep', 1);
+      on('flare', 0);
+      on('sn', 0);
+    }
+    if (rate) app.setRate(rate);
+    else if (st.rate > 3600) app.setRate(600);
+    app.setPlaying(true);
+    app.startEvent();
+    syncUI();
   }
   function legend() {
     const groups = new Map();
@@ -395,13 +319,13 @@ export function installControls(app) {
   const api = {
     buildUI,
     syncNav,
-    syncBar,
     syncUI,
     applyPreset,
     legend,
     openGroup,
     setCtx,
     setEvent,
+    simulateEvent,
   };
   Object.assign(app, api);
   /** Frame step 19: the legend's fluxes and event clock, every 30th frame. */

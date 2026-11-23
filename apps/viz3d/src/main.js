@@ -8,6 +8,8 @@ import { offerHook } from './testhook.js';
 import { createStore } from './state/store.js';
 import { createApp, expose } from './app.js';
 import { installTime } from './time.js';
+import { installTimeline } from './now/timeline.js';
+import { installTimePanel } from './now/timepanel.js';
 import { installControls } from './hud/controls.js';
 import { installScale } from './hud/scale.js';
 import { installPanels } from './hud/panels.js';
@@ -68,6 +70,8 @@ installCards(app);
 installTour(app);
 const time = installTime(app);
 const hud = installControls(app);
+const timeline = installTimeline(app);
+installTimePanel(app);
 const loop = createLoop(app);
 installHighlights(app);
 installIntro(app);
@@ -121,7 +125,13 @@ loop.start({
   populations,
   earthsats,
   pointer,
-  scale,
+  // frame step 18: the scale line and the timeline's clock
+  scale: {
+    update(F) {
+      scale.update(F);
+      timeline.update(F);
+    },
+  },
   hud,
   panels,
 });

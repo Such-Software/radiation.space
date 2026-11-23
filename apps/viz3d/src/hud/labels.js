@@ -44,19 +44,18 @@ export function installLabels(app) {
   // than left poking out at a panel's edge. Rects are re-read a few times a second, not per label.
   const HUD_IDS = [
     'nav',
-    'bar',
+    'timeline',
+    'evchip',
     'nowcard',
     'scale',
     'legend',
     'left',
     'probe',
     'dstrip',
-    'evctl',
     'mtabs',
     'card',
     'hint',
     'probemenu',
-    'datepop',
   ];
   let hudRects = [],
     hudAt = -1e9;

@@ -34,30 +34,6 @@
     <div id="hud">
       <nav id="nav" aria-label="Fly to"></nav>
       <div class="panel" id="probemenu" role="menu" aria-label="Deep-space probes"></div>
-      <div id="bar">
-        <button class="btn" id="now" aria-pressed="false"><span class="ld"></span>Live</button>
-        <button class="btn" id="slower" data-tip="Slower <kbd>,</kbd>">«</button>
-        <button class="btn" id="play" data-tip="Play / pause the clock <kbd>Space</kbd>">❚❚</button>
-        <input
-          type="range"
-          id="rate"
-          min="0"
-          max="8"
-          step="1"
-          aria-label="Clock speed"
-          data-tip="<b>Clock speed</b><br>From real time (1 s/s) to five days per second. Steady populations move at display speed regardless; this sets the motion of the planets, Earth's rotation, the spacecraft and solar-event particles."
-        />
-        <button class="btn" id="faster" data-tip="Faster <kbd>.</kbd>">»</button>
-        <span id="speed"></span>
-        <span id="clock" data-tip="Click to set the date (1800–2050)"></span>
-        <span id="evbadge"
-          ><span id="evtxt"></span
-          ><button id="evx" aria-label="Stop event" data-tip="Stop the event">✕</button></span
-        >
-      </div>
-      <div class="panel" id="datepop">
-        <input type="datetime-local" id="date" /><button class="btn sm" id="dateok">Set</button>
-      </div>
       <div id="scale"></div>
       <div id="legend"></div>
     </div>
@@ -68,11 +44,82 @@
       summary; the others are filled as their parts land and stay hidden until then.
     -->
     <div id="toolbar" hidden></div>
-    <div id="timeline" hidden></div>
     <div id="drawer-right" hidden></div>
     <div id="tabbar" hidden></div>
     <div id="sheet" hidden></div>
-    <div id="popover-root"></div>
+    <!-- the bottom of the view: the timeline, and above it a running simulated event's chip -->
+    <div id="dock">
+      <div id="evchip" hidden>
+        <button type="button" id="ev-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="evpop">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M9.2 1.5 3.5 9h4l-1 5.5L12.5 7h-4z" fill="currentColor" /></svg
+          ><span id="ev-txt">Simulated</span></button
+        ><button
+          type="button"
+          id="ev-x"
+          aria-label="Stop the simulated event"
+          data-tip="Stop the simulated event"
+        >
+          ×
+        </button>
+      </div>
+      <div id="timeline" role="group" aria-label="Clock" data-mode="live">
+        <button type="button" class="tl-go" id="tl-go" hidden data-tip="Back to the present <kbd>L</kbd>">
+          Go live
+        </button>
+        <span class="tl-mode" id="tl-mode" role="status"><i aria-hidden="true"></i>Live</span>
+        <button
+          type="button"
+          class="tl-date"
+          id="tl-date"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="timepanel"
+        >
+          –
+        </button>
+        <button type="button" class="tl-btn" id="tl-play" aria-label="Pause"></button>
+        <button
+          type="button"
+          class="tl-speed"
+          id="tl-speed"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="speedmenu"
+          data-tip="Clock speed <kbd>,</kbd> <kbd>.</kbd>"
+        >
+          1×
+        </button>
+        <button
+          type="button"
+          class="tl-btn tl-up"
+          id="tl-up"
+          aria-label="Time panel: simulated storms and any date"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="timepanel"
+          data-tip="Simulated storms and any date"
+        >
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path
+              d="M3.5 10 8 5.5l4.5 4.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- popovers: one open at a time (src/now/pop.js) -->
+    <div id="popover-root">
+      <div class="pop" id="speedmenu" role="menu" aria-label="Clock speed" hidden></div>
+      <div class="pop" id="evpop" role="dialog" aria-label="Simulated solar event" hidden></div>
+      <div class="pop pop-wide" id="timepanel" role="dialog" hidden></div>
+    </div>
     <div id="coach" hidden></div>
 
     <div id="leftcol">
@@ -311,40 +358,6 @@
     <div class="panel" id="probe"></div>
     <div class="panel" id="dose" role="dialog" aria-label="Dose here"></div>
     <div id="dstrip" hidden></div>
-    <div id="evctl" class="evctl">
-      <label
-        data-tip="Measured event whose proton spectrum (peak or fluence) the probe uses. Band fits to GOES data."
-        >Reference SEP event<select id="event"></select
-      ></label>
-      <div class="row">
-        <label
-          data-tip="GOES soft X-ray class. It sets the thermal soft X-rays, the hard X-ray power law (Battaglia 2005) and the γ-line fluxes."
-          >Flare class<select id="flare">
-            <option>M1</option>
-            <option>X1</option>
-            <option>X5</option>
-            <option>X10</option>
-            <option selected>X17</option>
-            <option>X28</option>
-          </select></label
-        >
-        <label
-          data-tip="Flare longitude as seen from Earth. Near W60 the Parker field line connects to Earth; protons from east-limb flares are directed elsewhere."
-          >Flare site <span class="val" id="westv">W60</span
-          ><input type="range" id="west" min="-90" max="90" step="5" value="60"
-        /></label>
-      </div>
-      <div class="row">
-        <button
-          class="btn acc"
-          id="go"
-          data-tip="Starts the event. Photons, neutrons and protons propagate from the Sun at physical speeds on the simulation clock."
-        >
-          Start event</button
-        ><button class="btn" id="stop">Stop</button>
-      </div>
-    </div>
-
     <div id="mtabs" role="toolbar" aria-label="Panels">
       <button class="btn" id="m-layers" aria-pressed="false">Layers</button>
       <button class="btn" id="m-probe" aria-pressed="false">Probe</button>

@@ -47,10 +47,10 @@ test('every population, preset, place, orbit and event has a slug', () => {
 });
 
 test('flare classes and display flags are the ones the interface offers', () => {
-  const flares = [
-    ...HTML.match(/<select id="flare">([\s\S]*?)<\/select>/)[1].matchAll(/<option[^>]*>([^<]+)</g),
-  ].map((m) => m[1]);
-  assert.deepEqual(R.FLARES, flares);
+  // The simulated event's popover builds its flare menu from the registry, so the two cannot drift.
+  const timeline = fs.readFileSync(new URL('../src/now/timeline.js', import.meta.url), 'utf8');
+  assert.match(timeline, /FLARES\.map\(/);
+  assert.ok(R.FLARES.every((f) => /^[MX]\d+$/.test(f)));
   const ctx = [...HTML.matchAll(/data-ctx="([a-z]+)"/g)].map((m) => m[1]);
   assert.deepEqual([...R.CTX_FLAGS].sort(), [...ctx].sort());
   for (const f of DEFAULT_CTX) assert.ok(R.CTX_FLAGS.includes(f), f);

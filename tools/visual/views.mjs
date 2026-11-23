@@ -40,7 +40,8 @@ const SHOT = { nohl: '1', shot: '1' };
 /** Text recorded per page when a view names no `hud` list. Hidden elements are skipped. */
 export const DEFAULT_HUD = {
   '': [
-    '#bar',
+    '#timeline',
+    '#evchip',
     '#nowcard',
     '#scale',
     '#legend',

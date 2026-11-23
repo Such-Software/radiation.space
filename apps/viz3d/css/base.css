@@ -336,11 +336,6 @@ input[type='range'] {
   box-shadow: inset 0 -2px 0 var(--rc, #4f7cb8);
 }
 
-#rate {
-  width: 110px;
-  accent-color: #8fd0ff;
-}
-/* population groups (collapsed by default) */
 .grp {
   border-top: 1px solid var(--line);
 }
@@ -409,20 +404,6 @@ input[type='range'] {
 .grp.open .gb {
   display: block;
 }
-.evctl {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  background: #13100d;
-  border: 1px solid #3a2a1a;
-  border-radius: 7px;
-  padding: 8px;
-  margin: 2px 4px 6px;
-}
-.evctl .eh {
-  color: #d9b48f;
-  font-size: 11.5px;
-}
 /* top navigation */
 #nav {
   position: fixed;
@@ -482,75 +463,6 @@ input[type='range'] {
   text-shadow: 0 0 4px #000;
   pointer-events: none;
   white-space: nowrap;
-}
-
-/* transport bar (clock), under the navigation */
-#bar {
-  position: fixed;
-  top: 54px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  backdrop-filter: blur(6px);
-}
-#bar .btn {
-  min-width: 34px;
-}
-#clock {
-  font-family: 'IBM Plex Mono', ui-monospace, monospace;
-  font-size: 14px;
-  padding: 2px 8px;
-  cursor: pointer;
-  border-radius: 6px;
-}
-#clock:hover {
-  background: #1c2129;
-}
-#speed {
-  color: var(--ink2);
-  font-size: 12px;
-  min-width: 70px;
-  text-align: center;
-}
-#evbadge {
-  display: none;
-  align-items: center;
-  gap: 6px;
-  background: #3a2414;
-  border: 1px solid #7a4520;
-  color: #ffb88c;
-  border-radius: 8px;
-  padding: 2px 4px 2px 8px;
-  font-size: 12px;
-}
-#evbadge.on {
-  display: flex;
-}
-#evbadge button {
-  background: transparent;
-  color: #ffb88c;
-  border: 0;
-  cursor: pointer;
-  font-size: 13px;
-  padding: 0 4px;
-}
-#datepop {
-  position: fixed;
-  top: 102px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: none;
-  padding: 8px;
-}
-#datepop.open {
-  display: flex;
-  gap: 6px;
 }
 
 #legend {
@@ -662,11 +574,6 @@ input[type='range'] {
   #nav {
     justify-content: center;
   }
-  #bar {
-    flex-wrap: wrap;
-    justify-content: center;
-    row-gap: 4px;
-  }
   #scale {
     white-space: normal;
     text-align: center;
@@ -692,7 +599,7 @@ input[type='range'] {
 #card {
   position: fixed;
   left: calc(50% - 10px);
-  bottom: 18px;
+  bottom: 70px;
   transform: translateX(-50%);
   width: min(520px, calc(100vw - 760px));
   min-width: 380px;
@@ -790,7 +697,7 @@ input[type='range'] {
 #hint {
   position: fixed;
   left: calc(50% - 10px);
-  bottom: 64px;
+  bottom: 70px;
   transform: translateX(-50%);
   background: rgba(10, 12, 16, 0.8);
   border: 1px solid var(--line);
@@ -1612,29 +1519,6 @@ kbd {
   #card.welcome p {
     display: none;
   }
-  #bar {
-    top: auto;
-    bottom: calc(8px + env(safe-area-inset-bottom));
-    left: 8px;
-    right: 8px;
-    transform: none;
-    justify-content: space-between;
-  }
-  #bar #now,
-  #bar #rate {
-    display: none;
-  }
-  #clock {
-    font-size: 12px;
-    padding: 2px 4px;
-  }
-  #speed {
-    min-width: 54px;
-  }
-  #datepop {
-    top: auto;
-    bottom: calc(66px + env(safe-area-inset-bottom));
-  }
   #mtabs {
     display: flex;
     position: fixed;
@@ -1725,8 +1609,7 @@ kbd {
     max-height: calc(100dvh - 24px);
     overflow-y: auto;
   }
-  body.hide-panels #mtabs,
-  body.hide-panels #bar {
+  body.hide-panels #mtabs {
     display: none;
   }
 }
@@ -1773,30 +1656,6 @@ kbd {
   color: var(--ink);
 }
 
-/* live: the Live button (the Now card is css/now.css) */
-#now .ld {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: var(--muted);
-  vertical-align: 1px;
-}
-#now[aria-pressed='true'] {
-  color: var(--ink);
-  border-color: #6b2b2b;
-}
-#now[aria-pressed='true'] .ld {
-  background: #ff5a4f;
-  box-shadow: 0 0 6px #ff5a4f;
-  animation: livepulse 2s ease-in-out infinite;
-}
-@keyframes livepulse {
-  50% {
-    opacity: 0.45;
-  }
-}
 /* deep-space probes: the nav button, its menu, labels and the probe panel's readout */
 #nav .sep {
   width: 1px;
@@ -1890,7 +1749,7 @@ kbd {
 #spotcap {
   position: fixed;
   left: calc(50% - 10px);
-  bottom: 104px;
+  bottom: 70px;
   transform: translate(-50%, 8px);
   display: flex;
   align-items: baseline;

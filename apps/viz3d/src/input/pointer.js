@@ -35,7 +35,6 @@ export function installPointer(app) {
   canvas.addEventListener('pointerdown', (e) => {
     down = { x: e.clientX, y: e.clientY, drag: false };
     if (e.pointerType !== 'mouse') pointer = { x: e.clientX, y: e.clientY, still: 0 };
-    $('datepop').classList.remove('open');
     dismissHint();
   });
   canvas.addEventListener('wheel', dismissHint, { passive: true });
