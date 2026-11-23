@@ -387,6 +387,10 @@ services/ingest/backfill.mjs` fills a local live directory at once.
   the left panel to the Now card's Details, under "What the model uses now" › Adjust inputs, where
   each says whether it is the default, measured, set by a link or set by you, with "Use default"
   or "Use measured" to undo. The left panel, below the card, is titled Layers.
+- Fly to Mars: the title's "Space weather now" chip reads the live directory through the shared
+  series client (`apps/shared/series`, polling the summary once a minute while the page is
+  visible) instead of the 3D explorer's live poll; `fresh` and `ago` moved to
+  `apps/shared/series/fresh.js`. The game's script grows by 27 kB (the client and the feed list).
 - Fly to Mars shares through the site's shared helpers (`apps/shared/share.js`, `save.js`): result
   links are always on the public site, also from the one-file copy or a native shell, and the card
   is saved as the chart's exports are (the share sheet on phones). `share()` takes files for that.

@@ -1,9 +1,11 @@
 /**
  * Space weather now, on the title: NOAA's R, S and G levels and the GOES >10 MeV protons, with
- * their age. It reads this site's own live/ folder through the 3D explorer's live client (the
- * shared Now-card module will replace it when it lands); a copy with no live data hides the chip.
+ * their age. It reads this site's own live/ folder through the shared series client
+ * (apps/shared/series), which polls the summary once a minute while the page is visible; a copy
+ * with no live data hides the chip.
  */
-import { createLive, fresh, ago } from '../../../viz3d/src/live.js';
+import { createSeries } from '../../../shared/series/client.js';
+import { fresh, ago } from '../../../shared/series/fresh.js';
 import { show } from '../show.js';
 
 /** The site root from the page ('' at the root, '../' under mission/), or null offline. */
@@ -15,14 +17,16 @@ export function siteRoot() {
 const fmtFlux = (x) => (x >= 100 ? x.toFixed(0) : x >= 1 ? x.toFixed(1) : x.toPrecision(2));
 
 /**
- * Start the live client and keep `el` up to date. Calls `onNow({S, ge10, fresh, summary})` when the
- * summary changes.
+ * Start the series client and keep `el` up to date. Calls `onNow({S, ge10, fresh, summary})` when
+ * the summary changes. The chip reads only the summary, so nothing goes to Cache Storage.
  */
 export function startLive(el, onNow) {
   const root = siteRoot();
   if (root == null || location.protocol === 'file:') return null;
-  const live = createLive({ base: `${root}live/` });
-  live.subscribe((s) => {
+  const series = createSeries({ base: `${root}live/`, persistent: false });
+  series.subscribe((ev) => {
+    if (ev.kind !== 'summary' || !series.summary) return;
+    const s = series.summary;
     const now = Date.now();
     const sc = fresh(s, 'scales', now);
     const pr = fresh(s, 'protons', now);
@@ -45,5 +49,5 @@ export function startLive(el, onNow) {
     el.hidden = false;
     onNow({ S: lvl('S'), ge10: pr ? pr.ge10 : null, fresh: true, summary: s });
   });
-  return live;
+  return series;
 }
