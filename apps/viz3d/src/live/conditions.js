@@ -6,6 +6,7 @@
 import { createLive, fresh, ago } from '../live.js';
 import { esc, wikiLink } from '../ui.js';
 import { fmtFlux, signed, hhmm } from '../format.js';
+import { kpText } from '../../../shared/kp.js';
 
 const SCALE_TXT = {
   R: ['none', 'minor', 'moderate', 'strong', 'severe', 'extreme'],
@@ -87,7 +88,7 @@ export function installLive(app) {
       `<span>${scaleChip('R')}${scaleChip('S')}${scaleChip('G')}</span>` +
       item(xr, `X-ray <b>${xr ? xr.class : '–'}</b>`) +
       item(pr, `p ≥10 MeV <b>${pr ? fmtFlux(pr.ge10) : '–'}</b> pfu`) +
-      item(kp, `Kp <b>${kp ? kp.kp.toFixed(1) : '–'}</b>`) +
+      item(kp, `Kp <b>${kp ? kpText(kp.kp) : '–'}</b>`) +
       item(wi, `<b>${wi ? Math.round(wi.speed) : '–'}</b> km/s`) +
       item(mg, `Bz <b>${mg ? signed(mg.bz) : '–'}</b> nT`) +
       (al.length ? `<span class="al">${al.length} alert${al.length > 1 ? 's' : ''}</span>` : '');
@@ -137,7 +138,7 @@ export function installLive(app) {
       ) +
       row(
         'Planetary Kp',
-        kp ? `<b>${kp.kp.toFixed(2)}</b>` : '–',
+        kp ? `<b>${kpText(kp.kp)}</b>` : '–',
         kp
           ? kp.t.slice(11, 13) + '–' + String((+kp.t.slice(11, 13) + 3) % 24).padStart(2, '0') + ' UTC'
           : stale('kp'),
