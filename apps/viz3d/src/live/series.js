@@ -21,7 +21,10 @@
  *   prefetch(t, rate)  load what summaryAt(t) reads at that clock rate
  *   coverage(feed), loadCoverage(feed)   { first, last, missing, src, cov, complete }
  *   storms(), catalog()   latest/storms.json, the archive's curated storms (index `catalog`)
- *   refresh()          read summary.json again (poll 0: the page's one poll calls this)
+ *   refresh()          read summary.json again (poll 0 leaves this to the caller)
+ *
+ * Option `live`: the page's one poll (live.js createLive). Given it, the client takes each new
+ * summary from that poll and never fetches summary.json itself, so a change costs one request.
  *
  * Series  { feed, tier, fields, units, t: Float64Array, cols: Float64Array[], gaps: [t0, t1][],
  *           gapMs, bucketMs, src: string[] }
@@ -86,6 +89,18 @@ export function chunkKeys(tier, t0, t1) {
     keys.push(`${y}-${String(m + 1).padStart(2, '0')}`);
   }
   return keys;
+}
+
+/**
+ * When the period of a chunk key ends (ms): the day after a day file, the month after a monthly
+ * hourly rollup, the year after a yearly daily rollup; the latest window never ends. Pure.
+ */
+export function periodEnd(tier, key) {
+  if (tier === 'latest') return Infinity;
+  const y = +key.slice(0, 4);
+  if (tier === 'day') return Date.parse(`${key}T00:00:00Z`) + DAY;
+  if (tier === '1h') return Date.UTC(y, +key.slice(5, 7), 1);
+  return Date.UTC(y + 1, 0, 1);
 }
 
 /** The file of a chunk under the live directory. Pure. */
@@ -178,6 +193,7 @@ export function createSeries({
   now = Date.now,
   poll = REFRESH_MS,
   feeds = FEEDS,
+  live = null,
 } = {}) {
   const defs = new Map(feeds.map((f) => [f.id, f]));
   const subs = new Set();
@@ -188,9 +204,13 @@ export function createSeries({
   const prefer = new Map(); // feed -> tier its clock last asked for
   let summary = null;
   let summaryText = '';
+  let handed = 0;
   let index = null;
   let stormsMemo = null;
+  let catalogMemo = null;
   let timer = null;
+  // chunks whose period ends after this can have grown since they were read (loadSummary)
+  let openSince = -Infinity;
 
   const emit = (ev) => {
     for (const fn of subs)
@@ -233,21 +253,32 @@ export function createSeries({
   }
 
   async function loadSummary() {
+    // the page's poll hands each new summary over (accept, below); this client never asks
+    if (live) return false;
     const text = await getText('latest/summary.json', { fresh: true });
     if (text == null || text === summaryText) return false;
     try {
-      const next = JSON.parse(text);
-      if (!next || next.v !== 1 || !next.feeds) return false;
-      summary = next;
-      summaryText = text;
+      return accept(JSON.parse(text), text);
     } catch {
       return false;
     }
-    // what is still open (the latest windows, today's day file, this year's indexes) reads again
-    for (const k of [...chunks.keys()])
-      if (k.includes('|latest|') || k.endsWith(isoDay(now()))) chunks.delete(k);
-    for (const k of [...years.keys()])
-      if (k.endsWith(String(new Date(now()).getUTCFullYear()))) years.delete(k);
+  }
+  /** A new summary: kept, and what it can have changed is read again. */
+  function accept(next, text) {
+    if (!next || next.v !== 1 || !next.feeds || next === summary) return false;
+    summary = next;
+    summaryText = text ?? `${next.generated}#${++handed}`;
+    // What was still open when last read reads again: the latest windows, and every day file,
+    // monthly hourly rollup, yearly daily rollup and per-year index whose period had not ended
+    // by the previous summary (an hour's slack for the clocks). A chunk read before that summary
+    // was cleared then if its period was open, so this covers each one once it can have grown.
+    const since = openSince;
+    openSince = now() - HOUR;
+    for (const k of [...chunks.keys()]) {
+      const [, tier, key] = k.split('|');
+      if (tier === 'latest' || periodEnd(tier, key) > since) chunks.delete(k);
+    }
+    for (const k of [...years.keys()]) if (periodEnd('1d', k.slice(-4)) > since) years.delete(k);
     emit({ kind: 'summary' });
     return true;
   }
@@ -286,7 +317,11 @@ export function createSeries({
     if (!years.has(k)) {
       const m = meta(feed);
       const p =
-        m && m.years.includes(+year) ? getJSON(`archive/${feed}/${year}/index.json`) : Promise.resolve(null);
+        m && m.years.includes(+year)
+          ? getJSON(`archive/${feed}/${year}/index.json`, {
+              fresh: periodEnd('1d', String(year)) > now() - HOUR,
+            })
+          : Promise.resolve(null);
       years.set(
         k,
         p.then((doc) => {
@@ -324,9 +359,9 @@ export function createSeries({
           tier === 'day'
             ? !!yi.days[key]
             : Object.keys(yi.days).some((d) => d.startsWith(tier === '1h' ? key : year));
-        const today =
-          key === isoDay(now()) || key === isoDay(now()).slice(0, 7) || key === isoDay(now()).slice(0, 4);
-        if (has) rows = parseLines(await getText(chunkPath(feed, tier, key), { fresh: today }));
+        // a file whose period is open (or just closed) skips the browser's cache
+        const open = periodEnd(tier, key) > now() - HOUR;
+        if (has) rows = parseLines(await getText(chunkPath(feed, tier, key), { fresh: open }));
       }
       const c = toChunk(rows, n, b);
       chunks.set(k, c);
@@ -472,7 +507,7 @@ export function createSeries({
   /** Load what summaryAt(t) reads at a clock running at `rate`; resolves when it is in memory. */
   async function prefetch(t, rate = 0, { feeds: only } = {}) {
     await ready;
-    if (!Number.isFinite(t) || t > now() + 5 * 60e3) return;
+    if (!Number.isFinite(t) || t > now()) return;
     await Promise.all(
       (only || [...defs.keys()]).map(async (feed) => {
         const m = meta(feed);
@@ -536,15 +571,31 @@ export function createSeries({
     if (changed && doc) emit({ kind: 'storms' });
     return doc;
   }
+  /** The curated storms: read once a session (a missing catalog is one 404, not one per look). */
   async function catalog() {
     await ready;
-    return getJSON((index && index.catalog) || 'archive/catalog.json');
+    catalogMemo ||= getJSON((index && index.catalog) || 'archive/catalog.json');
+    return catalogMemo;
   }
 
   async function refresh() {
     const changed = await loadSummary();
     if (changed || !index) await loadIndex();
     return changed;
+  }
+  // The page's one poll (live.js) hands each new summary over, so summary.json is fetched once
+  // per change (live-ux 4.1); ready waits for its first answer, whatever it was.
+  let first = Promise.resolve();
+  if (live) {
+    let answered;
+    first = new Promise((r) => (answered = r));
+    live.subscribe((doc) => {
+      if (accept(doc, null)) loadIndex();
+      answered();
+    });
+    // 'ok' is set just before the subscribers hear the summary; a microtask later it is in
+    live.onStatus?.((s) => s !== 'pending' && queueMicrotask(answered));
+    if (!live.onStatus) answered();
   }
   const doc = globalThis.document;
   function schedule() {
@@ -553,7 +604,7 @@ export function createSeries({
     timer = setTimeout(() => refresh().then(schedule), poll);
     timer?.unref?.();
   }
-  const ready = Promise.all([loadSummary(), loadIndex()]).then(schedule);
+  const ready = Promise.all([live ? first : loadSummary(), loadIndex()]).then(schedule);
 
   return {
     ready,

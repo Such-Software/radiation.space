@@ -179,3 +179,80 @@ test('a summary near now is the summary itself, and unread files cost no request
   const storms = await s.storms();
   assert.equal(storms.v, 1);
 });
+
+test("a new summary reads the open month's and year's rollups again, not only today's file", async () => {
+  let now = Date.parse('2026-11-22T12:00:00Z');
+  let gen = 1;
+  const log = [];
+  const row = (t, i) => JSON.stringify([t, 1, i, i, i, i]);
+  const files = () => ({
+    'latest/summary.json': JSON.stringify({ v: 1, generated: new Date(now).toISOString(), feeds: {}, gen }),
+    'archive/index.json': JSON.stringify({
+      feeds: {
+        kp: {
+          fields: ['kp'],
+          units: [''],
+          cadence_s: 10800,
+          staleMin: 240,
+          first: '2026-10-31',
+          years: [2026],
+          rollups: ['1h', '1d'],
+        },
+      },
+    }),
+    'archive/kp/2026/index.json': JSON.stringify({ days: { '2026-10-31': {}, '2026-11-22': {} } }),
+    'archive/kp/rollup/1h/2026/2026-10.ndjson': row('2026-10-31T00:00:00Z', 1) + '\n',
+    'archive/kp/rollup/1h/2026/2026-11.ndjson':
+      Array.from({ length: gen + 1 }, (_, i) => row(`2026-11-22T0${i}:00:00Z`, i)).join('\n') + '\n',
+    'archive/kp/rollup/1d/2026.ndjson':
+      Array.from({ length: gen }, (_, i) => row(`2026-11-${20 + i}T00:00:00Z`, i)).join('\n') + '\n',
+  });
+  const fetch = async (url) => {
+    const p = url.replace(/^live\//, '');
+    log.push(p);
+    const f = files()[p];
+    return f == null
+      ? { ok: false, status: 404, text: async () => '' }
+      : { ok: true, status: 200, text: async () => f };
+  };
+  const s = createSeries({ fetch, now: () => now, poll: 0 });
+  await s.ready;
+  const t0 = Date.parse('2026-10-30T00:00:00Z');
+  assert.equal((await s.range('kp', t0, now, { tier: '1h' })).t.length, 3);
+  assert.equal((await s.range('kp', t0, now, { tier: '1d' })).t.length, 1);
+  gen = 2;
+  now += HOUR;
+  assert.equal(await s.refresh(), true);
+  const before = log.length;
+  assert.equal((await s.range('kp', t0, now, { tier: '1h' })).t.length, 4, 'the open month grew');
+  assert.equal((await s.range('kp', t0, now, { tier: '1d' })).t.length, 2, 'the open year grew');
+  const again = log.slice(before);
+  assert.ok(again.includes('archive/kp/rollup/1h/2026/2026-11.ndjson'));
+  assert.ok(!again.includes('archive/kp/rollup/1h/2026/2026-10.ndjson'), 'a closed month stays');
+});
+
+test("with the page's poll the client never fetches summary.json, and the catalog is read once", async () => {
+  const f = dirFetch([QUIET]);
+  const subs = new Set();
+  const doc = JSON.parse(fs.readFileSync(path.join(QUIET, 'latest/summary.json'), 'utf8'));
+  const live = {
+    subscribe(fn) {
+      subs.add(fn);
+    },
+    onStatus(fn) {
+      fn('pending');
+    },
+  };
+  const s = createSeries({ fetch: f.fetch, now: () => NOW, poll: 0, live });
+  for (const fn of subs) fn(doc);
+  await s.ready;
+  assert.equal(s.summary, doc);
+  let heard = 0;
+  s.subscribe((ev) => ev.kind === 'summary' && heard++);
+  for (const fn of subs) fn({ ...doc, generated: '2026-11-23T02:30:00Z' });
+  assert.equal(heard, 1);
+  await s.catalog();
+  await s.catalog();
+  assert.equal(f.log.filter((u) => u.endsWith('summary.json')).length, 0);
+  assert.equal(f.log.filter((u) => u.endsWith('catalog.json')).length, 1);
+});

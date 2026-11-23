@@ -42,13 +42,13 @@ export function reasonAt(summary, feed, t, first) {
  * loading }. `st` is the app state (live, userCond), `series` the series client, `now` the wall
  * clock. Live: the newest summary. Off live: series.summaryAt(t), each RECORD_FEEDS feed with its
  * reason when it has no value, and the mode Recorded when at least one has. A time in the future
- * is Modeled. `archival` is true when the feeds with values come from the historical library.
+ * is Modeled, from the first millisecond past the wall clock. `archival` is true when the feeds with values come from the historical library.
  * Pure, given the series' memory.
  */
 export function conditionsAt({ st, series, now }, t) {
   if (st.live) return { mode: 'live', t, summary: series ? series.summary : null, reasons: {}, first: {} };
   const out = { mode: 'modeled', t, summary: null, reasons: {}, first: {}, archival: false, loading: false };
-  if (!series || t > now + 5 * 60e3) return out;
+  if (!series || t > now) return out;
   const s = series.summaryAt(t);
   if (!s) return out;
   let any = false;
@@ -118,10 +118,9 @@ export function installLive(app) {
   const rs = rsApp();
   // The first script's poll; a page without it (a test, an old cached first script) makes its own.
   const live = (rs.live ||= createLive());
-  // The replay client reads the same directory; the page's one poll tells it when to look again.
-  const series = createSeries({ poll: 0 });
+  // The replay client reads the same directory and takes each summary from the page's one poll.
+  const series = createSeries({ poll: 0, live });
   rs.provide('series', series);
-  live.subscribe(() => series.refresh());
 
   let cond = conditionsAt({ st, series, now: Date.now() }, st.ms);
   let sent = '';
