@@ -79,20 +79,68 @@ export function unarchived(feed, rows, mark) {
 export const dayFile = (dir, feedId, day) =>
   path.join(dir, 'archive', feedId, day.slice(0, 4), `${day}.ndjson`);
 
-/** Append rows to their day files; returns the rows appended per UTC day, { 'YYYY-MM-DD': n }. */
+/** How much of a day file's end appendArchive reads to find the rows already there. */
+const TAIL_BYTES = 64 * 1024;
+
+/**
+ * The end of a day file: whether it ends mid-line (a torn append), the newest complete row's time
+ * and the keys recorded at that time. Null when the file does not exist or is empty.
+ */
+function dayTail(file, key) {
+  let fd;
+  try {
+    fd = fs.openSync(file, 'r');
+  } catch (e) {
+    if (e.code === 'ENOENT') return null;
+    throw e;
+  }
+  try {
+    const size = fs.fstatSync(fd).size;
+    if (!size) return null;
+    const n = Math.min(size, TAIL_BYTES);
+    const buf = Buffer.alloc(n);
+    fs.readSync(fd, buf, 0, n, size - n);
+    let text = buf.toString('utf8');
+    // A read that starts mid-file starts mid-line: drop that partial first line.
+    if (n < size) text = text.slice(text.indexOf('\n') + 1);
+    const { rows } = parseRows(text);
+    let t = '';
+    for (const r of rows) if (r[0] > t) t = r[0];
+    return { torn: buf[n - 1] !== 0x0a, t, keys: new Set(rows.filter((r) => r[0] === t).map(key)) };
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/**
+ * Append rows to their day files; returns the rows appended per UTC day, { 'YYYY-MM-DD': n }.
+ *
+ * Safe to repeat: a row at or before the newest row a day file already holds is not appended again
+ * (at that same time, only a key not yet there is), so a run killed after appending but before
+ * status.json recorded its mark does not double the day when the next run fetches the same rows.
+ * A file whose last append was cut off mid-line gets a newline first, so the torn line stays one
+ * bad line (parseRows skips it) and does not swallow the next row.
+ */
 export function appendArchive(dir, feed, rows) {
+  const key = keyOf(feed);
   const byDay = new Map();
   for (const r of rows) {
     const day = r[0].slice(0, 10);
     if (!byDay.has(day)) byDay.set(day, []);
-    byDay.get(day).push(JSON.stringify(r));
+    byDay.get(day).push(r);
   }
   const counts = {};
-  for (const [day, lines] of byDay) {
+  for (const [day, dayRows] of byDay) {
     const file = dayFile(dir, feed.id, day);
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.appendFileSync(file, lines.join('\n') + '\n');
-    counts[day] = lines.length;
+    const tail = dayTail(file, key);
+    const add = tail
+      ? dayRows.filter((r) => r[0] > tail.t || (r[0] === tail.t && !tail.keys.has(key(r))))
+      : dayRows;
+    if (!add.length) continue;
+    const lead = tail && tail.torn ? '\n' : '';
+    fs.appendFileSync(file, lead + add.map((r) => JSON.stringify(r)).join('\n') + '\n');
+    counts[day] = add.length;
   }
   return counts;
 }
