@@ -10,7 +10,8 @@
  * A request expands to jobs: one per importer and month for the monthly archives (NCEI GOES CSV,
  * OMNI), one per storm for GFZ Kp and for a seed. A run (runLibrary) works through the jobs not yet
  * done, in the order of the request list, until its time budget is spent (30 s, our choice: a tenth
- * of the five-minute cadence). Each job fetches its upstream files with the job's User-Agent and
+ * of the five-minute cadence). The budget is checked before each job; a job in progress finishes,
+ * each file with a time limit of at least 10 s, so a run can end 20 to 60 s past it. Each job fetches its upstream files with the job's User-Agent and
  * size limit, normalizes them to the live feeds' rows, checks the rows like any feed's, and writes
  * the day files of the storm's window that do not exist yet. It never writes a day that exists:
  * where our own record holds a day, ours wins (live-data.md rule 3), and an imported day is written

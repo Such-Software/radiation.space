@@ -353,8 +353,10 @@ October 1989, October 2003, September 2017 and May 2024, about 17 MB of day file
 
 **How it fills.** A request expands to jobs: one per importer and month for the monthly archives
 (NCEI, OMNI), one per storm for GFZ Kp and for the seed. Each run works through the jobs not done,
-in request order, until 30 s have passed (our choice, a tenth of the five-minute cadence), and
-always at least one. A job fetches its upstream files with the job's User-Agent, time limit and
+in request order, starting jobs until 30 s have passed (our choice, a tenth of the five-minute
+cadence), and always at least one. The budget is checked before each job: a job already started
+finishes, and each of its files (an NCEI month is an EPS file and a HEPAD file) has a time limit
+of at least 10 s, so a run can end 20 to 60 s past its budget. A job fetches its upstream files with the job's User-Agent, time limit and
 32 MB size limit, normalizes them to the feeds' rows, checks them like any feed's
 (`checkRows`), and writes the days of the storm window that do not exist yet, each by rename.
 `library/state.json` records each job: done, with the days and rows written, or failed, with its
@@ -513,11 +515,24 @@ event's start. The SEP part is the dose of the whole result less the steady part
 up to what the 3D view's dose panel computes for the same scenario. `iss` also carries
 `measured`, the DOSIS measurement inside Columbus in 2012 to show beside the model.
 
+**For whoever shows them.** Values are published to three significant figures and ranges to two;
+a page rounds the values to two (live-model.md 4.3). Absorbed dose is taken at the wall and dose
+equivalent 5 g/cm² deeper (`model/src/targets.js`), so during an event, when the soft protons
+stop in those 5 g/cm², `uGy_h` can exceed `uSv_h` (deep space at 06:15 on 29 October 2003: about twice
+as many µGy/h as µSv/h). A page that shows both side by side says where each is taken, or readers
+will infer a quality factor below 1. The likely range comes from DOSIS on the ISS and MSL/RAD in
+cruise; `geo` gets the same factors, though its dose is mostly AE8 outer-belt electrons that
+neither comparison covers (`electrons_static` says the electrons are a static map).
+
 **The dose since the event began** is carried from run to run in `derived/state.json`: each run
-adds the trapezoid between its rate and the previous run's. A gap of more than 15 minutes
-(`eventGapMaxMin`) is not integrated and raises `sep_event_gap`; a first run more than 25 minutes
-after NOAA's start (three points, then a run up to 15 minutes late) raises `sep_event_partial`.
-Nothing is estimated for the missing part.
+adds the trapezoid between its rate and the previous modeled run's. A run with the event on but
+no spectrum (`sep_not_modeled`) has no rate: its places show no SEP rate or event dose, and it
+carries the count over unchanged, so the next modeled run integrates across it. More than 15
+minutes (`eventGapMaxMin`) without a modeled rate, whether the job missed runs or the channels
+gave no spectrum, is not integrated and raises `sep_event_gap`. The record starts at the first
+run that saw the event, modeled or not; when that run came more than 25 minutes after NOAA's
+start (three points, then a run up to 15 minutes late) it raises `sep_event_partial`. Nothing is
+estimated for the missing part.
 
 - **One evaluation per change of inputs.** The memo key hashes `rev` and `keyOf(inputs)`: the
   UTC day, φ, Kp, the belt epoch, the SEP spectrum and channels, and the flags. A run with an
@@ -661,9 +676,9 @@ every stale day without a budget.
   November 2026 take about 4 MB (the 6-hour differential proton file is 11 kB compressed, and
   it changes every 5 minutes).
 - **Library load.** The library's first fill reads about 25 upstream files once (NCEI CSVs of 1 to
-  3 MB, OMNI months of 13 MB, the GFZ Kp file of 17 MB): about 120 MB in all, within 30 s a
-  run. On a fast link one run did all of it in 29 s; on the server, expect a few runs. Then it
-  reads nothing until a storm is added.
+  3 MB, OMNI months of 13 MB, the GFZ Kp file of 17 MB): about 120 MB in all, about 30 s a
+  run (a job in progress can take it 20 to 60 s past that). On a fast link one run did all of it
+  in 29 s; on the server, expect a few runs. Then it reads nothing until a storm is added.
 - **Repairs.** After restoring the archive from a backup:
   `node services/ingest/index.mjs --out DIR --rebuild` and
   `node services/ingest/storms.mjs --out DIR --rebuild`.

@@ -9,15 +9,15 @@ same rows.
 
 ## Who calls it
 
-| Mode | Caller                              | Rows from                             |
-| ---- | ----------------------------------- | ------------------------------------- |
-| Live | the live job, every five-minute run | the feeds of this run and the archive |
+| Mode                         | Caller                              | Rows from                                                |
+| ---------------------------- | ----------------------------------- | -------------------------------------------------------- |
+| Live                         | the live job, every five-minute run | the feeds of this run and the archive                    |
+| Replay, hour not yet derived | the browser                         | the archive or library day files of t and the day before |
+| Model mode                   | nobody: the visitor sets the inputs |                                                          |
 
 The live job's call is in `services/ingest/physics.mjs`: it reads the archive back from the
 protons window until an event in progress has its start and the day before it, up to
 `sepLookbackDays` (14), and publishes the result in dose now (live-data.md).
-| Replay, hour not yet derived | the browser | the archive or library day files of t and the day before |
-| Model mode | nobody: the visitor sets the inputs | |
 
 ## The contract
 

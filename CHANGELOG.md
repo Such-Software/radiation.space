@@ -9,9 +9,9 @@ Notable changes to radiation.space. The format follows
 ### Added
 
 - The storm library: October 1989, the Halloween storms of 2003, September 2017 and May 2024 are
-  imported into the live archive by the five-minute job itself, a little each run within 30 s,
-  from NOAA NCEI (GOES protons and X-rays), GFZ Potsdam (definitive Kp) and NASA OMNI (solar
-  wind and field). Imported days have the live feeds' rows and units and are marked in
+  imported into the live archive by the five-minute job itself, a little each run (new jobs start
+  for 30 s, and one in progress finishes), from NOAA NCEI (GOES protons and X-rays), GFZ Potsdam
+  (definitive Kp) and NASA OMNI (solar wind and field). Imported days have the live feeds' rows and units and are marked in
   `archive/<feed>/provenance.json` with satellite, product, upstream URL, size and sha256; a day
   we recorded is never replaced. GOES-16 days for May 2024 come from a small committed seed built
   from NCEI netCDF by `engine/scripts/build_library_seed.py`. Values that are ours are labeled:
@@ -36,9 +36,9 @@ services/ingest/backfill.mjs` fills a local live directory at once.
   runs dose now over every five minutes the archive holds, the storm library once imported and
   the days the job missed, with the live step's own code, so a rebuilt day holds the rows the job
   would have written (every five minutes during a solar particle event, about hourly otherwise,
-  the dose since an event began counted from its start). A deploy that changes the model
-  revision rebuilds the history, a little each run within 30 s, resuming where the last run
-  stopped; `derived/YYYY/index.json` gives each day's revision, `archive/events.json` how much of
+  the dose since an event began counted from the first run that saw it, carried across runs that
+  could not fit a spectrum). A deploy that changes the model revision rebuilds the history, a
+  little each run within 30 s, resuming where the last run stopped; `derived/YYYY/index.json` gives each day's revision, `archive/events.json` how much of
   each storm is covered, and `archive/index.json` what is pending. History rows gain the event's
   start and, when the fit was not accepted, the joined points the dose used.
   `backfill.mjs --derive` and `history.mjs --all` do the same at once on a developer machine.
