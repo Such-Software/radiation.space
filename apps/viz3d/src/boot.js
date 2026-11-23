@@ -195,7 +195,7 @@ export function applyShare(app, share, { instant = false, place = true } = {}) {
   // The tour stop, or a population card.
   if (share.tour !== null) app.tourStep(share.tour);
   else {
-    if (app.tour) app.endTour();
+    if (app.tour) app.endTour({ restore: false });
     if (share.spot && app.spotId !== share.spot)
       app.spotlight(
         ROWS.find((r) => r.id === share.spot),

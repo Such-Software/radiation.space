@@ -49,7 +49,8 @@ Earth is the bare address.
 always had, with the v2 names. A moment link (`t`) opens paused; with `r` it plays at that rate,
 which is what a storm replay link is. `r` alone plays from the present, and `e` or `tour` alone
 start from the present at a minute per second. A simulated event is not measured, so a view with
-one is never live.
+one is never live. A key counts only when its value reads: a damaged `t` or `r` (a link cut short
+in a message) is ignored, and the view opens live rather than on a guess.
 
 **Populations.** `l` starts from a preset (`belts`, `storm`, `everything`, ...; `none` is the empty
 set; with no preset it starts from the default, every steady population) and lists the rows that

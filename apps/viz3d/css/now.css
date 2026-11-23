@@ -25,6 +25,9 @@
   flex-direction: column;
   gap: 10px;
   pointer-events: none;
+  /* above the Dose and spectra drawer (6): where a narrow window makes them meet, the Now card
+     and its Details stay whole (live-ux 12.9) */
+  z-index: 7;
 }
 #leftcol > * {
   pointer-events: auto;

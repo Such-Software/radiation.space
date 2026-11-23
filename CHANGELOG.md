@@ -84,7 +84,7 @@ Notable changes to radiation.space. The format follows
   summary, an hourly-or-on-change history under `derived/`, and the model and code revisions.
   It is wired in as a post step and switched off until the live-model physics lands.
   `status.json` records the code revision of each run.
-- 3D explorer: short, readable links to a view (version 2: `?v=2&t=20031028T1110Z&r=600&l=storm`).
+- 3D explorer: short, readable links to a view (version 2: `?v=2&t=20031028T1110Z&r=600&l=storm&e=2003oct28_X17_W60_0`).
   The address bar follows the view, so copying it shares what is on screen; going somewhere new,
   following an orbit, going live or setting the time adds a history step that Back returns from,
   and on touch screens Back also closes the dose panel and the sheets. A link without a time opens
@@ -333,6 +333,16 @@ Notable changes to radiation.space. The format follows
 
 ### Fixed
 
+- 3D explorer: a version 2 link whose time or rate does not read (`t=2024`, `r=fast`, often a
+  link cut short in a message) opened on a guessed moment at a minute per second. The damaged key
+  is ignored and the view opens live; a key counts only when its value reads.
+- 3D explorer: the tour left its stops' display switches (the field lines, the magnetopause, the
+  orbits) on after it ended, and the address bar and the links made afterwards carried them. They
+  go back to the visitor's own when the tour ends.
+- 3D explorer: on a phone the tour showed its stops without their text when it was started from
+  the welcome card.
+- 3D explorer: in a narrow window the Dose and spectra drawer could cover the Now card's Details;
+  the card now stays above it.
 - 3D explorer: the tour's solar storm stops open on the event their text describes (an X17 flare
   at W60 with the spectrum of 28 October 2003), not on the last event chosen in the controls.
 - 3D explorer: the "A solar storm" tour stop and the Solar storm preset called the simulated X17

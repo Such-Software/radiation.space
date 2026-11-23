@@ -10,6 +10,7 @@ import { expose } from '../app.js';
 export function installTour(app) {
   const { st, $ } = app;
   let tour = null;
+  let userCtx = null; // the visitor's display switches, kept while the tour runs
   function tourStep(i) {
     if (i < 0) return;
     if (i >= TOUR.length) {
@@ -22,6 +23,9 @@ export function installTour(app) {
       tourStep(i + (tour && tour.i > i ? -1 : 1));
       return;
     }
+    // A stop's display switches are the stop's, not the visitor's: they go back when the tour
+    // ends, so they neither stay on nor reach the address bar and the links made after it.
+    userCtx ??= [...st.ctx];
     tour = { i };
     app.spotId = null;
     app.store.touch('tour');
@@ -31,12 +35,7 @@ export function installTour(app) {
       // Every population stays as the backdrop; the step's own stand out.
       app.setLayers(app.mergeSpec(EVERYTHING, s.layers || {}));
       app.emphasize(Object.keys(s.layers || {}), { strength: 0.75 });
-      if (s.ctx) {
-        st.ctx = new Set(s.ctx);
-        document.querySelectorAll('[data-ctx]').forEach((cb) => {
-          cb.checked = st.ctx.has(cb.dataset.ctx);
-        });
-      }
+      if (s.ctx) app.setCtx(s.ctx);
       if (s.event) {
         // The stop's own event: chosen if another was, and started unless it is already running.
         const e = st.event;
@@ -57,6 +56,8 @@ export function installTour(app) {
       const el = $(s.highlight);
       if (el) app.flash(el);
     }
+    // started from the welcome, whose short phone form hides the card's words
+    app.card.classList.remove('welcome');
     app.card.innerHTML = `<button class="x" aria-label="Exit tour" data-tip="Exit the tour (Esc)">×</button>
     <div class="ct">${esc(s.title)}<span class="ck">${i + 1} / ${TOUR.length}</span></div><p>${s.text}</p>
     <div class="acts"><span class="dots">${TOUR.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</span>
@@ -69,7 +70,13 @@ export function installTour(app) {
     if (bk) bk.onclick = () => tourStep(i - 1);
     app.syncUI();
   }
-  function endTour() {
+  /**
+   * Leave the tour, with the visitor's display switches back, unless `restore` is false: Back or
+   * Forward to a view that names its own (boot.js applyShare sets them).
+   */
+  function endTour({ restore = true } = {}) {
+    if (tour && restore && userCtx) app.setCtx(userCtx);
+    userCtx = null;
     tour = null;
     app.store.touch('tour');
     app.emphasize(null);

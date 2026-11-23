@@ -232,7 +232,24 @@ test('a damaged link still opens: malformed values fall back to the defaults', (
     'v=2&t=yesterday&r=fast&f=pluto&c=far_x_y&o=leo&l=..~~.&d=~&k=phi_dp&e=_&pin=q_1_2&u=nope&s=zz&tour=x&extra=1';
   const { share: s, named } = dec(q);
   assert.equal(named, true);
-  assert.deepEqual(s, { ...defaultShare(NOW), live: false, rate: 60, playing: true });
+  // None of the clock's keys reads, so nothing breaks live: the view opens on the present.
+  assert.deepEqual(s, defaultShare(NOW));
+});
+
+test('a damaged t or r is ignored and the view stays live; a key that reads still breaks it', () => {
+  for (const q of [
+    'v=2&t=2024',
+    'v=2&t=20241310T1815Z',
+    'v=2&r=fast',
+    'v=2&p=0',
+    'v=2&e=nope',
+    'v=2&tour=99',
+  ])
+    assert.equal(dec(q).share.live, true, q);
+  assert.equal(dec('v=2&t=garbage&r=3600').share.live, false, 'r reads');
+  assert.equal(dec('v=2&t=garbage&r=3600').share.ms, NOW);
+  assert.equal(dec('v=2&t=20241010T1815Z&r=x').share.live, false, 't reads');
+  assert.equal(dec('v=2&t=20241010T1815Z&r=x').share.playing, false, 'a moment without a rate opens paused');
 });
 
 test('named: any view key skips the opening flight; presentation and developer keys do not', () => {
