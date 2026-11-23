@@ -20,9 +20,11 @@ Notable changes to radiation.space. The format follows
   span, from the latest window, the day files or the rollups as the clock's rate or the chart's
   span needs, with outages reported as outages, closed files kept in Cache Storage, at most three
   files a feed for a replay clock at any rate, and the summary and model inputs as they read at a
-  past time. No page uses it yet; it is written for the 3D view's replay clock and live strip,
-  which adopt it in their own change. See "The series client" in
-  `docs/architecture/live-data.md`.
+  past time. The 3D view's replay clock, Now card Details and time panel read through it, with the
+  page's own poll as `live` (`poll: 0`), so `summary.json` is fetched once per change; a new
+  summary makes every file whose period was still open when read (the latest windows, a day file,
+  the month's hourly rollup, the year's daily rollup) read again before it next answers. See
+  "The series client" in `docs/architecture/live-data.md`.
 - The storm library: October 1989, the Halloween storms of 2003, September 2017 and May 2024 are
   imported into the live archive by the five-minute job itself, a little each run (new jobs start
   for 30 s, and one in progress finishes), from NOAA NCEI (GOES protons and X-rays), GFZ Potsdam
@@ -375,9 +377,10 @@ services/ingest/backfill.mjs` fills a local live directory at once.
   the bands and fluxes. The probe and the dose panel are one drawer; the dose strip under the view
   is gone (its comparison with DOSIS is in the Dose tab). The transport bar, its slider and arrows,
   the date popover, the event badge and the event controls under Solar event are gone.
-- 3D explorer: the probe and the dose panel call the model through an engine interface
-  (`src/engine.js`, the shared engine's protocol 1), still on the page until the Web Worker engine
-  lands.
+- 3D explorer: the probe and the dose panel compute in the model engine (`apps/shared/engine`),
+  a Web Worker where the browser allows one, as the spectrum explorer does, so a place's spectra
+  no longer hold up the scene; the engine script leaves the 3D view's main script. Their scenario
+  is the shared `apps/shared/scenario.js`.
 
 - 3D explorer: the Conditions sliders (φ, trapped belts, solar-wind pressure, IMF Bz) moved from
   the left panel to the Now card's Details, under "What the model uses now" › Adjust inputs, where

@@ -4,7 +4,7 @@
  * of the Dose and spectra drawer (hud/panels.js). It also says where the drawer is: the place line
  * and its controls (the orbit chips and Follow, the pin, the distance from the Sun).
  *
- * The model runs in the engine (engine.js, architecture 5): one `probe` call per place and time,
+ * The model runs in the engine (apps/shared/engine, architecture 5): one `probe` call per place and time,
  * latest wins, and a result for a place the visitor already left is dropped. The scenario is
  * probeScenario with Kp measured when the clock is live (architecture T16). The spectrum and the
  * orbit tracker are drawn by the shared chart component (apps/shared/chart, chart.md T7), in the
@@ -25,7 +25,7 @@ import {
   windowSec,
 } from './orbits.js';
 import TRAPPED from '../../../data/trapped.json' with { type: 'json' };
-import { probeScenario } from './engine.js';
+import { probeScenario } from '../../shared/scenario.js';
 import { createChart } from '../../shared/chart/chart.js';
 import { colorOf, dashOf } from '../../shared/palette.js';
 import { fmt } from '../../shared/format.js';
@@ -172,7 +172,7 @@ export class Probe {
    * @param {{ where: HTMLElement, body: HTMLElement }} els  the place block (drawer head) and the
    *   Spectra tab
    * @param {() => object} getState  the explorer's state
-   * @param {{ call: Function }} engine  engine.js
+   * @param {{ call: Function }} engine  apps/shared/engine/client.js createEngine
    */
   constructor({ where, body }, getState, engine) {
     this.whereEl = where;

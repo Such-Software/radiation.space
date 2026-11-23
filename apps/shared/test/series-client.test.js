@@ -449,7 +449,7 @@ test("on a rollup tier a summary peak comes from each bucket's max, not its last
   }
 });
 
-test('a new summary refreshes the latest window behind the cached copy and tells subscribers', async () => {
+test('after a new summary the latest window is read again before it answers; peek keeps the old copy', async () => {
   let clock = NOW;
   const fetch = folderFetch(dir);
   const series = createSeries({ fetch, now: () => clock, persistent: false });
@@ -474,19 +474,21 @@ test('a new summary refreshes the latest window behind the cached copy and tells
     assert.equal(await series.refresh(), true);
     assert.ok(events.includes('summary'));
     const n = fetch.count((u) => u.endsWith('latest/wind.json'));
-    const chunked = new Promise((r) =>
-      series.subscribe((e) => e.kind === 'chunk' && e.feed === 'wind' && r(e)),
-    );
-    // The cached window answers at once and is fetched again behind it.
-    assert.notEqual((await series.at('wind', clock)).values.speed, 654.3);
-    assert.equal((await chunked).tier, 'latest');
+    // In memory, the copy read before answers at once; a read waits for the window to be read again.
+    assert.notEqual(series.peek('wind', clock).values.speed, 654.3);
+    const s = await series.at('wind', clock);
+    assert.equal(s.t, Date.parse(row[0]));
+    assert.equal(s.values.speed, 654.3);
     assert.equal(
       fetch.count((u) => u.endsWith('latest/wind.json')),
       n + 1,
     );
-    const s = await series.at('wind', clock);
-    assert.equal(s.t, Date.parse(row[0]));
-    assert.equal(s.values.speed, 654.3);
+    await series.at('wind', clock);
+    assert.equal(
+      fetch.count((u) => u.endsWith('latest/wind.json')),
+      n + 1,
+      'once read under the newest summary, it answers from memory',
+    );
   } finally {
     fs.writeFileSync(summaryFile, text);
     fs.writeFileSync(windFile, windText);

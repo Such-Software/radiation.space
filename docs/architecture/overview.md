@@ -98,8 +98,8 @@ All three apps are plain browser code bundled by esbuild.
 
 The model's expensive calls run in a Web Worker, the model engine in `apps/shared/engine/`, so a
 slider drag or a moving clock never stalls the page: a low-Earth orbit average takes 0.1 to 0.5 s
-on a desktop and longer on a phone, while a frame has 16 ms. The spectrum explorer computes there;
-the 3D view's probe and dose panel are to follow. The engine is one script,
+on a desktop and longer on a phone, while a frame has 16 ms. The spectrum explorer and the 3D
+view's Dose and spectra drawer compute there. The engine is one script,
 `assets/engine-<hash>.js` (the model and the 500 kB shielding table, 235 kB gzip), which therefore
 leaves the page bundles of the apps that use it. A page asks with `engine.call(op, args)`
 (`client.js`; ops and result shapes in `protocol.js`), and the engine answers by structured clone.
@@ -295,11 +295,12 @@ back to the archive index's days while the files load. The frame loop never wait
 are recomputed from memory four times a second while the clock moves, and a miss starts
 `series.prefetch(t, rate)` (day files up to 1 h/s, then the hourly and daily rollups). The
 magnetopause follows the wind and field recorded then when both have a value (its label says "·
-recorded"), else the defaults. The series client is created by the scene with no poll of its own:
-the page's one poll of `summary.json` tells it to look again. It is published on `RS_APP` as
-`series` for the card's Details. Until lane S's `apps/shared/series/client.js` is on the
-integration branch, `src/live/series.js` stands in for it with the same interface over the same
-files; it is the one import to change.
+recorded"), else the defaults. The series client is the shared one (`apps/shared/series`), created
+by the scene with `poll: 0` and the page's one poll of `summary.json` as `live`: it takes each new
+summary from that poll and never fetches the file itself, and a new summary makes it read again
+every file whose period was still open when it was read (the latest windows, a day file, the
+month's hourly rollup, the year's daily rollup). It is published on `RS_APP` as `series` for the
+card's Details and the time panel.
 
 The toolbar (`src/now/toolbar.js`) opens the two drawers and More (`src/now/more.js`: the tour,
 the game, the explorer, the wiki, the shortcuts, the version). On the left, Layers
@@ -315,11 +316,10 @@ words (`apps/shared/share.js`); the system share sheet, the shell's bridge or th
 send it.
 The legend is a row of names at the bottom left, with the scale line; "Legend" opens the full one.
 
-Dose and spectra reads the model through an engine interface (`src/engine.js`): `call(op, args)`,
-latest wins per channel, protocol 1's `probe` and `doses` ops, results kept by id so another wall
-does not resend the spectra. On this branch it runs the model on the page, one task later; the
-shared engine client (`apps/shared/engine`, a Web Worker with its fallbacks) replaces it without
-other changes. The scenario (`probeScenario`) takes Kp as NOAA measures it while the clock is live
+Dose and spectra reads the model through the model engine (`apps/shared/engine`, a Web Worker
+with its fallbacks, as the spectrum explorer does): `call(op, args)`, latest wins per channel,
+protocol 1's `probe` and `doses` ops, results kept by id so another wall does not resend the
+spectra. The scenario (`probeScenario`, `apps/shared/scenario.js`) takes Kp as NOAA measures it while the clock is live
 (the value of the Now card's dose input when the derived product is valid, else SWPC's newest
 3-hour Kp), and 2 otherwise. The spectrum and the orbit tracker are drawn by the shared chart. At
 the ISS orbit the Dose tab sets the model's absorbed dose inside the station beside the DOSIS

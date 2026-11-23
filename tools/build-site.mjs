@@ -278,6 +278,7 @@ apps.push(
     description: site.description,
     css: ['apps/shared/chart/chart.css'],
     first: 'src/now/entry.js',
+    engine: true,
   }),
 );
 apps.push(

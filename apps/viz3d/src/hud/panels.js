@@ -4,12 +4,13 @@
  * opens from the toolbar, the D key, a click on an orbit ring or in empty space (a pin), and a
  * link (`u=dose`, `u=spectra`); on a phone it is the Dose sheet.
  *
- * Both tabs read the model through the engine (engine.js); the probe's scenario takes Kp measured
+ * Both tabs read the model through the model engine (apps/shared/engine: a Web Worker where the
+ * browser allows one, so a place's spectra never stall the scene); the probe's scenario takes Kp measured
  * by NOAA while the clock is live (architecture T16), the value the Now card's dose uses.
  */
 import { Probe } from '../probe.js';
 import { DosePanel, MEASURED } from '../dose.js';
-import { createPageEngine } from '../engine.js';
+import { createEngine } from '../../../shared/engine/client.js';
 import { locate } from '../scene/probes3d.js';
 import { isValid, kpForProbe, KP_DEFAULT } from '../now/derived.js';
 import { rsApp } from '../now/rsapp.js';
@@ -49,7 +50,7 @@ export function notNowReason({ atIss, wall, live, event, phi, solar, server }) {
 export function installPanels(app) {
   const { st, $ } = app;
   const rs = rsApp();
-  const engine = createPageEngine();
+  const engine = createEngine();
   const el = $('drawer');
   let tab = 'dose';
 

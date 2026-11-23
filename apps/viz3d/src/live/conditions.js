@@ -3,7 +3,7 @@
  * clock's time, and the magnetopause following the solar wind measured at L1 (architecture 6.8).
  *
  * "Live is replay at t = now." Live, the card reads the page's one poll (RS_APP.live,
- * now/entry.js). Off live, this module asks the series client (series.js) for the summary as it
+ * now/entry.js). Off live, this module asks the series client (apps/shared/series) for the summary as it
  * read at the clock's time and hands it to the Now card on RS_APP ('conditions'), so the card
  * shows each feed at that time with the same rules it uses live. The mode is derived here:
  *
@@ -17,7 +17,7 @@
  */
 import { createLive, fresh } from '../live.js';
 import { rsApp } from '../now/rsapp.js';
-import { createSeries } from './series.js';
+import { createSeries } from '../../../shared/series/client.js';
 import { spark as sparkOf } from '../../../../services/ingest/spark.mjs';
 
 /** The feeds whose record makes a time Recorded (live-ux 7.1), in the card's order. */
@@ -81,6 +81,9 @@ export function windInputs(summary, t, { dp0 = 2.0, bz0 = 0.0 } = {}) {
   return { dp, bz, wind: !!w, mag: !!m };
 }
 
+/** Feeds whose sparkline takes each bucket's highest value (services/ingest/spark.mjs). */
+const PEAK_SPARK = new Set(['protons', 'xrays']);
+
 /**
  * The card's 24-hour sparklines ending at t, built from the series the way the ingest job builds
  * the summary's (services/ingest/spark.mjs), so a replayed card draws what the live one drew.
@@ -95,15 +98,31 @@ async function sparkAt(series, t, now = Date.now()) {
   await Promise.all(
     Object.entries(want).map(async ([k, feed]) => {
       const r = await series.range(feed, t0, t, opts);
+      const num = (v) => (Number.isFinite(v) ? v : null);
       const rows = [];
-      // an hourly row is stamped at the end of its hour and stands for both half-hour buckets in it
-      const at = r.bucketMs ? [r.bucketMs - 1e3, r.bucketMs / 2 - 1e3] : [0];
-      for (let i = 0; i < r.t.length; i++)
-        for (const back of at)
-          rows.push([
-            new Date(r.t[i] - back).toISOString(),
-            ...r.cols.map((c) => (Number.isFinite(c[i]) ? c[i] : null)),
-          ]);
+      if (!r.bucketMs)
+        for (let i = 0; i < r.t.length; i++)
+          rows.push([new Date(r.t[i]).toISOString(), ...r.cols.map((c) => num(c[i]))]);
+      else {
+        // An hour of the rollups comes as its lowest and its highest value (apps/shared/series):
+        // both half-hour buckets of that hour get its highest for the peak feeds, the middle of
+        // the two for the others, as the ingest's sparkline takes the max or the mean.
+        const hours = new Map();
+        for (let i = 0; i < r.t.length; i++) {
+          const h = Math.floor(r.t[i] / r.bucketMs) * r.bucketMs;
+          if (!hours.has(h)) hours.set(h, []);
+          hours.get(h).push(i);
+        }
+        const peak = PEAK_SPARK.has(feed);
+        for (const [h, idx] of hours) {
+          const vals = r.cols.map((c) => {
+            const v = idx.map((i) => c[i]).filter(Number.isFinite);
+            if (!v.length) return null;
+            return peak ? Math.max(...v) : (Math.min(...v) + Math.max(...v)) / 2;
+          });
+          for (const half of [0, r.bucketMs / 2]) rows.push([new Date(h + half).toISOString(), ...vals]);
+        }
+      }
       docs[k] = { fields: r.fields.map((name) => ({ name })), rows };
     }),
   );
@@ -118,7 +137,8 @@ export function installLive(app) {
   const rs = rsApp();
   // The first script's poll; a page without it (a test, an old cached first script) makes its own.
   const live = (rs.live ||= createLive());
-  // The replay client reads the same directory and takes each summary from the page's one poll.
+  // The replay client reads the same directory and takes each summary from the page's one poll
+  // (poll 0: it never polls summary.json itself).
   const series = createSeries({ poll: 0, live });
   rs.provide('series', series);
 

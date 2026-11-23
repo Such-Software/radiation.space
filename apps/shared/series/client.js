@@ -14,8 +14,11 @@
  * (cache.js). At most four requests are in flight, the same file is never asked for twice at
  * once, a missing file is remembered for ten minutes, and the open day and the latest windows are
  * fetched again at most once a minute while something reads them. summary.json is polled once a
- * minute while the page is visible (`poll`); a new one also refetches archive/index.json, this
- * year's per-year indexes and the latest windows when they are next read.
+ * minute while the page is visible (`poll`), or taken from the page's own poll (`live`, the 3D
+ * view's live.js), so a change costs one request. A new summary also refetches
+ * archive/index.json, and every file whose period had not ended when it was read (the latest
+ * windows, a day file, the month's hourly rollup, the year's daily rollup, a per-year index) is
+ * read again, not served from memory, the next time something asks for it.
  *
  * Sample  { t, values: { [field]: number | string | null }, age, stale, tier, src, shifted }
  *         t: ms of the row (a rollup: the end of its bucket); age: the asked time minus t;
@@ -65,6 +68,8 @@ const LOOKBACK_MS = { alerts: 48 * 3600e3, xrays: 6 * 3600e3 };
 const SNAPSHOT_MS = 24 * 3600e3;
 /** A time further ahead of now than this has no data yet (a replay clock set to a future date). */
 const AHEAD_MS = 5 * 60e3;
+/** Slack for the clocks: a file read less than this after its period ended may still have grown. */
+const OPEN_SLACK_MS = 3600e3;
 
 /** The live directory as an absolute URL where the page's location is known, else as given. */
 function absolute(base) {
@@ -89,6 +94,9 @@ const byteLength = (s) => new TextEncoder().encode(s).byteLength;
  * @param {number} [o.poll] ms between polls of summary.json while the page is visible (default a
  *   minute, architecture 6.2); 0: never, and the caller calls refresh() itself
  * @param {Array} [o.feeds] feed definitions (services/ingest/feeds.mjs), for titles and summaries
+ * @param {object} [o.live] the page's own poll of summary.json ({ subscribe(fn), onStatus?(fn) },
+ *   the 3D view's live.js): each summary it hears is taken as this client's, and the client never
+ *   fetches summary.json itself; `ready` waits for the poll's first answer, whatever it was
  */
 export function createSeries({
   base = 'live/',
@@ -99,7 +107,10 @@ export function createSeries({
   caches = globalThis.caches,
   poll = REFRESH_MS,
   feeds = FEEDS,
+  live = null,
 } = {}) {
+  // With the page's poll there is nothing for this client to poll.
+  if (live) poll = 0;
   const defs = new Map(feeds.map((f) => [f.id, f]));
   const subs = new Set();
   const lru = createLRU(budgetBytes);
@@ -187,20 +198,25 @@ export function createSeries({
   // ---- what the archive holds
 
   async function loadSummary() {
+    // The page's poll hands each new summary over (accept); this client never asks for it.
+    if (live) return false;
     try {
       const text = await getText('latest/summary.json', { fresh: true });
       if (text == null || text === summaryText) return false;
-      const next = JSON.parse(text);
-      if (!next || next.v !== 1 || !next.feeds) return false;
-      const first = !summary;
-      summary = next;
-      summaryText = text;
-      if (!first) gen++;
-      emit({ kind: 'summary' });
-      return true;
+      return accept(JSON.parse(text), text);
     } catch {
       return false; // offline or no live directory: keep what was shown
     }
+  }
+  /** A new summary: kept, and the files that can have grown since they were read are marked so. */
+  function accept(next, text) {
+    if (!next || next.v !== 1 || !next.feeds || next === summary) return false;
+    const first = !summary;
+    summary = next;
+    summaryText = text ?? `${next.generated}#${gen + 1}`;
+    if (!first) gen++;
+    emit({ kind: 'summary' });
+    return true;
   }
 
   async function loadIndex() {
@@ -248,18 +264,18 @@ export function createSeries({
     const k = `${feed}/${year}`;
     const have = years.get(k);
     if (have && !(have instanceof Promise)) {
-      if (have.gen === gen || year < +isoDay(now()).slice(0, 4)) return Promise.resolve(have.doc);
+      if (have.gen === gen || !grewSince(Date.UTC(year + 1, 0, 1), have.at)) return Promise.resolve(have.doc);
     } else if (have) return have;
     const m = meta(feed);
     if (index && m && !m.years.includes(year) && year < +isoDay(now()).slice(0, 4)) {
       const doc = { days: {} };
-      years.set(k, { doc, gen });
+      years.set(k, { doc, gen, at: now() });
       return Promise.resolve(doc);
     }
     const p = getJSON(`archive/${feed}/${year}/index.json`, { fresh: true })
       .catch(() => null)
       .then((doc) => {
-        const v = { doc: doc && doc.days ? doc : null, gen };
+        const v = { doc: doc && doc.days ? doc : null, gen, at: now() };
         years.set(k, v);
         return v.doc;
       });
@@ -308,6 +324,9 @@ export function createSeries({
   // ---- chunks
 
   const ckey = (feed, tier, key) => `${feed}|${tier}|${key}`;
+
+  /** Whether a file whose period ends at `end` (ms) and that was read at `at` can have grown since. */
+  const grewSince = (end, at) => end > at - OPEN_SLACK_MS;
 
   /** When `t` falls inside the feed's latest window (its keepHours before now, less a margin). */
   function inLatest(feed, t) {
@@ -383,7 +402,13 @@ export function createSeries({
     const k = ckey(feed, tier, key);
     const have = lru.get(k);
     if (have) {
-      const old = now() - have.loadedAt > REFRESH_MS || (tier === 'latest' && have.gen !== gen);
+      // A newer summary than the one this was read under, and its period was still open then: the
+      // file can have grown, so the caller waits for it to be read again (the copy in memory keeps
+      // answering summaryAt meanwhile).
+      const end = tier === 'latest' ? Infinity : chunkSpan(tier, key)[1];
+      if (have.gen !== gen && grewSince(end, have.loadedAt))
+        return loading.get(k) || load(feed, tier, key, k);
+      const old = now() - have.loadedAt > REFRESH_MS;
       if (have.open && old && !loading.has(k)) load(feed, tier, key, k);
       return Promise.resolve(have);
     }
@@ -845,7 +870,22 @@ export function createSeries({
   };
   if (poll > 0 && doc) doc.addEventListener('visibilitychange', onVisible);
 
-  const ready = Promise.all([loadSummary(), loadIndex()]).then(() => {
+  // The page's one poll hands each new summary over; ready waits for its first answer.
+  let first = null;
+  if (live) {
+    let answered;
+    first = new Promise((r) => (answered = r));
+    live.subscribe((doc) => {
+      if (accept(doc, null) && settled) loadIndex();
+      answered();
+    });
+    // a status other than 'pending' means the poll has answered; its summary, if any, is in by
+    // the next microtask
+    if (live.onStatus) live.onStatus((s) => s !== 'pending' && queueMicrotask(answered));
+    else answered();
+  }
+
+  const ready = Promise.all([first || loadSummary(), loadIndex()]).then(() => {
     settled = true;
     schedule();
   });

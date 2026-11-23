@@ -1,14 +1,16 @@
 /**
- * The Dose and spectra drawer's rules: the in-page engine answers as the model does and keeps the
- * latest call per channel, the probe's spectrum spec, the Kp its scenario takes, and when the dose
- * tab says its numbers are not the Now card's.
+ * The Dose and spectra drawer's rules: the shared engine (apps/shared/engine) answers the probe's
+ * calls as the model does, the probe's spectrum spec, the Kp its scenario takes, and when the dose
+ * tab says its numbers are not the Now card's. The engine client's own rules (workers, fallbacks,
+ * latest call per channel) are tested in apps/shared/test.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as SR from '../../../model/index.js';
 import ORBITS from '../../../data/orbit_data.json' with { type: 'json' };
 import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
-import { createHandler, createPageEngine, probeScenario } from '../src/engine.js';
+import { createHandler } from '../../shared/engine/handle.js';
+import { probeScenario } from '../../shared/scenario.js';
 import { spectrumSpec, SHELLS } from '../src/probe.js';
 import { kpForProbe, notNowReason, KP_DEFAULT } from '../src/hud/panels.js';
 
@@ -55,18 +57,6 @@ test('the engine gives the numbers the model gives, and the dose rows by result 
     SR.computeDoses(raw, 10, SHIELD).map((r) => r.perDay),
   );
   assert.throws(() => handle('nope', {}));
-});
-
-test('latest wins per channel: a replaced call resolves to null', async () => {
-  const queue = [];
-  const engine = createPageEngine({ handle: (op, a) => ({ op, n: a.n }), defer: (f) => queue.push(f) });
-  const a = engine.call('probe', { n: 1 });
-  const b = engine.call('probe', { n: 2 });
-  const c = engine.call('doses', { n: 3 });
-  queue.forEach((f) => f());
-  assert.equal(await a, null);
-  assert.deepEqual(await b, { op: 'probe', n: 2 });
-  assert.deepEqual(await c, { op: 'doses', n: 3 });
 });
 
 test('the spectrum: a series per component, the total, ions per nucleon', () => {

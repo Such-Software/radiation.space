@@ -283,9 +283,14 @@ Feeds without rollups always read day files. `createSeries({ base: 'live/' })` r
 - `coverage(feed)`, `loadCoverage(feed)` (outage days, live and backfilled ranges, coverage per
   day), `provenanceAt(feed, t)`, `storms()`, `catalog()` and `subscribe(fn)`.
 - `refresh()`: reads `summary.json` again. The client does this itself once a minute while the
-  page is visible (`poll`, default 60 000 ms); a caller that passes `poll: 0` calls it. A new
-  summary refetches `archive/index.json`, this year's per-year indexes, the latest windows and
-  `storms.json` the next time they are read; `storms()` otherwise refetches after a minute.
+  page is visible (`poll`, default 60 000 ms); a caller that passes `poll: 0` calls it. A page that
+  polls the summary already passes that poll as `live` (`{ subscribe, onStatus }`, the 3D view's
+  `live.js`) with `poll: 0`: the client takes each summary from it and never fetches
+  `summary.json` itself. A new summary refetches `archive/index.json`, and every file whose
+  period had not ended (with an hour's slack) when it was read, the latest windows, day files,
+  the month's hourly rollup, the year's daily rollup and per-year indexes, is read again before
+  it next answers a `range`, `at` or `prefetch` (`peek` and `summaryAt` answer from the copy in
+  memory meanwhile); `storms()` otherwise refetches after a minute.
 
 What it costs: `latest/summary.json` and `archive/index.json` first, then a feed's per-year index
 before its first day file, so an outage day costs no request. At most four requests run at once;

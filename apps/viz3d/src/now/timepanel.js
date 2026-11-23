@@ -3,7 +3,7 @@
  * as four tracks with a playhead to scrub, the storms recorded here with a replay for each, the
  * storms of the historical library, the simulated storms, and Any date.
  *
- * Tracks come from the series client (live/series.js): the latest window, the hourly rollups or
+ * Tracks come from the series client (apps/shared/series): the latest window, the hourly rollups or
  * the daily ones, as the span asks. Each feed is drawn only where it has data; outages and the
  * time before a feed's first day are hatched, and each track says since when it is recorded, so
  * no single "record starts" date appears anywhere. Storm markers are the episodes of

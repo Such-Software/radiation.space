@@ -1,22 +1,14 @@
 /**
  * Replay (architecture 6.8, live-ux 7.6): the conditions at the clock's time, read through the
- * series client from a live directory the ingest job wrote (tools/visual/fixtures/live and its
- * S1 variant, tools/visual/live-fixture.mjs), and the card's rows off live.
+ * shared series client (apps/shared/series) from a live directory the ingest job wrote
+ * (tools/visual/fixtures/live and its S1 variant, tools/visual/live-fixture.mjs), and the card's
+ * rows off live. The client's own rules (tiers, files, lines, gaps) are tested in apps/shared/test.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import {
-  createSeries,
-  chunkKeys,
-  chunkPath,
-  tierFor,
-  tierForSpan,
-  parseLines,
-  gapsOf,
-  toChunk,
-} from '../src/live/series.js';
+import { createSeries } from '../../shared/series/client.js';
 import { conditionsAt, reasonAt, windInputs, RECORD_FEEDS } from '../src/live/conditions.js';
 import { offRows, whenText, dayText, headline, REPLAY_NOTE } from '../src/now/model.js';
 import { FIXTURE_NOW } from '../../../tools/visual/views.mjs';
@@ -45,42 +37,6 @@ const series = (dirs) => {
   const f = dirFetch(dirs);
   return { s: createSeries({ fetch: f.fetch, now: () => NOW, poll: 0 }), log: f.log };
 };
-
-test('tiers, files and lines', () => {
-  assert.equal(tierFor(1), 'day');
-  assert.equal(tierFor(3600), 'day');
-  assert.equal(tierFor(21600), '1h');
-  assert.equal(tierFor(432000), '1d');
-  assert.equal(tierFor(432000, []), 'day', 'Kp has no rollups');
-  assert.equal(tierForSpan(2 * 86400e3), 'day');
-  assert.equal(tierForSpan(30 * 86400e3), '1h');
-  assert.equal(tierForSpan(400 * 86400e3), '1d');
-  assert.deepEqual(chunkKeys('day', Date.UTC(2026, 10, 30, 22), Date.UTC(2026, 11, 1, 1)), [
-    '2026-11-30',
-    '2026-12-01',
-  ]);
-  assert.deepEqual(chunkKeys('1h', Date.UTC(2026, 10, 20), Date.UTC(2027, 0, 2)), [
-    '2026-11',
-    '2026-12',
-    '2027-01',
-  ]);
-  assert.equal(chunkPath('wind', '1h', '2026-11'), 'archive/wind/rollup/1h/2026/2026-11.ndjson');
-  assert.equal(chunkPath('kp', 'day', '2026-11-20'), 'archive/kp/2026/2026-11-20.ndjson');
-  // a day file cut inside a row keeps its complete lines only
-  assert.deepEqual(parseLines('["2026-11-20T00:00:00Z",1]\n["2026-11-20T00:01:00Z",2]\n["2026-11-2'), [
-    ['2026-11-20T00:00:00Z', 1],
-    ['2026-11-20T00:01:00Z', 2],
-  ]);
-  assert.deepEqual(parseLines('not json\n["2026-11-20T00:00:00Z",1]\n'), [['2026-11-20T00:00:00Z', 1]]);
-  // a rollup row reads as its last values at the end of its hour, its maxima kept for charts
-  const c = toChunk([['2026-11-20T03:00:00Z', 12, 1, 4, 2.5, 3]], 1, HOUR);
-  assert.deepEqual(c.rows, [['2026-11-20T04:00:00Z', 3]]);
-  assert.deepEqual(c.max, [[4]]);
-  assert.deepEqual(gapsOf([0, 10, 50, 60], 0, 100, 20), [
-    [10, 50],
-    [60, 100],
-  ]);
-});
 
 test('ranges read the rollups over a week, with the outage of the S1 variant as a gap', async () => {
   const { s } = series([S1, QUIET]);
@@ -188,6 +144,8 @@ test("a new summary reads the open month's and year's rollups again, not only to
   const files = () => ({
     'latest/summary.json': JSON.stringify({ v: 1, generated: new Date(now).toISOString(), feeds: {}, gen }),
     'archive/index.json': JSON.stringify({
+      v: 1,
+      generated: new Date(now).toISOString(),
       feeds: {
         kp: {
           fields: ['kp'],
@@ -200,7 +158,9 @@ test("a new summary reads the open month's and year's rollups again, not only to
         },
       },
     }),
-    'archive/kp/2026/index.json': JSON.stringify({ days: { '2026-10-31': {}, '2026-11-22': {} } }),
+    'archive/kp/2026/index.json': JSON.stringify({
+      days: { '2026-10-31': { closed: true, bytes: 40 }, '2026-11-22': {} },
+    }),
     'archive/kp/rollup/1h/2026/2026-10.ndjson': row('2026-10-31T00:00:00Z', 1) + '\n',
     'archive/kp/rollup/1h/2026/2026-11.ndjson':
       Array.from({ length: gen + 1 }, (_, i) => row(`2026-11-22T0${i}:00:00Z`, i)).join('\n') + '\n',
@@ -218,14 +178,15 @@ test("a new summary reads the open month's and year's rollups again, not only to
   const s = createSeries({ fetch, now: () => now, poll: 0 });
   await s.ready;
   const t0 = Date.parse('2026-10-30T00:00:00Z');
-  assert.equal((await s.range('kp', t0, now, { tier: '1h' })).t.length, 3);
-  assert.equal((await s.range('kp', t0, now, { tier: '1d' })).t.length, 1);
+  // each rollup row is two points, its lowest and its highest value
+  assert.equal((await s.range('kp', t0, now, { tier: '1h' })).t.length, 2 * 3);
+  assert.equal((await s.range('kp', t0, now, { tier: '1d' })).t.length, 2 * 1);
   gen = 2;
   now += HOUR;
   assert.equal(await s.refresh(), true);
   const before = log.length;
-  assert.equal((await s.range('kp', t0, now, { tier: '1h' })).t.length, 4, 'the open month grew');
-  assert.equal((await s.range('kp', t0, now, { tier: '1d' })).t.length, 2, 'the open year grew');
+  assert.equal((await s.range('kp', t0, now, { tier: '1h' })).t.length, 2 * 4, 'the open month grew');
+  assert.equal((await s.range('kp', t0, now, { tier: '1d' })).t.length, 2 * 2, 'the open year grew');
   const again = log.slice(before);
   assert.ok(again.includes('archive/kp/rollup/1h/2026/2026-11.ndjson'));
   assert.ok(!again.includes('archive/kp/rollup/1h/2026/2026-10.ndjson'), 'a closed month stays');
@@ -254,5 +215,8 @@ test("with the page's poll the client never fetches summary.json, and the catalo
   await s.catalog();
   await s.catalog();
   assert.equal(f.log.filter((u) => u.endsWith('summary.json')).length, 0);
-  assert.equal(f.log.filter((u) => u.endsWith('catalog.json')).length, 1);
+  // the file the index names as the catalog (archive/events.json since the storm library)
+  const cat = s.index.catalog;
+  assert.ok(cat);
+  assert.equal(f.log.filter((u) => u.endsWith(cat)).length, 1);
 });

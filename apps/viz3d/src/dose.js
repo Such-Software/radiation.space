@@ -146,7 +146,7 @@ export const MEASURED = {
  * The Dose tab of the Dose and spectra drawer: four targets (a person on a spacewalk and inside,
  * a silicon chip exposed and inside) behind the chosen wall over the chosen duration, on log
  * ladders of reference doses, with the check against measurement where one exists. The rows come
- * from the engine's `doses` op on the probe's last result (engine.js).
+ * from the engine's `doses` op on the probe's last result (apps/shared/engine).
  */
 export class DosePanel {
   /**
