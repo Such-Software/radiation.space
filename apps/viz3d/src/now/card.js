@@ -217,7 +217,11 @@ export function mountNow(rs) {
       row.classList.toggle('stale', r.stale);
       row.classList.toggle('norec', !!r.note);
       row.querySelector('.nc-late').textContent =
-        r.stale && !r.note ? (r.missing ? ' · no data' : ` · ${r.age}`) : '';
+        r.stale && !r.note
+          ? r.missing
+            ? ' · no data'
+            : ` · ${r.age.replace(/ min ago$/, ' min').replace(/ ago$/, '')}`
+          : '';
       const v = row.querySelector('.v');
       if (r.note) {
         v.textContent = r.note;

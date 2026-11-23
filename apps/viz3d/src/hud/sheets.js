@@ -151,7 +151,12 @@ export function installSheets(app) {
     const t = b.dataset.tab;
     if (t === 'layers' || t === 'places') setLeft(body.dataset.left === t ? false : t);
     else if (t === 'dose') app.drawer.toggle();
-    else if (t === 'more') rs.actions.more?.(b);
+    else if (t === 'more') {
+      // one sheet at a time: More closes the others
+      setLeft(false);
+      app.drawer.close();
+      rs.actions.more?.(b);
+    }
   };
   const press = (t, on) => tabs.querySelector(`[data-tab="${t}"]`).setAttribute('aria-pressed', String(!!on));
   rs.on('panels', ({ left, right }) => {

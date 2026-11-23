@@ -56,6 +56,13 @@ export function installLabels(app) {
     'card',
     'coach',
     'probemenu',
+    // the popovers (closed ones fail the visibility and opacity check below)
+    'speedmenu',
+    'evpop',
+    'timepanel',
+    'legpop',
+    'sharepop',
+    'moremenu',
   ];
   let hudRects = [],
     hudAt = -1e9;

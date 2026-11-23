@@ -61,7 +61,8 @@ export function installShare(app) {
     let s = app.shareState();
     // the tour's stop is shown, not shared: the view, with the visitor's own display switches
     if (s.tour !== null) s = { ...s, tour: null, ctx: app.userCtx ? [...app.userCtx] : s.ctx };
-    s = { ...s, spot: null };
+    // An open sheet is the sender's, not the view: only the drawer a sender means to show travels.
+    s = { ...s, spot: null, panel: s.panel === 'dose' || s.panel === 'spectra' ? s.panel : null };
     if (moment) s = { ...s, live: false, playing: false };
     else s = { ...s, live: true };
     if (!place) {

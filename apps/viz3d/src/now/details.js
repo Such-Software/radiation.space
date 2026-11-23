@@ -107,7 +107,17 @@ export function mountDetails(rs, state) {
         ),
       );
       if (rowsFor !== key) return;
+      // A feed that failed is read again on the next render, not after ten minutes.
+      if (got.includes(null)) rowsFor = null;
       ser = Object.fromEntries(CHARTS.map((f, i) => [f, got[i]]));
+      // Every feed failed: say so in each box rather than keep another time's charts.
+      if (got.every((g) => g === null))
+        for (const k of CHARTS) {
+          charts[k]?.chart?.destroy?.();
+          charts[k] = null;
+          const slot = $(`nd-c-${k}`);
+          if (slot) slot.innerHTML = '<p class="nd-none">Could not load the record.</p>';
+        }
       drawCharts(t);
     });
   }
@@ -261,6 +271,8 @@ export function mountDetails(rs, state) {
       const x = { type: 'time', domain: [t0, t1] };
       const make = (k, opts) => {
         if (charts[k] && charts[k].el.isConnected) return charts[k].chart;
+        // a chart whose box was replaced: let go of it (its ResizeObserver) before a new one
+        charts[k]?.chart?.destroy?.();
         const slot = $(`nd-c-${k}`);
         if (!slot) return null;
         slot.innerHTML = '';
@@ -411,7 +423,12 @@ export function mountDetails(rs, state) {
           const range = rangeText(p);
           return (
             `<p><b>${esc(label)}</b>: ${dose2(p.mSv_day)} mSv/day to the organs, 5 g/cm² inside the body` +
-            `${p.mGy_day != null ? `; ${dose2(p.mGy_day)} mGy/day absorbed at the wall, where a dosimeter sits` : ''}${range ? `; ${esc(range)}` : ''}.</p>`
+            `${p.mGy_day != null ? `; ${dose2(p.mGy_day)} mGy/day absorbed at the wall, where a dosimeter sits` : ''}${range ? `; ${esc(range)}` : ''}.` +
+            // the storm's rate, with its wider range: no measurement checks it
+            (p.sep && Number.isFinite(p.sep.uSv_h)
+              ? ` Storm protons now ${dose2(p.sep.uSv_h)} µSv/h${p.sep.range && p.sep.range.uSv_h ? `, likely ${dose2(p.sep.range.uSv_h[0])} to ${dose2(p.sep.range.uSv_h[1])}` : ''} (model, not checked against a measurement).`
+              : '') +
+            `</p>`
           );
         })
         .join('');
