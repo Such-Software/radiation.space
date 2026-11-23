@@ -89,9 +89,10 @@ export const SETTINGS = {
   assist: {
     value: { stopPfu: 300 },
     label: 'Assist in a storm',
-    shown: 'in a big storm, fetches water panels until the >10 MeV flux passes 300 pfu, then shelters',
+    shown:
+      'in a big storm, fetches water panels until the shelter meets NASA’s guideline, then more only while the >10 MeV flux is under 300 pfu',
     reason:
-      'Played through the cycle-23 windows, stopping there gave the crew a lower dose and shorter storms than fetching every panel, which cost the commander more than the panels saved.',
+      'Assist always aims for the guideline the shelter star is built on. Past it, played through the cycle-23 windows, extra trips late in a big storm cost the commander more than the panels saved the crew.',
   },
   tcm: {
     value: {

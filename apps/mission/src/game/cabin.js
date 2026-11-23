@@ -7,7 +7,7 @@
  * nearest task.
  */
 import { setting } from '../settings.js';
-import { bestPanels, sectorDepths } from '../sim/dose.js';
+import { bestPanels, sectorDepths, thinnest } from '../sim/dose.js';
 import {
   RING,
   RACK,
@@ -207,13 +207,20 @@ export class Cabin {
     return assisting && (!this.fetching() || this.wanted().every((x) => x <= 0));
   }
 
+  /** The shelter's thinnest wall is still under NASA's guideline. */
+  short() {
+    return thinnest(sectorDepths(this.plan.wall, this.plan.shelter, this.run.panels)) < this.plan.guideline;
+  }
+
   /**
-   * Is a trip to the rack still worth it for Assist? Only for a big storm, and only while the flux
-   * is low: late in a big storm a trip costs the commander more than the panel saves the crew, and
-   * a small one is over before the panels would matter.
+   * Is a trip to the rack still on Assist's list? Only in a big storm. There Assist always brings
+   * the shelter up to NASA's guideline, however high the flux; past that it fetches more only
+   * while the flux is low, since late in a big storm a trip costs the commander more than the
+   * panel saves the crew. A small storm is over before the panels would matter.
    */
   fetching() {
-    return !!this.focusStorm?.full && this.run.fluxNow() < setting('assist').stopPfu;
+    if (!this.focusStorm?.full) return false;
+    return this.short() || this.run.fluxNow() < setting('assist').stopPfu;
   }
 
   /** Assist's push vector. */
@@ -222,10 +229,13 @@ export class Cabin {
     let goal;
     if (this.storm) {
       const need = this.wanted();
-      // the thinnest sector that still wants a panel, else any with room
-      const depth = (i) => this.plan.shelter[i].structure + this.run.panels[i] * 10;
-      const order = need.map((_, i) => i).sort((a, b) => depth(a) - depth(b));
-      let k = order.find((i) => need[i] > 0);
+      // under the guideline, the thinnest sector with room; then the thinnest that still wants a
+      // panel; when carrying and nothing is wanted, any with room
+      const depth = sectorDepths(this.plan.wall, this.plan.shelter, this.run.panels);
+      const order = need.map((_, i) => i).sort((a, b) => depth[a] - depth[b]);
+      let k = this.short()
+        ? order.find((i) => this.room(i) > 0 && depth[i] < this.plan.guideline)
+        : order.find((i) => need[i] > 0);
       if (k == null) k = -1;
       if (this.carrying) {
         const kk = k >= 0 ? k : (order.find((i) => this.room(i) > 0) ?? 0);

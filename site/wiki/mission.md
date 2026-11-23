@@ -159,8 +159,11 @@ arrive along the magnetic field and fill the space around the ship.
   game's. Water panels wait in a rack in the galley, far from the shelter. A trip out of the
   shelter during a storm costs you dose at the hull's rate, so the commander often ends with the
   highest dose of the crew, and the crew dose the game scores is the highest of the four. Assist
-  makes that trade the way the game's own playthroughs favored: in a big storm it carries panels
-  while the flux is low, then shelters; in a small one it only shelters.
+  makes that trade this way: in a big storm it always carries panels until the shelter's thinnest
+  wall meets NASA's guideline, however high the flux, and more only while the flux is low; in a
+  small one it only shelters. In the 2001 window one storm on each transit peaks too soon after
+  its alert for it to get there (2 April on the fast one, 22 November on the economy one), so
+  there Assist misses the shelter star.
 - **Course corrections.** Real cruises coast for months between a handful of short
   trajectory-correction maneuvers. The game flies two: turn the ship to the burn attitude with its
   thrusters, then hold it while the engine fires and its thrust twists the ship. Pointing error
