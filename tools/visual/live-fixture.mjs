@@ -22,7 +22,8 @@
  * The harness lays live-s1 over live (tools/visual/browser.mjs liveDir).
  *
  * What is copied: latest/ (every feed's window, the summary, storms.json), archive/index.json, each
- * feed's per-year index, the rollups, and the Kp day files (Kp has no rollups). NOW defaults to
+ * feed's per-year index, the rollups, the Kp day files (Kp has no rollups) and the dose history's
+ * day files (derived/YYYY/). NOW defaults to
  * the newest upstream row rounded up to five minutes; views.mjs FIXTURE_NOW must equal it.
  */
 import fs from 'node:fs';
@@ -152,7 +153,9 @@ function collect(from, to) {
     r === 'archive/index.json' ||
     (/^archive\/[a-z0-9]+\/\d{4}\/index\.json$/.test(r) && !unread.test(r)) ||
     (/^archive\/[a-z0-9]+\/rollup\//.test(r) && !unread.test(r)) ||
-    /^archive\/kp\/\d{4}\/[\d-]+\.ndjson$/.test(r);
+    /^archive\/kp\/\d{4}\/[\d-]+\.ndjson$/.test(r) ||
+    // the server's dose history, which a replay's card and drawer read
+    /^derived\/\d{4}\/[\d-]+\.ndjson$/.test(r);
   fs.rmSync(to, { recursive: true, force: true });
   for (const r of files.filter(keep)) {
     fs.mkdirSync(path.dirname(path.join(to, r)), { recursive: true });
