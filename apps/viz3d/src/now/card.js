@@ -151,6 +151,7 @@ export function mountNow(rs) {
     $('now-src').textContent = c.archival
       ? `Archival · ${archiveSources(c.backfilled)}`
       : 'Recorded by this site · NOAA SWPC';
+    renderDose(hl, c);
     const note = hl.levels.S > 0;
     $('now-replay').hidden = !note;
     if (note) $('now-replay').textContent = REPLAY_NOTE;
@@ -285,21 +286,31 @@ export function mountNow(rs) {
     });
   }
 
-  function renderDose(hl) {
-    const d = doseNow({
-      summary: state.summary,
-      full: details.full,
-      now: Date.now(),
-      sLevel: hl.levels.S || 0,
-    });
+  /**
+   * The dose line: live, the server's dose now; off live (`c`, the conditions at the clock's
+   * time), the dose the server computed for that moment (its history, live/dosehistory.js).
+   */
+  function renderDose(hl, c = null) {
+    const sLevel = hl.levels.S || 0;
+    const d = !c
+      ? doseNow({ summary: state.summary, full: details.full, now: Date.now(), sLevel })
+      : c.dose
+        ? doseNow({ summary: { derived: c.dose }, full: null, now: c.t, sLevel })
+        : { ok: false, reason: c.doseLoading ? 'loading' : 'absent' };
     state.dose = d;
     const body = $('now-dose-body');
     $('now-dose').classList.toggle('off', !d.ok);
     if (!d.ok) {
-      body.innerHTML = `<p class="nc-na">Dose model unavailable</p>`;
+      body.innerHTML = `<p class="nc-na">${
+        !c
+          ? 'Dose model unavailable'
+          : c.doseLoading
+            ? 'Loading the dose for this time'
+            : 'No dose computed for this time'
+      }</p>`;
       return;
     }
-    const storm = stormText(d.storm);
+    const storm = stormText(d.storm, c ? 'Storm protons then' : undefined);
     // The likely range, not the model's single value, which Details keeps: one number from a model
     // good to these factors would read as a measurement.
     body.innerHTML =

@@ -245,13 +245,18 @@ Off live (live-ux 7.6) the card describes the clock's time, from the conditions 
 measured channels), each row shows its feed at that time, or "No record at this time" in a gap,
 or "Not recorded before 22 Nov" before the feed's first day; a value never stands in for a
 missing one. The sparklines are the 24 hours up to that time, built by the ingest job's own
-`spark.mjs` from the series. The server's dose is for the present only, so it leaves the card;
-while S is 1 or more, one line says "Measured values. The 3D view does not draw measured solar
+`spark.mjs` from the series. The dose line is the one the server computed for that moment, read
+from its dose history (`live/derived/YYYY/YYYY-MM-DD.ndjson`, live-data.md) by
+`apps/viz3d/src/live/dosehistory.js`, with the likely range from the same factors; during an event
+it reads "Storm protons then", and where the server has no row it says so. While S is 1 or more, one line says "Measured values. The 3D view does not draw measured solar
 protons." The source line reads "Recorded by this site", or "NOAA archival data" for the
 historical library. Modeled: the card collapses to "No measurements for this time", why (before
 the record, a gap of every feed, the future) and Go live. Details follows: the scales and
-messages as they read then, its five charts over the 24 hours up to the clock, and the page's own
-model inputs.
+messages as they read then, its five charts over the 24 hours up to the clock, and that dose with
+its inputs (else the page's own model inputs). The Dose and spectra drawer computes with the same
+inputs: off live, the Kp, φ and fitted event spectrum of the history row at the clock's time; live,
+those of the server's dose now. A measured event is used in 'rate' mode when no simulated event is
+on, and the drawer says so.
 
 On a desktop the card is the top of the left column and Details expands it in place; under
 640 px of height it shows as a one-line pill. On a phone it is a two-line header (in a storm, the

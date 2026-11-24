@@ -12,12 +12,18 @@ same rows.
 | Mode                         | Caller                              | Rows from                                                |
 | ---------------------------- | ----------------------------------- | -------------------------------------------------------- |
 | Live                         | the live job, every five-minute run | the feeds of this run and the archive                    |
-| Replay, hour not yet derived | the browser                         | the archive or library day files of t and the day before |
+| Replay, hour not yet derived | the browser (not yet)               | the archive or library day files of t and the day before |
 | Model mode                   | nobody: the visitor sets the inputs |                                                          |
 
 The live job's call is in `services/ingest/physics.mjs`: it reads the archive back from the
 protons window until an event in progress has its start and the day before it, up to
 `sepLookbackDays` (14), and publishes the result in dose now (live-data.md).
+
+The browser reads those results rather than computing them: live, the inputs of the server's dose
+now (`summary.derived.inputs`); in a replay, the row of the server's dose history that holds at the
+clock's time (`apps/viz3d/src/live/dosehistory.js`). The Now card prints that row's dose and the
+Dose and spectra drawer takes its Kp, φ and event spectrum. An hour the history does not cover has
+no dose on the card, and the drawer falls back to its own assumed inputs.
 
 ## The contract
 
@@ -99,8 +105,6 @@ raises a code without a text, or a text has no raiser.
 
 ## Not yet
 
-- Their use in the browser: the live scenario from `summary.derived.inputs`, and replay from the
-  derived history (`derive.mjs` publishes both; see live-data.md, "Dose now").
 - For GOES-16 onward, comparing the fitted spectrum with SWPC's 13 differential channels (a
   reported number, not a gate).
 - φ from neutron monitors, hourly, and the licensing switch that goes with it.

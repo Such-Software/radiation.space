@@ -67,12 +67,22 @@ export const KP_DEFAULT = 2;
  * Kp for the probe's cutoffs (the Dose and spectra drawer), and so for the inputs Details lists
  * when there is no server dose: the server's (the Now card's dose input) while the clock is live
  * and the derived product is valid, else SWPC's newest 3-hour value while it is current, else the
- * default. Off live it is the default until replay gives the value at the clock's time.
+ * default. Off live it is the one the server's dose used at the clock's time (`replay`, a compact
+ * entry of its history, live/dosehistory.js), else the default.
  * { value, measured, basis }. Pure.
  */
-export function kpForProbe({ live, summary, now }) {
+export function kpForProbe({ live, summary, now, replay = null }) {
   const none = (why) => ({ value: KP_DEFAULT, measured: false, basis: `assumed, Kp ${KP_DEFAULT}: ${why}` });
-  if (!live) return none('the clock is not live');
+  if (!live) {
+    const k = replay && replay.inputs && replay.inputs.kp;
+    if (k && Number.isFinite(k[0]) && k[1] !== 'default')
+      return {
+        value: k[0],
+        measured: true,
+        basis: `Kp ${kpText(k[0])}, ${KP_SRC[k[1]] || 'measured'}, as the card's dose for this time`,
+      };
+    return none(replay ? 'no measurement at this time' : 'the clock is not live');
+  }
   const d = summary && summary.derived;
   const k = d && isValid(d, now) && d.inputs && d.inputs.kp;
   if (k && Number.isFinite(k[0]) && k[1] !== 'default')
@@ -87,19 +97,20 @@ export function kpForProbe({ live, summary, now }) {
 /**
  * φ for the Dose and spectra drawer: the one the visitor or the link set, else, while the clock is
  * live and the server's dose is valid, the server's (the Now card's dose input), so the drawer and
- * the card compute the same present; else the scene's own. `origin` is who set the scene's φ
+ * the card compute the same present; off live, the one of the server's dose for the clock's time
+ * (`replay`); else the scene's own. `origin` is who set the scene's φ
  * (live/adjust.js). { value, basis, server }. Pure.
  */
-export function phiForProbe({ live, summary, now, phi, origin }) {
+export function phiForProbe({ live, summary, now, phi, origin, replay = null }) {
   if (origin === 'you' || origin === 'link')
     return { value: phi, basis: `set by ${origin === 'you' ? 'you' : 'the link'}`, server: false };
-  const d = live && summary && summary.derived;
-  const p = d && isValid(d, now) && d.inputs && d.inputs.phi;
+  const d = live ? summary && summary.derived : replay;
+  const p = d && (!live || isValid(d, now)) && d.inputs && d.inputs.phi;
   if (p && Number.isFinite(p[0])) {
     const month = monthText(p[2]);
     return {
       value: Math.round(p[0]),
-      basis: `${p[1] === 'monthly' ? 'published monthly value' : 'published'}${month ? `, ${month}` : ''}, as the Now card's dose`,
+      basis: `${p[1] === 'monthly' ? 'published monthly value' : 'published'}${month ? `, ${month}` : ''}, as the Now card's dose${live ? '' : ' for this time'}`,
       server: true,
     };
   }
@@ -390,8 +401,11 @@ export function countedText(s) {
   return late ? ` since ${utcDay(from)} (the event began ${utcDay(s.since)})` : ` since ${utcDay(from)}`;
 }
 
-/** The storm sentence of the dose line (µSv/h is allowed here only, D6), or null. */
-export function stormText(storm) {
+/**
+ * The storm sentence of the dose line (µSv/h is allowed here only, D6), or null. `lead` names the
+ * moment: now, or then in a replay.
+ */
+export function stormText(storm, lead = 'Storm protons now') {
   if (!storm) return null;
   if (storm.kind === 'missing') return "Does not include this storm's protons yet.";
   const parts = storm.places
@@ -403,7 +417,7 @@ export function stormText(storm) {
       const ev = Number.isFinite(s.event_mSv) ? `${dose2(s.event_mSv)} mSv${countedText(s)}` : '';
       return `${p.inline} ${[rate, ev].filter(Boolean).join(', ')}`;
     });
-  return `Storm protons now: ${parts.join('; ')}.`;
+  return `${lead}: ${parts.join('; ')}.`;
 }
 
 /** "likely 0.37 to 1.1 mSv/day" for a place with a range (", the model likely low" with a bias), else ''. */

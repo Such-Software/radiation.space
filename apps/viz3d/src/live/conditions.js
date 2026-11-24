@@ -19,6 +19,7 @@ import { createLive, fresh } from '../live.js';
 import { rsApp } from '../now/rsapp.js';
 import { createSeries } from '../../../shared/series/client.js';
 import { spark as sparkOf } from '../../../../services/ingest/spark.mjs';
+import { createDoseHistory } from './dosehistory.js';
 
 /** The feeds whose record makes a time Recorded (live-ux 7.1), in the card's order. */
 export const RECORD_FEEDS = Object.freeze(['protons', 'xrays', 'kp', 'wind', 'mag']);
@@ -157,6 +158,8 @@ export function installLive(app) {
   const fromDisk = globalThis.location?.protocol === 'file:';
   const series = createSeries({ poll: 0, live, ...(fromDisk ? { fetch: null } : {}) });
   rs.provide('series', series);
+  // The server's dose at the clock's time, off live (live/dosehistory.js)
+  const doseHistory = createDoseHistory(fromDisk ? { fetch: null } : {});
 
   let cond = conditionsAt({ st, series, now: Date.now() }, st.ms);
   let sent = '';
@@ -225,6 +228,13 @@ export function installLive(app) {
         .then(() => refresh());
     }
     cond = conditionsAt({ st, series, now: Date.now() }, st.ms);
+    // Off live with a record, the dose the server computed for that moment: undefined while its
+    // day loads, null where it has none.
+    if (cond.mode === 'recorded') {
+      const d = doseHistory.at(cond.t, () => refresh());
+      cond.dose = d || null;
+      cond.doseLoading = d === undefined;
+    }
     if (cond.loading && !pending) {
       pending = series
         .prefetch(st.ms, st.playing ? st.rate : 0)
@@ -244,7 +254,7 @@ export function installLive(app) {
     const key =
       cond.mode === 'live'
         ? 'live'
-        : `${cond.mode}|${Math.floor(cond.t / 60e3)}|${cond.loading}|${cond.archival}|${s ? RECORD_FEEDS.map((f) => s.feeds[f]?.newest).join() : ''}`;
+        : `${cond.mode}|${Math.floor(cond.t / 60e3)}|${cond.loading}|${cond.archival}|${s ? RECORD_FEEDS.map((f) => s.feeds[f]?.newest).join() : ''}|${cond.dose ? cond.dose.t : cond.doseLoading ? 'loading' : ''}`;
     if (key !== sent) {
       sent = key;
       rs.emit('conditions', { ...cond, spark: cond.mode === 'recorded' ? spark.doc : null });
@@ -301,6 +311,8 @@ export function installLive(app) {
     series,
     /** The conditions at the clock's time, as the card shows them. */
     conditions: () => cond,
+    /** The server's dose entry at the clock's time off live (compact shape), or null. */
+    replayDose: () => (!st.live && cond.mode === 'recorded' ? cond.dose : null),
   };
   Object.assign(app, api);
   return { ...api, update };

@@ -515,6 +515,14 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 
 ### Fixed
 
+- Replays show the dose of the replayed moment. The Now card used to drop its dose line off live,
+  and the Dose and spectra drawer kept Kp 2, the scene's φ and no solar protons, so a replayed
+  storm looked as quiet as today. Both now read the server's dose history
+  (`live/derived/YYYY/YYYY-MM-DD.ndjson`) at the clock's time: the card prints that dose, its likely
+  range and "Storm protons then" during an event; the drawer computes with the measured Kp, φ and
+  the event spectrum fitted to GOES, and says so. Live, the drawer also uses the event spectrum of
+  the server's dose now (before, only Kp and φ). The drawer also recomputes when the server's inputs
+  land within a second of opening the page, which it used to miss.
 - Old `?tour=N` links open the stop they named before Space weather now moved first.
 - A run killed after appending no longer doubles the day files; a torn line no longer swallows the
   next row; the library alert no longer resolves between retries.

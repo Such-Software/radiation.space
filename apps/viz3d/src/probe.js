@@ -6,7 +6,9 @@
  *
  * The model runs in the engine (apps/shared/engine, architecture 5): one `probe` call per place and time,
  * latest wins, and a result for a place the visitor already left is dropped. The scenario is
- * probeScenario with Kp measured when the clock is live (architecture T16). The spectrum and the
+ * probeScenario with the inputs of the server's dose when it has them (architecture T16): live,
+ * its Kp, φ and the spectrum of a solar particle event in progress; off live, the same from its
+ * history at the clock's time (hud/panels.js, live/dosehistory.js). The spectrum and the
  * orbit tracker are drawn by the shared chart component (apps/shared/chart, chart.md T7), in the
  * component colors of apps/shared/palette.js.
  */
@@ -193,7 +195,8 @@ export class Probe {
     this.kp = () => ({ value: 2, measured: false, basis: 'default' });
     /** φ for the spectra and dose and where it came from: { value, basis } (hud/panels.js). */
     this.phi = () => ({ value: this.get().phi, basis: 'the scene' });
-    this.inputsKey = '';
+    /** The inputs of the last computation, as inputsKey() writes them; null before the first. */
+    this.usedKey = null;
     body.innerHTML = `
       <p class="dr-fail" id="p-fail" role="status" hidden></p>
       <div id="p-trk-slot"></div>
@@ -379,14 +382,12 @@ export class Probe {
       }
     }
     if (Math.abs(st.ms - this.lastMs) > 86400e3 && now - this.lastCalc > 1500) this.dirty = true;
-    // The server's φ and Kp arrive with the summary, after the first computation: recompute then.
+    // The server's φ, Kp and measured event arrive after the first computation, live with the
+    // summary and off live with the dose history: recompute when they differ from the ones the
+    // last computation used.
     if (now - (this.lastInputs || 0) > 1000) {
       this.lastInputs = now;
-      const key = `${this.phi().value}|${this.kp().value}`;
-      if (key !== this.inputsKey) {
-        if (this.inputsKey) this.dirty = true;
-        this.inputsKey = key;
-      }
+      if (this.usedKey != null && this.inputsKey() !== this.usedKey) this.dirty = true;
     }
     // one evaluation at a time: a newer request waits for the one in flight (architecture 5.3)
     if (!this.dirty || this.busy || now - this.lastCalc < 250) return;
@@ -396,11 +397,27 @@ export class Probe {
     this.compute(st);
   }
 
+  /** The inputs that come from outside the scene (φ, Kp, a measured event), as one string. */
+  inputsKey() {
+    const sep = !this.get().event.on && this.sep ? this.sep() : null;
+    return `${this.phi().value}|${this.kp().value}|${sep ? JSON.stringify(sep.spectrum) : ''}`;
+  }
+
   /** The scenario of the place now, and the label of the place, or null when there is no place yet. */
   scenario(st) {
+    this.usedKey = this.inputsKey();
     const kp = this.kp();
     const phi = this.phi();
-    const cond = { phi: phi.value, solar: st.solar, kp: kp.value, event: st.event, ms: st.ms };
+    // a solar particle event the server measured (panels.js), used when no simulated event is on
+    const measured = !st.event.on && this.sep ? this.sep() : null;
+    const cond = {
+      phi: phi.value,
+      solar: st.solar,
+      kp: kp.value,
+      event: st.event,
+      sep: measured ? measured.spectrum : null,
+      ms: st.ms,
+    };
     let place, label;
     if (this.loc === 'earth') {
       place = { kind: 'orbit', key: this.orbit };
@@ -432,7 +449,7 @@ export class Probe {
       place = { kind: 'ip', r_AU: Math.hypot(...p), hlon: lonDeg(p) };
       label = `free space at ${info.name}, r = ${place.r_AU.toFixed(2)} AU`;
     }
-    return { sc: probeScenario(cond, place, ORBITS), label, kp, phi };
+    return { sc: probeScenario(cond, place, ORBITS), label, kp, phi, measured };
   }
 
   /**
@@ -453,7 +470,7 @@ export class Probe {
 
   async compute(st) {
     const gen = this.gen;
-    const { sc, label, kp, phi } = this.scenario(st);
+    const { sc, label, kp, phi, measured } = this.scenario(st);
     const ev = st.event;
     const inside = this.loc === 'earth' || (this.loc === 'pin' && this.pin.kind === 'near');
     const stripWall = this.stripWall ? this.stripWall(this) : null;
@@ -480,9 +497,12 @@ export class Probe {
     this.dose = out.dose;
     this.result = out;
     const evOn = ev.on && !!sc.sep;
+    const sepNow = !evOn && !!measured;
+    const tag = evOn ? ' · event peak' : sepNow ? ' · solar particle event, measured' : '';
     if (this.onResult)
-      this.onResult(out, label + (evOn ? ' · event peak' : ''), out.raw.flags, {
+      this.onResult(out, label + tag, out.raw.flags, {
         on: evOn,
+        measured: sepNow ? { since: measured.since } : null,
         label: evOn ? SR.EVENTS[ev.key].label : '',
         rid: out.rid,
         evRid: out.evRid ?? null,
@@ -491,8 +511,8 @@ export class Probe {
         strip: out.strip || null,
       });
     this.el.querySelector('#p-what').textContent = this.shield
-      ? `Inside ${this.shield} g/cm² Al${evOn ? ' · event peak' : ''}`
-      : `${this.loc === 'earth' ? 'Orbit-averaged spectra' : 'Spectra'}${evOn ? ' · event peak' : ''}`;
+      ? `Inside ${this.shield} g/cm² Al${tag}`
+      : `${this.loc === 'earth' ? 'Orbit-averaged spectra' : 'Spectra'}${tag}`;
     this.el.querySelector('#p-kp').textContent =
       `φ ${phi.value} MV` +
       (inside ? ` · Kp ${kpText(kp.value)}${kp.measured ? ', measured' : ', assumed'}` : '');

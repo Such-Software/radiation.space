@@ -4,8 +4,9 @@
  * the card's line, the Adjust inputs sliders, SWPC's messages and the sources.
  *
  * Off live, Details describes the clock's time instead (live-ux 7.6): the scales and messages as
- * they read then, the 24 hours up to it in the charts, and the inputs this page's model uses
- * (the server's dose is for the present only).
+ * they read then, the 24 hours up to it in the charts, and the dose the server computed for that
+ * moment with its inputs (its history, live/dosehistory.js), else the inputs this page's model
+ * uses.
  *
  * Details is the one part of the card that reads more than the summary: when it opens it fetches
  * latest/derived.json (the full dose product). Its five charts (chart.md T8) read their rows
@@ -390,13 +391,20 @@ export function mountDetails(rs, state) {
     const m = s && freshEntry(s, 'mag', now);
     const wind = { pressure: w ? w.pressure : null, bz: m ? m.bz : null, fresh: !!w };
     const sLevel = (hl && hl.levels.S) || 0;
-    // the server's dose is for the present; off live this page's own inputs are listed
-    const d = off ? { ok: false } : doseNow({ summary: s, full, now, sLevel });
+    // live, the server's dose now; off live, the one it computed for the clock's time (its
+    // history), else this page's own inputs are listed
+    const c = state.cond;
+    const replay = off && c && c.dose ? c.dose : null;
+    const d = off
+      ? replay
+        ? doseNow({ summary: { derived: replay }, full: null, now, sLevel })
+        : { ok: false }
+      : doseNow({ summary: s, full, now, sLevel });
     const inputs = rs.last('inputs');
     const list = d.ok
       ? inputRows({
           full: d.source === 'full' ? full : null,
-          compact: s.derived,
+          compact: replay || s.derived,
           wind,
           sLevel,
         })
@@ -426,18 +434,18 @@ export function mountDetails(rs, state) {
             `${p.mGy_day != null ? `; ${dose2(p.mGy_day)} mGy/day absorbed at the wall, where a dosimeter sits` : ''}${range ? `; ${esc(range)}` : ''}.` +
             // the storm's rate, with its wider range: no measurement checks it
             (p.sep && Number.isFinite(p.sep.uSv_h)
-              ? ` Storm protons now ${dose2(p.sep.uSv_h)} µSv/h${p.sep.range && p.sep.range.uSv_h ? `, likely ${dose2(p.sep.range.uSv_h[0])} to ${dose2(p.sep.range.uSv_h[1])}` : ''} (model, not checked against a measurement).`
+              ? ` Storm protons ${replay ? 'then' : 'now'} ${dose2(p.sep.uSv_h)} µSv/h${p.sep.range && p.sep.range.uSv_h ? `, likely ${dose2(p.sep.range.uSv_h[0])} to ${dose2(p.sep.range.uSv_h[1])}` : ''} (model, not checked against a measurement).`
               : '') +
             `</p>`
           );
         })
         .join('');
-      html += `<p class="nd-acc">Model; the likely ranges come from its comparisons with dosimeters on the ISS (DOSIS, DOSTEL) and in cruise to Mars (MSL/RAD). Computed at ${esc(utcTime(d.t))}. ${wiki('dose', 'Method ›')}</p>`;
+      html += `<p class="nd-acc">Model; the likely ranges come from its comparisons with dosimeters on the ISS (DOSIS, DOSTEL) and in cruise to Mars (MSL/RAD). ${replay ? `Computed by the server for ${esc(String(d.t).slice(0, 10))} ${esc(utcTime(d.t))}, from the record of that time.` : `Computed at ${esc(utcTime(d.t))}.`} ${wiki('dose', 'Method ›')}</p>`;
       const words = d.flags.map((f) => flagWords(f.code)).filter(Boolean);
       if (words.length)
         html += `<ul class="nd-flags">${words.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>`;
     } else if (off) {
-      html += `<p class="nd-acc">The server computes the dose for the present only. For this time, the inputs above are the ones this page's model uses.</p>`;
+      html += `<p class="nd-acc">${off === 'recorded' && c && c.doseLoading ? 'Loading the dose the server computed for this time.' : 'The server has no dose for this time.'} The inputs above are the ones this page's model uses.</p>`;
     } else {
       html += `<p class="nd-acc">Dose model unavailable: the server's dose for this time has not arrived${d.reason === 'stale' ? ' or is out of date' : ''}. The inputs above are the ones this page's model uses.</p>`;
     }

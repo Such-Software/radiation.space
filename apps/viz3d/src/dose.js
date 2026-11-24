@@ -280,9 +280,11 @@ export class DosePanel {
     const ev = this.evi || {};
     el.querySelector('#d-ctx').innerHTML = whole
       ? `<b>Whole event:</b> ${esc(ev.label)}, solar protons and neutrons integrated over the event (fluence). It excludes the cosmic-ray background. Inside 1 AU the fluence scales as r⁻²; beyond 1 AU the model keeps the 1 AU value (conservative).`
-      : ev.on
-        ? `<b>Solar event running:</b> the solar-proton part uses the event's <i>peak</i> rate, which lasts hours, not days. Pick "Whole event" for the event total. Peak rates scale as r<sup>−2.7</sup> inside 1 AU.`
-        : `<b>Quiet conditions.</b> Sunlight and the ~1 keV solar wind are stopped within micrometers of a suit or hull; the dose here is from galactic cosmic rays${ev.inside ? ' and the trapped belts' : ''}. Solar particle events scale as r⁻² or steeper inside 1 AU. <button type="button" class="btn sm acc" id="d-start" data-tip="Starts the chosen reference event at the clock's time; the camera and the date stay where they are">Simulate a solar event here</button>`;
+      : ev.measured
+        ? `<b>Solar particle event, measured:</b> the solar-proton part is the spectrum fitted to GOES at this moment${ev.measured.since ? ` (the event began ${esc(String(ev.measured.since).slice(0, 16).replace('T', ' '))} UTC)` : ''}, held at that rate for the period chosen; a real event changes within hours. Measured at Earth; elsewhere the model scales it with distance from the Sun.`
+        : ev.on
+          ? `<b>Solar event running:</b> the solar-proton part uses the event's <i>peak</i> rate, which lasts hours, not days. Pick "Whole event" for the event total. Peak rates scale as r<sup>−2.7</sup> inside 1 AU.`
+          : `<b>Quiet conditions.</b> Sunlight and the ~1 keV solar wind are stopped within micrometers of a suit or hull; the dose here is from galactic cosmic rays${ev.inside ? ' and the trapped belts' : ''}. Solar particle events scale as r⁻² or steeper inside 1 AU. <button type="button" class="btn sm acc" id="d-start" data-tip="Starts the chosen reference event at the clock's time; the camera and the date stay where they are">Simulate a solar event here</button>`;
     const present = CATS.filter((c) => T.some((x) => x.cats[c.k] > 1e-3 * x.perDay));
     el.querySelector('#d-leg').innerHTML = present
       .map((c) => `<span><i style="background:${c.color}"></i>${c.name}</span>`)

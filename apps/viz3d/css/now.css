@@ -369,8 +369,8 @@ body.hide-panels #nowcard {
 }
 
 /* ---------------------------------------------------------------- off live (live-ux 7.6) */
-/* Recorded: the card describes the clock's time, its title the date; the server's dose is for
-   the present, so it leaves the card. Modeled: one line and Go live. */
+/* Recorded: the card describes the clock's time, its title the date, and the dose is the one the
+   server computed for that moment (its history). Modeled: one line and Go live. */
 .nc-age[data-tone='recorded'] {
   color: var(--warn);
 }
@@ -386,7 +386,6 @@ body.hide-panels #nowcard {
 .now[data-state='recorded'] {
   border-color: rgba(255, 207, 122, 0.22);
 }
-.now[data-state='recorded'] .nc-dose,
 .now[data-state='modeled'] .nc-head,
 .now[data-state='modeled'] .nc-line,
 .now[data-state='modeled'] .nc-chips,

@@ -14,6 +14,7 @@ import { createEngine } from '../../../shared/engine/client.js';
 import { locate } from '../scene/probes3d.js';
 import { isValid, kpForProbe, phiForProbe, KP_DEFAULT } from '../now/derived.js';
 import { rsApp } from '../now/rsapp.js';
+import { spectrumOf } from '../live/dosehistory.js';
 import { tapTips } from '../ui.js';
 import * as SR from '../../../../model/index.js';
 
@@ -59,7 +60,10 @@ export function installPanels(app) {
   probe.locate = locate;
   probe.isVisible = () => isOpen() && tab === 'spectra';
   dose.isVisible = () => isOpen() && tab === 'dose';
-  probe.kp = () => kpForProbe({ live: st.live, summary: rs.live && rs.live.summary, now: Date.now() });
+  // Off live, the inputs of the server's dose at the clock's time (live/dosehistory.js)
+  const replay = () => (st.live ? null : app.replayDose?.() || null);
+  probe.kp = () =>
+    kpForProbe({ live: st.live, summary: rs.live && rs.live.summary, now: Date.now(), replay: replay() });
   // Live, the drawer computes the present the Now card's dose does: the server's φ unless the
   // visitor or the link set one (now/derived.js phiForProbe).
   probe.phi = () =>
@@ -69,7 +73,17 @@ export function installPanels(app) {
       now: Date.now(),
       phi: st.phi,
       origin: (rs.last('inputs') || { origin: {} }).origin.phi,
+      replay: replay(),
     });
+  // A solar particle event the server measured: live, the one in the Now card's dose; off live,
+  // the one of its dose at the clock's time. The probe uses it when no simulated event is on.
+  probe.sep = () => {
+    const s = rs.live && rs.live.summary;
+    const d = st.live ? (s && s.derived && isValid(s.derived, Date.now()) ? s.derived : null) : replay();
+    const sep = d && d.inputs && d.inputs.sep;
+    const spectrum = spectrumOf(sep);
+    return spectrum ? { spectrum, since: sep.since || null } : null;
+  };
   // the check against measurement is the ISS orbit's absorbed dose inside the station
   probe.stripWall = (p) => (p.loc === 'earth' && MEASURED[p.orbit] ? SR.ISS_INTERIOR.id : null);
   probe.onPlace = ({ eyebrow, name, detail }) => {
