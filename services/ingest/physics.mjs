@@ -236,7 +236,7 @@ export function createPhysics({ root = ROOT, tables } = {}) {
       solarNeutrons: null,
       openL5: true,
       acr: true,
-      trappedCorr: true,
+      trappedCorr: false,
       neutronModel: 'ogo6',
       jovian: true,
       dateMs: dayMs,

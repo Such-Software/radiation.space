@@ -498,6 +498,13 @@ DOSTEL_2016 = (2016.41, 400.0, 286.0, 647.0)
 # 3.3 +- 0.1 in DOSIS-1 (2009) and 3.1 +- 0.1 in DOSIS-2 (2009-10) (Hofstaetter et al. 2012). Context
 # for the model's lower <Q>; no number below is computed from it.
 PASSIVE_Q = (3.1, 3.3)
+# DOSTEL in Columbus with the dose split into the part outside the South Atlantic Anomaly (GCR) and
+# the part inside it (trapped protons), absorbed dose in silicon, uGy/day: six-month means of the
+# "GCR_DLR" and "SAA_DLR" columns of Table 2 in Berger et al. (2020), J. Space Weather Space Clim.
+# 10, 34. (date, altitude km, AP8 epoch, GCR, SAA). The altitudes are ours (the ISS flew at about
+# 400 to 410 km in both periods), and so is the choice of AP8MAX for 2015 and AP8MIN for 2019.
+DOSTEL_SPLIT = ((datetime(2015, 4, 1, tzinfo=timezone.utc), 402.0, 'max', 102.0, 66.0),
+                (datetime(2019, 4, 1, tzinfo=timezone.utc), 410.0, 'min', 123.0, 138.0))
 
 
 def shielding_tables():
@@ -572,6 +579,29 @@ def shielding_tables():
                  '(DOSTEL, May 2016). The spread of the absorbed dose is the spread over the 11 locations in '
                  'Columbus, which sit at different depths; the interior distribution is one typical point. The '
                  'DOSTEL value is the highest of the end of May 2016 ("up to").' % (lo, hi, m_sv / H))
+    lines.append('\n## ISS Columbus, cosmic rays and trapped protons apart (DOSTEL, Berger et al. 2020, Table 2)\n')
+    lines.append('Absorbed dose in silicon, six-month means for January to June of 2015 and of 2019, the part '
+                 'outside the South Atlantic Anomaly (GCR) and the part inside it (SAA) apart, against the model '
+                 'inside the ISS interior distribution: its cosmic rays with the albedo and secondary particles, '
+                 'and its trapped protons from AP8 as it is and with the Armstrong & Colborn (2000) factor of 2. '
+                 'This is the comparison that decided the default: with the factor the trapped dose is 1.6 to 1.7 '
+                 'times the measurement, without it 0.8 to 0.9 times. The engine applied the factor by default '
+                 'until 2026-12-11. Altitudes and the AP8 epoch are our choices.\n')
+    lines.append('| period (phi, altitude, AP8) | GCR measured | GCR model | measured / model | SAA measured '
+                 '| SAA model, AP8 | measured / model | SAA model, AP8 x2 | measured / model |\n'
+                 '|---|---|---|---|---|---|---|---|---|')
+    for when, alt, sol, m_gcr, m_saa in DOSTEL_SPLIT:
+        ph = gcr.phi_for_date(when.year + (when.month - 0.5) / 12)
+        orb = Orbit.circular(alt, 51.6)
+
+        def si(**kw):
+            r_, _ = orbit_average(orb, Conditions(date=when, phi_MV=ph, kp=2, trapped_solar=sol, **kw))
+            return habitat.habitat_dose(r_, habitat.ISS_INTERIOR, target='Si')['mGy_day'] * 1e3
+        g = si(components=('gcr', 'albedo', 'secondary'))
+        t0 = si(components=('trapped',), trapped_correction='none')
+        t2 = si(components=('trapped',), trapped_correction='armstrong2000')
+        lines.append('| %d (phi %.0f, %g km, AP8%s) | %g | %.0f | %.2f | %g | %.0f | %.2f | %.0f | %.2f |' % (
+            when.year, ph, alt, sol.upper(), m_gcr, g, m_gcr / g, m_saa, t0, m_saa / t0, t2, m_saa / t2))
     try:
         from spacerad.dose import dose_depth
         lines.append('\n## Proton dose in Si behind Al, Aug 1972 SEP event fluence (Gy): Geant4 fold vs straight-ahead '

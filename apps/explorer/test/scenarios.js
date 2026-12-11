@@ -21,7 +21,7 @@ const base = {
   geoWorst: false,
   openL5: true,
   acr: true,
-  trappedCorr: true,
+  trappedCorr: false,
   neutronModel: 'ogo6',
   jovian: true,
   dateMs: Date.parse('2026-11-22T00:00:00Z'),

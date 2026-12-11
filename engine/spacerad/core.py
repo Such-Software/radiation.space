@@ -33,7 +33,9 @@ class Conditions:
     field_epoch: float = None             # decimal year for IGRF cutoff/L (default: date)
     trapped_field_epoch: float = None     # None -> native epochs: AP8MIN 1964, AP8MAX 1970 (as used by
                                           # Armstrong & Colborn 2000), AE8 1960 (~JC60, ECSS Table 9-1)
-    trapped_correction: str = 'armstrong2000'   # 'armstrong2000' (x2 p>15 MeV below 2000 km) | 'none'
+    trapped_correction: str = 'none'      # 'none' | 'armstrong2000' (x2 p>15 MeV below 2000 km). Off by
+                                          # default since 2026-12-11: on the ISS orbit it put the trapped dose
+                                          # 1.6 to 1.7 times above DOSTEL (Berger et al. 2020, Table 2)
     saa_drift: bool = True                # shift AP8/AE8 maps 0.3 deg/yr west from their epoch to `date`
     trapped_override: dict = None         # {'p': (E, F), 'e': (E, F)}: orbit-averaged omni spectra from
                                           # another model (e.g. AE9/AP9 IRENE output) replace AP8/AE8

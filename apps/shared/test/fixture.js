@@ -39,7 +39,7 @@ export async function fluenceSpectrum() {
     geoWorst: false,
     openL5: true,
     acr: true,
-    trappedCorr: true,
+    trappedCorr: false,
     jovian: true,
     dateMs: Date.parse('2026-11-22T00:00:00Z'),
     solarNeutrons: null,

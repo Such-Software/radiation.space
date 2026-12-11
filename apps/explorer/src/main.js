@@ -54,7 +54,7 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
     geoWorst: false,
     stormer: false,
     acr: true,
-    tcorr: true,
+    tcorr: false,
     nmodel: 'ogo6',
     tab: 'H',
     edges: {},

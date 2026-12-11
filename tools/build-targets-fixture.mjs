@@ -37,7 +37,7 @@ const base = {
   sepHours: 48,
   openL5: true,
   acr: true,
-  trappedCorr: true,
+  trappedCorr: false,
   neutronModel: 'ogo6',
   jovian: true,
   dateMs: Date.UTC(2026, 10, 14),

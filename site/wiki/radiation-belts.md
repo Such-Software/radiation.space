@@ -29,9 +29,13 @@ McIlwain parameter L and by B/B₀, the field strength relative to its minimum o
   they produce an unrealistic increase of low-altitude flux [@heynderickx_1996]. They are
   evaluated on their native epochs, as prescribed by ECSS [@ecss_e_st_10_04c], with the map
   shifted 0.3° per year westward to follow the drift of the anomaly [@armstrong_colborn_2000].
-- **Flight-data correction.** Below 2000 km, proton fluxes above 15 MeV are multiplied by 2, the
-  ratio of measured flux, dose and activation data from five missions to AP8, accurate to 25 %
-  [@armstrong_colborn_2000].
+- **Flight-data factor, off by default.** A compilation of flux, dose and activation data from
+  five missions put measured proton fluxes above 15 MeV at twice AP8 below 2000 km
+  [@armstrong_colborn_2000]. The model applied that factor until December 2026. Inside the
+  Space Station it made the trapped-proton dose 1.6 to 1.7 times what the DOSTEL telescopes
+  measure in the South Atlantic Anomaly; AP8 as it is comes out 14 to 19 % low
+  [@berger_2020]. The factor remains an option in the spectrum explorer and the Python engine.
+  Either way AP8 in low orbit is good to about a factor of 2.
 - **Browser implementation.** Orbit averages for a grid of orbits are precomputed with IRBEM
   ([precomputed tables](data.md)).
 

@@ -19,15 +19,19 @@ Unresolved discrepancies:
 - **SHIELDOSE-2 at thin depths.** For the August 1972 event, SHIELDOSE-2 and the Geant4 fold
   differ by more than the geometry accounts for, possibly through a normalization convention.
   Unresolved.
-- **Mean quality factor on the Space Station.** The model gives 1.7 to 1.9 against 3.1 to 3.3
+- **Mean quality factor on the Space Station.** The model gives 1.9 to 2.0 against 3.1 to 3.3
   measured by passive dosimeters at one location [@hofstatter_2012], because a point dose omits
   target fragments produced in the body. The DOSTEL telescopes' dose equivalent in 2016 implies
-  about 2.3 [@berger_2017], and the model's dose equivalent at the wall is 1.2 times that
-  measurement, so the two instruments disagree on which way the model errs.
+  about 2.3 [@berger_2017], and the model's dose equivalent at the wall is within 4 % of that
+  measurement, so the two instruments disagree on whether the model errs.
 - **Absorbed dose inside the Space Station.** Folded through the as-built shielding distribution
-  the website uses for the ISS, the model's absorbed dose is 1.3 to 1.8 times the DOSIS
-  measurement in Columbus. The thinnest sectors, whose end point of 3 g/cm² is an assumption,
-  carry most of the trapped-proton dose; behind a uniform 20 to 30 g/cm² the two agree better.
+  the website uses for the ISS, the model's absorbed dose falls inside the range the DOSIS
+  dosimeters measured in Columbus (measured over model 0.73 to 1.13). It did not until December
+  2026: a factor of 2 on AP-8 protons [@armstrong_colborn_2000] made the trapped part 1.6 to 1.7
+  times what the DOSTEL telescopes measure inside the South Atlantic Anomaly [@berger_2020], and
+  is now off by default. Without it the trapped part is 14 to 19 % low and the cosmic-ray part
+  9 to 13 % high. The thinnest sectors, whose end point of 3 g/cm² is an assumption, still carry
+  much of the trapped-proton dose, and one station at one inclination is all this rests on.
 
 ## Live solar particle spectra
 

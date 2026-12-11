@@ -83,13 +83,32 @@ def test_the_iss_interior_lies_between_its_thinnest_and_thickest_sectors(gcr_1AU
 @pytest.mark.parametrize('when, altitude_km, measured_uGy_day', [
     (datetime(2010, 7, 1, tzinfo=timezone.utc), 350.0, (195, 270)),
     (datetime(2012, 7, 1, tzinfo=timezone.utc), 400.0, (260, 360))])
-def test_iss_interior_dose_is_within_a_factor_of_two_of_dosis(when, altitude_km, measured_uGy_day):
+def test_iss_interior_dose_lies_in_the_range_dosis_measured(when, altitude_km, measured_uGy_day):
     """DOSIS passive dosimeters in Columbus (Berger et al. 2016): absorbed dose over 11 locations.
-    The model runs high: measured over model was 0.57 to 0.80 on 2026-12-11 (VALIDATION_RESULTS.md).
-    The bounds hold that known bias and catch anything worse; they are not a claim of accuracy."""
+    The model's one typical point should fall inside that spread, give or take 10 %. With the
+    Armstrong & Colborn factor on, as it was by default until 2026-12-11, it sat 25 % above it."""
     year = when.year + 0.5
     res, _ = orbit_average(Orbit.circular(altitude_km, 51.6),
                            Conditions(date=when, phi_MV=gcr.phi_for_date(year), kp=2))
     model = habitat.habitat_dose(res, habitat.ISS_INTERIOR)['mGy_day'] * 1e3
     lo, hi = measured_uGy_day
-    assert 0.5 < lo / model and hi / model < 1.0
+    assert 0.9 * lo < model < 1.1 * hi
+
+
+@pytest.mark.irbem
+@pytest.mark.parametrize('when, altitude_km, solar, gcr_uGy_day, saa_uGy_day', [
+    (datetime(2015, 4, 1, tzinfo=timezone.utc), 402.0, 'max', 102.0, 66.0),
+    (datetime(2019, 4, 1, tzinfo=timezone.utc), 410.0, 'min', 123.0, 138.0)])
+def test_cosmic_ray_and_trapped_dose_apart_agree_with_dostel(when, altitude_km, solar, gcr_uGy_day, saa_uGy_day):
+    """DOSTEL in Columbus, absorbed dose in silicon outside and inside the South Atlantic Anomaly
+    (Berger et al. 2020, Table 2; six-month means). Cosmic rays within 20 %, trapped protons from AP8
+    as it is within 35 %; the Armstrong & Colborn factor of 2 puts the trapped part 60 to 70 % high."""
+    phi = gcr.phi_for_date(when.year + 0.29)
+    orbit = Orbit.circular(altitude_km, 51.6)
+
+    def silicon(**kw):
+        res, _ = orbit_average(orbit, Conditions(date=when, phi_MV=phi, kp=2, trapped_solar=solar, **kw))
+        return habitat.habitat_dose(res, habitat.ISS_INTERIOR, target='Si')['mGy_day'] * 1e3
+    assert silicon(components=('gcr', 'albedo', 'secondary')) == pytest.approx(gcr_uGy_day, rel=0.20)
+    assert silicon(components=('trapped',)) == pytest.approx(saa_uGy_day, rel=0.35)
+    assert silicon(components=('trapped',), trapped_correction='armstrong2000') > 1.5 * saa_uGy_day

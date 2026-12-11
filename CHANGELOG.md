@@ -515,6 +515,16 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 
 ### Fixed
 
+- Dose inside the Space Station. The factor of 2 on AP8 protons above 15 MeV in low orbit
+  (Armstrong & Colborn 2000) is now an option, off by default, in both engines, the explorer and
+  the live job. Against the DOSTEL telescopes in Columbus, which give the dose outside and inside
+  the South Atlantic Anomaly apart (Berger et al. 2020), the model's cosmic-ray part was already
+  within 13 %, and its trapped part was 1.6 to 1.7 times too high with the factor and is 14 to
+  19 % low without it. The absorbed dose at the DOSIS epochs now falls inside the measured range
+  (measured over model 0.73 to 1.13, from 0.57 to 0.80), and the 2016 dose equivalent is within
+  4 %. The published ISS dose drops about 30 % (0.44 to 0.31 mGy/day at the explorer's
+  defaults); the likely range of absorbed dose narrows from 0.5-1.2 to 0.7-1.2 times the model.
+  `spacerad --trapped-correction` turns the factor on.
 - Dose behind thick walls. The proton and helium response matrices of every thickness were rerun
   in Geant4 with up to 100 000 primaries per energy bin (ten times more). Behind 100 g/cm² a
   handful of single-hit helium recoils had put the cosmic-ray dose equivalent at 2.0 ± 0.5

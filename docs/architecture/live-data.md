@@ -566,7 +566,7 @@ the physics (`physics.mjs`) assembles the parts that have their own owners:
   `sepMode: 'rate'`; `orbitDose` of `model/src/targets.js`: absorbed dose in water at the wall,
   dose equivalent 5 g/cm² deeper.
 - **Ranges**: the `dose_now` entry of `data/models.json`, factors around the model value from the
-  comparisons with measurements (0.7 to 2 for dose equivalent, 0.5 to 1.2 for absorbed dose).
+  comparisons with measurements (0.7 to 2 for dose equivalent, 0.7 to 1.2 for absorbed dose).
 
 | Place  | Label                                     | Scenario                                                           | Summary |
 | ------ | ----------------------------------------- | ------------------------------------------------------------------ | ------- |
@@ -623,7 +623,7 @@ estimated for the missing part.
 
   ```json
   "derived": { "t": "...", "valid_until": "...", "rev": "r-3f9c1a2b7e01",
-               "iss": [0.414, 0.565, null, null, [0.39, 1.2]], "deep": [0.256, 0.863, null, null, [0.6, 1.8]],
+               "iss": [0.287, 0.461, null, null, [0.32, 0.93]], "deep": [0.256, 0.863, null, null, [0.6, 1.8]],
                "inputs": { "phi": [908, "monthly", "2025-12"],
                            "kp": [2.67, "swpc_3h", "2026-11-18T15:00:00Z"],
                            "sep": null, "solar": "min" },

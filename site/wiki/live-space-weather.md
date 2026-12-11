@@ -121,19 +121,19 @@ the event began, added up run by run. A rate is never multiplied out to a day, b
 intensity changes by orders of magnitude within hours.
 
 For the inputs of late November 2026 (φ 908 MV, Kp 2, no event) the model gives the ISS crew
-0.41 mGy/day and 0.57 mSv/day, deep space 0.26 mGy/day and 0.86 mSv/day, and geostationary orbit
+0.29 mGy/day and 0.46 mSv/day, deep space 0.26 mGy/day and 0.86 mSv/day, and geostationary orbit
 1.2 mGy/day and 1.4 mSv/day. Inside the station's Columbus module, at the wall, passive
 dosimeters measured 0.26 to 0.36 mGy/day in 2012 [@berger_2016], and the DOSTEL telescopes up to
 0.647 mSv/day dose equivalent at the end of May 2016 [@berger_2017].
 
 **How far to trust it.** Each number comes with a likely range: 0.7 to 2 times the model value
-for dose equivalent and 0.5 to 1.2 times for absorbed dose, rounded outward. The ranges come
+for dose equivalent and 0.7 to 1.2 times for absorbed dose, rounded outward. The ranges come
 from the comparisons in the [validation results](validation.md), each made where the detector
 sat: the DOSIS and DOSTEL measurements through the station's shielding distribution
 [@berger_2016] [@berger_2017] and the MSL/RAD instrument in cruise to Mars [@zeitlin_2013]. For
-dose equivalent they point both ways (measured over model 0.81 on the ISS, about 1.2 in cruise),
+dose equivalent they point both ways (measured over model 1.04 on the ISS, about 1.2 in cruise),
 and passive dosimeters measured a mean quality factor of 3.1 to 3.3 at one Columbus location
-[@hofstatter_2012] against the model's 1.7 to 1.9, so the range is wide on both sides and no
+[@hofstatter_2012] against the model's 1.9 to 2.0, so the range is wide on both sides and no
 direction is claimed. The same factors are applied to the organ value 5 g/cm² deeper, on the
 model's own account of what that tissue stops. No
 measurement checks the solar-particle dose from a live spectrum; its range is wider, spanning

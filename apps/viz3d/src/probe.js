@@ -571,7 +571,7 @@ export class Probe {
 
   // Daily mean of the instantaneous model vs the IRBEM orbit average: the instantaneous profile uses an
   // eccentric dipole, which is good above ~2000 km but makes the SAA too wide in LEO. Scale it so the
-  // daily mean equals the IRBEM/IGRF orbit average the probe uses (p with the Armstrong-Colborn correction).
+  // daily mean equals the IRBEM/IGRF orbit average the probe uses (AP8 protons as the model gives them, without the Armstrong-Colborn factor).
   norm(o, solar) {
     this.norms = this.norms || {};
     const id = o.key + solar;
@@ -586,7 +586,7 @@ export class Probe {
       lp += s.p / n;
       le += s.e / n;
     }
-    const ip = integ(ORBITS.EP, r['p_' + solar], 10),
+    const ip = integ(ORBITS.EP, r['p_' + solar + '_raw'], 10),
       ie = integ(ORBITS.EE, r['e_' + solar], 0.5);
     return (this.norms[id] = { p: lp > 0 ? ip / lp : 1, e: le > 0 ? ie / le : 1, ip, ie });
   }

@@ -62,20 +62,25 @@ integrated over the selected duration, and placed on a logarithmic scale of refe
   1.44 mSv/day at the wall for that cruise ([validation](validation.md)), and the model at the
   detector's depth is itself low, measured over model about 1.3.
 - On the Space Station orbit (400 km, 51.6°), absorbed dose in water behind the ISS interior
-  distribution ([shielding](shielding.md#habitats)) is 0.43 mGy/day with the AP-8 solar-minimum
-  belts and 0.32 mGy/day with the solar-maximum belts. Passive dosimeters at 11 locations in the
+  distribution ([shielding](shielding.md#habitats)) is 0.32 mGy/day with the AP-8 solar-minimum
+  belts and 0.26 mGy/day with the solar-maximum belts. Passive dosimeters at 11 locations in the
   Columbus module measured 0.195 to 0.36 mGy/day [@berger_2016]. Behind a single 10 g/cm² wall
-  the model gives 0.89 mGy/day: most of the Station's mass lies well beyond 10 g/cm², and trapped
-  protons, which dominate in low Earth orbit, are strongly attenuated by it. The result depends
+  the model gives 0.53 mGy/day: most of the Station's mass lies well beyond 10 g/cm², and trapped
+  protons are strongly attenuated by it. The result depends
   mainly on the thinnest sectors: closing the distribution at 1 or 5 g/cm² instead of 3 gives
-  0.50 or 0.40 mGy/day at solar minimum.
+  0.36 or 0.30 mGy/day at solar minimum.
 - At the epochs of the DOSIS measurements (mid-2010 at 350 km and mid-2012 at 400 km, φ from the
-  monthly table), the Python engine gives 0.34 and 0.45 mGy/day inside the same distribution, so
-  the model's absorbed dose is 1.3 to 1.8 times the measured range. For dose equivalent, the
+  monthly table), the Python engine gives 0.27 and 0.32 mGy/day inside the same distribution,
+  both inside the measured ranges (measured over model 0.73 to 1.13). For dose equivalent, the
   DOSTEL telescopes in Columbus measured up to 0.647 mSv/day at the end of May 2016
-  [@berger_2017], 0.81 times the model's 0.80 mSv/day at the wall. The rows are in
+  [@berger_2017], 1.04 times the model's 0.62 mSv/day at the wall. The rows are in
   [validation](validation.md).
-- The model mean quality factor on the Station, 1.7 to 1.9, is below the 3.1 to 3.3 the passive
+- With the dose split into cosmic rays and trapped protons, as the DOSTEL telescopes measured
+  it in 2015 and 2019 [@berger_2020], the model's cosmic-ray part is 9 to 13 % high and its
+  trapped part 14 to 19 % low. A factor of 2 on AP-8 protons from flight data
+  [@armstrong_colborn_2000], which the model applied until December 2026, put the trapped part
+  1.6 to 1.7 times above the measurement; it is now an option, off by default.
+- The model mean quality factor on the Station, 1.9 to 2.0, is below the 3.1 to 3.3 the passive
   dosimeters measured at one location in 2009 and 2010 [@hofstatter_2012], since a point dose
   omits target fragments produced inside the body; DOSTEL's 2016 values give about 2.3.
 

@@ -50,10 +50,10 @@
       "id": "trapped",
       "name": "Trapped protons and electrons",
       "page": "radiation-belts",
-      "method": "AP8 and AE8 through IRBEM on their native field epochs, with the South Atlantic Anomaly drifted 0.3° per year; low-orbit protons above 15 MeV doubled.",
-      "checked_against": "The flight data compiled by Armstrong & Colborn (2000), ±25 %.",
-      "expect": "±25 % above 15 MeV below 2000 km. A factor 2 to 3 below 15 MeV and in medium Earth orbit.",
-      "refs": ["sawyer_vette_1976", "vette_1991", "armstrong_colborn_2000", "irbem"]
+      "method": "AP8 and AE8 through IRBEM on their native field epochs, with the South Atlantic Anomaly drifted 0.3° per year. A factor of 2 on low-orbit protons above 15 MeV from flight data is an option, off by default.",
+      "checked_against": "Trapped-proton dose inside the ISS Columbus module, DOSTEL 2015 and 2019 (Berger et al. 2020): measured over model 1.16 and 1.23. With the factor of 2 of Armstrong & Colborn (2000): 0.58 and 0.62.",
+      "expect": "A factor of 2 in low Earth orbit, either way, by orbit and solar cycle; 20 % low on the ISS orbit. A factor 2 to 3 below 15 MeV and in medium Earth orbit.",
+      "refs": ["sawyer_vette_1976", "vette_1991", "armstrong_colborn_2000", "berger_2020", "irbem"]
     },
     {
       "id": "trapped_acr",
@@ -221,10 +221,10 @@
       "page": "live-space-weather",
       "method": "The site's model run by the live job for the measured inputs above, at three places: the ISS crew inside the station's shielding distribution, deep space near Earth and geostationary orbit, both behind 10 g/cm² of aluminum. Absorbed dose in water at the wall and dose equivalent 5 g/cm² deeper, per day; during a solar particle event, its present rate per hour and the dose since the event began, apart from the steady part.",
       "checked_against": "Inside the ISS Columbus module, through the station's shielding distribution: absorbed dose against the DOSIS dosimeters in 2010 and 2012, dose equivalent against the DOSTEL telescopes in May 2016; and MSL/RAD in cruise to Mars against the model behind 10 g/cm². Each comparison is where the detector sat, at the wall; the published dose equivalent is 5 g/cm² deeper, and the same factors are applied to it.",
-      "expect": "Dose equivalent: measured over model 0.79 on the ISS (DOSTEL, May 2016) and about 1.3 in cruise (MSL/RAD), so no consistent direction; with only two comparisons, and a mean quality factor that passive dosimeters measured higher than the model's (3.1 to 3.3 at one Columbus location, against 1.7 to 1.9), the likely range is 0.7 to 2 times the model value. Absorbed dose: measured over model 0.57 to 0.79 on the ISS and 1.09 in cruise, so 0.5 to 1.2 times. Solar-particle dose from a live spectrum is not checked against any measurement.",
+      "expect": "Dose equivalent: measured over model 1.04 on the ISS (DOSTEL, May 2016) and about 1.2 in cruise (MSL/RAD); with only two comparisons, and a mean quality factor that passive dosimeters measured higher than the model's (3.1 to 3.3 at one Columbus location, against 1.9 to 2.0), the likely range is 0.7 to 2 times the model value. Absorbed dose: measured over model 0.73 to 1.13 on the ISS and 1.09 in cruise, so 0.7 to 1.2 times. Solar-particle dose from a live spectrum is not checked against any measurement.",
       "range": {
         "mSv": [0.7, 2],
-        "mGy": [0.5, 1.2]
+        "mGy": [0.7, 1.2]
       },
       "refs": ["berger_2016", "berger_2017", "hofstatter_2012", "zeitlin_2013", "koontz_2005"]
     }

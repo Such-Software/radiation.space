@@ -107,7 +107,7 @@
       "lo": 10,
       "hi": 400,
       "component": "trapped",
-      "value": 29.57384574572355
+      "value": 15.522490508143232
     },
     {
       "name": "ISS trapped e 1-7",
@@ -719,7 +719,7 @@
       "lo": 10,
       "hi": 400,
       "component": "trapped",
-      "value": 2113.556461010101
+      "value": 1910.3995109720925
     },
     {
       "name": "GTO max trapped p 1-10",
@@ -1209,16 +1209,16 @@
       "case": "r14",
       "habitat": "iss",
       "extra": 0.0,
-      "mGy_day": 0.4459941049576229,
-      "mSv_day": 0.7656730434951304
+      "mGy_day": 0.31662359235645604,
+      "mSv_day": 0.5953577117820765
     },
     {
       "name": "ISS orbit, ISS interior, organ depth",
       "case": "r14",
       "habitat": "iss",
       "extra": 5.0,
-      "mGy_day": 0.35079158246074993,
-      "mSv_day": 0.635246574858828
+      "mGy_day": 0.2721374445352069,
+      "mSv_day": 0.5305705279877077
     }
   ],
   "spectra": {

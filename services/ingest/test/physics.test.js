@@ -165,7 +165,7 @@ test("at the explorer's defaults the places are the 3D view's dose strip numbers
   assert.deepEqual(
     PLACES.map((p) => [p.id, places[p.id].mGy_day, places[p.id].mSv_day]),
     [
-      ['iss', 0.44, 0.631],
+      ['iss', 0.313, 0.527],
       ['deep', 0.381, 1.22],
       ['geo', 1.28, 1.8],
     ],
@@ -254,7 +254,7 @@ test("the server's event dose is the model's for the same scenario, as the brows
     EE: ORBITS.EE,
     openL5: true,
     acr: true,
-    trappedCorr: true,
+    trappedCorr: false,
     neutronModel: 'ogo6',
     jovian: true,
     dateMs: day,
@@ -477,5 +477,5 @@ test('flags, the ACR threshold and the revision files hold to their owners', () 
   for (const f of files) assert.ok(fs.existsSync(path.join(ROOT, f)), f);
   assert.match(revOf(files), /^r-[0-9a-f]{12}$/);
   const entry = MODELS.models.find((m) => m.id === 'dose_now');
-  assert.deepEqual(entry.range, { mSv: [0.7, 2], mGy: [0.5, 1.2] });
+  assert.deepEqual(entry.range, { mSv: [0.7, 2], mGy: [0.7, 1.2] });
 });

@@ -130,7 +130,7 @@ def test_low_orbit_sees_the_magnetosphere_at_work(date):
     assert 'solar_wind' not in leo.components('H')
     assert np.all(series['Rc'] >= 0) and series['Rc'].max() < 17.5
     assert 0 < series['p10'].max() and (series['p10'] > 0).mean() < 0.3         # trapped protons only in the anomaly
-    assert any('Armstrong' in f for f in leo.flags)
+    assert not any('Armstrong' in f for f in leo.flags)          # the x2 flight-data factor is opt-in
 
 
 @pytest.mark.irbem

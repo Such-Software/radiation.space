@@ -43,7 +43,8 @@ def test_a_date_outside_the_phi_table_is_refused_with_a_reason(tmp_path):
 
 @pytest.mark.irbem
 def test_point_run_in_the_south_atlantic_anomaly(tmp_path, capsys):
-    main(['point', '--alt', '500', '--lat', '-30', '--lon', '-45', '--phi', '600', '--no-plot', '--out', str(tmp_path / 'saa')])
+    main(['point', '--alt', '500', '--lat', '-30', '--lon', '-45', '--phi', '600', '--trapped-correction', '--no-plot',
+          '--out', str(tmp_path / 'saa')])
     out = capsys.readouterr().out
     assert 'trapped' in out and 'Armstrong' in out
 

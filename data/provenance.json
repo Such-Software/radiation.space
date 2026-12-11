@@ -167,8 +167,8 @@
           "basis": "standard + primary"
         },
         {
-          "used_for": "LEO trapped-proton correction ×2 above 15 MeV below 2000 km (±25 %); SAA drift 0.3°/yr west",
-          "refs": ["armstrong_colborn_2000"],
+          "used_for": "SAA drift 0.3°/yr west; optional LEO trapped-proton factor ×2 above 15 MeV below 2000 km (off by default since 2026-12-11, see berger_2020)",
+          "refs": ["armstrong_colborn_2000", "berger_2020"],
           "detail": "SAIC-TN-99020 (NTRS 20000021571): APEX, CRRES, NOAA, LDEF, DMSP flux/dose/activation data",
           "basis": "primary (NASA contractor report)"
         },

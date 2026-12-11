@@ -19,7 +19,7 @@ test('ISS, quiet: integral flux of the total above 1, 10 and 100 MeV', () => {
       `${above(res, 'H', 10)} above 10 MeV, ${above(res, 'H', 100)} above 100 MeV.`,
   );
   // the 10 MeV figure is the page's "Protons > 10 MeV" tile
-  assert.match(s, /30\.5 above 10 MeV/);
+  assert.match(s, /16\.3 above 10 MeV/);
 });
 
 test('ISS with the 2003 Oct 28 event as fluence: the event in its own unit, outside the total', () => {

@@ -23,7 +23,7 @@ test("the probe's scenario: Kp 2 until measured, the model options the 3D probe 
       solarNeutrons: null,
       openL5: true,
       acr: true,
-      trappedCorr: true,
+      trappedCorr: false,
       neutronModel: 'ogo6',
       jovian: true,
       dateMs: MS,

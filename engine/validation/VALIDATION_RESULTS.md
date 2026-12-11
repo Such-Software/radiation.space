@@ -92,8 +92,8 @@ AP8MIN >10 MeV peak at 500 km: 4.2e+03 cm^-2 s^-1 at (-35, -54).
 
 | orbit | p>10 trapped | p>10 GCR | p>100 total | e>1 trapped | He>10/n GCR | Fe>10/n GCR | n>1 albedo | γ 10keV-10MeV |
 |---|---|---|---|---|---|---|---|---|
-| ISS 400 km 51.6° | 29.6 | 0.504 | 8.7 | 305 | 0.0755 | 0.000241 | 0.285 | 32.7 |
-| SSO 800 km 98.6° | 292 | 1.11 | 100 | 3.17e+03 | 0.141 | 0.000425 | 0.424 | 36.7 |
+| ISS 400 km 51.6° | 15.5 | 0.504 | 4.64 | 305 | 0.0755 | 0.000241 | 0.285 | 32.7 |
+| SSO 800 km 98.6° | 151 | 1.11 | 50.6 | 3.17e+03 | 0.141 | 0.000425 | 0.424 | 36.7 |
 | MEO/GPS 20200 km 55° | 0 | 2.94 | 2.91 | 9.38e+05 | 0.341 | 0.000991 | 0.0211 | 43.9 |
 | GEO 75°W | 0 | 3.02 | 2.97 | 2.69e+05 | 0.345 | 0.001 | 0.00539 | 44.1 |
 | interplanetary 1 AU | 0 | 3.04 | 2.99 | 0 | 0.347 | 0.00101 | 0 | 44.1 |
@@ -126,9 +126,9 @@ ACR solar-cycle factor vs phi: 400 MV: 1, 516 MV: 1, 650 MV: 0.215, 800 MV: 0.04
 
 | orbit | AP8 raw | x Armstrong & Colborn (2000) | modern-field AP8 (not recommended) |
 |---|---|---|---|
-| ISS 400 km 51.6 | 15.5 | 29.6 | 74 |
-| HST 540 km 28.5 | 48.8 | 96.4 | 153 |
-| SSO 800 km 98.6 | 151 | 292 | 248 |
+| ISS 400 km 51.6 | 15.5 | 15.5 | 74 |
+| HST 540 km 28.5 | 48.8 | 48.8 | 153 |
+| SSO 800 km 98.6 | 151 | 151 | 248 |
 
 ## Solar-flare neutrons, 1982 June 3 (Chupp 1990 emission spectrum, decay in flight)
 
@@ -189,8 +189,8 @@ Charged particles: point dose (fluence x stopping power). Neutrons and photons: 
 
 | epoch | altitude | measured (uGy/day, 11 locations) | model water 20 / 30 g/cm^2 (uGy/day) | model dose equiv. 20 / 30 (uSv/day) | model <Q> 20 / 30 |
 |---|---|---|---|---|---|
-| 2010.5 (phi 474) | 350 km | 195-270 | 292 / 248 | 569 / 507 | 1.95 / 2.05 |
-| 2012.5 (phi 626) | 400 km | 260-360 | 433 / 322 | 734 / 587 | 1.70 / 1.82 |
+| 2010.5 (phi 474) | 350 km | 195-270 | 217 / 207 | 472 / 454 | 2.17 / 2.19 |
+| 2012.5 (phi 626) | 400 km | 260-360 | 282 / 238 | 538 / 478 | 1.91 / 2.01 |
 
 The passive dosimeters at one location (Box X) measured <Q> = 3.1 to 3.3 (TLD with track detectors, DOSIS-1 and DOSIS-2, 2009-10; Hofstaetter et al. 2012); the DOSTEL telescopes in May 2016 give 647 uSv over 286 uGy, about 2.3 (Berger et al. 2017). The model <Q> is lower than the passive value, because the point-dose method leaves out target fragments made inside the body by protons. Trapped protons are anisotropic in LEO; the fold treats them as isotropic.
 
@@ -200,14 +200,23 @@ The same orbits, folded sector by sector through the as-built shielding distribu
 
 | epoch | measured absorbed (uGy/day) | model absorbed (uGy/day) | measured / model | model <Q> | model dose equiv., organs (uSv/day) |
 |---|---|---|---|---|---|
-| 2010.5 (phi 474, 350 km) | 195-270 | 336 | 0.58-0.80 | 1.89 | 562 |
-| 2012.5 (phi 626, 400 km) | 260-360 | 453 | 0.57-0.80 | 1.70 | 636 |
+| 2010.5 (phi 474, 350 km) | 195-270 | 266 | 0.73-1.01 | 2.04 | 506 |
+| 2012.5 (phi 626, 400 km) | 260-360 | 319 | 0.82-1.13 | 1.87 | 528 |
 
 | epoch | measured dose equiv. (uSv/day) | model dose equiv., wall (uSv/day) | measured / model | model <Q> | model dose equiv., organs (uSv/day) |
 |---|---|---|---|---|---|
-| 2016.41 (phi 524, about 400 km), DOSTEL | 647 | 797 | 0.81 | 1.72 | 662 |
+| 2016.41 (phi 524, about 400 km), DOSTEL | 647 | 621 | 1.04 | 1.89 | 554 |
 
-Measured over model: absorbed dose 0.57 to 0.80 over both DOSIS epochs, dose equivalent 0.81 (DOSTEL, May 2016). The spread of the absorbed dose is the spread over the 11 locations in Columbus, which sit at different depths; the interior distribution is one typical point. The DOSTEL value is the highest of the end of May 2016 ("up to").
+Measured over model: absorbed dose 0.73 to 1.13 over both DOSIS epochs, dose equivalent 1.04 (DOSTEL, May 2016). The spread of the absorbed dose is the spread over the 11 locations in Columbus, which sit at different depths; the interior distribution is one typical point. The DOSTEL value is the highest of the end of May 2016 ("up to").
+
+## ISS Columbus, cosmic rays and trapped protons apart (DOSTEL, Berger et al. 2020, Table 2)
+
+Absorbed dose in silicon, six-month means for January to June of 2015 and of 2019, the part outside the South Atlantic Anomaly (GCR) and the part inside it (SAA) apart, against the model inside the ISS interior distribution: its cosmic rays with the albedo and secondary particles, and its trapped protons from AP8 as it is and with the Armstrong & Colborn (2000) factor of 2. This is the comparison that decided the default: with the factor the trapped dose is 1.6 to 1.7 times the measurement, without it 0.8 to 0.9 times. The engine applied the factor by default until 2026-12-11. Altitudes and the AP8 epoch are our choices.
+
+| period (phi, altitude, AP8) | GCR measured | GCR model | measured / model | SAA measured | SAA model, AP8 | measured / model | SAA model, AP8 x2 | measured / model |
+|---|---|---|---|---|---|---|---|---|
+| 2015 (phi 684, 402 km, AP8MAX) | 102 | 115 | 0.89 | 66 | 57 | 1.16 | 113 | 0.58 |
+| 2019 (phi 421, 410 km, AP8MIN) | 123 | 134 | 0.92 | 138 | 112 | 1.23 | 224 | 0.62 |
 
 ## Proton dose in Si behind Al, Aug 1972 SEP event fluence (Gy): Geant4 fold vs straight-ahead CSDA vs SHIELDOSE-2
 

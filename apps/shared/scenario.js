@@ -35,7 +35,7 @@ export function probeScenario({ phi, solar, kp = 2, sep = null, event = null, ms
     solarNeutrons: ev && ev.neutrons ? '2003oct28' : null,
     openL5: true,
     acr: true,
-    trappedCorr: true,
+    trappedCorr: false,
     neutronModel: 'ogo6',
     jovian: true,
     dateMs: ms,

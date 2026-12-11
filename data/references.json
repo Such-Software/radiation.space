@@ -173,6 +173,21 @@
     "accessed": "2026-11-22",
     "note": "Abstract (via OpenAlex): \"The absorbed doses measured at the end of May 2016 reached up to 286 μGy/day with dose equivalent values of 647 μSv/day.\" The ratio, about 2.3, is our arithmetic, not a value the paper states."
   },
+  "berger_2020": {
+    "kind": "paper",
+    "label": "Berger et al. (2020)",
+    "authors": "Thomas Berger, Daniel Matthiä, Sönke Burmeister, Cary Zeitlin, et al.",
+    "title": "Long term variations of galactic cosmic radiation on board the International Space Station, on the Moon and on the surface of Mars",
+    "year": 2020,
+    "venue": "Journal of Space Weather and Space Climate, 10, 34",
+    "doi": "10.1051/swsc/2020028",
+    "url": "https://doi.org/10.1051/swsc/2020028",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "Full text (DLR elib copy, elib.dlr.de/135372)",
+    "accessed": "2026-12-11",
+    "note": "Table 2: DOSTEL (DOSIS 3D) daily absorbed dose in silicon in Columbus, split into GCR and SAA parts, monthly for January to June 2015 (GCR 100 to 103, SAA 62 to 68 µGy/day) and January to June 2019 (GCR 122 to 124, SAA 129 to 156 µGy/day). The six-month means we compare with, 102 and 66, 123 and 138, are our arithmetic."
+  },
   "bieber_2005": {
     "kind": "paper",
     "label": "Bieber et al. (2005)",

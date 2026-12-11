@@ -33,7 +33,7 @@ def _cond(a):
                       sep_mode=a.sep_mode, sep_duration_h=a.sep_hours, flare=a.flare,
                       geo_plasma='worst' if a.geo_worst else None, components=comps,
                       open_above_L5=not a.stormer_everywhere, trapped_field_epoch=a.trapped_epoch,
-                      trapped_correction='none' if a.no_trapped_correction else 'armstrong2000',
+                      trapped_correction='armstrong2000' if a.trapped_correction else 'none',
                       saa_drift=not a.no_saa_drift, neutron_model=a.neutron_model, acr=not a.no_acr,
                       trapped_override=override or None, jovian=not a.no_jovian,
                       solar_neutrons=_sn(a.solar_neutrons))
@@ -105,7 +105,9 @@ def main(argv=None):
         s.add_argument('--shield-dose', action='store_true',
                        help='with --shield: print charged-particle dose and ICRP-60 dose-equivalent rates')
         s.add_argument('--neutron-model', default='ogo6', choices=['ogo6', 'kole2015'])
-        s.add_argument('--no-trapped-correction', action='store_true', help='raw AP8 (no Armstrong & Colborn x2)')
+        s.add_argument('--trapped-correction', action='store_true',
+                       help='multiply AP8 protons above 15 MeV by 2 below 2000 km (Armstrong & Colborn 2000); off by default')
+        s.add_argument('--no-trapped-correction', action='store_true', help='accepted for old scripts; raw AP8 is the default')
         s.add_argument('--no-saa-drift', action='store_true')
         s.add_argument('--trapped-p-file', default=None, help='CSV E_MeV,flux (cm^-2 s^-1 MeV^-1), e.g. AP9 output; replaces AP8')
         s.add_argument('--trapped-e-file', default=None, help='CSV E_MeV,flux, e.g. AE9 output; replaces AE8')

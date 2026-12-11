@@ -74,7 +74,7 @@ function checkScenario(sc) {
  * @param {?(string|number)} [sc.solarNeutrons] preset key or scale factor
  * @param {boolean} [sc.geoWorst] add the ECSS worst-case geostationary plasma
  * @param {boolean} [sc.openL5=true] treat L > 5 as geomagnetically unshielded
- * @param {boolean} [sc.trappedCorr=true] apply the Armstrong & Colborn (2000) proton correction
+ * @param {boolean} [sc.trappedCorr=false] apply the Armstrong & Colborn (2000) proton correction
  * @param {'ogo6'|'kole2015'} [sc.neutronModel='ogo6']
  * @param {boolean} [sc.acr=true] include anomalous cosmic rays
  * @param {boolean} [sc.jovian=true] include Jovian electrons
@@ -234,7 +234,7 @@ export function evaluate(sc) {
     const o = sc.orbit;
     const tp = new Float64Array(nE),
       te = new Float64Array(nE);
-    const P = o['p_' + sc.solar + (sc.trappedCorr === false ? '_raw' : '')],
+    const P = o['p_' + sc.solar + (sc.trappedCorr === true ? '' : '_raw')],
       Ee = o['e_' + sc.solar];
     for (let i = 0; i < nE; i++) {
       tp[i] = interpLogLog(sc.EP, P, E[i]);
@@ -264,7 +264,7 @@ export function evaluate(sc) {
           add(EL[Z - 1], 'trapped_acr', t);
         }
     }
-    if (sc.trappedCorr !== false && samples.some((p) => p.alt < 3000))
+    if (sc.trappedCorr === true && samples.some((p) => p.alt < 3000))
       flags.push(
         'AP8 protons below 2000 km ×2 above 15 MeV (Armstrong & Colborn 2000 flight-data calibration, ±25 %); below 15 MeV AP8 is uncorrected.',
       );
