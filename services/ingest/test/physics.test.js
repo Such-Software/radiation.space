@@ -70,7 +70,8 @@ test('the job runs offline on the recorded fixtures as they are named, and publi
     [doc.inputs.phi.value, doc.inputs.phi.measured, doc.inputs.phi.month],
     [908, false, '2025-12'],
   );
-  assert.deepEqual([doc.inputs.kp.value, doc.inputs.kp.measured], [2.67, true]);
+  // The newest 1-minute estimate (17:41 to 18:20), which is later than the last 3-hour index.
+  assert.deepEqual([doc.inputs.kp.value, doc.inputs.kp.measured], [0.67, true]);
   assert.deepEqual([doc.inputs.solar.value, doc.inputs.solar.measured], ['min', false]);
   assert.equal(doc.inputs.protons.measured, true);
   assert.equal(doc.inputs.sep, null);
@@ -107,7 +108,7 @@ test('the job runs offline on the recorded fixtures as they are named, and publi
   ]);
   assert.deepEqual(d.inputs, {
     phi: [908, 'monthly', '2025-12'],
-    kp: [2.67, 'swpc_3h', '2026-11-18T15:00:00Z'],
+    kp: [0.67, 'swpc_1m_estimate', '2026-11-18T18:20:00Z'],
     sep: null,
     solar: 'min',
   });
@@ -121,7 +122,7 @@ test('the job runs offline on the recorded fixtures as they are named, and publi
     .map(JSON.parse);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].length, doc.history.fields.length);
-  assert.deepEqual(rows[0].slice(2, 8), [908, 'monthly', 2.67, 'swpc_3h', 0, null]);
+  assert.deepEqual(rows[0].slice(2, 8), [908, 'monthly', 0.67, 'swpc_1m_estimate', 0, null]);
 
   // The archive index points at dose now and lists its history days on the next run.
   await run({ out, fixtures: FIX, now: NOW + 5 * MIN, steps: STEPS });

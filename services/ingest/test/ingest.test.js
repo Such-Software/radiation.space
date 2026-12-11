@@ -261,6 +261,48 @@ test('a run writes the summary, windows and archive, and a rerun archives nothin
   fs.rmSync(fixtures, { recursive: true });
 });
 
+test('a row dated in the future is dropped, so it cannot hold the feed fresh or block the archive', async () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'live-out-'));
+  const fixtures = upstreamDir();
+  const file = path.join(fixtures, path.basename(new URL(feed('wind').windows[0][1]).pathname));
+  const clean = fs.readFileSync(file, 'utf8');
+  const now = Date.parse(feed('wind').normalize(JSON.parse(clean)).at(-1)[0]) + 120e3;
+  // one record carries next year's date (a clock gone wrong upstream)
+  const raw = JSON.parse(clean);
+  raw.push({ ...raw.findLast((r) => r.active), time_tag: '2027-12-31T00:00:00' });
+  fs.writeFileSync(file, JSON.stringify(raw));
+  const { summary, status } = await run({ out, fixtures, now, steps: STEPS });
+  assert.equal(status.feeds.wind.error, null);
+  assert.equal(status.feeds.wind.future.n, 1);
+  assert.ok(Date.parse(summary.feeds.wind.newest) <= now, 'the newest row is a real one');
+  assert.ok(Date.parse(status.feeds.wind.mark.t) <= now, 'the archive mark is not in the future');
+  fs.rmSync(out, { recursive: true });
+  fs.rmSync(fixtures, { recursive: true });
+});
+
+test('a feed whose values all read as null fails, instead of archiving empty rows as fresh', async () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'live-out-'));
+  const fixtures = upstreamDir();
+  // upstream turns its numbers into strings: every value normalizes to null
+  const file = path.join(fixtures, 'noaa-planetary-k-index.json');
+  const text = fs
+    .readFileSync(file, 'utf8')
+    .replace(/("(?:Kp|kp_index|Kp_fraction|estimated_kp)"\s*:\s*)(-?[\d.]+)/g, '$1"$2"');
+  fs.writeFileSync(file, text);
+  const { summary, status } = await run({
+    out,
+    fixtures,
+    now: Date.parse('2026-11-18T19:00:00Z'),
+    steps: STEPS,
+  });
+  assert.match(status.feeds.kp.error, /carry no kp values/);
+  assert.equal(summary.feeds.kp.newest, null);
+  assert.equal(fs.existsSync(path.join(out, 'archive', 'kp')), false, 'nothing was archived');
+  assert.ok(summary.feeds.protons.newest);
+  fs.rmSync(out, { recursive: true });
+  fs.rmSync(fixtures, { recursive: true });
+});
+
 test('one broken feed leaves the others publishing', async () => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'live-out-'));
   const fixtures = upstreamDir();

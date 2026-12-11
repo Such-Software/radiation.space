@@ -38,6 +38,32 @@ export function checkRows(feed, rows) {
   }
 }
 
+/** A row dated later than this past the job's clock is not a measurement. */
+export const FUTURE_SLACK_MS = 10 * 60e3;
+
+/**
+ * What a well-formed response can still get wrong, checked before anything is kept.
+ *
+ * - A row dated in the future is dropped. Kept, it would become the feed's newest row: the feed
+ *   would read as fresh until that date, and the archive, which only takes rows later than its
+ *   newest, would take nothing until then.
+ * - A feed whose key column (its first field, or `feed.keyField`) is empty in every row fails. That
+ *   is what a renamed or retyped upstream field looks like after the normalizer has turned what it
+ *   could not read into null, and such rows would be archived for good as fresh measurements.
+ *
+ * @returns {{ rows: Array, future: number }} the rows to keep and how many were dropped
+ */
+export function guardRows(feed, rows, nowMs) {
+  const kept = rows.filter((r) => Date.parse(r[0]) <= nowMs + FUTURE_SLACK_MS);
+  const future = rows.length - kept.length;
+  if (future && !kept.length) throw new Error(`upstream rows are all dated in the future (${future})`);
+  const i = feed.keyField ? feed.fields.findIndex((f) => f.name === feed.keyField) : 0;
+  if (i < 0) throw new Error(`feed has no field ${feed.keyField}`);
+  if (feed.staleMin > 0 && kept.length && kept.every((r) => r[i + 1] === null))
+    throw new Error(`upstream rows carry no ${feed.fields[i].name} values (a renamed or retyped field?)`);
+  return { rows: kept, future };
+}
+
 export function writeAtomic(file, text) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = path.join(path.dirname(file), `.${path.basename(file)}.${process.pid}.tmp`);

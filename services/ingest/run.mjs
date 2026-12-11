@@ -48,6 +48,7 @@ import {
   appendArchive,
   nextMark,
   checkRows,
+  guardRows,
   UA,
 } from './store.mjs';
 import { POST_STEPS, activeSteps, runPost, stepAlertAction } from './post.mjs';
@@ -116,8 +117,11 @@ async function runFeed(feed, out, st, now, fixtures, touched, saveMark) {
     return prev;
   }
   const json = up.status === 304 ? (await fetchUpstream(url, null, fixtures, feed.id)).json : up.json;
-  const rows = feed.normalize(json);
-  checkRows(feed, rows);
+  const normalized = feed.normalize(json);
+  checkRows(feed, normalized);
+  const { rows, future } = guardRows(feed, normalized, now);
+  // kept in status.json, so a clock or a time tag gone wrong upstream is on record
+  if (future) st.future = { n: future, at: st.attempted };
   if (!rows.length && feed.staleMin > 0) throw new Error('upstream returned no usable rows');
   const window = mergeWindow(feed, prev && prev.rows, rows, now);
   const fresh = unarchived(feed, rows, st.mark);
