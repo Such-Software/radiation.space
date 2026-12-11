@@ -32,7 +32,7 @@ export function installFlight(app) {
       name: p.name,
     })),
   ];
-  const isProbe = (key) => !!PROBE_BY_KEY[key];
+  const isProbe = (key) => Object.hasOwn(PROBE_BY_KEY, key);
   const bodyPos = (key) =>
     key === 'sun'
       ? [0, 0, 0]

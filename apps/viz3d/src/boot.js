@@ -47,7 +47,12 @@ function bootLegacy(app, link) {
   })();
   if (
     focusOrbit ||
-    !(st.focus === 'earth' || st.focus === 'sun' || app.bodies[st.focus] || app.isProbe(st.focus))
+    !(
+      st.focus === 'earth' ||
+      st.focus === 'sun' ||
+      Object.hasOwn(app.bodies, st.focus) ||
+      app.isProbe(st.focus)
+    )
   )
     st.focus = 'earth';
   if (focusOrbit) app.follow(focusOrbit.key, { instant: true });

@@ -6,6 +6,7 @@
  * defaults (schema.js DEFAULT_CTX, the magnetopause on since live-ux T15), as on the bare address.
  */
 import { DEFAULT_CTX } from './schema.js';
+import { ORBIT_SLUGS } from './registry.js';
 
 /** A link that has none of these opens live (architecture 4.3 keeps this rule for codec v2). */
 export const LIVE_BREAKERS = ['t', 'rate', 'pause', 'event', 'tour'];
@@ -77,7 +78,8 @@ export function decodeLegacy(params, now = Date.now()) {
     scripted: [...params.keys()].length > 0,
     focus: params.get('focus') && params.get('focus') !== 'free' ? params.get('focus') : 'earth',
     free: [0, 0, 0],
-    orbit: params.get('orbit') || 'c_400_51.6',
+    // a name from the link is used only when it is one of ours (never `constructor`, never a typo)
+    orbit: Object.hasOwn(ORBIT_SLUGS, params.get('orbit') || '') ? params.get('orbit') : 'c_400_51.6',
     follow: null,
     pin: null,
     magnify: true,

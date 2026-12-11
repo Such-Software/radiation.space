@@ -58,6 +58,7 @@ import {
   valuesAt,
 } from './chunks.js';
 import { createDiskCache, createLRU } from './cache.js';
+import { timed, REQUEST_TIMEOUT_MS } from '../timed.js';
 
 const MISSING_MS = 10 * 60e3;
 const REFRESH_MS = 60e3;
@@ -108,6 +109,7 @@ export function createSeries({
   poll = REFRESH_MS,
   feeds = FEEDS,
   live = null,
+  timeout = REQUEST_TIMEOUT_MS,
 } = {}) {
   // With the page's poll there is nothing for this client to poll.
   if (live) poll = 0;
@@ -168,14 +170,17 @@ export function createSeries({
       if (!fetch) return null;
       await slot();
       try {
-        const res = await fetch(base + path, { cache: fresh ? 'no-cache' : 'default' });
-        if (res.status === 404 || res.status === 410) {
-          missing.set(path, now());
-          return null;
-        }
-        if (!res.ok) throw new Error(`HTTP ${res.status} for ${path}`);
-        missing.delete(path);
-        return await res.text();
+        // timed: a request that never answers rejects, so it frees its slot and its callers
+        return await timed(timeout, async (signal) => {
+          const res = await fetch(base + path, { cache: fresh ? 'no-cache' : 'default', signal });
+          if (res.status === 404 || res.status === 410) {
+            missing.set(path, now());
+            return null;
+          }
+          if (!res.ok) throw new Error(`HTTP ${res.status} for ${path}`);
+          missing.delete(path);
+          return await res.text();
+        });
       } finally {
         release();
         inflight.delete(path);

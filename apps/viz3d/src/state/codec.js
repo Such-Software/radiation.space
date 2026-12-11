@@ -81,7 +81,7 @@ export const LIVE_BREAKERS_V2 = Object.freeze(['t', 'r', 'p', 'e', 'tour']);
 const ROW_BY_SLUG = bySlug(ROW_SLUGS);
 const PRESET_BY_SLUG = bySlug(PRESET_SLUGS);
 const ORBIT_BY_SLUG = bySlug(ORBIT_SLUGS);
-const PLACE_BY_SLUG = { ...bySlug(BODY_SLUGS), ...bySlug(PROBE_SLUGS) };
+const PLACE_BY_SLUG = bySlug(BODY_SLUGS, PROBE_SLUGS);
 const EVENT_BY_SLUG = bySlug(EVENT_SLUGS);
 const PLACE_SLUG = { ...BODY_SLUGS, ...PROBE_SLUGS };
 

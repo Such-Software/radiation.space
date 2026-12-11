@@ -11,9 +11,11 @@
  * never calls back. onStatus(fn) hears whether the last poll reached the server ('ok') or not
  * ('offline'), so the card can say that what it shows is the last update, not now.
  */
+import { timed, REQUEST_TIMEOUT_MS } from '../../shared/timed.js';
+
 const POLL_MS = 60e3;
 
-export function createLive({ base = 'live/', poll = POLL_MS } = {}) {
+export function createLive({ base = 'live/', poll = POLL_MS, timeout = REQUEST_TIMEOUT_MS } = {}) {
   const subs = new Set();
   const statusSubs = new Set();
   let summary = null;
@@ -34,12 +36,16 @@ export function createLive({ base = 'live/', poll = POLL_MS } = {}) {
   async function load() {
     if (fromDisk) return setStatus('offline');
     try {
-      const res = await fetch(base + 'latest/summary.json', { cache: 'no-cache' });
+      // a request that never answers counts as offline, so the next poll is still scheduled
+      const res = await timed(timeout, async (signal) => {
+        const r = await fetch(base + 'latest/summary.json', { cache: 'no-cache', signal });
+        return { ok: r.ok, status: r.status, text: r.ok ? await r.text() : '' };
+      });
       if (!res.ok) {
         setStatus(res.status === 404 ? 'absent' : 'offline');
         return;
       }
-      const text = await res.text();
+      const text = res.text;
       setStatus('ok');
       if (text === last) return;
       const next = JSON.parse(text);
@@ -67,8 +73,10 @@ export function createLive({ base = 'live/', poll = POLL_MS } = {}) {
   async function file(rel) {
     if (fromDisk) return null;
     try {
-      const res = await fetch(base + rel, { cache: 'no-cache' });
-      return res.ok ? await res.json() : null;
+      return await timed(timeout, async (signal) => {
+        const res = await fetch(base + rel, { cache: 'no-cache', signal });
+        return res.ok ? await res.json() : null;
+      });
     } catch {
       return null;
     }

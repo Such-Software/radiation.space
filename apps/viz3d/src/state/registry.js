@@ -109,7 +109,13 @@ export const FLARES = freeze(['M1', 'X1', 'X5', 'X10', 'X17', 'X28']);
  */
 export const PANELS = freeze(['now', 'dose', 'spectra', 'layers', 'time', 'help', 'places']);
 
-/** Reverse lookup: slug to key, for a table above. */
-export function bySlug(table) {
-  return Object.fromEntries(Object.entries(table).map(([k, s]) => [s, k]));
+/**
+ * Reverse lookup: slug to key, for one or more tables above. The result has no prototype, because
+ * it is indexed with text straight from a link: on a plain object `toString` and `constructor`
+ * would read as slugs and put a function into the state.
+ */
+export function bySlug(...tables) {
+  const out = Object.create(null);
+  for (const table of tables) for (const [k, s] of Object.entries(table)) out[s] = k;
+  return out;
 }

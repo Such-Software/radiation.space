@@ -33,13 +33,23 @@ export const FRAME_STEPS = Object.freeze([
   'renderer.render', // 22. controls and draw
 ]);
 
+/** Consecutive failed frames after which the page says so (about half a second). */
+export const FRAME_ERROR_LIMIT = 30;
+
 /**
  * The loop, created where the frame clock starts and started at boot.
+ *
+ * A step that throws ends its frame, not the loop: the next frame is always requested, the error
+ * is logged once per step, and after FRAME_ERROR_LIMIT failed frames in a row `onStuck` is called
+ * once so the page can say the view is frozen instead of standing still without a word.
  * @param {object} app  the app context (link, ringProj)
+ * @param {{ onStuck?: (step: string, error: unknown) => void }} [opts]
  */
-export function createLoop(app) {
+export function createLoop(app, { onStuck } = {}) {
   let last = performance.now(),
-    tick = 0;
+    tick = 0,
+    failed = 0;
+  const logged = new Set();
   /** Frame step 20: ring projections in the page's dataset, for scripted checks (?debug). */
   function debugRings({ tick }) {
     if (app.link.dev.debug && tick % 30 === 0)
@@ -59,14 +69,27 @@ export function createLoop(app) {
       const steps = FRAME_STEPS.map((name) => {
         const [part, fn] = name.split('.');
         if (typeof all[part]?.[fn] !== 'function') throw new Error(`loop: no frame step ${name}`);
-        return all[part][fn];
+        return [name, all[part][fn]];
       });
       function frame(now) {
         const dt = Math.max(0, Math.min((now - last) / 1000, 0.1));
         last = now;
         tick++;
         const F = { now, dt, tick };
-        for (const step of steps) step(F);
+        let at = '';
+        try {
+          for (const [name, step] of steps) {
+            at = name;
+            step(F);
+          }
+          failed = 0;
+        } catch (e) {
+          if (!logged.has(at)) {
+            logged.add(at);
+            console.error(`frame step ${at} failed`, e);
+          }
+          if (++failed === FRAME_ERROR_LIMIT && onStuck) onStuck(at, e);
+        }
         requestAnimationFrame(frame);
       }
       requestAnimationFrame(frame);

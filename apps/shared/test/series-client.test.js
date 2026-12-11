@@ -1,4 +1,5 @@
 // The series client against a live directory written by the ingest code (live-dir.js).
+import { REQUEST_TIMEOUT_MS } from '../timed.js';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -430,10 +431,12 @@ test('by default the summary is polled once a minute; poll: 0 leaves it to refre
     return realSetTimeout(() => {}, 0);
   };
   try {
+    // each request also sets its own timeout timer (timed.js); the poll is the 60 s one
+    const polls = () => delays.filter((ms) => ms !== REQUEST_TIMEOUT_MS);
     await open().series.ready;
-    assert.deepEqual(delays, [60e3]);
+    assert.deepEqual(polls(), [60e3]);
     await open({ poll: 0 }).series.ready;
-    assert.deepEqual(delays, [60e3]);
+    assert.deepEqual(polls(), [60e3]);
   } finally {
     globalThis.setTimeout = realSetTimeout;
   }

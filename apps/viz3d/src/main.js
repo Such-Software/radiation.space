@@ -79,7 +79,16 @@ const time = installTime(app);
 const hud = installControls(app);
 const timeline = installTimeline(app);
 installTimePanel(app);
-const loop = createLoop(app);
+const loop = createLoop(app, {
+  // A frame step that keeps failing leaves a still picture; say so, with the way out.
+  onStuck() {
+    const t = document.getElementById('toast') || document.body.appendChild(document.createElement('div'));
+    t.id = 'toast';
+    t.setAttribute('role', 'alert');
+    t.textContent = 'The 3D view stopped drawing. Reload the page to restart it.';
+    t.classList.add('on');
+  },
+});
 installHighlights(app);
 installIntro(app);
 installCoach(app);

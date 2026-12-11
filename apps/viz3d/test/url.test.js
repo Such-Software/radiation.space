@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeV2, decodeV2, writeTime, parseTime, writeLayers, parseLayers } from '../src/state/codec.js';
+import { decodeLegacy } from '../src/state/legacy.js';
 import { normalize, defaultShare, canonLayers, HOME_CAM, qMs } from '../src/state/schema.js';
 import {
   ROW_SLUGS,
@@ -235,6 +236,17 @@ test('a damaged link still opens: malformed values fall back to the defaults', (
   assert.equal(named, true);
   // None of the clock's keys reads, so nothing breaks live: the view opens on the present.
   assert.deepEqual(s, defaultShare(NOW));
+});
+
+test('names every object has (toString, constructor) are not slugs: a crafted link opens the default view', () => {
+  for (const name of ['toString', 'constructor', 'valueOf', 'hasOwnProperty', '__proto__']) {
+    const q = `v=2&f=${name}&o=${name}&s=${name}&e=${name}_X17_W60_0&l=${name}`;
+    const { share: s } = dec(q);
+    assert.deepEqual(s, defaultShare(NOW), name);
+  }
+  // the legacy reader takes an orbit by name too
+  for (const name of ['toString', 'constructor', 'nope'])
+    assert.equal(decodeLegacy(new URLSearchParams(`orbit=${name}`), NOW).state.orbit, 'c_400_51.6');
 });
 
 test('a damaged t or r is ignored and the view stays live; a key that reads still breaks it', () => {
