@@ -30,6 +30,29 @@ import { GEO_WORST, dmax, solarWind, TERMINATION_SHOCK } from './plasma.js';
 import { interpLogLog } from './numerics.js';
 
 /**
+ * Refuse a scenario the model cannot evaluate. Without this a NaN distance or potential flows
+ * through every formula and comes out as a plausible small number, and an unknown event or belt
+ * model fails deep inside with a TypeError that names neither.
+ */
+function checkScenario(sc) {
+  const finite = (k, lo, hi) => {
+    const v = sc[k];
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < lo || v > hi)
+      throw new RangeError(`evaluate: ${k} must be a number from ${lo} to ${hi}; got ${v}`);
+  };
+  if (sc.where !== 'ip' && sc.where !== 'orbit')
+    throw new RangeError(`evaluate: where must be 'orbit' or 'ip'; got ${sc.where}`);
+  finite('phi', 0, 5000);
+  if (sc.kp != null) finite('kp', 0, 9);
+  if (sc.where === 'ip') finite('r_AU', 1e-3, 1e4);
+  else if (!sc.orbit) throw new RangeError('evaluate: an orbit scenario needs sc.orbit');
+  if (sc.where === 'orbit' && sc.solar !== 'min' && sc.solar !== 'max')
+    throw new RangeError(`evaluate: solar must be 'min' or 'max'; got ${sc.solar}`);
+  if (typeof sc.sep === 'string' && !Object.hasOwn(EVENTS, sc.sep))
+    throw new RangeError(`evaluate: unknown SEP reference event ${sc.sep}`);
+}
+
+/**
  * Evaluate the environment for a scenario.
  *
  * @param {object} sc scenario
@@ -63,6 +86,7 @@ import { interpLogLog } from './numerics.js';
  *   caveats that apply to this particular scenario.
  */
 export function evaluate(sc) {
+  checkScenario(sc);
   const E = E_GRID,
     nE = E.length,
     data = {},

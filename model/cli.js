@@ -32,7 +32,7 @@ Events
   --geo-worst          add the ECSS worst-case geostationary plasma
 
 Inside a spacecraft
-  --shield T           aluminum wall, g/cm^2: 0.3, 1, 3, 10 or 30
+  --shield T           aluminum wall, g/cm^2: 0.3, 1, 3, 10, 30, 60 or 100
   --dose               print dose and dose equivalent in water
 
 Output
@@ -59,7 +59,58 @@ function fail(message) {
   process.exit(1);
 }
 
+/** Every option the tool takes: an unknown one is a typo, and a typo must not pass for a default. */
+const OPTIONS = new Set([
+  'orbit',
+  'ip',
+  'list',
+  'help',
+  'phi',
+  'kp',
+  'solar',
+  'date',
+  'hlon',
+  'stormer',
+  'no-acr',
+  'no-jovian',
+  'sep',
+  'sep-mode',
+  'sep-hours',
+  'flare',
+  'solar-neutrons',
+  'geo-worst',
+  'shield',
+  'dose',
+  'species',
+  'edges',
+  'diff',
+]);
+
 const opt = parseArgs(process.argv.slice(2));
+for (const key of Object.keys(opt))
+  if (!OPTIONS.has(key)) fail(`Unknown option --${key}. Run with --help to see the options.`);
+
+/** A numeric option: its default when absent, a finite number within [min, max] otherwise. */
+function num(key, fallback, { min = -Infinity, max = Infinity, unit = '' } = {}) {
+  if (opt[key] == null) return fallback;
+  const v = opt[key] === true ? NaN : Number(opt[key]);
+  if (!Number.isFinite(v) || v < min || v > max) {
+    const range = Number.isFinite(max)
+      ? `from ${min} to ${max}`
+      : Number.isFinite(min)
+        ? `of ${min} or more`
+        : '';
+    fail(`--${key} takes a number${range ? ' ' + range : ''}${unit ? ' ' + unit : ''}; got "${opt[key]}".`);
+  }
+  return v;
+}
+/** An option that is one of a few words. */
+function oneOf(key, fallback, words) {
+  if (opt[key] == null) return fallback;
+  if (!words.includes(opt[key])) fail(`--${key} takes ${words.join(' | ')}; got "${opt[key]}".`);
+  return opt[key];
+}
+
 if (opt.help) {
   console.log(HELP);
   process.exit(0);
@@ -80,27 +131,31 @@ if (opt.list) {
 }
 
 const neutrons = opt['solar-neutrons'];
+if (opt.sep != null && !Object.hasOwn(SR.EVENTS, opt.sep))
+  fail(`Unknown SEP reference event "${opt.sep}". Run with --list to see them.`);
+const dateMs = Date.parse(`${opt.date || '2025-01-01'}T00:00:00Z`);
+if (!Number.isFinite(dateMs)) fail(`--date takes YYYY-MM-DD; got "${opt.date}".`);
 const sc = {
-  phi: +(opt.phi || 600),
-  kp: +(opt.kp || 2),
-  solar: opt.solar || 'min',
+  phi: num('phi', 600, { min: 0, max: 2000, unit: 'MV' }),
+  kp: num('kp', 2, { min: 0, max: 9 }),
+  solar: oneOf('solar', 'min', ['min', 'max']),
   sep: opt.sep || null,
-  sepMode: opt['sep-mode'] || 'peak',
-  sepHours: +(opt['sep-hours'] || 48),
+  sepMode: oneOf('sep-mode', 'peak', ['peak', 'average', 'fluence']),
+  sepHours: num('sep-hours', 48, { min: 0.01, unit: 'hours' }),
   flare: opt.flare || null,
   geoWorst: !!opt['geo-worst'],
   openL5: !opt.stormer,
   EP: ORBITS.EP,
   EE: ORBITS.EE,
-  dateMs: Date.parse(`${opt.date || '2025-01-01'}T00:00:00Z`),
+  dateMs,
   jovian: !opt['no-jovian'],
   acr: !opt['no-acr'],
-  hlon: opt.hlon != null ? +opt.hlon : null,
+  hlon: num('hlon', null, { min: -360, max: 360, unit: 'degrees' }),
   solarNeutrons: neutrons ? (isFinite(+neutrons) ? +neutrons : neutrons) : null,
 };
 if (opt.ip) {
   sc.where = 'ip';
-  sc.r_AU = +opt.ip;
+  sc.r_AU = num('ip', 1, { min: 0.01, max: 200, unit: 'AU' });
 } else {
   const name = String(opt.orbit || '400,51.6');
   const key = name.includes(',') ? `c_${name.split(',').map(Number).join('_')}` : name;
@@ -110,7 +165,7 @@ if (opt.ip) {
 }
 
 let res = SR.evaluate(sc);
-const thickness = opt.shield ? +opt.shield : 0;
+const thickness = num('shield', 0, { min: 0, unit: 'g/cm^2' });
 let SHIELD = null;
 if (thickness > 0 || opt.dose) SHIELD = load('shield_data.json');
 if (thickness > 0) {

@@ -28,7 +28,7 @@ import {
   kpForProbe,
 } from '../src/now/derived.js';
 import { createRsApp } from '../src/now/rsapp.js';
-import { ACTION_KEYS } from '../src/input/keys.js';
+import { ACTION_KEYS, typing, pressable } from '../src/input/keys.js';
 
 const load = (name) => JSON.parse(fs.readFileSync(new URL(`fixtures/now/${name}`, import.meta.url), 'utf8'));
 const QUIET = load('summary-quiet.json');
@@ -266,4 +266,20 @@ test('RS_APP: actions, events with their last value, and values provided later',
   rs.when('createChart', (f) => (got = f + 1));
   assert.equal(got, 2);
   assert.deepEqual(ACTION_KEYS, { l: 'goLive', n: 'now', s: 'share' });
+});
+
+test('Space and Enter belong to a focused control, and every key to a field being typed in', () => {
+  const el = (tagName, role, extra) => ({
+    tagName,
+    getAttribute: (k) => (k === 'role' ? (role ?? null) : null),
+    ...extra,
+  });
+  for (const t of ['BUTTON', 'A', 'SUMMARY']) assert.equal(pressable(el(t)), true, t);
+  for (const r of ['button', 'menuitem', 'tab', 'switch', 'slider'])
+    assert.equal(pressable(el('DIV', r)), true, r);
+  assert.equal(pressable(el('CANVAS')), false);
+  assert.equal(pressable(el('DIV', 'dialog')), false);
+  for (const t of ['INPUT', 'SELECT', 'TEXTAREA']) assert.equal(typing(el(t)), true, t);
+  assert.equal(typing(el('DIV', null, { isContentEditable: true })), true);
+  assert.equal(typing(el('BUTTON')), false);
 });

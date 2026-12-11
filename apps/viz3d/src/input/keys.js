@@ -13,15 +13,44 @@ import { closePop } from '../now/pop.js';
 /** The key of each RS_APP action. */
 export const ACTION_KEYS = Object.freeze({ l: 'goLive', n: 'now', s: 'share' });
 
+/** A field the visitor types into: every key is the field's, except Escape. */
+export function typing(el) {
+  const tag = el?.tagName;
+  return tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || !!el?.isContentEditable;
+}
+
+const PRESSABLE_ROLES = new Set([
+  'button',
+  'link',
+  'menuitem',
+  'menuitemradio',
+  'menuitemcheckbox',
+  'tab',
+  'switch',
+  'option',
+  'slider',
+]);
+/** A control that Space or Enter activates. */
+export function pressable(el) {
+  const tag = el?.tagName;
+  if (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY') return true;
+  return PRESSABLE_ROLES.has(el?.getAttribute?.('role'));
+}
+
 /** Install the keyboard shortcuts. */
 export function installKeys(app) {
   const { st, $ } = app;
   const rs = rsApp();
   window.addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') {
+    if (typing(e.target)) {
       if (e.key === 'Escape') closePop();
       return;
     }
+    // A browser or system shortcut (Cmd+D, Ctrl+L, Alt+arrow) is not ours.
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // Space and Enter belong to the control that has the focus: without this, Space on a focused
+    // button pressed the button and toggled the clock as well.
+    if ((e.code === 'Space' || e.key === 'Enter') && pressable(e.target)) return;
     if (e.key === 'Escape') {
       // the topmost first: a popover, the help, a drawer or sheet, the Now card's Details, then
       // the tour, the card, the pin, following and the focus (live-ux 12.1)
