@@ -316,6 +316,34 @@ def _neutral():
     return _CACHE['neutral']
 
 
+KNOCK_ON_CUT = 0.43   # MeV
+
+
+def knock_on_loss(sp, E, target='water', cut=KNOCK_ON_CUT):
+    """Energy an ion, pion or muon gives per g/cm^2 to electrons it knocks on above `cut` (MeV cm^2/g).
+
+    The stopping power already holds this energy. Behind a wall the same electrons arrive from the wall
+    and are in the folded electron spectrum, so dose() takes this amount off the electron dose. The
+    cut is the energy above which the wall tables carry knock-on electrons: with 0.43 MeV this formula
+    gives the tables' electron dose behind 1 and 3 g/cm^2 for ions of 0.2 to 2 GeV per nucleon within
+    about 15 %. E in MeV (per nucleon for nuclei)."""
+    from .constants import ELEMENTS, MASS_NUMBER, M_E, M_P, M_U
+    if sp in ('pi', 'mu'):
+        Z, m, M = 1, (139.570 if sp == 'pi' else 105.658), None
+    elif sp in ELEMENTS:
+        Z = ELEMENTS.index(sp) + 1
+        m = M_P if Z == 1 else M_U
+        M = m * MASS_NUMBER.get(Z, 2 * Z)
+    else:
+        return np.zeros_like(E)
+    M = m if M is None else M
+    g = 1 + E / m
+    b2 = 1 - 1 / g ** 2
+    T = np.maximum(2 * M_E * b2 * g * g / (1 + 2 * g * M_E / M + (M_E / M) ** 2), cut)
+    za = 0.55508 if target == 'water' else 0.49848
+    return 0.5 * 0.307075 * za * Z * Z / np.maximum(b2, 1e-12) * (np.log(T / cut) - b2 * (1 - cut / T))
+
+
 def dose(res, target='water', Emin_e=0.01, neutrals=True):
     """Dose-rate estimate from a (usually shielded) Result.
 
@@ -324,6 +352,8 @@ def dose(res, target='water', Emin_e=0.01, neutrals=True):
     dose equivalent in a 15 cm-radius water sphere per unit fluence, from Geant4
     (scripts/build_neutral_dose.py). This includes capture gammas and recoils, but cannot exceed the
     energy carried in, unlike a thin-target kerma.
+    Behind a wall (a result of fold()) the electron dose is reduced by the energy the ions hand to
+    knock-on electrons, which their stopping power already counts (knock_on_loss), down to zero at most.
     Returns dict(total_Gy_s, total_Sv_s, charged_Gy_s, neutral_Gy_s, by_species={sp: (Gy_s, Sv_s)},
     mGy_day, mSv_day, Q)."""
     st = _stopping()
@@ -332,6 +362,8 @@ def dose(res, target='water', Emin_e=0.01, neutrals=True):
     Est = st['E']
     by = {}
     tot_D = tot_H = 0.0
+    knock = 0.0
+    shielded = bool(res.meta.get('shield'))
     for sp in res.species():
         if sp in ('gamma', 'n'):
             continue
@@ -356,6 +388,12 @@ def dose(res, target='water', Emin_e=0.01, neutrals=True):
         H = np.trapezoid(integrand * Q, E) * 1.602176634e-10
         by[sp] = (D, H)
         tot_D += D; tot_H += H
+        if shielded and sp not in ('e-', 'e+'):
+            knock += np.trapezoid(F * knock_on_loss(sp, E, target) * m, E) * 1.602176634e-10
+    if knock > 0 and 'e-' in by:
+        cut = min(knock, by['e-'][0])
+        by['e-'] = (by['e-'][0] - cut, by['e-'][1] - cut)
+        tot_D -= cut; tot_H -= cut
     charged = tot_D
     nd = _neutral() if (neutrals and target == 'water') else None
     if nd is not None:

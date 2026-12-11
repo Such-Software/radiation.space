@@ -175,13 +175,13 @@ phi = 577 MV (Usoskin, Dec 2011 - Jul 2012), r = 1.2 AU. RAD (Zeitlin et al. 201
 
 | Al (g/cm^2) | Si (mGy/d) | water (mGy/d) | dose equiv. (mSv/d) | <Q> |
 |---|---|---|---|---|
-| 0.3 | 0.306 | 0.378 | 2.39 | 6.33 |
-| 1 | 0.302 | 0.377 | 2.27 | 6.03 |
-| 3 | 0.301 | 0.380 | 2.02 | 5.30 |
-| 10 | 0.305 | 0.400 | 1.50 | 3.76 |
-| 30 | 0.338 | 0.479 | 1.18 | 2.46 |
-| 60 | 0.376 | 0.573 | 1.19 | 2.08 |
-| 100 | 0.387 | 0.624 | 1.32 | 2.12 |
+| 0.3 | 0.289 | 0.360 | 2.38 | 6.61 |
+| 1 | 0.286 | 0.358 | 2.25 | 6.29 |
+| 3 | 0.285 | 0.362 | 2.00 | 5.52 |
+| 10 | 0.290 | 0.384 | 1.49 | 3.87 |
+| 30 | 0.325 | 0.465 | 1.16 | 2.50 |
+| 60 | 0.364 | 0.560 | 1.18 | 2.10 |
+| 100 | 0.378 | 0.613 | 1.31 | 2.14 |
 
 Charged particles: point dose (fluence x stopping power). Neutrons and photons: mean dose in a 15 cm water sphere from Geant4 coefficients. Both are included in the water columns. Measured over model is taken at 10 g/cm^2, standing for where RAD sat; the website's deep-space place publishes dose equivalent 5 g/cm^2 deeper than its 10 g/cm^2 wall, at the organs, where no detector sits.
 
@@ -189,8 +189,8 @@ Charged particles: point dose (fluence x stopping power). Neutrons and photons: 
 
 | epoch | altitude | measured (uGy/day, 11 locations) | model water 20 / 30 g/cm^2 (uGy/day) | model dose equiv. 20 / 30 (uSv/day) | model <Q> 20 / 30 |
 |---|---|---|---|---|---|
-| 2010.5 (phi 474) | 350 km | 195-270 | 217 / 207 | 472 / 454 | 2.17 / 2.19 |
-| 2012.5 (phi 626) | 400 km | 260-360 | 282 / 238 | 538 / 478 | 1.91 / 2.01 |
+| 2010.5 (phi 474) | 350 km | 195-270 | 212 / 202 | 467 / 449 | 2.20 / 2.22 |
+| 2012.5 (phi 626) | 400 km | 260-360 | 277 / 233 | 533 / 473 | 1.92 / 2.03 |
 
 The passive dosimeters at one location (Box X) measured <Q> = 3.1 to 3.3 (TLD with track detectors, DOSIS-1 and DOSIS-2, 2009-10; Hofstaetter et al. 2012); the DOSTEL telescopes in May 2016 give 647 uSv over 286 uGy, about 2.3 (Berger et al. 2017). The model <Q> is lower than both. For DOSTEL this is mostly a difference of definition: the telescope reads energy deposits, nuclear reactions in the silicon included, as LET. A Geant4 telescope in the model field, analyzed the same way (validation/dostel_telescope.py), reads <Q> = 3.0 for cosmic rays and 1.14 for trapped protons against a measured 3.13 to 3.20 and 1.20 to 1.22, and 394 uSv/day for cosmic rays against about 385. Trapped protons are anisotropic in LEO; the fold treats them as isotropic.
 
@@ -200,14 +200,14 @@ The same orbits, folded sector by sector through the as-built shielding distribu
 
 | epoch | measured absorbed (uGy/day) | model absorbed (uGy/day) | measured / model | model <Q> | model dose equiv., organs (uSv/day) |
 |---|---|---|---|---|---|
-| 2010.5 (phi 474, 350 km) | 195-270 | 266 | 0.73-1.01 | 2.04 | 506 |
-| 2012.5 (phi 626, 400 km) | 260-360 | 319 | 0.82-1.13 | 1.87 | 528 |
+| 2010.5 (phi 474, 350 km) | 195-270 | 261 | 0.75-1.03 | 2.06 | 501 |
+| 2012.5 (phi 626, 400 km) | 260-360 | 314 | 0.83-1.15 | 1.88 | 523 |
 
 | epoch | measured dose equiv. (uSv/day) | model dose equiv., wall (uSv/day) | measured / model | model <Q> | model dose equiv., organs (uSv/day) |
 |---|---|---|---|---|---|
-| 2016.41 (phi 524, about 400 km), DOSTEL | 647 | 621 | 1.04 | 1.89 | 554 |
+| 2016.41 (phi 524, about 400 km), DOSTEL | 647 | 616 | 1.05 | 1.90 | 549 |
 
-Measured over model: absorbed dose 0.73 to 1.13 over both DOSIS epochs, dose equivalent 1.04 (DOSTEL, May 2016). The spread of the absorbed dose is the spread over the 11 locations in Columbus, which sit at different depths; the interior distribution is one typical point. The DOSTEL value is the highest of the end of May 2016 ("up to").
+Measured over model: absorbed dose 0.75 to 1.15 over both DOSIS epochs, dose equivalent 1.05 (DOSTEL, May 2016). The spread of the absorbed dose is the spread over the 11 locations in Columbus, which sit at different depths; the interior distribution is one typical point. The DOSTEL value is the highest of the end of May 2016 ("up to").
 
 ## ISS Columbus, cosmic rays and trapped protons apart (DOSTEL, Berger et al. 2020, Table 2)
 
@@ -215,8 +215,8 @@ Absorbed dose in silicon, six-month means for January to June of 2015 and of 201
 
 | period (phi, altitude, AP8) | GCR measured | GCR model | measured / model | SAA measured | SAA model, AP8 | measured / model | SAA model, AP8 x2 | measured / model |
 |---|---|---|---|---|---|---|---|---|
-| 2015 (phi 684, 402 km, AP8MAX) | 102 | 115 | 0.89 | 66 | 57 | 1.16 | 113 | 0.58 |
-| 2019 (phi 421, 410 km, AP8MIN) | 123 | 134 | 0.92 | 138 | 112 | 1.23 | 224 | 0.62 |
+| 2015 (phi 684, 402 km, AP8MAX) | 102 | 111 | 0.92 | 66 | 57 | 1.16 | 113 | 0.58 |
+| 2019 (phi 421, 410 km, AP8MIN) | 123 | 130 | 0.95 | 138 | 112 | 1.23 | 224 | 0.62 |
 
 ## A second low orbit: Shuttle STS-40, 39 deg, 278 x 296 km, June 1991 (Badhwar et al. 1992)
 
@@ -224,7 +224,7 @@ A tissue-equivalent proportional counter inside Spacelab measured 53.4 uGy/day f
 
 | | measured | model, 10 g/cm^2 | model, 20 g/cm^2 |
 |---|---|---|---|
-| GCR, albedo and secondaries: uGy/day, <Q> | 53.4, 2.74 | 64, 2.90 | 74, 2.42 |
+| GCR, albedo and secondaries: uGy/day, <Q> | 53.4, 2.74 | 62, 2.99 | 72, 2.47 |
 | trapped, AP8MAX: uGy/day, <Q> | 42.1, 1.83 | 55, 1.24 | 19, 1.30 |
 | trapped, AP8MAX x2: uGy/day, <Q> | 42.1, 1.83 | 109, 1.24 | 39, 1.30 |
 

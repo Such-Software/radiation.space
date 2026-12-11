@@ -519,6 +519,11 @@ services/ingest/backfill.mjs` fills a local live directory at once.
   protons and helium (the other species stay merged to 5). Against the Python fold the browser
   model now stays within 2 % behind a wall, from 6 %, for 60 kB more (33 kB gzip); the parity
   tests hold 3 %, and the 8 % exception for a storm spectrum is gone.
+- Knock-on electrons behind a wall were counted twice in the absorbed dose: once in the
+  stopping power of the ion that made them and once as electrons arriving from the wall. The
+  dose now takes that energy off the electron part behind a wall (transfers above 0.43 MeV, the
+  energy above which the wall tables carry them). Cosmic-ray absorbed dose falls by 5 % behind
+  0.3 to 3 g/cm² and 2 % behind 60 g/cm²; dose equivalent by under 1 %.
 - The explanation of the low mean quality factor on the Space Station. We used to say a point
   dose leaves out the fragments protons make in the body. A Geant4 run that follows each track's
   ancestry shows the fold already carries as much from the wall (about 440 pSv cm² above the

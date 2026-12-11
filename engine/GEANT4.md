@@ -125,7 +125,7 @@ Mars distance (1.52 AU), φ = 480 MV, quiet Sun, 10 g/cm² of aluminum:
 
 | Method | Water dose |
 | --- | --- |
-| Matrix fold: charged point dose + neutral sphere dose | 0.47 mGy/day |
+| Matrix fold: charged point dose + neutral sphere dose | 0.45 mGy/day |
 | Direct run, mean over a water sphere of radius 10 cm (2×10⁵ primaries) | 0.38 ± 0.02 mGy/day |
 | Direct run, sphere of radius 2 cm (noisy) | 0.58 ± 0.22 mGy/day |
 

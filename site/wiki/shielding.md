@@ -79,7 +79,7 @@ At the heliocentric distance of Mars, quiet conditions, φ = 480 MV, behind 10 g
 
 | Method                                                        | Dose in water       |
 | ------------------------------------------------------------- | ------------------- |
-| Matrix fold: charged point dose plus neutral dose in a sphere | 0.47 mGy/day        |
+| Matrix fold: charged point dose plus neutral dose in a sphere | 0.45 mGy/day        |
 | Direct Geant4 run, mean over a water sphere of 10 cm radius   | 0.38 ± 0.02 mGy/day |
 | Direct Geant4 run, sphere of 2 cm radius (low statistics)     | 0.58 ± 0.22 mGy/day |
 

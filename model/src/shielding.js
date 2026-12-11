@@ -149,5 +149,5 @@ export function shield(res, t, SH) {
       t +
       ' g/cm² Al (Geant4 QBBC matrices, isotropic incidence; the Sun treated as isotropic). Curves keep the name of the outside population that produced them (e.g. "GCR" neutrons are made in the wall by GCR). Nuclei without their own matrix use the nearest heavier simulated ion with shifted fragment charges.',
   );
-  return { E, data, flags, meta: res.meta };
+  return { E, data, flags, meta: res.meta, shielded: t };
 }

@@ -14,7 +14,7 @@
  * validation results. Expect a factor 2 to 3.
  */
 
-import { M_E } from './constants.js';
+import { A_OF, EL, M_E, M_P, M_U } from './constants.js';
 import { binIntegrals } from './numerics.js';
 
 /**
@@ -47,6 +47,37 @@ export function eCollisionSP(E, positron) {
   );
 }
 
+/** Energy above which the wall tables carry knock-on electrons, MeV. */
+export const KNOCK_ON_CUT = 0.43;
+
+/**
+ * Energy an ion, pion or muon gives per g/cm^2 of water to electrons it knocks on above
+ * KNOCK_ON_CUT. The stopping power already holds it; behind a wall the same electrons are in the
+ * shielded electron spectrum, so dose() takes this off the electron dose.
+ * @param {string} sp species
+ * @param {number} E kinetic energy, MeV (per nucleon for nuclei)
+ * @returns {number} MeV cm^2 g^-1
+ */
+export function knockOnLoss(sp, E) {
+  let Z = 1,
+    m,
+    M;
+  if (sp === 'pi') m = M = 139.57;
+  else if (sp === 'mu') m = M = 105.658;
+  else {
+    Z = EL.indexOf(sp) + 1;
+    if (Z < 1) return 0;
+    m = Z === 1 ? M_P : M_U;
+    M = m * (A_OF[Z] || 2 * Z);
+  }
+  const g = 1 + E / m,
+    b2 = 1 - 1 / (g * g),
+    c = KNOCK_ON_CUT;
+  const T = (2 * M_E * b2 * g * g) / (1 + (2 * g * M_E) / M + (M_E / M) ** 2);
+  if (!(T > c)) return 0;
+  return ((0.5 * 0.307075 * 0.55508 * Z * Z) / b2) * (Math.log(T / c) - b2 * (1 - c / T));
+}
+
 /** ICRP 60 quality factor for unrestricted LET L in water, keV/um [ref:icrp_60]. */
 export const qICRP60 = (L) => (L < 10 ? 1 : L <= 100 ? 0.32 * L - 2.2 : 300 / Math.sqrt(L));
 
@@ -64,7 +95,8 @@ export function dose(res, SH, skipComps, skip) {
   const st = SH.stopping_water,
     E = res.E;
   let D = 0,
-    H = 0;
+    H = 0,
+    knock = 0;
   const by = {}; // by: per-species mGy/day, mSv/day
   const k = 1.602176634e-10 * 86400 * 1e3;
   for (const sp in res.data) {
@@ -93,15 +125,25 @@ export function dose(res, SH, skipComps, skip) {
         S = Math.pow(10, ys[k - 1] + ((x - xs[k - 1]) / (xs[k] - xs[k - 1])) * (ys[k] - ys[k - 1]));
       }
       const d = F[i] * S,
-        h = d * qICRP60(S * 0.1);
+        h = d * qICRP60(S * 0.1),
+        q = res.shielded && !isE ? F[i] * knockOnLoss(sp, E[i]) : 0;
       if (prev) {
         const dE = E[i] - prev[0];
         D += 0.5 * (d + prev[1]) * dE;
         H += 0.5 * (h + prev[2]) * dE;
+        knock += 0.5 * (q + prev[3]) * dE;
       }
-      prev = [E[i], d, h];
+      prev = [E[i], d, h, q];
     }
     if (D > D0) by[sp] = { mGy_day: (D - D0) * k, mSv_day: (H - H0) * k };
+  }
+  // Knock-on electrons from the wall are already in the ions' stopping power.
+  if (knock > 0 && by['e-']) {
+    const cut = Math.min(knock * k, by['e-'].mGy_day);
+    by['e-'].mGy_day -= cut;
+    by['e-'].mSv_day -= cut;
+    D -= cut / k;
+    H -= cut / k;
   }
   const Dc = D * k;
   let Dn = 0,

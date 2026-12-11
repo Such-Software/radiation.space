@@ -808,54 +808,54 @@
       "name": "10 g/cm2 dose",
       "case": "r6",
       "material": "water",
-      "mGy_day": 0.4910424902479346,
-      "mSv_day": 1.8040563672163816,
-      "charged_mGy_day": 0.4679899275406761,
+      "mGy_day": 0.4721651372701548,
+      "mSv_day": 1.7851790142386017,
+      "charged_mGy_day": 0.4491125745628963,
       "neutral_mGy_day": 0.023052562707258497
     },
     {
       "name": "1 g/cm2 dose",
       "case": "r7",
       "material": "water",
-      "mGy_day": 0.4811625794924013,
-      "mSv_day": 2.8874437122822894,
-      "charged_mGy_day": 0.47852837459840264,
+      "mGy_day": 0.4597396853044346,
+      "mSv_day": 2.8660208180943223,
+      "charged_mGy_day": 0.45710548041043586,
       "neutral_mGy_day": 0.0026342048939987164
     },
     {
       "name": "30 g/cm2 dose",
       "case": "r8",
       "material": "water",
-      "mGy_day": 0.5649473961648951,
-      "mSv_day": 1.369113881465913,
-      "charged_mGy_day": 0.4973940783245752,
+      "mGy_day": 0.5487730207745581,
+      "mSv_day": 1.352939506075576,
+      "charged_mGy_day": 0.48121970293423827,
       "neutral_mGy_day": 0.06755331784031982
     },
     {
       "name": "0.72 AU table 10 g/cm2 dose",
       "case": "r12",
       "material": "water",
-      "mGy_day": 1761.166049835852,
-      "mSv_day": 2472.9897211248194,
-      "charged_mGy_day": 1740.9265811753571,
+      "mGy_day": 1760.5268528701185,
+      "mSv_day": 2472.350524159086,
+      "charged_mGy_day": 1740.2873842096237,
       "neutral_mGy_day": 20.239468660494808
     },
     {
       "name": "60 g/cm2 dose",
       "case": "r15",
       "material": "water",
-      "mGy_day": 0.6554841042017105,
-      "mSv_day": 1.3633729858617623,
-      "charged_mGy_day": 0.5341315548045688,
-      "neutral_mGy_day": 0.12135254939714184
+      "mGy_day": 0.6414417448611048,
+      "mSv_day": 1.3493306265211562,
+      "charged_mGy_day": 0.5200891954639629,
+      "neutral_mGy_day": 0.1213525493971419
     },
     {
       "name": "100 g/cm2 dose",
       "case": "r16",
       "material": "water",
-      "mGy_day": 0.698555863097806,
-      "mSv_day": 1.4834358316896468,
-      "charged_mGy_day": 0.5362552850621259,
+      "mGy_day": 0.6866687795359994,
+      "mSv_day": 1.47154874812784,
+      "charged_mGy_day": 0.5243682015003194,
       "neutral_mGy_day": 0.16230057803568004
     }
   ],
@@ -1193,32 +1193,32 @@
       "case": "r13",
       "habitat": "iss",
       "extra": 0.0,
-      "mGy_day": 0.6021321704347944,
-      "mSv_day": 1.489193745194213
+      "mGy_day": 0.5863206692433425,
+      "mSv_day": 1.4733822440027613
     },
     {
       "name": "1 AU, ISS interior, organ depth",
       "case": "r13",
       "habitat": "iss",
       "extra": 5.0,
-      "mGy_day": 0.6125125244837106,
-      "mSv_day": 1.4330054754905055
+      "mGy_day": 0.5971147667550306,
+      "mSv_day": 1.4176077177618251
     },
     {
       "name": "ISS orbit, ISS interior",
       "case": "r14",
       "habitat": "iss",
       "extra": 0.0,
-      "mGy_day": 0.31662359235645604,
-      "mSv_day": 0.5953577117820765
+      "mGy_day": 0.3118440329901458,
+      "mSv_day": 0.5905781524157663
     },
     {
       "name": "ISS orbit, ISS interior, organ depth",
       "case": "r14",
       "habitat": "iss",
       "extra": 5.0,
-      "mGy_day": 0.2721374445352069,
-      "mSv_day": 0.5305705279877077
+      "mGy_day": 0.267444374434214,
+      "mSv_day": 0.5258774578867148
     }
   ],
   "spectra": {

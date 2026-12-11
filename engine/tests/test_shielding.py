@@ -203,3 +203,20 @@ def test_fold_is_reproducible_to_the_last_bit_across_processes(engine_dir):
         assert run.returncode == 0, run.stderr[-2000:]
         outputs.add(run.stdout)
     assert len(outputs) == 1, outputs
+
+
+def test_knock_on_electrons_from_the_wall_are_not_counted_twice():
+    """Behind a thin wall the electrons are the ions' own knock-ons, which the stopping power holds."""
+    from datetime import datetime, timezone
+    from spacerad import Conditions, interplanetary
+    r = interplanetary(1.0, Conditions(date=datetime(2025, 1, 1, tzinfo=timezone.utc), phi_MV=450,
+                                       components=('gcr',)))
+    f = shielding.fold(r, 1.0)
+    d = shielding.dose(f)
+    ions = sum(v[0] for k, v in d['by_species'].items() if k not in ('e-', 'e+', 'n', 'gamma', 'pi', 'mu'))
+    assert d['by_species']['e-'][0] < 0.01 * ions
+    f.meta.pop('shield')      # the same spectra without the wall's mark: electrons count in full
+    raw = shielding.dose(f)
+    assert 0.03 < raw['by_species']['e-'][0] / ions < 0.07
+    deep = shielding.dose(shielding.fold(r, 60.0))['by_species']
+    assert deep['e-'][0] > 2 * deep['e+'][0] * 0.9     # shower electrons stay

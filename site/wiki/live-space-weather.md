@@ -131,7 +131,7 @@ for dose equivalent and 0.7 to 1.2 times for absorbed dose, rounded outward. The
 from the comparisons in the [validation results](validation.md), each made where the detector
 sat: the DOSIS and DOSTEL measurements through the station's shielding distribution
 [@berger_2016] [@berger_2017] and the MSL/RAD instrument in cruise to Mars [@zeitlin_2013]. For
-dose equivalent they point both ways (measured over model 1.04 on the ISS, about 1.2 in cruise),
+dose equivalent they point both ways (measured over model 1.05 on the ISS, about 1.2 in cruise),
 and passive dosimeters measured a mean quality factor of 3.1 to 3.3 at one Columbus location
 [@hofstatter_2012] against the model's 1.9 to 2.0, so the range is wide on both sides and no
 direction is claimed. The same factors are applied to the organ value 5 g/cm² deeper, on the

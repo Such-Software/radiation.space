@@ -21,6 +21,8 @@ updated: 2026-11-22
 Starting from the internal spectra ([shielding](shielding.md)):
 
 - **Charged particles:** point dose, the integral over energy of fluence times stopping power.
+  Behind a wall, the energy ions give to knock-on electrons above 0.43 MeV is taken off the
+  electron dose, because the stopping power already holds it.
   Proton stopping powers are from Geant4; heavier nuclei use the proton value scaled by the Barkas
   effective charge [@barkas_1963]; electrons and positrons use the ICRU Report 37 collision
   stopping power [@icru_37] [@sternheimer_1984].
@@ -54,7 +56,7 @@ integrated over the selected duration, and placed on a logarithmic scale of refe
 
 ## Comparison with measurements
 
-- Behind 10 g/cm² at that cruise's mean φ (577 MV) and 1.2 AU the model gives 30.4 mrad(Si)/day
+- Behind 10 g/cm² at that cruise's mean φ (577 MV) and 1.2 AU the model gives 29.0 mrad(Si)/day
   ([validation](validation.md)); the silicon detector of the Radiation Assessment Detector
   measured 33.2 mrad(Si)/day in cruise to Mars [@zeitlin_2013].
 - The corresponding crew value, 1.1 mSv/day, lies below the measured 1.84 mSv/day for two
@@ -71,12 +73,12 @@ integrated over the selected duration, and placed on a logarithmic scale of refe
   0.36 or 0.30 mGy/day at solar minimum.
 - At the epochs of the DOSIS measurements (mid-2010 at 350 km and mid-2012 at 400 km, φ from the
   monthly table), the Python engine gives 0.27 and 0.32 mGy/day inside the same distribution,
-  both inside the measured ranges (measured over model 0.73 to 1.13). For dose equivalent, the
+  both inside the measured ranges (measured over model 0.75 to 1.15). For dose equivalent, the
   DOSTEL telescopes in Columbus measured up to 0.647 mSv/day at the end of May 2016
-  [@berger_2017], 1.04 times the model's 0.62 mSv/day at the wall. The rows are in
+  [@berger_2017], 1.05 times the model's 0.62 mSv/day at the wall. The rows are in
   [validation](validation.md).
 - With the dose split into cosmic rays and trapped protons, as the DOSTEL telescopes measured
-  it in 2015 and 2019 [@berger_2020], the model's cosmic-ray part is 9 to 13 % high and its
+  it in 2015 and 2019 [@berger_2020], the model's cosmic-ray part is 5 to 9 % high and its
   trapped part 14 to 19 % low. A factor of 2 on AP-8 protons from flight data
   [@armstrong_colborn_2000], which the model applied until December 2026, put the trapped part
   1.6 to 1.7 times above the measurement; it is now an option, off by default.

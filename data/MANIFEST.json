@@ -135,8 +135,8 @@
       "generator": "tools/build-mission-data.mjs",
       "inputs": "data/phi_monthly.json, engine/spacerad/data/sep_storms_cycle23.csv, engine/spacerad/data/swpc_sep_events_1996_2008.csv, model/, data/shield_data.json, tools/lib/lambert.mjs",
       "tools": "Node.js (the browser model)",
-      "sha256": "c51fecac390d22f06f99f47f6a17e67a7bbfb2e2888a18a118a645969153f09c",
-      "bytes": 110680
+      "sha256": "88664f2b322645324f87f569408177e1f331593e2e09586546e0f9af23580662",
+      "bytes": 110669
     }
   }
 }
