@@ -1,6 +1,6 @@
 # Validation results
 
-> Status: snapshot · Updated 2026-11-22 · Applies to: engine
+> Status: snapshot · Updated 2026-12-11 · Applies to: engine
 
 Model values against published measurements. Sources are listed in the bibliography of this repository.
 
@@ -175,13 +175,13 @@ phi = 577 MV (Usoskin, Dec 2011 - Jul 2012), r = 1.2 AU. RAD (Zeitlin et al. 201
 
 | Al (g/cm^2) | Si (mGy/d) | water (mGy/d) | dose equiv. (mSv/d) | <Q> |
 |---|---|---|---|---|
-| 0.3 | 0.306 | 0.380 | 2.42 | 6.37 |
-| 1 | 0.303 | 0.378 | 2.26 | 5.98 |
-| 3 | 0.296 | 0.373 | 1.87 | 5.03 |
-| 10 | 0.304 | 0.398 | 1.44 | 3.61 |
-| 30 | 0.334 | 0.473 | 1.06 | 2.24 |
-| 60 | 0.384 | 0.584 | 1.18 | 2.01 |
-| 100 | 0.398 | 0.642 | 1.76 | 2.75 |
+| 0.3 | 0.306 | 0.378 | 2.39 | 6.33 |
+| 1 | 0.302 | 0.377 | 2.27 | 6.03 |
+| 3 | 0.301 | 0.380 | 2.02 | 5.30 |
+| 10 | 0.305 | 0.400 | 1.50 | 3.76 |
+| 30 | 0.338 | 0.479 | 1.18 | 2.46 |
+| 60 | 0.376 | 0.573 | 1.19 | 2.08 |
+| 100 | 0.387 | 0.624 | 1.32 | 2.12 |
 
 Charged particles: point dose (fluence x stopping power). Neutrons and photons: mean dose in a 15 cm water sphere from Geant4 coefficients. Both are included in the water columns. Measured over model is taken at 10 g/cm^2, standing for where RAD sat; the website's deep-space place publishes dose equivalent 5 g/cm^2 deeper than its 10 g/cm^2 wall, at the organs, where no detector sits.
 
@@ -189,8 +189,8 @@ Charged particles: point dose (fluence x stopping power). Neutrons and photons: 
 
 | epoch | altitude | measured (uGy/day, 11 locations) | model water 20 / 30 g/cm^2 (uGy/day) | model dose equiv. 20 / 30 (uSv/day) | model <Q> 20 / 30 |
 |---|---|---|---|---|---|
-| 2010.5 (phi 474) | 350 km | 195-270 | 294 / 246 | 553 / 461 | 1.88 / 1.87 |
-| 2012.5 (phi 626) | 400 km | 260-360 | 438 / 322 | 747 / 543 | 1.70 / 1.69 |
+| 2010.5 (phi 474) | 350 km | 195-270 | 292 / 248 | 569 / 507 | 1.95 / 2.05 |
+| 2012.5 (phi 626) | 400 km | 260-360 | 433 / 322 | 734 / 587 | 1.70 / 1.82 |
 
 The passive dosimeters at one location (Box X) measured <Q> = 3.1 to 3.3 (TLD with track detectors, DOSIS-1 and DOSIS-2, 2009-10; Hofstaetter et al. 2012); the DOSTEL telescopes in May 2016 give 647 uSv over 286 uGy, about 2.3 (Berger et al. 2017). The model <Q> is lower than the passive value, because the point-dose method leaves out target fragments made inside the body by protons. Trapped protons are anisotropic in LEO; the fold treats them as isotropic.
 
@@ -200,26 +200,26 @@ The same orbits, folded sector by sector through the as-built shielding distribu
 
 | epoch | measured absorbed (uGy/day) | model absorbed (uGy/day) | measured / model | model <Q> | model dose equiv., organs (uSv/day) |
 |---|---|---|---|---|---|
-| 2010.5 (phi 474, 350 km) | 195-270 | 341 | 0.57-0.79 | 1.90 | 579 |
-| 2012.5 (phi 626, 400 km) | 260-360 | 460 | 0.57-0.78 | 1.73 | 656 |
+| 2010.5 (phi 474, 350 km) | 195-270 | 336 | 0.58-0.80 | 1.89 | 562 |
+| 2012.5 (phi 626, 400 km) | 260-360 | 453 | 0.57-0.80 | 1.70 | 636 |
 
 | epoch | measured dose equiv. (uSv/day) | model dose equiv., wall (uSv/day) | measured / model | model <Q> | model dose equiv., organs (uSv/day) |
 |---|---|---|---|---|---|
-| 2016.41 (phi 524, about 400 km), DOSTEL | 647 | 821 | 0.79 | 1.75 | 684 |
+| 2016.41 (phi 524, about 400 km), DOSTEL | 647 | 797 | 0.81 | 1.72 | 662 |
 
-Measured over model: absorbed dose 0.57 to 0.79 over both DOSIS epochs, dose equivalent 0.79 (DOSTEL, May 2016). The spread of the absorbed dose is the spread over the 11 locations in Columbus, which sit at different depths; the interior distribution is one typical point. The DOSTEL value is the highest of the end of May 2016 ("up to").
+Measured over model: absorbed dose 0.57 to 0.80 over both DOSIS epochs, dose equivalent 0.81 (DOSTEL, May 2016). The spread of the absorbed dose is the spread over the 11 locations in Columbus, which sit at different depths; the interior distribution is one typical point. The DOSTEL value is the highest of the end of May 2016 ("up to").
 
 ## Proton dose in Si behind Al, Aug 1972 SEP event fluence (Gy): Geant4 fold vs straight-ahead CSDA vs SHIELDOSE-2
 
 | Al (g/cm^2) | Geant4 fold, void average (all secondaries) | straight-ahead CSDA, normal path (= center of a sphere, no nuclear losses) | SHIELDOSE-2 solid sphere (IRBEM) |
 |---|---|---|---|
-| 0.3 | 49.2 | 80.6 | 29.4 |
-| 1 | 19.9 | 27.6 | 15.3 |
+| 0.3 | 48 | 80.6 | 29.4 |
+| 1 | 20.1 | 27.6 | 15.3 |
 | 3 | 5.68 | 7 | 4.7 |
-| 10 | 0.517 | 0.789 | 0.634 |
+| 10 | 0.508 | 0.789 | 0.634 |
 | 30 | 0.0325 | 0.0348 | 0.0118 |
-| 60 | 0.00223 | 0.000786 | 0.000428 |
-| 100 | 0.000166 | 1.08e-05 | 5.18e-06 |
+| 60 | 0.00207 | 0.000786 | 0.000428 |
+| 100 | 0.000305 | 1.08e-05 | 5.18e-06 |
 
 The fold gives the average over the inside of the shell. There, oblique paths through the wall reduce the dose to ~0.6-0.8 of the center value for these steep spectra, so it should sit below the straight-ahead column, and it does. SHIELDOSE-2 through IRBEM comes out below both at thin depths. We have not resolved this; it looks like a normalization convention.
 

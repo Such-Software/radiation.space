@@ -38,7 +38,7 @@ Two things keep them from drifting:
 
 - **Parity tests.** `engine/scripts/build_parity_fixture.py` evaluates a set of scenarios and
   writes integral fluxes, doses and planet positions to `model/test/fixtures/python_reference.json`.
-  The browser model must reproduce them to 5 % in free space and 6 % behind a wall, and the
+  The browser model must reproduce them to 5 % in free space and 6 % behind a wall (8 % for a storm spectrum behind a wall), and the
   positions of Earth and Mars to 1e-9 AU. The planets' element table lives once in JavaScript,
   in `model/src/planets.js`; the 3D explorer and the Mars game take positions from there.
 - **Property tests.** `model/test/properties.test.js` asserts what must hold whatever the
@@ -61,7 +61,7 @@ A table is checked in when computing it needs a heavy tool. `data/MANIFEST.json`
 each holds, the script that produced it, the tools and a SHA-256. `tools/data-manifest.mjs`
 fails if a table and its record disagree.
 
-The tables set the limits of the browser: orbits come from a grid, and walls from five
+The tables set the limits of the browser: orbits come from a grid, and walls from seven
 thicknesses. The wiki's page on precomputed tables says so to users.
 
 ## References as data

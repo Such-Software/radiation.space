@@ -113,6 +113,17 @@ CASES = {
     'r14': ('ISS-like orbit (400 km, 51.6 deg), quiet Sun, solar minimum belts (unshielded; folded through '
             'the ISS interior distribution)',
             "orbit_average(Orbit.circular(400, 51.6), Conditions(date=D, phi_MV=600, kp=2, trapped_solar='min'))[0]"),
+    # what the first fourteen did not reach: the two thickest walls, an elliptical orbit, the
+    # solar-maximum belts, and an event fluence
+    'r15': ('Quiet interplanetary space at 1 AU behind 60 g/cm2 of aluminum',
+            "shielding.fold(interplanetary(1.0, Conditions(date=D, phi_MV=450)), 60.0)"),
+    'r16': ('Quiet interplanetary space at 1 AU behind 100 g/cm2 of aluminum',
+            "shielding.fold(interplanetary(1.0, Conditions(date=D, phi_MV=450)), 100.0)"),
+    'r17': ('Geostationary transfer orbit (300 x 35786 km, 27 deg), solar maximum belts, phi 1000 MV, Kp 4',
+            "orbit_average(Orbit(300, 35786, 27), Conditions(date=D, phi_MV=1000, kp=4, trapped_solar='max'))[0]"),
+    'r18': ('Interplanetary space at 1 AU, the event fluence of GLE42 (29 Sep 1989), whose second Band '
+            'component has a negative first index',
+            "interplanetary(1.0, Conditions(date=D, phi_MV=900, sep_event='sep1989_sep29', sep_mode='fluence'))"),
 }
 
 # (name, case, species, lo, hi, component or None for the total)
@@ -185,6 +196,25 @@ INTEGRALS = [
     ('1989-10-20 GCR p>10', 'r11', 'H', 10, 1e5, 'gcr'),
     ('0.72 AU table 10 g/cm2 p>10', 'r12', 'H', 10, 1e5, None),
     ('0.72 AU table 10 g/cm2 n>1', 'r12', 'n', 1, 1e5, None),
+    # thick walls
+    ('60 g/cm2 p>10', 'r15', 'H', 10, 1e5, None),
+    ('60 g/cm2 n>1', 'r15', 'n', 1, 1e5, None),
+    ('60 g/cm2 He>10', 'r15', 'He', 10, 1e5, None),
+    ('100 g/cm2 p>10', 'r16', 'H', 10, 1e5, None),
+    ('100 g/cm2 n>1', 'r16', 'n', 1, 1e5, None),
+    ('100 g/cm2 gamma>0.1', 'r16', 'gamma', 0.1, 1e5, None),
+    # an elliptical orbit under the solar-maximum belts
+    ('GTO max trapped p 10-400', 'r17', 'H', 10, 400, 'trapped'),
+    ('GTO max trapped p 1-10', 'r17', 'H', 1, 10, 'trapped'),
+    ('GTO max trapped e 1-7', 'r17', 'e-', 1, 7, 'trapped'),
+    ('GTO max trapped e 0.05-1', 'r17', 'e-', 0.05, 1, 'trapped'),
+    ('GTO max GCR p>10', 'r17', 'H', 10, 1e5, 'gcr'),
+    ('GTO max GCR Fe>10', 'r17', 'Fe', 10, 1e5, 'gcr'),
+    ('GTO max albedo n all', 'r17', 'n', 1e-6, 1e3, 'albedo'),
+    # an event fluence (cm^-2 over the event)
+    ('GLE42 fluence p>10', 'r18', 'H', 10, 1e5, 'sep'),
+    ('GLE42 fluence p>100', 'r18', 'H', 100, 1e5, 'sep'),
+    ('GLE42 fluence p 1-10', 'r18', 'H', 1, 10, 'sep'),
 ]
 
 # Moments (UTC, ISO 8601) for the phi table: the first month, a month boundary, a GLE, the last
@@ -198,6 +228,8 @@ DOSES = [
     ('1 g/cm2 dose', 'r7', 'water'),
     ('30 g/cm2 dose', 'r8', 'water'),
     ('0.72 AU table 10 g/cm2 dose', 'r12', 'water'),
+    ('60 g/cm2 dose', 'r15', 'water'),
+    ('100 g/cm2 dose', 'r16', 'water'),
 ]
 
 # (name, unshielded case, habitat, further depth in g/cm2)

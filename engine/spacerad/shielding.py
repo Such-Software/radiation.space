@@ -19,7 +19,7 @@ Limits (also in res.flags):
   * nuclei other than the simulated representatives (He, C, O, Ne, Mg, Si, Fe) use the nearest heavier
     representative with fragment charges shifted by the charge difference (ions Z>14: Si or Fe);
   * protons below 1 MeV, electrons below 10 keV and photons below 1 keV are taken to be stopped;
-  * thicknesses between the simulated ones (0.3, 1, 3, 10, 30 g/cm^2) are log-log interpolated;
+  * thicknesses between the simulated ones (0.3, 1, 3, 10, 30, 60, 100 g/cm^2) are log-log interpolated;
     outside that range the nearest simulated thickness is used (flagged);
   * dose(): charged particles as a point dose (fluence x stopping power); neutrons and photons as the
     mean dose in a 15 cm water sphere (Geant4 coefficients). These are two different target definitions, both
@@ -137,16 +137,61 @@ def _fold_one(res, t, material='Al'):
     return out, oe
 
 
+def mc_error(res, t, material='Al'):
+    """Monte Carlo error of the charged-particle dose equivalent of `res` behind one simulated
+    thickness `t`: {category: (mSv_day, sigma_mSv_day)} for H and He inside, and 'total' for
+    their sum. Each matrix cell built from h hits carries a relative error 1/sqrt(h), and the cells
+    are independent, so the variance of the folded dose is the sum of (cell dose)^2 / h. Slow
+    secondary helium has a stopping power and a quality factor hundreds of times those of the fast
+    particles around it, so a few hits can carry a large share of the dose equivalent; this is the
+    number that says whether they do. The value is the direct sum over the matrix cells (no
+    interpolation onto the energy grid), so it differs a little from dose(fold(res, t))."""
+    d = _load(float(t), material)
+    cats = [str(c) for c in d['out_cats']]
+    oe = d['out_edges']
+    Ec, dE = np.sqrt(oe[:-1] * oe[1:]), np.diff(oe)
+    st = _stopping()
+    out = {}
+    for name in ('H', 'He'):
+        k = cats.index(name)
+        S = np.exp(np.interp(np.log(Ec), np.log(st['E']), np.log(np.maximum(st['G4_WATER|' + name], 1e-30))))
+        w = dE * S * quality_icrp60(S * 0.1) * (Ec >= 1e-3) * 1.602176634e-10 * 86400e3
+        tot = var = 0.0
+        for sp in res.species():
+            rep, _ = rep_for(sp)
+            if rep + '|R' not in d:
+                continue
+            R, h = d[rep + '|R'].astype(float)[:, k, :], d[rep + '|hits'].astype(float)[:, k, :]
+            for comp in res.components(sp):
+                x = _bin_weights(res, sp, comp, d[rep + '|edges'])[:, None] * R * w
+                tot += x.sum()
+                var += np.where(h > 0, x ** 2 / np.maximum(h, 1), 0.0).sum()
+        out[name] = (float(tot), float(np.sqrt(var)))
+    out['total'] = (out['H'][0] + out['He'][0], float(np.hypot(out['H'][1], out['He'][1])))
+    return out
+
+
 def _to_grid(F, oe, E):
-    """Interpolate a spectrum on the matrix output bins (edges oe) onto the energy grid E, log-log."""
-    Ec = np.sqrt(oe[:-1] * oe[1:])
+    """Put a spectrum on the matrix output bins (edges oe) onto the energy grid E.
+
+    Between the centers of two adjacent populated bins the spectrum is interpolated log-log. A
+    populated bin next to an empty one keeps its own value out to that edge, and an empty bin stays
+    empty. Interpolating across empty bins instead would fill them with flux that the Monte Carlo
+    never scored: for the sparse spectra of rare fragments behind thick walls that multiplied the
+    integral by up to 30 (found on 2026-12-11, when the 60 and 100 g/cm2 tables were rerun)."""
     m = F > 0
-    if m.sum() < 2:
+    if not m.any():
         return np.zeros_like(E)
-    lf = np.interp(np.log(E), np.log(Ec[m]), np.log(F[m]))      # flat beyond the outer bin centers
-    lo, hi = oe[:-1][m][0], oe[1:][m][-1]                          # zero outside the populated bins
-    v = np.where((E >= lo) & (E <= hi), np.exp(lf), 0.0)
-    return v
+    n = len(F)
+    lc = 0.5 * (np.log(oe[:-1]) + np.log(oe[1:]))
+    lF = np.log(np.where(m, F, 1.0))
+    x = np.log(E)
+    j = np.clip(np.searchsorted(oe, E, side='right') - 1, 0, n - 1)        # the bin holding each grid point
+    nb = np.clip(j + np.where(x >= lc[j], 1, -1), 0, n - 1)               # its neighbor on the same side
+    joined = m[nb] & (nb != j)
+    f = np.where(joined, (x - lc[j]) / np.where(joined, lc[nb] - lc[j], 1.0), 0.0)
+    v = np.exp(lF[j] + f * (lF[nb] - lF[j]))
+    return np.where(m[j] & (E >= oe[0]) & (E <= oe[-1]), v, 0.0)
 
 
 def fold(res, thickness_gcm2, material='Al'):

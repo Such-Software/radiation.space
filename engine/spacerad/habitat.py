@@ -72,6 +72,8 @@ class DepthDose:
             return self.shell(g[0])
         if t >= g[-1]:
             return self.shell(g[-1])
+        if t in g:                       # at a simulated shell: its own species, none borrowed at zero weight
+            return self.shell(t)
         i = int(np.searchsorted(g, t)) - 1
         a, b = self.shell(g[i]), self.shell(g[i + 1])
         f = np.log(t / g[i]) / np.log(g[i + 1] / g[i])

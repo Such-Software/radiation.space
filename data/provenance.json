@@ -72,9 +72,9 @@
         },
         {
           "used_for": "Band parameters for GLE 42, 43, 59, 62, 65, 69, 70",
-          "refs": ["hu_semones_2022"],
-          "detail": "Table A.1 (compiling Tylka & Dietrich fits). R0 exponents lost their minus signs in text extraction; values used reproduce GOES fluences, see validation.",
-          "basis": "secondary compilation of primary fits"
+          "refs": ["raukunen_2018", "hu_semones_2022"],
+          "detail": "Raukunen et al. (2018) Table 2, the Tylka & Dietrich fits as published; first taken from Table A.1 of Hu & Semones (2022), whose extracted text had lost the minus signs of its exponents. Every J0, g1, g2 and R0 was checked against Raukunen's table on 2026-12-11 (g1 of the second GLE42 component corrected to -0.11).",
+          "basis": "primary fits, as tabulated"
         },
         {
           "used_for": "Band formula (continuity form)",

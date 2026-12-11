@@ -1,10 +1,11 @@
 """Habitat shielding: sectors of a depth distribution and the sector-folded dose."""
 import re
+from datetime import datetime, timezone
 
 import numpy as np
 import pytest
 
-from spacerad import Conditions, habitat, interplanetary, shielding
+from spacerad import Conditions, Orbit, gcr, habitat, interplanetary, orbit_average, shielding
 
 
 @pytest.fixture(scope='module')
@@ -55,7 +56,7 @@ def test_depth_dose_interpolates_log_log_between_shells(depth):
     a, b, m = depth.at(10.0), depth.at(30.0), depth.at(np.sqrt(10.0 * 30.0))
     for sp in m:
         for k in (0, 1):
-            if a[sp][k] > 0 and b[sp][k] > 0:
+            if sp in a and sp in b and a[sp][k] > 0 and b[sp][k] > 0:
                 assert m[sp][k] == pytest.approx(np.sqrt(a[sp][k] * b[sp][k]), rel=1e-12)
 
 
@@ -76,3 +77,19 @@ def test_the_iss_interior_lies_between_its_thinnest_and_thickest_sectors(gcr_1AU
     assert min(shells) <= d['mGy_day'] <= max(shells)
     assert set(d['by_species']) >= {'H', 'He', 'n'}
     assert d['Q'] > 1
+
+
+@pytest.mark.irbem
+@pytest.mark.parametrize('when, altitude_km, measured_uGy_day', [
+    (datetime(2010, 7, 1, tzinfo=timezone.utc), 350.0, (195, 270)),
+    (datetime(2012, 7, 1, tzinfo=timezone.utc), 400.0, (260, 360))])
+def test_iss_interior_dose_is_within_a_factor_of_two_of_dosis(when, altitude_km, measured_uGy_day):
+    """DOSIS passive dosimeters in Columbus (Berger et al. 2016): absorbed dose over 11 locations.
+    The model runs high: measured over model was 0.57 to 0.80 on 2026-12-11 (VALIDATION_RESULTS.md).
+    The bounds hold that known bias and catch anything worse; they are not a claim of accuracy."""
+    year = when.year + 0.5
+    res, _ = orbit_average(Orbit.circular(altitude_km, 51.6),
+                           Conditions(date=when, phi_MV=gcr.phi_for_date(year), kp=2))
+    model = habitat.habitat_dose(res, habitat.ISS_INTERIOR)['mGy_day'] * 1e3
+    lo, hi = measured_uGy_day
+    assert 0.5 < lo / model and hi / model < 1.0

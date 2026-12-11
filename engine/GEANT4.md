@@ -57,7 +57,12 @@ dose rate in the target with its statistical error.
 - **Incident species:** p, He, C, O, Ne, Mg, Si, Fe, e⁻, γ, n; 5 bins per decade, sampled
   log-uniformly inside each bin. Ranges: nuclei 1 MeV/n to 100 GeV/n, e⁻ 10 keV to 10 GeV,
   γ 1 keV to 10 GeV, n 10 meV to 10 GeV.
-- **Statistics:** about 5 CPU seconds per incident bin, 150 to 10 000 primaries.
+- **Statistics:** protons and helium, which carry most of the dose behind thick walls: 300 CPU
+  seconds per incident bin, up to 100 000 primaries (rerun on 2026-12-11; at 100 g/cm² the top
+  bins still get 2 600 to 8 600). Other species: about 5 CPU seconds per bin, 150 to 10 000
+  primaries. `shielding.mc_error` returns the statistical error of the proton and helium recoil
+  dose for any spectrum; for cosmic rays it is below 3 % of the dose equivalent at every
+  thickness, and the engine tests hold it there.
 - **Physics:** Geant4 11.4.1, QBBC reference physics list, 0.1 mm production cut.
 
 The result is the **average over the interior**, not the value at the center. Interior points see
@@ -73,7 +78,9 @@ threshold are not over-weighted.
 fragment charges shifted (Z > 14: Si or Fe). Positrons use the electron matrix.
 
 **Rare fragments.** Fragment rows built from fewer than 3 Monte Carlo hits are dropped. Those are
-single rare events, such as target recoils, whose weight is mostly sampling noise.
+single rare events, such as target recoils, whose weight is mostly sampling noise. On the energy
+grid, an output bin that scored nothing stays empty: the fold interpolates only between adjacent
+populated bins.
 
 **Limits of validity.** Protons below 1 MeV, electrons below 10 keV and photons below 1 keV are
 taken to be stopped. Outside 0.3 to 100 g/cm² the nearest simulated thickness is used, and the

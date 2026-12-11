@@ -64,8 +64,13 @@ changes the Station dose by less than 1 %, while the lower end point matters mor
 - Only aluminum is precomputed; the Python engine can generate matrices for other materials.
 - Hadronic yields carry 10 to 30 % model uncertainty, more for light fragments.
 - Fragment channels with fewer than three simulated events are discarded as noise.
+- The matrices are Monte Carlo estimates. For cosmic rays the statistical error of the proton and
+  helium recoils, the noisiest part, is below 3 % of the dose equivalent at every thickness
+  (protons and helium rerun in December 2026 with up to 100 000 primaries per energy bin). The
+  heavier ions still use 150 to 10 000 primaries per bin.
 - The browser uses packed matrices (output bins merged to five per decade, values quantized to
-  0.06 dex), agreeing with the Python fold within 6 %.
+  0.06 dex), agreeing with the Python fold within 6 % for cosmic rays and trapped particles and
+  within 8 % for a storm spectrum, where the transmitted protons bend most sharply.
 - Protons below 1 MeV, electrons below 10 keV and photons below 1 keV are treated as stopped.
 
 ## Cross-check

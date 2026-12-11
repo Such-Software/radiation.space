@@ -623,7 +623,7 @@ estimated for the missing part.
 
   ```json
   "derived": { "t": "...", "valid_until": "...", "rev": "r-3f9c1a2b7e01",
-               "iss": [0.391, 0.541, null, null, [0.37, 1.1]], "deep": [0.254, 0.794, null, null, [0.55, 1.6]],
+               "iss": [0.414, 0.565, null, null, [0.39, 1.2]], "deep": [0.256, 0.863, null, null, [0.6, 1.8]],
                "inputs": { "phi": [908, "monthly", "2025-12"],
                            "kp": [2.67, "swpc_3h", "2026-11-18T15:00:00Z"],
                            "sep": null, "solar": "min" },

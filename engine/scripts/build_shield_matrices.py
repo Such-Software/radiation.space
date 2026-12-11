@@ -15,6 +15,16 @@ run resumes from its ``.partial.npz``.
     source ~/g4data/g4env.sh
     python scripts/build_shield_matrices.py --thickness 10 [--material G4_Al] [--budget 5]
     python scripts/build_shield_matrices.py --stopping
+
+With ``--update`` the species named by ``--species`` are simulated again and replace their arrays
+in the existing file; every other species is kept as it is. The shipped proton and helium
+matrices were rebuilt this way on 2026-12-11 with 60 times the default budget, because behind
+60 and 100 g/cm2 the dose equivalent of slow secondary helium rested on single Monte Carlo hits
+(``spacerad.shielding.mc_error`` gives the statistical error of a fold; a test holds it):
+
+    for t in 0.3 1 3 10 30 60 100; do
+      python scripts/build_shield_matrices.py --thickness $t --species p,He --budget 300 --nmax 100000 --update &
+    done
 """
 import argparse
 import os
@@ -52,6 +62,8 @@ def main():
     ap.add_argument('--cut-mm', type=float, default=0.1)
     ap.add_argument('--out', default=SHIELD_DIR, help='output directory (default: spacerad/data/shield)')
     ap.add_argument('--stopping', action='store_true')
+    ap.add_argument('--update', action='store_true',
+                    help='rerun only --species and keep the other species of the existing file')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     app = shell.build_app(a.thickness, a.material, a.r_in, a.physics, cut_mm=a.cut_mm,
@@ -70,6 +82,10 @@ def main():
     fn = os.path.join(a.out, '%s_%ggcm2.npz' % (a.material.replace('G4_', ''), a.thickness))
     if os.path.exists(fn + '.partial.npz'):            # resume after a crash
         out = dict(np.load(fn + '.partial.npz'))
+    elif a.update:
+        redo = set(a.species.split(','))
+        out = {k: v for k, v in np.load(fn).items() if '|' in k and k.split('|')[0] not in redo}
+        a.species = ','.join(RANGES)                   # the kept species are skipped below
     t_all = time.time()
     for sp in a.species.split(','):
         if sp + '|R' in out:

@@ -6,9 +6,13 @@ Proton spectra
   Space Clim. 12, swsc210063, Table A.1).  Events with separate prompt/ESP fits are summed.
       J(>R) = J0 R^-g1 exp(-R/R0)                         R <= (g2-g1) R0
             = J0 R^-g2 [(g2-g1)R0]^(g2-g1) exp(g1-g2)     R >  (g2-g1) R0     [cm^-2, R in GV]
-  NOTE: the R0 exponents in the extracted table lost their minus signs; values used here are
-  R0 = x 1e-1 GV (or 1e-2 GV where flagged), which reproduce the GOES >10 and >30 MeV
-  fluences of the same events (Cane et al. 2006 list) to within ~x1.5 (see validation).
+  The text of that table lost the minus signs of its exponents in extraction, so every value was
+  checked on 2026-12-11 against the primary table, Raukunen et al. (2018), J. Space Weather Space
+  Clim. 8, A04, Table 2: J0, g1, g2 and R0 are as printed there (R0 = 3.66 GV for the first 75
+  minutes of GLE42 included). The check found one sign we had wrong: g1 of the second GLE42
+  component is -0.11, not 0.11 (also -0.109 in Pak & Cucinotta 2024, arXiv:2405.00143, Table 1).
+  The parameters are therefore the published ones, and the comparison with the GOES >10 and
+  >30 MeV fluences of the same events (see validation) is independent of them.
 * August 1972: tabulated integral fluences (>1..>60 MeV from data, >100 MeV King 1974) as
   given in J. Space Weather Space Clim. (2014) swsc130038 Table 1; King (1974) exponential
   J(>E) = 7.9e9 exp((30-E)/26.5) used above 100 MeV.
@@ -48,7 +52,7 @@ E_MAX = 2.0e4
 
 # name: list of (J0 [cm^-2], g1, g2, R0 [GV]) components ; peak_pfu ; label
 EVENTS = {
-    'sep1989_sep29': dict(band=[(1.80e5, 2.06, 2.63, 3.66), (2.03e10, 0.11, 4.58, 9.45e-2)],
+    'sep1989_sep29': dict(band=[(1.80e5, 2.06, 2.63, 3.66), (2.03e10, -0.11, 4.58, 9.45e-2)],
                           peak_pfu=None, label='GLE42 29 Sep 1989'),
     'sep1989_oct19': dict(band=[(1.22e9, 0.53, 5.81, 1.62e-1), (9.09e9, 0.91, 4.43, 8.44e-2)],
                           peak_pfu=None, label='GLE43 19 Oct 1989'),
@@ -66,7 +70,7 @@ EVENTS = {
                                  (100.0, 5.50e8)],
                           peak_pfu=1e6 / (4 * np.pi), label='Aug 1972 (King 1974; ECSS worst case 10-70 MeV)'),
 }
-# GLE42a R0 printed as "3.66E+0"; kept as 3.66 GV (it is a weak, hard component).
+# GLE42: R0 = 3.66 GV is as printed (the first 75 minutes: a weak, hard component).
 
 # Reames (2014) Table 1 (O = 1000), H from Reames (1995a)
 SEP_ABUND = {1: 1.57e6, 2: 47000.0, 6: 420.0, 7: 128.0, 8: 1000.0, 10: 157.0, 12: 178.0,

@@ -515,6 +515,30 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 
 ### Fixed
 
+- Dose behind thick walls. The proton and helium response matrices of every thickness were rerun
+  in Geant4 with up to 100 000 primaries per energy bin (ten times more). Behind 100 g/cm² a
+  handful of single-hit helium recoils had put the cosmic-ray dose equivalent at 2.0 ± 0.5
+  mSv/day, half again the 60 g/cm² value; it is now 1.5, and the statistical error of the recoil
+  dose is below 3 % of the total at every thickness (`shielding.mc_error`, held by a test).
+- The shielding fold no longer fills empty output bins by interpolating across them. For the
+  sparse spectra of rare fragments behind thick walls that had multiplied their integral by up to
+  30 and added about 11 % to the dose equivalent behind 60 g/cm². Both engines changed together.
+- Trapped protons on the browser's orbit tables stopped at a grid point of 251 MeV, so the 200 to
+  300 MeV band read half the engine's value. The table now carries points at 270, 285 and 300
+  MeV; the browser's dose inside the Space Station rises about 5 % and agrees with the Python
+  engine within 1 to 3 % (the parity test's 10 % exception for it is gone).
+- The October 1989 storm fit (GLE 42): the low-energy exponent of the second component had the
+  wrong sign (0.11 for -0.11). Every Band-function parameter was checked against Raukunen et al.
+  (2018), Table 2; no other differs.
+- A failing step in the 3D view's frame loop, a link with a crafted place name
+  (`?focus=constructor`) or a request that never answers no longer freezes the view.
+- Space or Enter on a focused button in the 3D view no longer also runs the global shortcut.
+- The five-minute job drops upstream rows dated in the future and fails a feed whose key values
+  all read as null, so a renamed upstream field shows as an error, not as silence.
+- `spacerad` on the command line and `evaluate()` refuse unknown options, non-finite numbers and
+  unknown thicknesses with a message naming the valid values; they used to return empty or NaN
+  results.
+
 - Replays show the dose of the replayed moment. The Now card used to drop its dose line off live,
   and the Dose and spectra drawer kept Kp 2, the scene's φ and no solar protons, so a replayed
   storm looked as quiet as today. Both now read the server's dose history

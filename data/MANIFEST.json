@@ -5,8 +5,8 @@
       "description": "Orbit-averaged AP8/AE8 trapped proton and electron spectra (solar minimum and maximum, with and without the low-orbit proton correction), and the sampling of McIlwain L and magnetic latitude along each of 68 orbits: 13 altitudes by 5 inclinations, plus GEO, Molniya and GTO.",
       "generator": "engine/scripts/build_orbit_data.py",
       "tools": "SpacePy 0.7 (IRBEM: AP8/AE8, IGRF)",
-      "sha256": "8323dc3f3c6fdb7cc9a5e446a59863f750a2d79b6b4e75c354b2e7df510e44b8",
-      "bytes": 523849
+      "sha256": "82035ffaedf8f59a48b4750841bcae6d3b2157efac196f010e1549f20b6b2ffe",
+      "bytes": 532660
     },
     "data/phi_monthly.json": {
       "description": "The monthly φ series of engine/spacerad/data/phi_usoskin2017_monthly.csv, packed for the browser model and the live job (`phiForDate` in model/src/gcr.js): first and last month, one value per month in MV, the source, its retrieval date and the SHA-256 of the upstream file.",
@@ -28,8 +28,8 @@
       "generator": "engine/scripts/build_shield_data.py",
       "inputs": "engine/spacerad/data/shield/",
       "tools": "NumPy",
-      "sha256": "dbbf3fa36e9431548e6deb1d8b5d1eade79b8c70e36567ba239ca9fe71bb7e20",
-      "bytes": 498855
+      "sha256": "d91c94be84e2ef2bf548fc71c7fdd0470941de5704d8ce3c66a93dc76d26e4c3",
+      "bytes": 515504
     },
     "data/trapped.json": {
       "description": "AP8/AE8 equatorial flux against L, and its dependence on B/B0, in three energy bands per species and for solar minimum and maximum. It places the radiation-belt tracers and the local readouts of the 3D explorer.",
@@ -50,36 +50,36 @@
       "description": "Response matrices of a spherical aluminum shell of 0.3 g/cm²: what an isotropic field outside becomes inside, by incident species and energy.",
       "generator": "engine/scripts/build_shield_matrices.py",
       "tools": "Geant4 11.4.1 (QBBC physics list, 0.1 mm production cut) through geant4_pybind 0.1.3",
-      "sha256": "c6a40d86a125c45b2ffff0a5cf5ccf2c3a1f870acf700df3340315dd964e4cf7",
-      "bytes": 291238
+      "sha256": "1a5f6874704d7df620be79dc351e5bd752e643e6adf5043ecaad91bd6aa17e7f",
+      "bytes": 315227
     },
     "engine/spacerad/data/shield/Al_10gcm2.npz": {
       "description": "Response matrices of a spherical aluminum shell of 10 g/cm²: what an isotropic field outside becomes inside, by incident species and energy.",
       "generator": "engine/scripts/build_shield_matrices.py",
       "tools": "Geant4 11.4.1 (QBBC physics list, 0.1 mm production cut) through geant4_pybind 0.1.3",
-      "sha256": "42b3761f0bf8abb8ca63d7a2f7128830a7ee9f89d933299686dcc16d1534b698",
-      "bytes": 340774
+      "sha256": "298e4c8b902220780290d67f294685544d04ab4e913cdc60758206433a643c94",
+      "bytes": 368618
     },
     "engine/spacerad/data/shield/Al_1gcm2.npz": {
       "description": "Response matrices of a spherical aluminum shell of 1 g/cm²: what an isotropic field outside becomes inside, by incident species and energy.",
       "generator": "engine/scripts/build_shield_matrices.py",
       "tools": "Geant4 11.4.1 (QBBC physics list, 0.1 mm production cut) through geant4_pybind 0.1.3",
-      "sha256": "383eac82add1ae6e9a5a7e64cc50b5c9a902f4fde2e5d5adef610d58b269a95b",
-      "bytes": 327460
+      "sha256": "4530fa33b3251cc103461148a567d9b66088684d221217a843ce40a64a89d645",
+      "bytes": 351337
     },
     "engine/spacerad/data/shield/Al_30gcm2.npz": {
       "description": "Response matrices of a spherical aluminum shell of 30 g/cm²: what an isotropic field outside becomes inside, by incident species and energy.",
       "generator": "engine/scripts/build_shield_matrices.py",
       "tools": "Geant4 11.4.1 (QBBC physics list, 0.1 mm production cut) through geant4_pybind 0.1.3",
-      "sha256": "f26103c547a10cdfe0f1f1e6c57d536a64344d9e124c0a5cfe24e6e50d243bd0",
-      "bytes": 328226
+      "sha256": "8cb988cf29c62d767c382d7fab2658d0b58876c3abde49f87a15dc7a22a1dc69",
+      "bytes": 359675
     },
     "engine/spacerad/data/shield/Al_3gcm2.npz": {
       "description": "Response matrices of a spherical aluminum shell of 3 g/cm²: what an isotropic field outside becomes inside, by incident species and energy.",
       "generator": "engine/scripts/build_shield_matrices.py",
       "tools": "Geant4 11.4.1 (QBBC physics list, 0.1 mm production cut) through geant4_pybind 0.1.3",
-      "sha256": "17424ba355da2a8d32fde88da63cf6ccab3a3ed6a8244b11133bc6afd53634be",
-      "bytes": 342643
+      "sha256": "8f55b4dd83b83051db248c635bc202703d65955e79d185995d291e40de4bee38",
+      "bytes": 365600
     },
     "engine/spacerad/data/shield/neutral_dose.npz": {
       "description": "Mean dose and dose equivalent in a water sphere of 15 cm radius per unit fluence of neutrons and photons.",
@@ -99,15 +99,15 @@
       "description": "Response matrices of a spherical aluminum shell of 60 g/cm²: what an isotropic field outside becomes inside, by incident species and energy.",
       "generator": "engine/scripts/build_shield_matrices.py",
       "tools": "Geant4 11.4.1 (QBBC physics list, 0.1 mm production cut) through geant4_pybind 0.1.3",
-      "sha256": "f3e35c72dd5ae6f46ee715773d95273bd911788c6624d910d5dd077640ad4b0d",
-      "bytes": 322816
+      "sha256": "72c799ee2dbf0edb422e282798fc5ac9a0a101ebc7cd98661587f00349ee4e40",
+      "bytes": 348846
     },
     "engine/spacerad/data/shield/Al_100gcm2.npz": {
       "description": "Response matrices of a spherical aluminum shell of 100 g/cm²: what an isotropic field outside becomes inside, by incident species and energy.",
       "generator": "engine/scripts/build_shield_matrices.py",
       "tools": "Geant4 11.4.1 (QBBC physics list, 0.1 mm production cut) through geant4_pybind 0.1.3",
-      "sha256": "db84ab929ab84f698f37a61399c77f807c7d22d4820896cde075bdebeaa57f6d",
-      "bytes": 297832
+      "sha256": "377a1664e630d723b30395ff13d46c9fdfb828116fe2de5b25cbd566d4a814eb",
+      "bytes": 321970
     },
     "data/spacecraft.json": {
       "description": "Heliocentric J2000 ecliptic positions and velocities of Voyager 1 and 2, New Horizons and Pioneer 10 and 11 from launch to 2050, from JPL Horizons, sampled densely after launch and around planetary flybys for cubic Hermite interpolation, with the measured heliosphere boundary crossings of the Voyagers.",
@@ -135,8 +135,8 @@
       "generator": "tools/build-mission-data.mjs",
       "inputs": "data/phi_monthly.json, engine/spacerad/data/sep_storms_cycle23.csv, engine/spacerad/data/swpc_sep_events_1996_2008.csv, model/, data/shield_data.json, tools/lib/lambert.mjs",
       "tools": "Node.js (the browser model)",
-      "sha256": "18d0946261ae270839662d84a54433dba580ec85a1fe1084e61d1dca6c13669d",
-      "bytes": 110700
+      "sha256": "31a42764543a09af2ef8261d4e0a1a61a8fa19021d4ddb89b997013909f1b2fe",
+      "bytes": 110645
     }
   }
 }

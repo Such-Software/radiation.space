@@ -10,7 +10,7 @@ import os
 
 import pytest
 
-FAST_CASES = ('r2', 'r3', 'r5', 'r6', 'r9', 'r11', 'r12', 'r13')  # interplanetary; the orbit cases need about 10 s
+FAST_CASES = ('r2', 'r3', 'r5', 'r6', 'r9', 'r11', 'r12', 'r13', 'r15', 'r16', 'r18')  # interplanetary; the orbit cases need about 10 s
 
 
 @pytest.fixture(scope='module')

@@ -31,7 +31,12 @@ from spacerad import Conditions, Orbit, orbit_average, geomag
 
 ALTS = [300, 400, 500, 600, 800, 1000, 1400, 2000, 3000, 5000, 8000, 12000, 20200]   # km
 INCS = [0, 28.5, 51.6, 65, 98]                                                      # deg
-EP = np.round(np.logspace(-1, np.log10(400), 31), 5)                # AP8 range, MeV
+# AP8 range, MeV: 31 logarithmic nodes, and five more across its upper edge. AP8's last nonzero
+# energy on these orbits lies between 230 and 303 MeV; with only those two nodes the table held
+# 0.73 cm^-2 s^-1 between 200 and 300 MeV where AP8 gives 1.6, and those protons carry the dose
+# behind tens of g/cm2 (the browser's ISS interior dose came out 8 % low).
+EP = np.unique(np.concatenate([np.round(np.logspace(-1, np.log10(400), 31), 5),
+                               [200.0, 250.0, 270.0, 285.0, 300.0]]))
 # AE8 is nominally 0.04-7 MeV, but its differential flux through IRBEM starts at 0.05 MeV. The grid
 # starts there too: a first node inside the empty range would lose the flux up to the next node,
 # which is a sixth of the electrons on an orbit like the Space Station's.

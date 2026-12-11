@@ -11,9 +11,11 @@
  *
  * Events with separate prompt and shock-peak fits are summed.
  *
- * Caveat that matters: the R0 exponents in our copy of the Hu & Semones table lost their minus
- * signs in text extraction. The values used here were chosen so that the model reproduces the
- * GOES >10 and >30 MeV fluences of the same events; see the validation results.
+ * Our copy of the Hu & Semones table lost the minus signs of its exponents in text extraction, so
+ * every value was checked against the primary table, Raukunen et al. (2018), Table 2
+ * [ref:raukunen_2018]: the parameters here are as printed there, including g1 = -0.11 for the
+ * second component of GLE42. The comparison with the GOES >10 and >30 MeV fluences of the same
+ * events (the validation results) is therefore independent of them.
  *
  * August 1972 uses tabulated integral fluences and, above 100 MeV, the exponential of King (1974)
  * [ref:king_1974]: J(>E) = 7.9e9 exp((30 - E)/26.5) cm^-2.
@@ -71,7 +73,7 @@ export const EVENTS = {
   sep1989_sep29: {
     band: [
       [1.8e5, 2.06, 2.63, 3.66],
-      [2.03e10, 0.11, 4.58, 9.45e-2],
+      [2.03e10, -0.11, 4.58, 9.45e-2],
     ],
     peak: null,
     label: 'GLE42 29 Sep 1989',

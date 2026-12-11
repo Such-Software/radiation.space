@@ -5,7 +5,8 @@ import pytest
 from spacerad import Conditions, gcr, interplanetary, shielding
 from spacerad.constants import ELEMENTS, MASS_NUMBER
 
-THICKNESSES = [0.3, 1.0, 3.0, 10.0, 30.0]       # g/cm^2 of aluminum: the set the browser tables are built from
+THICKNESSES = [0.3, 1.0, 3.0, 10.0, 30.0]       # g/cm^2 of aluminum, up to a heavy spacecraft wall
+THICK = [60.0, 100.0]                           # station interiors and storm shelters
 
 
 @pytest.fixture(scope='module')
@@ -29,7 +30,7 @@ def kinetic_energy_flux(res, Emin=1.0):
 
 def test_the_simulated_thicknesses_are_bundled():
     available = shielding.available()
-    assert set(THICKNESSES) <= set(available)
+    assert set(THICKNESSES + THICK) <= set(available)
     assert available == sorted(available)
 
 
@@ -109,6 +110,42 @@ def test_dose_bookkeeping_is_consistent(folded):
 def test_mean_quality_factor_falls_as_heavy_ions_fragment(folded):
     Q = [shielding.dose(folded[t], 'water')['Q'] for t in THICKNESSES]
     assert np.all(np.diff(Q) < 0)
+
+
+def test_dose_behind_thick_walls_is_not_monte_carlo_noise(gcr_1AU, folded):
+    """Past 30 g/cm^2 the dose equivalent of cosmic rays levels off: fragmentation has removed the
+    heavy ions and neutrons build up. Before the proton and helium matrices were rerun with ten
+    times the primaries (2026-12-11), a handful of single-hit helium recoils put the 100 g/cm^2 value
+    50 % above the 60 g/cm^2 one, with a statistical error of 0.5 mSv/day on 2.0."""
+    at30 = shielding.dose(folded[30.0], 'water')['mSv_day']
+    for t in THICK:
+        H = shielding.dose(shielding.fold(gcr_1AU, t), 'water')['mSv_day']
+        assert 0.8 * at30 < H < 1.25 * at30
+    for t in THICKNESSES + THICK:
+        H = shielding.dose(shielding.fold(gcr_1AU, t), 'water')['mSv_day']
+        recoil, sigma = shielding.mc_error(gcr_1AU, t)['total']
+        assert 0 < recoil < H
+        assert sigma < 0.03 * H
+
+
+def test_regridding_leaves_empty_bins_empty():
+    """A sparse spectrum (a rare fragment: a few populated bins with gaps between) keeps its integral
+    on the energy grid. Interpolating across the gaps used to multiply it several times over."""
+    oe = np.logspace(0, 3, 31)
+    E = np.logspace(-1, 4, 501)
+    F = np.zeros(30)
+    F[[4, 5, 11, 20]] = [2.0, 1.0, 0.5, 0.01]
+    g = shielding._to_grid(F, oe, E)
+    assert np.trapezoid(g, E) == pytest.approx(np.sum(F * np.diff(oe)), rel=0.08)
+    for j in np.nonzero(F == 0)[0]:
+        inside = (E > oe[j]) & (E < oe[j + 1])
+        assert np.all(g[inside] == 0)
+    assert np.all(g[(E < oe[4]) | (E > oe[21])] == 0)
+    # a fully populated smooth spectrum is still interpolated log-log between bin centers
+    Ec = np.sqrt(oe[:-1] * oe[1:])
+    smooth = shielding._to_grid(Ec ** -2.0, oe, E)
+    m = (E > Ec[0]) & (E < Ec[-1])
+    assert smooth[m] == pytest.approx(E[m] ** -2.0, rel=1e-9)
 
 
 def test_cruise_dose_agrees_with_msl_rad(date):

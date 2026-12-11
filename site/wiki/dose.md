@@ -70,10 +70,10 @@ integrated over the selected duration, and placed on a logarithmic scale of refe
   mainly on the thinnest sectors: closing the distribution at 1 or 5 g/cm² instead of 3 gives
   0.50 or 0.40 mGy/day at solar minimum.
 - At the epochs of the DOSIS measurements (mid-2010 at 350 km and mid-2012 at 400 km, φ from the
-  monthly table), the Python engine gives 0.34 and 0.46 mGy/day inside the same distribution, so
+  monthly table), the Python engine gives 0.34 and 0.45 mGy/day inside the same distribution, so
   the model's absorbed dose is 1.3 to 1.8 times the measured range. For dose equivalent, the
   DOSTEL telescopes in Columbus measured up to 0.647 mSv/day at the end of May 2016
-  [@berger_2017], 0.79 times the model's 0.82 mSv/day at the wall. The rows are in
+  [@berger_2017], 0.81 times the model's 0.80 mSv/day at the wall. The rows are in
   [validation](validation.md).
 - The model mean quality factor on the Station, 1.7 to 1.9, is below the 3.1 to 3.3 the passive
   dosimeters measured at one location in 2009 and 2010 [@hofstatter_2012], since a point dose

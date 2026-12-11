@@ -15,7 +15,7 @@
  *     simulated ion, with fragment charges shifted by the charge difference.
  *   - The packed matrices keep every output category but merge output bins to 5 per decade and
  *     quantize values in steps of 0.06 dex. The Python fold is the reference; the parity tests
- *     hold this one within 6 % of it.
+ *     hold this one within 6 % of it (8 % for a storm spectrum behind a wall).
  */
 
 import { EL } from './constants.js';
@@ -85,6 +85,10 @@ export function shieldRep(sp) {
  *   population that produced it: "gcr" neutrons are neutrons made in the wall by GCR.
  */
 export function shield(res, t, SH) {
+  // Only the simulated thicknesses have matrices; anything else would come back empty, and an
+  // empty result reads as "no radiation inside".
+  if (!SH.thicknesses.includes(t))
+    throw new Error(`shield: no matrices for ${t} g/cm2; the table holds ${SH.thicknesses.join(', ')}`);
   const E = res.E,
     nE = E.length,
     oe = SH.out_edges_log10.map((x) => Math.pow(10, x)),
@@ -113,26 +117,27 @@ export function shield(res, t, SH) {
       });
     }
   }
+  // Onto the energy grid: log-log between the centers of adjacent populated bins. A populated bin
+  // beside an empty one keeps its value out to that edge and an empty bin stays empty, as in the
+  // Python fold; bridging the gaps would invent flux in the sparse spectra of rare fragments.
   const lc = [];
   for (let j = 0; j < no; j++) lc.push(0.5 * (Math.log(oe[j]) + Math.log(oe[j + 1])));
   for (const key in acc) {
     const [sp, comp] = key.split('|'),
       a = acc[key],
       g = new Float64Array(nE);
-    const idx = [];
-    for (let j = 0; j < no; j++) if (a[j] > 0) idx.push(j);
-    if (idx.length < 2) continue;
-    const lo = oe[idx[0]],
-      hi = oe[idx[idx.length - 1] + 1];
+    if (!a.some((x) => x > 0)) continue;
+    let j = 0;
     for (let i = 0; i < nE; i++) {
-      const x = Math.log(E[i]);
-      if (E[i] < lo || E[i] > hi) continue;
-      let k = 0;
-      while (k < idx.length - 2 && lc[idx[k + 1]] < x) k++;
-      const j1 = idx[k],
-        j2 = idx[k + 1],
-        f = Math.min(Math.max((x - lc[j1]) / (lc[j2] - lc[j1]), 0), 1);
-      g[i] = Math.exp(Math.log(a[j1]) + f * (Math.log(a[j2]) - Math.log(a[j1])));
+      if (E[i] < oe[0] || E[i] > oe[no]) continue;
+      while (j < no - 1 && oe[j + 1] <= E[i]) j++;
+      if (!(a[j] > 0)) continue;
+      const x = Math.log(E[i]),
+        nb = Math.min(Math.max(j + (x >= lc[j] ? 1 : -1), 0), no - 1);
+      g[i] =
+        nb !== j && a[nb] > 0
+          ? Math.exp(Math.log(a[j]) + ((x - lc[j]) / (lc[nb] - lc[j])) * (Math.log(a[nb]) - Math.log(a[j])))
+          : a[j];
     }
     (data[sp] = data[sp] || {})[comp] = g;
   }

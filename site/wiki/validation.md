@@ -22,7 +22,7 @@ Unresolved discrepancies:
 - **Mean quality factor on the Space Station.** The model gives 1.7 to 1.9 against 3.1 to 3.3
   measured by passive dosimeters at one location [@hofstatter_2012], because a point dose omits
   target fragments produced in the body. The DOSTEL telescopes' dose equivalent in 2016 implies
-  about 2.3 [@berger_2017], and the model's dose equivalent at the wall is 1.3 times that
+  about 2.3 [@berger_2017], and the model's dose equivalent at the wall is 1.2 times that
   measurement, so the two instruments disagree on which way the model errs.
 - **Absorbed dose inside the Space Station.** Folded through the as-built shielding distribution
   the website uses for the ISS, the model's absorbed dose is 1.3 to 1.8 times the DOSIS

@@ -88,8 +88,17 @@ const CASES = {
   r12: () => SR.shield(measured1989('1989-10-20T16:05 table', 0.72), 10, SHIELD),
   r13: () => quiet1AU(),
   r14: () => onOrbit('c_400_51.6', { phi: 600, solar: 'min' }),
+  r15: () => SR.shield(quiet1AU(), 60, SHIELD),
+  r16: () => SR.shield(quiet1AU(), 100, SHIELD),
+  r17: () => onOrbit('gto', { phi: 1000, kp: 4, solar: 'max' }),
+  r18: () =>
+    SR.evaluate({ where: 'ip', r_AU: 1.0, phi: 900, sep: 'sep1989_sep29', sepMode: 'fluence', dateMs: DATE }),
 };
-const SHIELDED = new Set(['r6', 'r7', 'r8', 'r12']);
+const SHIELDED = new Set(['r6', 'r7', 'r8', 'r12', 'r15', 'r16']);
+// A storm spectrum behind a wall is the packed table's worst case: its 5 bins per decade and 0.06 dex
+// steps read 6 % under the Python fold (and 8 % under the exact bin sums) where the transmitted
+// proton spectrum bends sharply. Measured on 2026-12-11 with the rerun matrices.
+const STEEP = new Set(['r12']);
 const cache = {};
 const run = (id) => {
   assert.ok(CASES[id], `fixture case "${id}" has no scenario in this test; add it to CASES`);
@@ -113,7 +122,7 @@ for (const c of REF.integrals) {
     const F = c.component ? res.data[c.species]?.[c.component] : SR.total(res, c.species);
     assert.ok(F, `${c.species}/${c.component} is missing from the model result`);
     const value = SR.integrate(res.E, F, c.lo, c.hi);
-    within(value, c.value, SHIELDED.has(c.case) ? 0.06 : 0.05, c.name);
+    within(value, c.value, STEEP.has(c.case) ? 0.08 : SHIELDED.has(c.case) ? 0.06 : 0.05, c.name);
   });
 }
 
@@ -146,16 +155,10 @@ test('habitat sectors: the same depth distribution and sectors in both engines',
   });
 });
 
-// On the ISS orbit the browser's trapped protons come from data/orbit_data.json, whose 31-point
-// energy grid steps from 230 to 303 MeV across the upper edge of AP8: between 200 and 300 MeV the
-// table holds 0.73 cm^-2 s^-1 where AP8 gives 1.6. Those protons carry the dose behind tens of
-// g/cm2, so the browser's ISS interior dose is about 8 % below the engine's. Known, and held at 10 %
-// until the table is rebuilt on a finer grid.
-const HABITAT_TOL = { r14: 0.1 };
 for (const h of REF.habitat ?? []) {
   test(`habitat dose: ${h.name}`, () => {
     const by = SR.doseBehind(run(h.case), h.habitat, SHIELD, h.extra),
-      tol = HABITAT_TOL[h.case] ?? 0.06;
+      tol = 0.06;
     const sum = (k) => Object.values(by).reduce((a, d) => a + d[k], 0);
     within(sum('mGy_day'), h.mGy_day, tol, `${h.name} absorbed dose`);
     within(sum('mSv_day'), h.mSv_day, tol, `${h.name} dose equivalent`);

@@ -63,6 +63,22 @@
     "r14": {
       "description": "ISS-like orbit (400 km, 51.6 deg), quiet Sun, solar minimum belts (unshielded; folded through the ISS interior distribution)",
       "python": "orbit_average(Orbit.circular(400, 51.6), Conditions(date=D, phi_MV=600, kp=2, trapped_solar='min'))[0]"
+    },
+    "r15": {
+      "description": "Quiet interplanetary space at 1 AU behind 60 g/cm2 of aluminum",
+      "python": "shielding.fold(interplanetary(1.0, Conditions(date=D, phi_MV=450)), 60.0)"
+    },
+    "r16": {
+      "description": "Quiet interplanetary space at 1 AU behind 100 g/cm2 of aluminum",
+      "python": "shielding.fold(interplanetary(1.0, Conditions(date=D, phi_MV=450)), 100.0)"
+    },
+    "r17": {
+      "description": "Geostationary transfer orbit (300 x 35786 km, 27 deg), solar maximum belts, phi 1000 MV, Kp 4",
+      "python": "orbit_average(Orbit(300, 35786, 27), Conditions(date=D, phi_MV=1000, kp=4, trapped_solar='max'))[0]"
+    },
+    "r18": {
+      "description": "Interplanetary space at 1 AU, the event fluence of GLE42 (29 Sep 1989), whose second Band component has a negative first index",
+      "python": "interplanetary(1.0, Conditions(date=D, phi_MV=900, sep_event='sep1989_sep29', sep_mode='fluence'))"
     }
   },
   "integrals": [
@@ -226,7 +242,7 @@
       "lo": 10,
       "hi": 100000.0,
       "component": null,
-      "value": 4.425489729493155
+      "value": 4.428275190232205
     },
     {
       "name": "10 g/cm2 n>1",
@@ -235,7 +251,7 @@
       "lo": 1,
       "hi": 100000.0,
       "component": null,
-      "value": 2.620905176768364
+      "value": 2.6182282410992515
     },
     {
       "name": "10 g/cm2 gamma>0.1",
@@ -244,7 +260,7 @@
       "lo": 0.1,
       "hi": 100000.0,
       "component": null,
-      "value": 9.285798114470452
+      "value": 9.266200678479255
     },
     {
       "name": "10 g/cm2 e->1",
@@ -253,7 +269,7 @@
       "lo": 1,
       "hi": 100000.0,
       "component": null,
-      "value": 0.5989330968883553
+      "value": 0.6007571914400814
     },
     {
       "name": "10 g/cm2 He>10",
@@ -262,7 +278,7 @@
       "lo": 10,
       "hi": 100000.0,
       "component": null,
-      "value": 0.34620651354507537
+      "value": 0.34401952420036586
     },
     {
       "name": "10 g/cm2 Fe>10",
@@ -271,7 +287,7 @@
       "lo": 10,
       "hi": 100000.0,
       "component": null,
-      "value": 0.0004056781556271975
+      "value": 0.00040479980914107756
     },
     {
       "name": "ISS trapped e 0.04-7",
@@ -478,7 +494,7 @@
       "lo": 10,
       "hi": 100000.0,
       "component": null,
-      "value": 4.118572220675685
+      "value": 4.11986476019317
     },
     {
       "name": "1 g/cm2 n>1",
@@ -487,7 +503,7 @@
       "lo": 1,
       "hi": 100000.0,
       "component": null,
-      "value": 0.2076817271235913
+      "value": 0.2067590516081135
     },
     {
       "name": "30 g/cm2 p>10",
@@ -496,7 +512,7 @@
       "lo": 10,
       "hi": 100000.0,
       "component": null,
-      "value": 4.509285665933386
+      "value": 4.493965617291925
     },
     {
       "name": "30 g/cm2 n>1",
@@ -505,7 +521,7 @@
       "lo": 1,
       "hi": 100000.0,
       "component": null,
-      "value": 9.509239671674637
+      "value": 9.43587061910681
     },
     {
       "name": "2009-09 GCR p>10",
@@ -631,7 +647,7 @@
       "lo": 10,
       "hi": 100000.0,
       "component": null,
-      "value": 9034.87554645112
+      "value": 8935.575283489788
     },
     {
       "name": "0.72 AU table 10 g/cm2 n>1",
@@ -640,7 +656,151 @@
       "lo": 1,
       "hi": 100000.0,
       "component": null,
-      "value": 4262.608858142662
+      "value": 4118.855640511906
+    },
+    {
+      "name": "60 g/cm2 p>10",
+      "case": "r15",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": null,
+      "value": 4.214570722744861
+    },
+    {
+      "name": "60 g/cm2 n>1",
+      "case": "r15",
+      "species": "n",
+      "lo": 1,
+      "hi": 100000.0,
+      "component": null,
+      "value": 18.287142563692274
+    },
+    {
+      "name": "60 g/cm2 He>10",
+      "case": "r15",
+      "species": "He",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": null,
+      "value": 0.11646297497638983
+    },
+    {
+      "name": "100 g/cm2 p>10",
+      "case": "r16",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": null,
+      "value": 3.6609801904891253
+    },
+    {
+      "name": "100 g/cm2 n>1",
+      "case": "r16",
+      "species": "n",
+      "lo": 1,
+      "hi": 100000.0,
+      "component": null,
+      "value": 24.691282068183316
+    },
+    {
+      "name": "100 g/cm2 gamma>0.1",
+      "case": "r16",
+      "species": "gamma",
+      "lo": 0.1,
+      "hi": 100000.0,
+      "component": null,
+      "value": 116.94794428522405
+    },
+    {
+      "name": "GTO max trapped p 10-400",
+      "case": "r17",
+      "species": "H",
+      "lo": 10,
+      "hi": 400,
+      "component": "trapped",
+      "value": 2113.556461010101
+    },
+    {
+      "name": "GTO max trapped p 1-10",
+      "case": "r17",
+      "species": "H",
+      "lo": 1,
+      "hi": 10,
+      "component": "trapped",
+      "value": 951456.8975775682
+    },
+    {
+      "name": "GTO max trapped e 1-7",
+      "case": "r17",
+      "species": "e-",
+      "lo": 1,
+      "hi": 7,
+      "component": "trapped",
+      "value": 1309987.8590692882
+    },
+    {
+      "name": "GTO max trapped e 0.05-1",
+      "case": "r17",
+      "species": "e-",
+      "lo": 0.05,
+      "hi": 1,
+      "component": "trapped",
+      "value": 53864803.38308996
+    },
+    {
+      "name": "GTO max GCR p>10",
+      "case": "r17",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "gcr",
+      "value": 1.474049708148466
+    },
+    {
+      "name": "GTO max GCR Fe>10",
+      "case": "r17",
+      "species": "Fe",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "gcr",
+      "value": 0.0005726444341526647
+    },
+    {
+      "name": "GTO max albedo n all",
+      "case": "r17",
+      "species": "n",
+      "lo": 1e-06,
+      "hi": 1000.0,
+      "component": "albedo",
+      "value": 0.025907243598597716
+    },
+    {
+      "name": "GLE42 fluence p>10",
+      "case": "r18",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "sep",
+      "value": 3824860197.718746
+    },
+    {
+      "name": "GLE42 fluence p>100",
+      "case": "r18",
+      "species": "H",
+      "lo": 100,
+      "hi": 100000.0,
+      "component": "sep",
+      "value": 169130280.94472995
+    },
+    {
+      "name": "GLE42 fluence p 1-10",
+      "case": "r18",
+      "species": "H",
+      "lo": 1,
+      "hi": 10,
+      "component": "sep",
+      "value": 5376165348.271739
     }
   ],
   "dose": [
@@ -648,37 +808,55 @@
       "name": "10 g/cm2 dose",
       "case": "r6",
       "material": "water",
-      "mGy_day": 0.4896627688353803,
-      "mSv_day": 1.73189134384587,
-      "charged_mGy_day": 0.4665774927936097,
-      "neutral_mGy_day": 0.02308527604177057
+      "mGy_day": 0.4910424902479346,
+      "mSv_day": 1.8040563672163816,
+      "charged_mGy_day": 0.4679899275406761,
+      "neutral_mGy_day": 0.023052562707258497
     },
     {
       "name": "1 g/cm2 dose",
       "case": "r7",
       "material": "water",
-      "mGy_day": 0.48367623879809946,
-      "mSv_day": 2.890632677290141,
-      "charged_mGy_day": 0.48107811497661757,
-      "neutral_mGy_day": 0.002598123821481869
+      "mGy_day": 0.4811625794924013,
+      "mSv_day": 2.8874437122822894,
+      "charged_mGy_day": 0.47852837459840264,
+      "neutral_mGy_day": 0.0026342048939987164
     },
     {
       "name": "30 g/cm2 dose",
       "case": "r8",
       "material": "water",
-      "mGy_day": 0.5582732016827437,
-      "mSv_day": 1.231738620279483,
-      "charged_mGy_day": 0.49056329551047234,
-      "neutral_mGy_day": 0.06770990617227143
+      "mGy_day": 0.5649473961648951,
+      "mSv_day": 1.369113881465913,
+      "charged_mGy_day": 0.4973940783245752,
+      "neutral_mGy_day": 0.06755331784031982
     },
     {
       "name": "0.72 AU table 10 g/cm2 dose",
       "case": "r12",
       "material": "water",
-      "mGy_day": 1792.092625696843,
-      "mSv_day": 2422.9941276249438,
-      "charged_mGy_day": 1771.557538216266,
-      "neutral_mGy_day": 20.535087480576806
+      "mGy_day": 1761.166049835852,
+      "mSv_day": 2472.9897211248194,
+      "charged_mGy_day": 1740.9265811753571,
+      "neutral_mGy_day": 20.239468660494808
+    },
+    {
+      "name": "60 g/cm2 dose",
+      "case": "r15",
+      "material": "water",
+      "mGy_day": 0.6554841042017105,
+      "mSv_day": 1.3633729858617623,
+      "charged_mGy_day": 0.5341315548045688,
+      "neutral_mGy_day": 0.12135254939714184
+    },
+    {
+      "name": "100 g/cm2 dose",
+      "case": "r16",
+      "material": "water",
+      "mGy_day": 0.698555863097806,
+      "mSv_day": 1.4834358316896468,
+      "charged_mGy_day": 0.5362552850621259,
+      "neutral_mGy_day": 0.16230057803568004
     }
   ],
   "phi": [
@@ -1015,32 +1193,32 @@
       "case": "r13",
       "habitat": "iss",
       "extra": 0.0,
-      "mGy_day": 0.608149791203805,
-      "mSv_day": 1.5288801445796476
+      "mGy_day": 0.6021321704347944,
+      "mSv_day": 1.489193745194213
     },
     {
       "name": "1 AU, ISS interior, organ depth",
       "case": "r13",
       "habitat": "iss",
       "extra": 5.0,
-      "mGy_day": 0.6193678054436029,
-      "mSv_day": 1.4980401549206694
+      "mGy_day": 0.6125125244837106,
+      "mSv_day": 1.4330054754905055
     },
     {
       "name": "ISS orbit, ISS interior",
       "case": "r14",
       "habitat": "iss",
       "extra": 0.0,
-      "mGy_day": 0.4529829299569531,
-      "mSv_day": 0.7877884867187102
+      "mGy_day": 0.4459941049576229,
+      "mSv_day": 0.7656730434951304
     },
     {
       "name": "ISS orbit, ISS interior, organ depth",
       "case": "r14",
       "habitat": "iss",
       "extra": 5.0,
-      "mGy_day": 0.356724681177492,
-      "mSv_day": 0.6557110799170733
+      "mGy_day": 0.35079158246074993,
+      "mSv_day": 0.635246574858828
     }
   ],
   "spectra": {
