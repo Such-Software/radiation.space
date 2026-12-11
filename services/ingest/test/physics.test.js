@@ -165,9 +165,9 @@ test("at the explorer's defaults the places are the 3D view's dose strip numbers
   assert.deepEqual(
     PLACES.map((p) => [p.id, places[p.id].mGy_day, places[p.id].mSv_day]),
     [
-      ['iss', 0.313, 0.527],
-      ['deep', 0.381, 1.22],
-      ['geo', 1.28, 1.8],
+      ['iss', 0.319, 0.532],
+      ['deep', 0.384, 1.22],
+      ['geo', 1.3, 1.83],
     ],
   );
 });

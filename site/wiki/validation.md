@@ -20,10 +20,16 @@ Unresolved discrepancies:
   differ by more than the geometry accounts for, possibly through a normalization convention.
   Unresolved.
 - **Mean quality factor on the Space Station.** The model gives 1.9 to 2.0 against 3.1 to 3.3
-  measured by passive dosimeters at one location [@hofstatter_2012], because a point dose omits
-  target fragments produced in the body. The DOSTEL telescopes' dose equivalent in 2016 implies
-  about 2.3 [@berger_2017], and the model's dose equivalent at the wall is within 4 % of that
-  measurement, so the two instruments disagree on whether the model errs.
+  measured by passive dosimeters at one location [@hofstatter_2012]. The DOSTEL telescopes' dose
+  equivalent in 2016 implies about 2.3 [@berger_2017], and the model's dose equivalent at the
+  wall is within 4 % of that measurement, so the two instruments disagree on whether the model
+  errs. A tissue-equivalent counter on a 1991 Shuttle flight measured 2.74 for cosmic rays and
+  1.83 for trapped protons [@badhwar_1992]; the model gives 2.4 to 2.9 and 1.3 there. A Geant4 check in December 2026 ruled out the
+  explanation we used to give, that a point dose leaves out the fragments protons make in the
+  body: for protons of 0.6 to 1 GeV the fold behind 30 g/cm² of aluminum already carries about
+  440 pSv cm² of dose equivalent above the absorbed dose, from fragments leaving the wall,
+  against about 330 for the fragments made in a water sphere of 15 cm radius. The mix differs
+  (more helium, no heavy recoils) but not the sum, so the cause of the gap is open.
 - **Absorbed dose inside the Space Station.** Folded through the as-built shielding distribution
   the website uses for the ISS, the model's absorbed dose falls inside the range the DOSIS
   dosimeters measured in Columbus (measured over model 0.73 to 1.13). It did not until December

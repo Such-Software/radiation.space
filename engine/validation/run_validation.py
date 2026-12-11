@@ -545,8 +545,9 @@ def shielding_tables():
                          habitat.habitat_dose(r_, habitat.ISS_INTERIOR, extra=5)))
     lines.append('\nThe passive dosimeters at one location (Box X) measured <Q> = %.1f to %.1f (TLD with track detectors, '
                  'DOSIS-1 and DOSIS-2, 2009-10; Hofstaetter et al. 2012); the DOSTEL telescopes in May 2016 give 647 uSv '
-                 'over 286 uGy, about 2.3 (Berger et al. 2017). The model <Q> is lower than the passive value, because '
-                 'the point-dose method leaves out target fragments made inside the body by protons. Trapped protons '
+                 'over 286 uGy, about 2.3 (Berger et al. 2017). The model <Q> is lower than both; the cause is open '
+                 '(not missing nuclear fragments: the fold carries as much from the wall as a water target makes, '
+                 'see GEANT4.md). Trapped protons '
                  'are anisotropic in LEO; the fold treats them as isotropic.' % PASSIVE_Q)
 
     lines.append('\n## ISS Columbus (DOSIS, DOSTEL) vs model inside the ISS interior distribution\n')
@@ -602,6 +603,30 @@ def shielding_tables():
         t2 = si(components=('trapped',), trapped_correction='armstrong2000')
         lines.append('| %d (phi %.0f, %g km, AP8%s) | %g | %.0f | %.2f | %g | %.0f | %.2f | %.0f | %.2f |' % (
             when.year, ph, alt, sol.upper(), m_gcr, g, m_gcr / g, m_saa, t0, m_saa / t0, t2, m_saa / t2))
+    lines.append('\n## A second low orbit: Shuttle STS-40, 39 deg, 278 x 296 km, June 1991 (Badhwar et al. 1992)\n')
+    when = datetime(1991, 6, 8, tzinfo=timezone.utc)
+    ph = gcr.phi_for_date(1991.43)
+    lines.append('A tissue-equivalent proportional counter inside Spacelab measured 53.4 uGy/day from cosmic rays '
+                 '(<Q> 2.74) and 42.1 uGy/day from trapped protons (<Q> 1.83). The shielding of its location is not '
+                 'in the abstract we have, so the model is given behind 10 and 20 g/cm^2 of aluminum; phi = %.0f MV, '
+                 'AP8MAX. The cosmic-ray dose brackets the measurement. The trapped dose falls so steeply with depth '
+                 'that this flight cannot say whether AP8 wants the Armstrong & Colborn factor here: the authors\' '
+                 'own calculation with AP8MAX gave 24.3 uGy/day, 0.58 of the measurement, the opposite of the ISS '
+                 'result above. The model\'s trapped <Q> is well below the counter\'s, which measures lineal '
+                 'energy, not LET.\n' % ph)
+    lines.append('| | measured | model, 10 g/cm^2 | model, 20 g/cm^2 |\n|---|---|---|---|')
+    orb = Orbit.circular(287.0, 39.0)
+    rows = (('GCR, albedo and secondaries: uGy/day, <Q>', (53.4, 2.74), dict(components=('gcr', 'albedo', 'secondary'))),
+            ('trapped, AP8MAX: uGy/day, <Q>', (42.1, 1.83), dict(components=('trapped',))),
+            ('trapped, AP8MAX x2: uGy/day, <Q>', (42.1, 1.83),
+             dict(components=('trapped',), trapped_correction='armstrong2000')))
+    for name, (m_d, m_q), kw in rows:
+        r_, _ = orbit_average(orb, Conditions(date=when, phi_MV=ph, kp=3, trapped_solar='max', **kw))
+        cells = []
+        for t in (10.0, 20.0):
+            d = shielding.dose(shielding.fold(r_, t), 'water')
+            cells.append('%.0f, %.2f' % (d['mGy_day'] * 1e3, d['Q']))
+        lines.append('| %s | %g, %g | %s | %s |' % (name, m_d, m_q, cells[0], cells[1]))
     try:
         from spacerad.dose import dose_depth
         lines.append('\n## Proton dose in Si behind Al, Aug 1972 SEP event fluence (Gy): Geant4 fold vs straight-ahead '

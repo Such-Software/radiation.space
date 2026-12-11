@@ -7,8 +7,8 @@
  *
  * Tolerances: 5 % in free space. Trapped particles carry the interpolation of the precomputed
  * orbit tables; shielded cases carry the 0.06 dex quantization of the packed response matrices,
- * so they get 6 %. Doses inside a habitat fold the same matrices sector by sector (Python
- * spacerad.habitat, model/src/targets.js), so they get 6 % too.
+ * so they get 3 %. Doses inside a habitat fold the same matrices sector by sector (Python
+ * spacerad.habitat, model/src/targets.js), so they get 3 % too.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -95,10 +95,6 @@ const CASES = {
     SR.evaluate({ where: 'ip', r_AU: 1.0, phi: 900, sep: 'sep1989_sep29', sepMode: 'fluence', dateMs: DATE }),
 };
 const SHIELDED = new Set(['r6', 'r7', 'r8', 'r12', 'r15', 'r16']);
-// A storm spectrum behind a wall is the packed table's worst case: its 5 bins per decade and 0.06 dex
-// steps read 6 % under the Python fold (and 8 % under the exact bin sums) where the transmitted
-// proton spectrum bends sharply. Measured on 2026-12-11 with the rerun matrices.
-const STEEP = new Set(['r12']);
 const cache = {};
 const run = (id) => {
   assert.ok(CASES[id], `fixture case "${id}" has no scenario in this test; add it to CASES`);
@@ -122,7 +118,7 @@ for (const c of REF.integrals) {
     const F = c.component ? res.data[c.species]?.[c.component] : SR.total(res, c.species);
     assert.ok(F, `${c.species}/${c.component} is missing from the model result`);
     const value = SR.integrate(res.E, F, c.lo, c.hi);
-    within(value, c.value, STEEP.has(c.case) ? 0.08 : SHIELDED.has(c.case) ? 0.06 : 0.05, c.name);
+    within(value, c.value, SHIELDED.has(c.case) ? 0.03 : 0.05, c.name);
   });
 }
 
@@ -138,8 +134,8 @@ for (const p of REF.phi) {
 for (const d of REF.dose) {
   test(`dose: ${d.name}`, () => {
     const got = SR.dose(run(d.case), SHIELD, ['sep', 'solar_n'], false);
-    within(got.mGy_day, d.mGy_day, 0.06, `${d.name} absorbed dose`);
-    within(got.mSv_day, d.mSv_day, 0.06, `${d.name} dose equivalent`);
+    within(got.mGy_day, d.mGy_day, 0.03, `${d.name} absorbed dose`);
+    within(got.mSv_day, d.mSv_day, 0.03, `${d.name} dose equivalent`);
   });
 }
 
@@ -158,7 +154,7 @@ test('habitat sectors: the same depth distribution and sectors in both engines',
 for (const h of REF.habitat ?? []) {
   test(`habitat dose: ${h.name}`, () => {
     const by = SR.doseBehind(run(h.case), h.habitat, SHIELD, h.extra),
-      tol = 0.06;
+      tol = 0.03;
     const sum = (k) => Object.values(by).reduce((a, d) => a + d[k], 0);
     within(sum('mGy_day'), h.mGy_day, tol, `${h.name} absorbed dose`);
     within(sum('mSv_day'), h.mSv_day, tol, `${h.name} dose equivalent`);

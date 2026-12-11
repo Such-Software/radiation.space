@@ -2,8 +2,12 @@
 
 Produces ``data/shield_data.json`` from ``spacerad/data/shield/*.npz``:
 
-* the response matrices of every simulated aluminum thickness, with output bins merged to 5 per
-  decade and all output categories kept (gamma, n, e-, e+, pi, mu, H ... Ni). Fragment rows with
+* the response matrices of every simulated aluminum thickness, all output categories kept (gamma,
+  n, e-, e+, pi, mu, H ... Ni). Incident protons and helium, which carry most of the dose and
+  whose transmitted spectra bend sharply for a storm, keep the 10 output bins per decade of the
+  simulation; the other incident species are merged to 5 per decade (``merge`` in each species
+  entry; the browser spreads a merged bin back over the fine ones). Merging everything read up to
+  6 % under the Python fold; this layout stays within 2 % for 50 kB more. Fragment rows with
   fewer than 3 Monte Carlo hits are dropped, as in ``spacerad.shielding``. Values are quantized
   logarithmically (0.06 dex steps, one byte) and base64-encoded;
 * water stopping powers (MeV cm^2/g, 5 per decade, 1 keV to 100 GeV per nucleon) for the dose
@@ -32,6 +36,8 @@ from spacerad.constants import ELEMENTS
 from spacerad.g4.shell import OUT_CATS as CATS
 
 STEP = 0.06     # quantization step, dex
+FINE = ('p', 'He')     # incident species stored on the simulation's own output bins
+MERGE = 2              # the others: this many output bins to one
 INCIDENT = ['p', 'He', 'C', 'O', 'Ne', 'Mg', 'Si', 'Fe', 'e-', 'gamma', 'n']
 NOTE = ('Geant4 11.4.1 QBBC spherical Al shell response matrices (engine/scripts/build_shield_matrices.py), '
         'packed by engine/scripts/build_shield_data.py: R[i][c][j] (1/MeV out) so that '
@@ -67,19 +73,21 @@ def build():
         d = shielding._load(t)                       # fragment rows with <3 MC hits already zeroed
         cats = [str(c) for c in d['out_cats']]
         e = d['out_edges']
-        e2 = e[::2]
         dE = np.diff(e)
         if oe is None:
-            oe = e2
+            oe = e
         for sp in INCIDENT:
             if sp + '|R' not in d:
                 continue
             R = d[sp + '|R'].astype(float)
             M = np.stack([R[:, cats.index(c), :] for c in CATS], axis=1)             # (nb, ncat, 140)
-            Mw = M * dE[None, None, :]
-            M2 = (Mw[:, :, 0::2] + Mw[:, :, 1::2]) / np.diff(e2)[None, None, :]      # (nb, ncat, 70)
-            lmin, buf = pack_matrix(M2)
-            ent = out['species'].setdefault(sp, dict(edges=[float('%.6g' % x) for x in d[sp + '|edges']], data={}))
+            merge = 1 if sp in FINE else MERGE
+            if merge > 1:                             # count-conserving: mean density over the merged bin
+                Mw = M * dE[None, None, :]
+                M = sum(Mw[:, :, k::merge] for k in range(merge)) / np.diff(e[::merge])[None, None, :]
+            lmin, buf = pack_matrix(M)
+            ent = out['species'].setdefault(sp, dict(edges=[float('%.6g' % x) for x in d[sp + '|edges']],
+                                                     merge=merge, data={}))
             ent['data']['%g' % t] = dict(lmin=round(float(lmin), 4), b64=base64.b64encode(buf).decode())
     out['out_edges_log10'] = [round(float(np.log10(x)), 4) for x in oe]
     # water stopping powers (MeV cm^2/g) for the dose estimate, 5 per decade 1e-3..1e5 MeV(/n)

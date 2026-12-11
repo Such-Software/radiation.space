@@ -515,6 +515,19 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 
 ### Fixed
 
+- The browser's shielding table keeps the simulation's 10 output bins per decade for incident
+  protons and helium (the other species stay merged to 5). Against the Python fold the browser
+  model now stays within 2 % behind a wall, from 6 %, for 60 kB more (33 kB gzip); the parity
+  tests hold 3 %, and the 8 % exception for a storm spectrum is gone.
+- The explanation of the low mean quality factor on the Space Station. We used to say a point
+  dose leaves out the fragments protons make in the body. A Geant4 run that follows each track's
+  ancestry shows the fold already carries as much from the wall (about 440 pSv cm² above the
+  absorbed dose per unit fluence of 0.6 to 1 GeV protons behind 30 g/cm², against about 330 in a
+  water sphere), so the cause is open, and the documents say so.
+- A second low orbit in the validation results: Shuttle STS-40 (39°, 287 km, 1991; Badhwar et
+  al. 1992). The cosmic-ray dose agrees; the trapped dose depends too steeply on the unknown
+  shielding to test AP8 there, and the authors' own AP8 calculation was low by 1.7, the opposite
+  of the ISS result.
 - Dose inside the Space Station. The factor of 2 on AP8 protons above 15 MeV in low orbit
   (Armstrong & Colborn 2000) is now an option, off by default, in both engines, the explorer and
   the live job. Against the DOSTEL telescopes in Columbus, which give the dose outside and inside

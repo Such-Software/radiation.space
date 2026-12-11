@@ -192,7 +192,7 @@ Charged particles: point dose (fluence x stopping power). Neutrons and photons: 
 | 2010.5 (phi 474) | 350 km | 195-270 | 217 / 207 | 472 / 454 | 2.17 / 2.19 |
 | 2012.5 (phi 626) | 400 km | 260-360 | 282 / 238 | 538 / 478 | 1.91 / 2.01 |
 
-The passive dosimeters at one location (Box X) measured <Q> = 3.1 to 3.3 (TLD with track detectors, DOSIS-1 and DOSIS-2, 2009-10; Hofstaetter et al. 2012); the DOSTEL telescopes in May 2016 give 647 uSv over 286 uGy, about 2.3 (Berger et al. 2017). The model <Q> is lower than the passive value, because the point-dose method leaves out target fragments made inside the body by protons. Trapped protons are anisotropic in LEO; the fold treats them as isotropic.
+The passive dosimeters at one location (Box X) measured <Q> = 3.1 to 3.3 (TLD with track detectors, DOSIS-1 and DOSIS-2, 2009-10; Hofstaetter et al. 2012); the DOSTEL telescopes in May 2016 give 647 uSv over 286 uGy, about 2.3 (Berger et al. 2017). The model <Q> is lower than both; the cause is open (not missing nuclear fragments: the fold carries as much from the wall as a water target makes, see GEANT4.md). Trapped protons are anisotropic in LEO; the fold treats them as isotropic.
 
 ## ISS Columbus (DOSIS, DOSTEL) vs model inside the ISS interior distribution
 
@@ -217,6 +217,16 @@ Absorbed dose in silicon, six-month means for January to June of 2015 and of 201
 |---|---|---|---|---|---|---|---|---|
 | 2015 (phi 684, 402 km, AP8MAX) | 102 | 115 | 0.89 | 66 | 57 | 1.16 | 113 | 0.58 |
 | 2019 (phi 421, 410 km, AP8MIN) | 123 | 134 | 0.92 | 138 | 112 | 1.23 | 224 | 0.62 |
+
+## A second low orbit: Shuttle STS-40, 39 deg, 278 x 296 km, June 1991 (Badhwar et al. 1992)
+
+A tissue-equivalent proportional counter inside Spacelab measured 53.4 uGy/day from cosmic rays (<Q> 2.74) and 42.1 uGy/day from trapped protons (<Q> 1.83). The shielding of its location is not in the abstract we have, so the model is given behind 10 and 20 g/cm^2 of aluminum; phi = 1228 MV, AP8MAX. The cosmic-ray dose brackets the measurement. The trapped dose falls so steeply with depth that this flight cannot say whether AP8 wants the Armstrong & Colborn factor here: the authors' own calculation with AP8MAX gave 24.3 uGy/day, 0.58 of the measurement, the opposite of the ISS result above. The model's trapped <Q> is well below the counter's, which measures lineal energy, not LET.
+
+| | measured | model, 10 g/cm^2 | model, 20 g/cm^2 |
+|---|---|---|---|
+| GCR, albedo and secondaries: uGy/day, <Q> | 53.4, 2.74 | 64, 2.90 | 74, 2.42 |
+| trapped, AP8MAX: uGy/day, <Q> | 42.1, 1.83 | 55, 1.24 | 19, 1.30 |
+| trapped, AP8MAX x2: uGy/day, <Q> | 42.1, 1.83 | 109, 1.24 | 39, 1.30 |
 
 ## Proton dose in Si behind Al, Aug 1972 SEP event fluence (Gy): Geant4 fold vs straight-ahead CSDA vs SHIELDOSE-2
 

@@ -81,8 +81,9 @@ integrated over the selected duration, and placed on a logarithmic scale of refe
   [@armstrong_colborn_2000], which the model applied until December 2026, put the trapped part
   1.6 to 1.7 times above the measurement; it is now an option, off by default.
 - The model mean quality factor on the Station, 1.9 to 2.0, is below the 3.1 to 3.3 the passive
-  dosimeters measured at one location in 2009 and 2010 [@hofstatter_2012], since a point dose
-  omits target fragments produced inside the body; DOSTEL's 2016 values give about 2.3.
+  dosimeters measured at one location in 2009 and 2010 [@hofstatter_2012]; DOSTEL's 2016 values
+  give about 2.3. The cause is open: it is not a lack of nuclear fragments in the fold
+  ([validation](validation.md)).
 
 Expected accuracy of the dose estimates is a factor of 2 to 3 ([validation](validation.md)); the
 live dose gives its likely range from the comparisons above ([live space weather](live-space-weather.md#dose-now)).

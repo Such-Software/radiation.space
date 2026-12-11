@@ -50,4 +50,4 @@ in the engine's Geant4 notes.
 
 The Python engine is the reference and is compared with measurements in
 [validation](validation.md). The browser model is a port, tested against the reference engine on
-integral fluxes and doses to 5 % in free space and 6 % behind a wall.
+integral fluxes and doses to 5 % in free space and 3 % behind a wall.

@@ -143,6 +143,21 @@
     "verified_via": "Crossref",
     "accessed": "2026-11-15"
   },
+  "badhwar_1992": {
+    "kind": "paper",
+    "label": "Badhwar et al. (1992)",
+    "authors": "G. D. Badhwar, L. A. Braby, F. A. Cucinotta, W. Atwell",
+    "title": "Dose rate, dose-equivalent rate, and quality factor in SLS-1",
+    "year": 1992,
+    "venue": "International Journal of Radiation Applications and Instrumentation, Part D: Nuclear Tracks and Radiation Measurements, 20(3)",
+    "doi": "10.1016/1359-0189(92)90030-Y",
+    "url": "https://ntrs.nasa.gov/citations/20040090397",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "NASA NTRS record 20040090397 (abstract)",
+    "accessed": "2026-12-11",
+    "note": "Abstract: STS-40, 39 degrees x 278 km x 296 km, a tissue-equivalent proportional counter inside the Spacelab, 6 June 1991. Trapped 4.21 +/- 0.03 mrad/day, 7.72 mrem/day, Q 1.83; GCR 5.34 +/- 0.03 mrad/day, 14.63 mrem/day, Q 2.74. AP8MAX gave 2.43 mrad/day for the trapped part. The full text was not read."
+  },
   "berger_2016": {
     "kind": "paper",
     "label": "Berger et al. (2016)",

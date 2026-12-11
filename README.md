@@ -59,8 +59,7 @@ node model/cli.js --ip 1 --phi 450 --shield 10 --dose
 | `docs/`            | Documentation for people working on the project. Start at [docs/README.md](docs/README.md).                                                                                               |
 
 Two engines, one answer: the Python engine is compared with measurements, and the browser model
-is tested against the Python engine, to 5 % in free space and 6 % behind a wall (8 % for a storm
-spectrum behind a wall). Inside the Space Station the
+is tested against the Python engine, to 5 % in free space and 3 % behind a wall. Inside the Space Station the
 model's absorbed dose falls within the range dosimeters measured (see the wiki's validation page).
 
 ## Where to read next

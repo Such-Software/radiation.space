@@ -13,9 +13,10 @@
  *   - Incidence is isotropic on a sphere; directed sources such as sunlight are treated the same.
  *   - Nuclei without their own matrix (all but He, C, O, Ne, Mg, Si, Fe) use the nearest heavier
  *     simulated ion, with fragment charges shifted by the charge difference.
- *   - The packed matrices keep every output category but merge output bins to 5 per decade and
- *     quantize values in steps of 0.06 dex. The Python fold is the reference; the parity tests
- *     hold this one within 6 % of it (8 % for a storm spectrum behind a wall).
+ *   - The packed matrices keep every output category and quantize values in steps of 0.06 dex.
+ *     Incident protons and helium keep the simulation's 10 output bins per decade; the other
+ *     incident species are merged to 5. The Python fold is the reference; the parity tests hold
+ *     this one within 3 % of it.
  */
 
 import { EL } from './constants.js';
@@ -32,6 +33,7 @@ function _unpack(SH, sp, t) {
   const raw = typeof atob === 'function' ? atob(d.b64) : Buffer.from(d.b64, 'base64').toString('binary');
   const nb = ent.edges.length - 1,
     nc = SH.cats.length,
+    m = ent.merge || 1, // output bins of SH.out_edges_log10 that one stored value covers
     rows = [];
   let p = 0;
   for (let i = 0; i < nb; i++) {
@@ -39,12 +41,13 @@ function _unpack(SH, sp, t) {
     for (let c = 0; c < nc; c++) {
       const j0 = raw.charCodeAt(p++),
         n = raw.charCodeAt(p++),
-        v = new Float64Array(n);
+        v = new Float64Array(n * m);
       for (let k = 0; k < n; k++) {
-        const q = raw.charCodeAt(p++);
-        v[k] = q ? Math.pow(10, d.lmin + (q - 1) * SH.step) : 0;
+        const q = raw.charCodeAt(p++),
+          x = q ? Math.pow(10, d.lmin + (q - 1) * SH.step) : 0;
+        for (let u = 0; u < m; u++) v[k * m + u] = x;
       }
-      r.push([j0, v]);
+      r.push([j0 * m, v]);
     }
     rows.push(r);
   }

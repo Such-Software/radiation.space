@@ -110,9 +110,14 @@ Run one process per thickness. A crashed run resumes from its `.partial.npz`.
   capture γ rays and recoils. For silicon the neutral part is left out.
 
 These are two different target definitions: a point for charged particles, a body-sized sphere for
-neutral ones. The point dose leaves out the target fragments that protons make inside a body, which
-is why the mean quality factor comes out below the value measured on the ISS (see the validation
-results).
+neutral ones. The point dose leaves out the fragments that protons make inside a body, but it does
+count the fragments that leave the wall, and the two are of one size: per unit fluence of 0.6 to
+1 GeV protons, the dose equivalent above the absorbed dose is about 440 pSv cm² in the fold behind
+30 g/cm² of aluminum (hydrogen 120, helium 315, heavier recoils none) and about 330 for nuclear
+secondaries in a water sphere of 15 cm radius (hydrogen 20, helium 200, heavier 115), scored on
+2026-12-11 with a variant of `build_neutral_dose.py` that follows each track's ancestry. So the
+model's mean quality factor on the ISS, below the measured ones, is not explained by missing
+fragments (see the validation results).
 
 ## Cross-check: fold against a direct run
 
