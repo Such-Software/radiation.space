@@ -82,8 +82,9 @@ integrated over the selected duration, and placed on a logarithmic scale of refe
   1.6 to 1.7 times above the measurement; it is now an option, off by default.
 - The model mean quality factor on the Station, 1.9 to 2.0, is below the 3.1 to 3.3 the passive
   dosimeters measured at one location in 2009 and 2010 [@hofstatter_2012]; DOSTEL's 2016 values
-  give about 2.3. The cause is open: it is not a lack of nuclear fragments in the fold
-  ([validation](validation.md)).
+  give about 2.3. Most of this is a difference of definition: a simulated telescope in the
+  model's field, analyzed as DOSTEL is, reads 3.0 for cosmic rays against a measured 3.1 to 3.2,
+  and its dose equivalent agrees with the measurement within 3 % ([validation](validation.md)).
 
 Expected accuracy of the dose estimates is a factor of 2 to 3 ([validation](validation.md)); the
 live dose gives its likely range from the comparisons above ([live space weather](live-space-weather.md#dose-now)).

@@ -192,7 +192,7 @@ Charged particles: point dose (fluence x stopping power). Neutrons and photons: 
 | 2010.5 (phi 474) | 350 km | 195-270 | 217 / 207 | 472 / 454 | 2.17 / 2.19 |
 | 2012.5 (phi 626) | 400 km | 260-360 | 282 / 238 | 538 / 478 | 1.91 / 2.01 |
 
-The passive dosimeters at one location (Box X) measured <Q> = 3.1 to 3.3 (TLD with track detectors, DOSIS-1 and DOSIS-2, 2009-10; Hofstaetter et al. 2012); the DOSTEL telescopes in May 2016 give 647 uSv over 286 uGy, about 2.3 (Berger et al. 2017). The model <Q> is lower than both; the cause is open (not missing nuclear fragments: the fold carries as much from the wall as a water target makes, see GEANT4.md). Trapped protons are anisotropic in LEO; the fold treats them as isotropic.
+The passive dosimeters at one location (Box X) measured <Q> = 3.1 to 3.3 (TLD with track detectors, DOSIS-1 and DOSIS-2, 2009-10; Hofstaetter et al. 2012); the DOSTEL telescopes in May 2016 give 647 uSv over 286 uGy, about 2.3 (Berger et al. 2017). The model <Q> is lower than both. For DOSTEL this is mostly a difference of definition: the telescope reads energy deposits, nuclear reactions in the silicon included, as LET. A Geant4 telescope in the model field, analyzed the same way (validation/dostel_telescope.py), reads <Q> = 3.0 for cosmic rays and 1.14 for trapped protons against a measured 3.13 to 3.20 and 1.20 to 1.22, and 394 uSv/day for cosmic rays against about 385. Trapped protons are anisotropic in LEO; the fold treats them as isotropic.
 
 ## ISS Columbus (DOSIS, DOSTEL) vs model inside the ISS interior distribution
 

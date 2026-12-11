@@ -169,7 +169,7 @@
       "page": "dose",
       "method": "Charged-particle fluence times stopping power, with the ICRP 60 quality factor; neutrons and photons as the mean dose in a water sphere of 15 cm radius.",
       "checked_against": "MSL/RAD in cruise and the DOSIS dosimeters on the ISS.",
-      "expect": "A factor 2 to 3. The mean quality factor on the ISS is below the measured ones (1.9 to 2.0 against 2.3 and 3.1 to 3.3); the cause is open.",
+      "expect": "A factor 2 to 3. The mean quality factor on the ISS is below the measured ones (1.9 to 2.0 against 2.3 and 3.1 to 3.3); mostly a difference of definition: a simulated DOSTEL telescope in the model's field reads 3.0 for cosmic rays against a measured 3.1 to 3.2.",
       "refs": ["icrp_60", "icru_37", "zeitlin_2013", "berger_2016"]
     },
     {

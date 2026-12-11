@@ -523,7 +523,11 @@ services/ingest/backfill.mjs` fills a local live directory at once.
   dose leaves out the fragments protons make in the body. A Geant4 run that follows each track's
   ancestry shows the fold already carries as much from the wall (about 440 pSv cm² above the
   absorbed dose per unit fluence of 0.6 to 1 GeV protons behind 30 g/cm², against about 330 in a
-  water sphere), so the cause is open, and the documents say so.
+  water sphere), so that was not the cause. A Geant4 model of the DOSTEL telescope in the model's field
+  (`engine/validation/dostel_telescope.py`), analyzed as the instrument is, reads 3.0 for cosmic
+  rays and 1.14 for trapped protons against a measured 3.13 to 3.20 and 1.20 to 1.22: the
+  telescope counts nuclear reactions in its silicon as high LET, and the gap is mostly one of
+  definition.
 - A second low orbit in the validation results: Shuttle STS-40 (39°, 287 km, 1991; Badhwar et
   al. 1992). The cosmic-ray dose agrees; the trapped dose depends too steeply on the unknown
   shielding to test AP8 there, and the authors' own AP8 calculation was low by 1.7, the opposite

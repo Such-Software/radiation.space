@@ -29,7 +29,20 @@ Unresolved discrepancies:
   body: for protons of 0.6 to 1 GeV the fold behind 30 g/cm² of aluminum already carries about
   440 pSv cm² of dose equivalent above the absorbed dose, from fragments leaving the wall,
   against about 330 for the fragments made in a water sphere of 15 cm radius. The mix differs
-  (more helium, no heavy recoils) but not the sum, so the cause of the gap is open.
+  (more helium, no heavy recoils) but not the sum. The gap is mostly one of definition. DOSTEL
+  gives its quality factors apart: 3.13 to 3.20 for cosmic rays and 1.20 to 1.22 for trapped
+  protons [@berger_2017]. The telescope does not measure LET; it divides the energy left in a
+  silicon detector 315 µm thick by a mean path, for events seen in both detectors, so a nuclear
+  reaction in the silicon reads as a high LET. We put such a telescope in the model's field
+  inside the Station with Geant4 and applied that procedure
+  (`engine/validation/dostel_telescope.py`): it reads 3.0 ± 0.1 for cosmic rays and 1.14 for
+  trapped protons, where the LET of the charged particles in the same field gives 2.0 and 1.3.
+  Events above 30 keV/µm hold 8 % of the dose in coincidence and 61 % of the dose equivalent.
+  The telescope's dose equivalent for cosmic rays, 394 µSv/day, is within 3 % of the measured
+  385 and equals the model's own with neutrons (393). Limits: a bare telescope without its
+  housing, ions above helium entered with their true LET, and a result that moves with the
+  analysis (2.4 without the coincidence). The passive value of 3.1 to 3.3 for the total is not
+  explained by this.
 - **Absorbed dose inside the Space Station.** Folded through the as-built shielding distribution
   the website uses for the ISS, the model's absorbed dose falls inside the range the DOSIS
   dosimeters measured in Columbus (measured over model 0.73 to 1.13). It did not until December
