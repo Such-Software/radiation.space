@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Pre-push: run the whole gate (`make check`, about ten seconds) before anything leaves this clone.
+# There is no CI behind a push, and a push to main is published by the host's timer within
+# minutes, so this is the one place a failing test or a broken build is stopped.
+#
+# Activate once per clone:   git config core.hooksPath .githooks
+# Emergency override:        git push --no-verify
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+# Deleting a remote branch pushes no commits: nothing to check.
+pushes=0
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  case "$local_sha" in *[!0]*) pushes=1 ;; esac
+done
+[ "$pushes" -eq 1 ] || exit 0
+
+if ! command -v node >/dev/null 2>&1 || ! command -v make >/dev/null 2>&1; then
+  echo "pre-push: node or make was not found, so the gate could not run. Install them (see .nvmrc) or push with --no-verify." >&2
+  exit 1
+fi
+
+# The gate checks the working tree, which is what a push from a clean tree sends. Say so when it
+# is not clean, because then a passing gate is not quite a statement about the commits.
+if [ -n "$(git status --porcelain)" ]; then
+  echo "pre-push: the working tree has uncommitted changes; the gate runs on the tree as it is, not on the commits alone." >&2
+fi
+
+log=$(mktemp)
+if ! make check >"$log" 2>&1; then
+  tail -n 40 "$log" >&2
+  rm -f "$log"
+  echo "" >&2
+  echo "pre-push: push refused; \`make check\` failed (its last lines are above)." >&2
+  exit 1
+fi
+rm -f "$log"
+echo "pre-push: make check passed"

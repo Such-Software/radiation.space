@@ -39,8 +39,17 @@ The site consists of static files and sets no cookies.
 
 {{analytics-notice}}
 
-The 3D explorer stores two flags in local storage recording whether the introductory card and the
-population cards have been shown. Clearing site data removes them.
+The site keeps a few small items in the browser's own storage, none of which leaves the device:
+
+- The 3D explorer keeps four entries in local storage: whether this browser has visited, how many
+  times the opening hints were shown, whether the introduction was dismissed, and which
+  population cards have been opened.
+- The game keeps two settings in local storage: the assist mode and the reduced-motion choice.
+- To open quickly and to work offline, the pages and their scripts are kept in the browser's
+  cache by a service worker, and the measurements already downloaded for the charts are kept in
+  cache storage.
+
+Clearing site data removes all of it.
 
 ## Disclaimer
 

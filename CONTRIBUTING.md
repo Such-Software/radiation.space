@@ -9,7 +9,7 @@ we should have made. If you find one, please open an issue; we want to know.
 
 ```
 npm ci
-git config core.hooksPath .githooks     # runs the fast checks before each commit
+git config core.hooksPath .githooks     # fast checks before each commit, the whole gate before each push
 make check
 ```
 

@@ -12,8 +12,10 @@ make check
 
 It runs, in order: formatting, the tests, the reference audit, the table hashes, the generated
 references, the document checks, the site build and the checks on the built site. It ends with
-`check: passed`. The pre-commit hook runs the three fastest checks; activate it once with
-`git config core.hooksPath .githooks`.
+`check: passed`. Two hooks run it for us; activate them once with `git config core.hooksPath .githooks`. The
+pre-commit hook runs the three fastest checks. The pre-push hook runs all of `make check` (about
+ten seconds) and refuses the push when it fails: there is no CI behind a push, and a push to
+`main` is published within minutes, so this is where a failing test is stopped.
 
 The Python engine has its own tests, which need SpacePy:
 

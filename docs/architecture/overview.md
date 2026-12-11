@@ -363,7 +363,9 @@ Design choices, each with its reason:
   copies never carry it.
 - **Hashed asset names.** A host can cache assets forever and pages briefly.
 - **One set of design tokens.** `site/styles/tokens.css` is prepended to each surface's styles.
-- **No cookies.** The 3D explorer keeps two flags in local storage.
+- **No cookies.** The 3D explorer keeps four flags in local storage and the game two settings; a
+  service worker caches the pages, and the series client caches downloaded measurements. The wiki's
+  privacy section lists them.
 
 ## Reusable checklist
 

@@ -6,12 +6,13 @@ water and silicon.
 
 ![The 3D explorer near Earth: the radiation belts, a spacecraft orbit and the probe panel](docs/images/explorer-3d.jpg)
 
-Three interfaces share one model:
+Four interfaces share one model:
 
 - **3D explorer.** Populations rendered as tracers from the heliopause to low Earth orbit, with
-  dose evaluation at any point.
+  dose evaluation at any point, on a live clock with NOAA space weather or replaying a past storm.
 - **Spectrum explorer.** Differential spectra and binned fluxes for any orbit on the precomputed
   grid or any heliocentric distance, unshielded or behind an aluminum wall.
+- **Fly to Mars.** A game: plan a crewed transfer and keep the crew's dose under its limit.
 - **Wiki.** Methods, parameters, references and expected accuracy of each model.
 
 The models are compared with measurements not used in their fitting. Accuracy ranges from tens of
@@ -21,7 +22,7 @@ and are not medical advice.
 
 ## Quick start
 
-Node 24 is the only requirement for the site, the browser model and its tests.
+Node 22 or later (`.nvmrc` pins the version we build with) is the only requirement for the site, the browser model and its tests.
 
 ```
 npm ci
@@ -43,16 +44,19 @@ node model/cli.js --ip 1 --phi 450 --shield 10 --dose
 
 ## How it fits together
 
-| Path             | What it is                                                                                                                                                                                |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `engine/`        | `spacerad`, the Python reference engine. It is compared with measurements, and it computes what a browser cannot: the trapped-particle models through IRBEM and shielding through Geant4. |
-| `model/`         | The browser model: a dependency-free JavaScript port of the engine, held to it by parity tests.                                                                                           |
-| `data/`          | The precomputed tables with their recorded hashes, the catalog of references, and the registry of models.                                                                                 |
-| `apps/viz3d/`    | The 3D explorer.                                                                                                                                                                          |
-| `apps/explorer/` | The spectrum explorer.                                                                                                                                                                    |
-| `site/`          | The wiki pages, the shared design tokens and the page templates.                                                                                                                          |
-| `tools/`         | The site build and the checks.                                                                                                                                                            |
-| `docs/`          | Documentation for people working on the project. Start at [docs/README.md](docs/README.md).                                                                                               |
+| Path               | What it is                                                                                                                                                                                |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `engine/`          | `spacerad`, the Python reference engine. It is compared with measurements, and it computes what a browser cannot: the trapped-particle models through IRBEM and shielding through Geant4. |
+| `model/`           | The browser model: a dependency-free JavaScript port of the engine, held to it by parity tests.                                                                                           |
+| `data/`            | The precomputed tables with their recorded hashes, the catalog of references, and the registry of models.                                                                                 |
+| `apps/viz3d/`      | The 3D explorer.                                                                                                                                                                          |
+| `apps/explorer/`   | The spectrum explorer.                                                                                                                                                                    |
+| `apps/mission/`    | The Fly to Mars game.                                                                                                                                                                     |
+| `apps/shared/`     | What the apps share: the charts, the live series client, the engine worker, the scenario and link helpers.                                                                                |
+| `services/ingest/` | The server-side job that fetches NOAA SWPC feeds every five minutes and writes the live directory the pages read, with our own archive and the dose of the present.                       |
+| `site/`            | The wiki pages, the shared design tokens and the page templates.                                                                                                                          |
+| `tools/`           | The site build and the checks.                                                                                                                                                            |
+| `docs/`            | Documentation for people working on the project. Start at [docs/README.md](docs/README.md).                                                                                               |
 
 Two engines, one answer: the Python engine is validated against measurements, and the browser
 model is tested against the Python engine, to 5 % in free space and 6 % behind a wall.
