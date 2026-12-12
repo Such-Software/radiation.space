@@ -1904,5 +1904,51 @@
     "verify": true,
     "verified_via": "Crossref",
     "accessed": "2026-11-15"
+  },
+  "rios_2017": {
+    "kind": "gov",
+    "label": "Rios (2017)",
+    "authors": "Ryan Rios",
+    "title": "Comparison of Silicon-Based Detectors",
+    "year": 2017,
+    "venue": "22nd Workshop on Radiation Monitoring for the International Space Station, Torino, 6 September 2017",
+    "publisher": "NASA Johnson Space Center, Space Radiation Analysis Group",
+    "url": "https://wrmiss.org/workshops/twentysecond/Rios.pdf",
+    "strength": "secondary",
+    "verify": true,
+    "verified_via": "Slides (PDF from wrmiss.org)",
+    "accessed": "2026-12-12",
+    "note": "Fig. 23b: cumulative shielding distributions from the NASA ray trace of the ISS CAD model for the DOSTEL location in Columbus, a second Columbus location and US Lab O3 (images credited to N. Stoffle). Fig. 24 gives 50.1 g/cm² aluminum equivalent for the DOSTEL location. A plot only: the points we use are read off the curve (2.8 % of rays below 5 g/cm², 21 % below 10, 54 % below 40, 90 % below 100), and its median of 36 g/cm² agrees with the 36.9 g/cm² in Matthiä et al. (2023, Life Sciences in Space Research 39, 14) for the same distribution."
+  },
+  "kim_cucinotta_2006": {
+    "kind": "gov",
+    "label": "Kim & Cucinotta (2006)",
+    "authors": "Myung-Hee Y. Kim, Francis A. Cucinotta",
+    "title": "Estimation of Organ Doses from Solar Particle Events for Future Space Exploration Missions",
+    "year": 2006,
+    "venue": "11th Workshop on Radiation Monitoring for the International Space Station, Oxford, 6 to 8 September 2006",
+    "publisher": "NASA Johnson Space Center",
+    "url": "https://wrmiss.org/workshops/eleventh/Kim.pdf",
+    "strength": "secondary",
+    "verify": true,
+    "verified_via": "Slides (PDF from wrmiss.org)",
+    "accessed": "2026-12-12",
+    "note": "Slide 11: cumulative shielding distributions at the six dosimeter locations of the Space Shuttle crew compartment, points every 5 g/cm²; slide 12: mean thickness, 26.67 g/cm² at location 1. A plot only: the location 1 points we use are read off the curve (20.6 % below 5 g/cm², 40 % below 10, 52 % below 20, 81 % below 50). The plot has no point between 0 and 5 g/cm²."
+  },
+  "wilson_2002": {
+    "kind": "gov",
+    "label": "Wilson et al. (2002)",
+    "authors": "John W. Wilson, Francis F. Badavi, Myung-Hee Y. Kim, Martha S. Clowdsley, et al.",
+    "title": "Natural and Induced Environment in Low Earth Orbit",
+    "year": 2002,
+    "venue": "NASA/TM-2002-211668",
+    "publisher": "NASA Langley Research Center",
+    "ntrs": "20020051124",
+    "url": "https://ntrs.nasa.gov/citations/20020051124",
+    "strength": "secondary",
+    "verify": true,
+    "verified_via": "Full text (scanned report, read by OCR)",
+    "accessed": "2026-12-12",
+    "note": "Table 5: thermoluminescence dosimeter dose rates on Shuttle flights from 1983 to 2000 by dosimeter location, from the compilation of Badhwar; STS-31 (April 1990, 28.5°, 617 km, Table 2) 2141 µGy/day and STS-82 (February 1997) 2978 µGy/day, both at location 1. The altitude of STS-82 is not in the report."
   }
 }

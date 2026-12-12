@@ -50,7 +50,17 @@ Unresolved discrepancies:
   times what the DOSTEL telescopes measure inside the South Atlantic Anomaly [@berger_2020], and
   is now off by default. Without it the trapped part is 14 to 19 % low and the cosmic-ray part
   5 to 9 % high. The thinnest sectors, whose end point of 3 g/cm² is an assumption, still carry
-  much of the trapped-proton dose, and one station at one inclination is all this rests on.
+  much of the trapped-proton dose. With the shielding of the place where the telescopes sit,
+  a NASA ray trace with a median of 36 g/cm² and a fifth of the solid angle below 10 g/cm²
+  [@rios_2017], the cosmic-ray part is within 2 % and the trapped part 11 to 15 % high: the sign
+  of the trapped residual depends on the shielding, and its size stays far from a factor of 2.
+- **Trapped protons at 28.5° and 600 km.** Two Shuttle flights to the Hubble telescope, where
+  trapped protons give nearly all the dose: dosimeters at location 1 of the crew compartment
+  read 2141 µGy/day in April 1990 and 2978 µGy/day in February 1997 [@wilson_2002]. Folded
+  through the shielding distribution of that location [@kim_cucinotta_2006], the model gives
+  1946 and 2844 µGy/day with AP-8 as it is (measured over model 1.10 and 1.05) and 3811 and
+  5596 with the factor of 2 (0.56 and 0.53). Both distributions are read off published plots,
+  the Shuttle one has no point below 5 g/cm², and an older version of it gives 1.4 and 0.7.
 
 ## Live solar particle spectra
 

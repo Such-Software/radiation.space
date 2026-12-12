@@ -505,6 +505,10 @@ PASSIVE_Q = (3.1, 3.3)
 # 400 to 410 km in both periods), and so is the choice of AP8MAX for 2015 and AP8MIN for 2019.
 DOSTEL_SPLIT = ((datetime(2015, 4, 1, tzinfo=timezone.utc), 402.0, 'max', 102.0, 66.0),
                 (datetime(2019, 4, 1, tzinfo=timezone.utc), 410.0, 'min', 123.0, 138.0))
+# Shuttle flights at 28.5 deg: name, date, altitude km, AP8 epoch, TLD dose at location 1 in uGy/day
+# (Wilson et al. 2002, NASA/TM-2002-211668, Table 5).
+SHUTTLE_28 = (('STS-31, April 1990', datetime(1990, 4, 26, tzinfo=timezone.utc), 617.0, 'max', 2141.0),
+              ('STS-82, February 1997', datetime(1997, 2, 15, tzinfo=timezone.utc), 600.0, 'min', 2978.0))
 
 
 def shielding_tables():
@@ -594,18 +598,52 @@ def shielding_tables():
     lines.append('| period (phi, altitude, AP8) | GCR measured | GCR model | measured / model | SAA measured '
                  '| SAA model, AP8 | measured / model | SAA model, AP8 x2 | measured / model |\n'
                  '|---|---|---|---|---|---|---|---|---|')
+    at_dostel = []
     for when, alt, sol, m_gcr, m_saa in DOSTEL_SPLIT:
         ph = gcr.phi_for_date(when.year + (when.month - 0.5) / 12)
         orb = Orbit.circular(alt, 51.6)
 
-        def si(**kw):
+        def si(dist=habitat.ISS_INTERIOR, **kw):
             r_, _ = orbit_average(orb, Conditions(date=when, phi_MV=ph, kp=2, trapped_solar=sol, **kw))
-            return habitat.habitat_dose(r_, habitat.ISS_INTERIOR, target='Si')['mGy_day'] * 1e3
+            return habitat.habitat_dose(r_, dist, target='Si')['mGy_day'] * 1e3
         g = si(components=('gcr', 'albedo', 'secondary'))
         t0 = si(components=('trapped',), trapped_correction='none')
         t2 = si(components=('trapped',), trapped_correction='armstrong2000')
         lines.append('| %d (phi %.0f, %g km, AP8%s) | %g | %.0f | %.2f | %g | %.0f | %.2f | %.0f | %.2f |' % (
             when.year, ph, alt, sol.upper(), m_gcr, g, m_gcr / g, m_saa, t0, m_saa / t0, t2, m_saa / t2))
+        gd = si(habitat.COLUMBUS_DOSTEL, components=('gcr', 'albedo', 'secondary'))
+        td = si(habitat.COLUMBUS_DOSTEL, components=('trapped',))
+        at_dostel.append('| %d | %g | %.0f | %.2f | %g | %.0f | %.2f | %.0f | %.2f |' % (
+            when.year, m_gcr, gd, m_gcr / gd, m_saa, td, m_saa / td, 2 * td, m_saa / (2 * td)))
+    lines.append('\nThe same with the shielding of the place where the telescopes sit (NASA ray trace of the Columbus '
+                 'CAD model, read off the cumulative curve in Rios 2017, Fig. 23b; median 36 g/cm^2, a fifth of the '
+                 'solid angle below 10 g/cm^2), in place of the generic interior. The cosmic-ray part is then within '
+                 '2 %, and the trapped part 11 to 15 % high where the generic interior left it low: the sign of the '
+                 'trapped residual depends on the shielding, its size does not reach the factor of 2.\n')
+    lines.append('| period | GCR measured | GCR model | measured / model | SAA measured | SAA model, AP8 '
+                 '| measured / model | SAA model, AP8 x2 | measured / model |\n|---|---|---|---|---|---|---|---|---|')
+    lines += at_dostel
+    lines.append('\n## Space Shuttle at 28.5 deg and about 600 km (TLD at dosimeter location 1, Wilson et al. 2002, '
+                 'Table 5)\n')
+    lines.append('Two flights to the Hubble telescope, where trapped protons give nearly all the dose. Total absorbed '
+                 'dose from the thermoluminescence dosimeters at location 1 of the crew compartment, against the model '
+                 '(water, cosmic rays with albedo and secondaries plus AP8 protons) folded through the shielding '
+                 'distribution of that location (Kim & Cucinotta 2006, slide 11, read off the plot; it has no point '
+                 'below 5 g/cm^2, and the start at 1.5 g/cm^2 is our assumption). The altitude of STS-82, 600 km, '
+                 'and the AP8 epochs are our choices. An earlier version of the same distribution (Atwell & Beever '
+                 '1987, in Benton & Parnell) is thicker and gives about 1.4 and 0.7 where this one gives 1.1 and 0.6.\n')
+    lines.append('| flight (phi, altitude, AP8) | measured (uGy/day) | model GCR | model trapped | model total '
+                 '| measured / model | model total, AP8 x2 | measured / model |\n|---|---|---|---|---|---|---|---|')
+    for name, when, alt, sol, meas in SHUTTLE_28:
+        ph = gcr.phi_for_date(when.year + (when.month - 0.5) / 12)
+        orb = Orbit.circular(alt, 28.5)
+
+        def water(comp):
+            r_, _ = orbit_average(orb, Conditions(date=when, phi_MV=ph, kp=2, trapped_solar=sol, components=comp))
+            return habitat.habitat_dose(r_, habitat.SHUTTLE_DLOC1)['mGy_day'] * 1e3
+        g, t = water(('gcr', 'albedo', 'secondary')), water(('trapped',))
+        lines.append('| %s (phi %.0f, %g km, AP8%s) | %g | %.0f | %.0f | %.0f | %.2f | %.0f | %.2f |' % (
+            name, ph, alt, sol.upper(), meas, g, t, g + t, meas / (g + t), g + 2 * t, meas / (g + 2 * t)))
     lines.append('\n## A second low orbit: Shuttle STS-40, 39 deg, 278 x 296 km, June 1991 (Badhwar et al. 1992)\n')
     when = datetime(1991, 6, 8, tzinfo=timezone.utc)
     ph = gcr.phi_for_date(1991.43)

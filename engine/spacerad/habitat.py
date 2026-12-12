@@ -34,6 +34,21 @@ from . import shielding
 ISS_INTERIOR = dict(id='iss', name='ISS interior, as built',
                     points=((3.0, 0.0), (10.0, 0.1), (55.0, 0.5), (100.0, 0.9), (200.0, 1.0)))
 
+# Two measured locations, for validation only. Both are read off published plots, not data files.
+# Columbus, where the DOSTEL telescopes sit under the European Physiology Module: NASA ray trace of the
+# CAD model, cumulative curve "COL1 DOSTEL" in Rios (2017), Fig. 23b. Its median, 36 g/cm2, is the
+# 36.9 g/cm2 Matthiae et al. (2023) give for the same distribution.
+COLUMBUS_DOSTEL = dict(id='columbus_dostel', name='ISS Columbus, DOSTEL location',
+                       points=((3.5, 0.0), (5.0, 0.028), (7.0, 0.146), (10.0, 0.21), (15.0, 0.267), (20.0, 0.324),
+                               (30.0, 0.437), (40.0, 0.541), (50.0, 0.631), (70.0, 0.784), (100.0, 0.896),
+                               (150.0, 0.957), (200.0, 0.982), (300.0, 1.0)))
+# Space Shuttle crew compartment, dosimeter location 1: Kim & Cucinotta (2006), slide 11, points every
+# 5 g/cm2. The plot has no point between 0 and 5 g/cm2; the start at 1.5 g/cm2 is our assumption.
+SHUTTLE_DLOC1 = dict(id='shuttle_dloc1', name='Space Shuttle, dosimeter location 1',
+                     points=((1.5, 0.0), (5.0, 0.206), (10.0, 0.402), (15.0, 0.461), (20.0, 0.521), (30.0, 0.638),
+                             (40.0, 0.737), (50.0, 0.81), (60.0, 0.891), (70.0, 0.931), (80.0, 0.968),
+                             (100.0, 0.986), (150.0, 1.0)))
+
 
 def sectors(dist, per_segment=16):
     """Discrete sectors of a cumulative depth distribution: F is interpolated linearly in log t

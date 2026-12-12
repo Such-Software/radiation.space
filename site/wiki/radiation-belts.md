@@ -34,8 +34,12 @@ McIlwain parameter L and by B/B₀, the field strength relative to its minimum o
   [@armstrong_colborn_2000]. The model applied that factor until December 2026. Inside the
   Space Station it made the trapped-proton dose 1.6 to 1.7 times what the DOSTEL telescopes
   measure in the South Atlantic Anomaly; AP8 as it is comes out 14 to 19 % low
-  [@berger_2020]. The factor remains an option in the spectrum explorer and the Python engine.
-  Either way AP8 in low orbit is good to about a factor of 2.
+  [@berger_2020], or 11 to 15 % high with the shielding of the telescopes' own location
+  [@rios_2017]. On two Shuttle flights at 28.5° and about 600 km, AP8 as it is gives the
+  measured dose within 10 % and the factor overshoots by 1.8 to 1.9
+  [@wilson_2002] [@kim_cucinotta_2006]. The factor remains an option in the spectrum explorer
+  and the Python engine. In these four cases AP8 as it is holds to about 20 %; elsewhere in
+  low orbit we still expect a factor of 2.
 - **Browser implementation.** Orbit averages for a grid of orbits are precomputed with IRBEM
   ([precomputed tables](data.md)).
 

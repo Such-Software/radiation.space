@@ -112,3 +112,36 @@ def test_cosmic_ray_and_trapped_dose_apart_agree_with_dostel(when, altitude_km, 
     assert silicon(components=('gcr', 'albedo', 'secondary')) == pytest.approx(gcr_uGy_day, rel=0.20)
     assert silicon(components=('trapped',)) == pytest.approx(saa_uGy_day, rel=0.35)
     assert silicon(components=('trapped',), trapped_correction='armstrong2000') > 1.5 * saa_uGy_day
+
+
+@pytest.mark.parametrize('when, altitude_km, solar, gcr_uGy_day, saa_uGy_day', [
+    (datetime(2015, 4, 1, tzinfo=timezone.utc), 402.0, 'max', 102.0, 66.0),
+    (datetime(2019, 4, 1, tzinfo=timezone.utc), 410.0, 'min', 123.0, 138.0)])
+def test_dostel_with_the_shielding_of_its_own_location(when, altitude_km, solar, gcr_uGy_day, saa_uGy_day):
+    """The same comparison with the ray-traced shielding of the DOSTEL location (Rios 2017): cosmic
+    rays within 8 %, trapped protons from AP8 as it is within 25 %."""
+    phi = gcr.phi_for_date(when.year + 0.29)
+    orbit = Orbit.circular(altitude_km, 51.6)
+
+    def silicon(comp):
+        res, _ = orbit_average(orbit, Conditions(date=when, phi_MV=phi, kp=2, trapped_solar=solar, components=comp))
+        return habitat.habitat_dose(res, habitat.COLUMBUS_DOSTEL, target='Si')['mGy_day'] * 1e3
+    assert silicon(('gcr', 'albedo', 'secondary')) == pytest.approx(gcr_uGy_day, rel=0.08)
+    assert silicon(('trapped',)) == pytest.approx(saa_uGy_day, rel=0.25)
+
+
+@pytest.mark.parametrize('when, altitude_km, solar, tld_uGy_day', [
+    (datetime(1990, 4, 26, tzinfo=timezone.utc), 617.0, 'max', 2141.0),
+    (datetime(1997, 2, 15, tzinfo=timezone.utc), 600.0, 'min', 2978.0)])
+def test_shuttle_at_hubble_altitude_agrees_with_ap8_as_it_is(when, altitude_km, solar, tld_uGy_day):
+    """TLD dose at dosimeter location 1 on STS-31 and STS-82 (Wilson et al. 2002, Table 5), behind the
+    shielding of that location (Kim & Cucinotta 2006): AP8 as it is within 25 %, far off with a factor 2."""
+    phi = gcr.phi_for_date(when.year + (when.month - 0.5) / 12)
+    orbit = Orbit.circular(altitude_km, 28.5)
+
+    def water(comp):
+        res, _ = orbit_average(orbit, Conditions(date=when, phi_MV=phi, kp=2, trapped_solar=solar, components=comp))
+        return habitat.habitat_dose(res, habitat.SHUTTLE_DLOC1)['mGy_day'] * 1e3
+    cosmic, trapped = water(('gcr', 'albedo', 'secondary')), water(('trapped',))
+    assert cosmic + trapped == pytest.approx(tld_uGy_day, rel=0.25)
+    assert cosmic + 2 * trapped > 1.5 * tld_uGy_day

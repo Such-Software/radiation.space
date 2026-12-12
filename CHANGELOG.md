@@ -519,6 +519,11 @@ services/ingest/backfill.mjs` fills a local live directory at once.
   protons and helium (the other species stay merged to 5). Against the Python fold the browser
   model now stays within 2 % behind a wall, from 6 %, for 60 kB more (33 kB gzip); the parity
   tests hold 3 %, and the 8 % exception for a storm spectrum is gone.
+- Validation with the shielding of the measured places, read off published plots: the DOSTEL
+  location in Columbus (cosmic rays within 2 %, trapped protons 11 to 15 % high) and dosimeter
+  location 1 of the Space Shuttle on two flights at 28.5° and about 600 km (AP8 as it is within
+  10 %, with the factor of 2 a factor 1.8 to 1.9 high). `habitat.COLUMBUS_DOSTEL` and
+  `habitat.SHUTTLE_DLOC1` in the Python engine.
 - Knock-on electrons behind a wall were counted twice in the absorbed dose: once in the
   stopping power of the ion that made them and once as electrons arriving from the wall. The
   dose now takes that energy off the electron part behind a wall (transfers above 0.43 MeV, the

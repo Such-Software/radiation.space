@@ -1,6 +1,6 @@
 # Validation results
 
-> Status: snapshot · Updated 2026-12-11 · Applies to: engine
+> Status: snapshot · Updated 2026-12-12 · Applies to: engine
 
 Model values against published measurements. Sources are listed in the bibliography of this repository.
 
@@ -217,6 +217,22 @@ Absorbed dose in silicon, six-month means for January to June of 2015 and of 201
 |---|---|---|---|---|---|---|---|---|
 | 2015 (phi 684, 402 km, AP8MAX) | 102 | 111 | 0.92 | 66 | 57 | 1.16 | 113 | 0.58 |
 | 2019 (phi 421, 410 km, AP8MIN) | 123 | 130 | 0.95 | 138 | 112 | 1.23 | 224 | 0.62 |
+
+The same with the shielding of the place where the telescopes sit (NASA ray trace of the Columbus CAD model, read off the cumulative curve in Rios 2017, Fig. 23b; median 36 g/cm^2, a fifth of the solid angle below 10 g/cm^2), in place of the generic interior. The cosmic-ray part is then within 2 %, and the trapped part 11 to 15 % high where the generic interior left it low: the sign of the trapped residual depends on the shielding, its size does not reach the factor of 2.
+
+| period | GCR measured | GCR model | measured / model | SAA measured | SAA model, AP8 | measured / model | SAA model, AP8 x2 | measured / model |
+|---|---|---|---|---|---|---|---|---|
+| 2015 | 102 | 104 | 0.98 | 66 | 78 | 0.85 | 156 | 0.42 |
+| 2019 | 123 | 122 | 1.01 | 138 | 155 | 0.89 | 311 | 0.44 |
+
+## Space Shuttle at 28.5 deg and about 600 km (TLD at dosimeter location 1, Wilson et al. 2002, Table 5)
+
+Two flights to the Hubble telescope, where trapped protons give nearly all the dose. Total absorbed dose from the thermoluminescence dosimeters at location 1 of the crew compartment, against the model (water, cosmic rays with albedo and secondaries plus AP8 protons) folded through the shielding distribution of that location (Kim & Cucinotta 2006, slide 11, read off the plot; it has no point below 5 g/cm^2, and the start at 1.5 g/cm^2 is our assumption). The altitude of STS-82, 600 km, and the AP8 epochs are our choices. An earlier version of the same distribution (Atwell & Beever 1987, in Benton & Parnell) is thicker and gives about 1.4 and 0.7 where this one gives 1.1 and 0.6.
+
+| flight (phi, altitude, AP8) | measured (uGy/day) | model GCR | model trapped | model total | measured / model | model total, AP8 x2 | measured / model |
+|---|---|---|---|---|---|---|---|
+| STS-31, April 1990 (phi 1103, 617 km, AP8MAX) | 2141 | 80 | 1866 | 1946 | 1.10 | 3811 | 0.56 |
+| STS-82, February 1997 (phi 497, 600 km, AP8MIN) | 2978 | 92 | 2752 | 2844 | 1.05 | 5596 | 0.53 |
 
 ## A second low orbit: Shuttle STS-40, 39 deg, 278 x 296 km, June 1991 (Badhwar et al. 1992)
 

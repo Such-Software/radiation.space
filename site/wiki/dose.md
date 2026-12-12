@@ -81,7 +81,10 @@ integrated over the selected duration, and placed on a logarithmic scale of refe
   it in 2015 and 2019 [@berger_2020], the model's cosmic-ray part is 5 to 9 % high and its
   trapped part 14 to 19 % low. A factor of 2 on AP-8 protons from flight data
   [@armstrong_colborn_2000], which the model applied until December 2026, put the trapped part
-  1.6 to 1.7 times above the measurement; it is now an option, off by default.
+  1.6 to 1.7 times above the measurement; it is now an option, off by default. With the
+  ray-traced shielding of the telescopes' own location [@rios_2017] the cosmic-ray part is
+  within 2 % and the trapped part 11 to 15 % high, and on two Shuttle flights at 600 km and
+  28.5° AP-8 as it is gives the measured dose within 10 % [@wilson_2002] [@kim_cucinotta_2006].
 - The model mean quality factor on the Station, 1.9 to 2.0, is below the 3.1 to 3.3 the passive
   dosimeters measured at one location in 2009 and 2010 [@hofstatter_2012]; DOSTEL's 2016 values
   give about 2.3. Most of this is a difference of definition: a simulated telescope in the
