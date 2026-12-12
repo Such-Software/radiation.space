@@ -38,6 +38,13 @@ it after a visual change worth showing in link previews or the install dialog;
 `--only og,icons,screens,mission` picks what to redraw (`mission` is the Fly to Mars card). It
 needs playwright-core and a Chromium, named in its header.
 
+Short films of the site for video work (the 3D view pulling back from the Space Station, the live
+card, the explorer and the game) are recorded by `tools/render-films.mjs` from the films listed in
+`tools/visual/films.mjs`. It drives the released site by default, with the day's space weather, one
+16 ms frame at a time on the same fake clock, and joins the frames with ffmpeg into 1920 x 1080
+films at 60 frames a second, so no frame is dropped however slowly the machine draws. Films go to
+`~/Build/radiation.space/films`, never into the repository.
+
 ## Check the look of a change
 
 ```

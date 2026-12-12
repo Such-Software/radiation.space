@@ -8,6 +8,9 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- `tools/render-films.mjs` records short films of the site for video work (the 3D view from the
+  Space Station out to the planets, the live card, the explorer and the game), frame by frame on
+  the visual harness's fake clock, from the steps in `tools/visual/films.mjs`.
 - The model engine, `apps/shared/engine/`: the model and the shielding table in one script that
   runs in a Web Worker, so an orbit average (0.1 to 0.5 s on a desktop, longer on a phone) never
   stalls the page. The spectrum explorer computes there: a slider drag keeps the page responsive,
