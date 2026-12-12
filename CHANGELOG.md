@@ -522,7 +522,8 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 - Validation with the shielding of the measured places, read off published plots: the DOSTEL
   location in Columbus (cosmic rays within 2 %, trapped protons 11 to 15 % high) and dosimeter
   location 1 of the Space Shuttle on two flights at 28.5° and about 600 km (AP8 as it is within
-  10 %, with the factor of 2 a factor 1.8 to 1.9 high). `habitat.COLUMBUS_DOSTEL` and
+  10 %, with the factor of 2 a factor 1.8 to 1.9 high; at location 2 on the first flight the
+  model is twice the measurement, and neutrons there are within a factor of 2). `habitat.COLUMBUS_DOSTEL` and
   `habitat.SHUTTLE_DLOC1` in the Python engine.
 - Knock-on electrons behind a wall were counted twice in the absorbed dose: once in the
   stopping power of the ion that made them and once as electrons arriving from the wall. The

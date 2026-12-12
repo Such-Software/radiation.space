@@ -507,8 +507,10 @@ DOSTEL_SPLIT = ((datetime(2015, 4, 1, tzinfo=timezone.utc), 402.0, 'max', 102.0,
                 (datetime(2019, 4, 1, tzinfo=timezone.utc), 410.0, 'min', 123.0, 138.0))
 # Shuttle flights at 28.5 deg: name, date, altitude km, AP8 epoch, TLD dose at location 1 in uGy/day
 # (Wilson et al. 2002, NASA/TM-2002-211668, Table 5).
-SHUTTLE_28 = (('STS-31, April 1990', datetime(1990, 4, 26, tzinfo=timezone.utc), 617.0, 'max', 2141.0),
-              ('STS-82, February 1997', datetime(1997, 2, 15, tzinfo=timezone.utc), 600.0, 'min', 2978.0))
+SHUTTLE_28 = (('STS-31, April 1990, location 1', datetime(1990, 4, 26, tzinfo=timezone.utc), 617.0, 'max', 2141.0, 1),
+              ('STS-82, February 1997, location 1', datetime(1997, 2, 15, tzinfo=timezone.utc), 600.0, 'min', 2978.0, 1),
+              # Table 2 of the same report, beside the neutron measurement made at location 2
+              ('STS-31, April 1990, location 2', datetime(1990, 4, 26, tzinfo=timezone.utc), 617.0, 'max', 1660.0, 2))
 
 
 def shielding_tables():
@@ -631,16 +633,26 @@ def shielding_tables():
                  'distribution of that location (Kim & Cucinotta 2006, slide 11, read off the plot; it has no point '
                  'below 5 g/cm^2, and the start at 1.5 g/cm^2 is our assumption). The altitude of STS-82, 600 km, '
                  'and the AP8 epochs are our choices. An earlier version of the same distribution (Atwell & Beever '
-                 '1987, in Benton & Parnell) is thicker and gives about 1.4 and 0.7 where this one gives 1.1 and 0.6.\n')
+                 '1987, in Benton & Parnell) is thicker and gives about 1.4 and 0.7 where this one gives 1.1 and 0.6. '
+                 'The third row is a warning against reading the first two as 10 % accuracy: on STS-31 the report '
+                 'also gives 1660 uGy/day beside the neutron measurement made at location 2, the least shielded '
+                 '(half its solid angle below 4 g/cm^2; Badavi 2007, Fig. 11a), where the model gives twice that. '
+                 'The measured dose is lower at the thinner location, which an isotropic flux cannot do: trapped '
+                 'protons at this altitude are strongly directional and the Shuttle held its attitude. Over the '
+                 'two locations AP8 as it is spans 0.5 to 1.1 of the measurement, and the factor of 2 is worse at '
+                 'both. Inside the Shuttle between 1 and 15 MeV the model has 1.9 neutrons/cm^2/s on STS-31 '
+                 '(Bonner spheres: 2.9, reanalyzed 3.9) and 0.7 on STS-36 at 62 deg and 246 km (0.4, reanalyzed '
+                 '0.6), sector by sector at location 2; a neutron does not keep the direction of the proton that '
+                 'made it, so the sector fold is a poor picture of them.\n')
     lines.append('| flight (phi, altitude, AP8) | measured (uGy/day) | model GCR | model trapped | model total '
                  '| measured / model | model total, AP8 x2 | measured / model |\n|---|---|---|---|---|---|---|---|')
-    for name, when, alt, sol, meas in SHUTTLE_28:
+    for name, when, alt, sol, meas, loc in SHUTTLE_28:
         ph = gcr.phi_for_date(when.year + (when.month - 0.5) / 12)
         orb = Orbit.circular(alt, 28.5)
 
         def water(comp):
             r_, _ = orbit_average(orb, Conditions(date=when, phi_MV=ph, kp=2, trapped_solar=sol, components=comp))
-            return habitat.habitat_dose(r_, habitat.SHUTTLE_DLOC1)['mGy_day'] * 1e3
+            return habitat.habitat_dose(r_, habitat.SHUTTLE_DLOC1 if loc == 1 else habitat.SHUTTLE_DLOC2)['mGy_day'] * 1e3
         g, t = water(('gcr', 'albedo', 'secondary')), water(('trapped',))
         lines.append('| %s (phi %.0f, %g km, AP8%s) | %g | %.0f | %.0f | %.0f | %.2f | %.0f | %.2f |' % (
             name, ph, alt, sol.upper(), meas, g, t, g + t, meas / (g + t), g + 2 * t, meas / (g + 2 * t)))

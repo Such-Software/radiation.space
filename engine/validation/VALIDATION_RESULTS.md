@@ -227,12 +227,13 @@ The same with the shielding of the place where the telescopes sit (NASA ray trac
 
 ## Space Shuttle at 28.5 deg and about 600 km (TLD at dosimeter location 1, Wilson et al. 2002, Table 5)
 
-Two flights to the Hubble telescope, where trapped protons give nearly all the dose. Total absorbed dose from the thermoluminescence dosimeters at location 1 of the crew compartment, against the model (water, cosmic rays with albedo and secondaries plus AP8 protons) folded through the shielding distribution of that location (Kim & Cucinotta 2006, slide 11, read off the plot; it has no point below 5 g/cm^2, and the start at 1.5 g/cm^2 is our assumption). The altitude of STS-82, 600 km, and the AP8 epochs are our choices. An earlier version of the same distribution (Atwell & Beever 1987, in Benton & Parnell) is thicker and gives about 1.4 and 0.7 where this one gives 1.1 and 0.6.
+Two flights to the Hubble telescope, where trapped protons give nearly all the dose. Total absorbed dose from the thermoluminescence dosimeters at location 1 of the crew compartment, against the model (water, cosmic rays with albedo and secondaries plus AP8 protons) folded through the shielding distribution of that location (Kim & Cucinotta 2006, slide 11, read off the plot; it has no point below 5 g/cm^2, and the start at 1.5 g/cm^2 is our assumption). The altitude of STS-82, 600 km, and the AP8 epochs are our choices. An earlier version of the same distribution (Atwell & Beever 1987, in Benton & Parnell) is thicker and gives about 1.4 and 0.7 where this one gives 1.1 and 0.6. The third row is a warning against reading the first two as 10 % accuracy: on STS-31 the report also gives 1660 uGy/day beside the neutron measurement made at location 2, the least shielded (half its solid angle below 4 g/cm^2; Badavi 2007, Fig. 11a), where the model gives twice that. The measured dose is lower at the thinner location, which an isotropic flux cannot do: trapped protons at this altitude are strongly directional and the Shuttle held its attitude. Over the two locations AP8 as it is spans 0.5 to 1.1 of the measurement, and the factor of 2 is worse at both. Inside the Shuttle between 1 and 15 MeV the model has 1.9 neutrons/cm^2/s on STS-31 (Bonner spheres: 2.9, reanalyzed 3.9) and 0.7 on STS-36 at 62 deg and 246 km (0.4, reanalyzed 0.6), sector by sector at location 2; a neutron does not keep the direction of the proton that made it, so the sector fold is a poor picture of them.
 
 | flight (phi, altitude, AP8) | measured (uGy/day) | model GCR | model trapped | model total | measured / model | model total, AP8 x2 | measured / model |
 |---|---|---|---|---|---|---|---|
-| STS-31, April 1990 (phi 1103, 617 km, AP8MAX) | 2141 | 80 | 1866 | 1946 | 1.10 | 3811 | 0.56 |
-| STS-82, February 1997 (phi 497, 600 km, AP8MIN) | 2978 | 92 | 2752 | 2844 | 1.05 | 5596 | 0.53 |
+| STS-31, April 1990, location 1 (phi 1103, 617 km, AP8MAX) | 2141 | 80 | 1866 | 1946 | 1.10 | 3811 | 0.56 |
+| STS-82, February 1997, location 1 (phi 497, 600 km, AP8MIN) | 2978 | 92 | 2752 | 2844 | 1.05 | 5596 | 0.53 |
+| STS-31, April 1990, location 2 (phi 1103, 617 km, AP8MAX) | 1660 | 68 | 3268 | 3336 | 0.50 | 6604 | 0.25 |
 
 ## A second low orbit: Shuttle STS-40, 39 deg, 278 x 296 km, June 1991 (Badhwar et al. 1992)
 

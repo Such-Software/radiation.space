@@ -61,6 +61,16 @@ Unresolved discrepancies:
   1946 and 2844 µGy/day with AP-8 as it is (measured over model 1.10 and 1.05) and 3811 and
   5596 with the factor of 2 (0.56 and 0.53). Both distributions are read off published plots,
   the Shuttle one has no point below 5 g/cm², and an older version of it gives 1.4 and 0.7.
+  The agreement is not 10 % accuracy: beside a neutron measurement at location 2, the least
+  shielded, the same report gives 1660 µGy/day for the 1990 flight, and there the model gives
+  twice that. The measured dose is lower at the thinner location, which an isotropic flux cannot
+  do; trapped protons at this altitude are strongly directional. Over both locations AP-8 as it
+  is spans 0.5 to 1.1 of the measurement, and the factor of 2 is worse at both.
+- **Neutrons inside a spacecraft.** Between 1 and 15 MeV at Shuttle location 2 the model has 1.9
+  neutrons/cm²/s on the 1990 flight at 617 km, where Bonner spheres gave 2.9, or 3.9 reanalyzed,
+  and 0.7 on a flight at 62° and 246 km, where they gave 0.4 to 0.6 [@wilson_2002]. That is
+  within a factor of 2 in both directions. The fold weighs each direction by its own wall, and
+  a neutron does not keep the direction of the proton that made it.
 
 ## Live solar particle spectra
 

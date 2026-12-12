@@ -48,6 +48,12 @@ SHUTTLE_DLOC1 = dict(id='shuttle_dloc1', name='Space Shuttle, dosimeter location
                      points=((1.5, 0.0), (5.0, 0.206), (10.0, 0.402), (15.0, 0.461), (20.0, 0.521), (30.0, 0.638),
                              (40.0, 0.737), (50.0, 0.81), (60.0, 0.891), (70.0, 0.931), (80.0, 0.968),
                              (100.0, 0.986), (150.0, 1.0)))
+# Location 2, the least shielded of the six: same slide; below 5 g/cm2 from Badavi (2007), Fig. 11a
+# (nothing below about 1.3 g/cm2, median 4 g/cm2).
+SHUTTLE_DLOC2 = dict(id='shuttle_dloc2', name='Space Shuttle, dosimeter location 2',
+                     points=((1.3, 0.0), (4.0, 0.5), (5.0, 0.565), (10.0, 0.667), (15.0, 0.713), (20.0, 0.749),
+                             (30.0, 0.816), (40.0, 0.848), (50.0, 0.892), (60.0, 0.924), (70.0, 0.95),
+                             (80.0, 0.965), (100.0, 0.98), (150.0, 1.0)))
 
 
 def sectors(dist, per_segment=16):
