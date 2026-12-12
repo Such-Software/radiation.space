@@ -6,6 +6,7 @@ import { feature } from 'topojson-client';
 import land from 'world-atlas/land-110m.json' with { type: 'json' };
 import { makePoints, f32 } from './tracers.js';
 import { disposeTree } from './scene/dispose.js';
+import { atmosphere, globeMaterial } from './globe.js';
 import { rng, gauss, isoDir, sph, GEOMAG, OBLIQ, gmst, shue, R_E_KM } from './astro.js';
 import TRAPPED from '../../../data/trapped.json' with { type: 'json' };
 import * as SR from '../../../model/index.js';
@@ -132,22 +133,9 @@ export class EarthSystem {
     this.magE.position.set(...sph(GEOMAG.offsetLat, GEOMAG.offsetLon, GEOMAG.offsetKm / R_E_KM));
     this.geo.add(this.magE);
 
-    this.globe = new THREE.Mesh(
-      zSphere(1),
-      new THREE.MeshStandardMaterial({ map: earthTexture(), roughness: 0.9, metalness: 0 }),
-    );
+    this.globe = new THREE.Mesh(zSphere(1, 192, 96), globeMaterial(earthTexture()));
     this.geo.add(this.globe);
-    const atm = new THREE.Mesh(
-      zSphere(1.016, 64, 32),
-      new THREE.MeshBasicMaterial({
-        color: 0x6fa8ff,
-        transparent: true,
-        opacity: 0.1,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    );
-    this.geo.add(atm);
+    this.geo.add(atmosphere(zSphere(1.035, 96, 48)));
     this.layers = {};
     this.context = {};
     this._fieldLines();

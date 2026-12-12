@@ -17,6 +17,9 @@ the bundles (as comments at the end of each script) or beside the files.
 - topojson-client. ISC License. Copyright Mike Bostock.
 - world-atlas, coastlines from Natural Earth. ISC License; the Natural Earth
   data are in the public domain.
+- Earth by day (Blue Marble Next Generation, December, with topography and
+  bathymetry) and by night (Black Marble 2016), in site/static/textures/.
+  NASA Earth Observatory; public domain. Resized and recompressed.
 - IBM Plex Sans and IBM Plex Mono, through the Fontsource packages. SIL Open
   Font License 1.1. Copyright IBM Corp.
 

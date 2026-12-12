@@ -8,6 +8,10 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- The Earth in the 3D view is NASA's Blue Marble by day and Black Marble (city lights) on the night
+  side, with a sea that glints and the air as a blue rim. The drawn coastline map shows until the
+  photographs arrive (4096 pixels wide on a desktop, 2048 on a phone, decoded off the main thread),
+  so the page loads no slower.
 - `tools/render-films.mjs` records short films of the site for video work (the 3D view from the
   Space Station out to the planets, the live card, the explorer and the game), frame by frame on
   the visual harness's fake clock, from the steps in `tools/visual/films.mjs`.
@@ -344,6 +348,8 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 
 ### Changed
 
+- The Space Station model is never wider than 12 % of Earth's radius on screen (it was 40 %), so
+  it no longer dwarfs the planet as the view pulls back.
 - Dose now: the ISS dose equivalent is compared with the DOSTEL measurement in Columbus (up to
   0.647 mSv/day, May 2016, Berger et al. 2017) instead of absorbed dose times a quality factor of
   3.3, which is one detector box in 2009 (Hofstätter et al. 2012) and not in Berger et al. 2016.

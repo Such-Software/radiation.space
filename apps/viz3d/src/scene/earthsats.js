@@ -191,9 +191,9 @@ export function installEarthSats(app) {
       const d = sat3.distanceTo(camera.position),
         pr = app.project([sat3.x, sat3.y, sat3.z]);
       // the station model, when following the ISS orbit or close to it
-      // Drawn at up to 170 px, but never wider than 40 % of Earth's on-screen radius, so it does not
-      // dwarf the planet when zoomed out; below 28 px the orbit marker takes over.
-      const issPx = Math.min(170, earthScr ? 0.4 * earthScr.r : 170);
+      // Drawn at up to 170 px, but never wider than 12 % of Earth's on-screen radius, so it stays a
+      // detail beside the planet when zoomed out; below 28 px the orbit marker takes over.
+      const issPx = Math.min(170, earthScr ? 0.12 * earthScr.r : 170);
       issOn = st.orbit === app.ISS_KEY && (st.follow === app.ISS_KEY || d < 0.6 * R_E_AU * sE) && issPx >= 28;
       if (issOn) {
         const p0 = satEcl(app.ISS_KEY, st.ms, 1),

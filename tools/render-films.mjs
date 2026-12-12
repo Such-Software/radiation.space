@@ -90,7 +90,8 @@ async function centre(page, sel, film) {
 async function record(film) {
   const view = resolveView({ viewport: { width: 1920, height: 1080 }, settleMs: 1500, ...film.view, time });
   const { page, context, errors } = await openView(browser, server.url, view, {
-    deviceScaleFactor: film.scale ?? 1,
+    // drawn at twice the film's size and scaled down: smooth edges and sharp text
+    deviceScaleFactor: film.scale ?? 2,
   });
   // The part of the page the film shows, in CSS pixels: the whole window until a `push` step.
   const FULL = [0, 0, 1920, 1080];
@@ -225,6 +226,59 @@ async function record(film) {
         [sel, value],
       );
       await hold(s.after ?? 600);
+    } else if (s.move) {
+      // the camera's own move: wheel travel and a drag at the same time, eased as one
+      const { wheel = 0, drag = [0, 0] } = s.move;
+      const n = frames(s.over ?? 4000);
+      const [x0, y0] = s.from ?? [1500, 860];
+      await page.mouse.move(x0, y0);
+      await page.mouse.down();
+      let done = 0;
+      for (let i = 1; i <= n; i++) {
+        const u = ease(i / n);
+        await page.mouse.move(x0 + drag[0] * u, y0 + drag[1] * u);
+        await page.mouse.wheel(0, wheel * u - done);
+        done = wheel * u;
+        await frame();
+      }
+      await page.mouse.up();
+      await page.mouse.move(-20, -20);
+    } else if (s.spot !== undefined) {
+      // dim the page around one element, with an outline, or lift the dimming with `spot: false`
+      const box = s.spot
+        ? await page.evaluate((q) => {
+            const b = document.querySelector(q)?.getBoundingClientRect();
+            return b && b.width ? [b.left, b.top, b.width, b.height] : null;
+          }, s.spot)
+        : null;
+      if (s.spot && !box) throw new Error(`film ${film.name}: no visible element ${s.spot}`);
+      const pad = s.pad ?? 8;
+      for (let i = 1, n = frames(s.over ?? 350); i <= n; i++) {
+        const u = i / n;
+        await page.evaluate(
+          ([b, p, o]) => {
+            let el = document.getElementById('rs-film-spot');
+            if (!el) {
+              el = document.createElement('div');
+              el.id = 'rs-film-spot';
+              el.style.cssText =
+                'position:fixed;pointer-events:none;z-index:2147483646;border-radius:10px;' +
+                'outline:2px solid rgba(69,201,158,.95);box-shadow:0 0 0 9999px rgba(5,7,11,.72);opacity:0';
+              document.body.append(el);
+            }
+            if (b) {
+              el.style.left = `${b[0] - p}px`;
+              el.style.top = `${b[1] - p}px`;
+              el.style.width = `${b[2] + 2 * p}px`;
+              el.style.height = `${b[3] + 2 * p}px`;
+              // a second spot slides from the first; the first fades in
+              el.style.opacity = Math.max(+el.style.opacity, o);
+            } else el.style.opacity = 1 - o;
+          },
+          [box, pad, u],
+        );
+        await frame();
+      }
     } else if (s.push) {
       // move the frame onto an element (or back to the whole window with `push: 'out'`), keeping
       // 16:9, with `pad` CSS pixels around it

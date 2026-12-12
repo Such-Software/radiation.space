@@ -26,6 +26,7 @@ through the project repository.
 | AP8 and AE8 trapped-particle models                               | NASA National Space Science Data Center | Public domain                            |
 | three.js, 3D rendering                                            | three.js authors                        | MIT                                      |
 | Natural Earth coastlines, through world-atlas and topojson-client | Natural Earth; Mike Bostock             | Public domain; ISC                       |
+| Earth by day and by night (Blue Marble, Black Marble 2016)        | NASA Earth Observatory                  | Public domain                            |
 | IBM Plex typefaces                                                | IBM Corp.                               | SIL Open Font License 1.1                |
 | marked, wiki rendering                                            | marked contributors                     | MIT                                      |
 

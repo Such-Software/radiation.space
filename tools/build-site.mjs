@@ -343,8 +343,7 @@ const wikiCss = emitHashed(
 const wikiJs = emitHashed('wiki', 'js', read('site/scripts/wiki.js'));
 const wiki = buildWiki({ root: ROOT, site, cssHref: wikiCss, jsHref: wikiJs, sharedHead, emit, analytics });
 
-for (const name of fs.readdirSync(path.join(ROOT, 'site/static')))
-  fs.copyFileSync(path.join(ROOT, 'site/static', name), path.join(OUT, name));
+fs.cpSync(path.join(ROOT, 'site/static'), OUT, { recursive: true });
 emit(
   'version.json',
   `${JSON.stringify({ name: site.name, version: site.version, revision: site.revision }, null, 2)}\n`,

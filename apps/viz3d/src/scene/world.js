@@ -4,6 +4,7 @@
  * Everything heliocentric hangs in one group shifted by the floating origin. Frame steps 2, 5, 8, 9,
  * 10, 11 (the probes) and 12.
  */
+import { loadGlobeMaps } from '../globe.js';
 import * as THREE from 'three';
 import { disposeTree } from './dispose.js';
 import {
@@ -188,6 +189,12 @@ void main(){
   world.add(spiral);
   const earth = new EarthSystem();
   scene.add(earth.root);
+  // The photographs of the Earth start downloading now and go on the globe when they arrive; the
+  // drawn map shows until then (globe.js).
+  loadGlobeMaps(earth.globe.material, {
+    tier: app.tier,
+    anisotropy: app.three.renderer.capabilities.getMaxAnisotropy(),
+  });
   const station = new Station(scene);
   const ISS_KEY = 'c_400_51.6';
 
