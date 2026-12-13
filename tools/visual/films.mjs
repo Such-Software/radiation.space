@@ -7,11 +7,13 @@
  *   view   { path, query } of the page it opens on, in a 1920 x 1080 window
  *   scale  device pixels per CSS pixel the page is drawn at before scaling down to the film
  *          (default 2); 3 keeps a film sharp when it pushes in on a card
+ *   clock  'station-noon': start the clock at the latest moment, up to one orbit back, when the
+ *          Space Station is over the middle of the day side (else it may fly over a dark Earth)
  *   hide   selectors hidden for the film: what follows the pointer and would distract ('#tip')
  *   steps  in order:
  *            { hold: ms }                          let the page run
- *            { move: { wheel, drag: [dx, dy] }, over: ms }  one camera move: pull back and turn together
- *            { wheel: travel, over: ms, at: [x, y] }  turn the wheel (positive pulls back)
+ *            { wheel: travel, over: ms, at: [x, y] }  turn the wheel (positive pulls back);
+ *                                                  a page drawn at scale 2 zooms half as far per unit
  *            { drag: [dx, dy], over: ms, from: [x, y] }  drag with the button down
  *            { click: selector, over: ms, after: ms }    move the pointer there, click, wait
  *            { point: selector, over: ms }         move the pointer there
@@ -30,14 +32,18 @@ export const FILMS = [
     name: 'station-to-solar-system',
     what: 'The 3D view with its panels hidden: the Space Station, the whole Earth, then the inner planets',
     view: { path: '', query: 'focus=iss&shot=1' },
+    clock: 'station-noon',
     hide: ['#tip'],
     steps: [
       { key: 'h' },
       { hold: 2500 },
-      { move: { wheel: 3300, drag: [-220, 50] }, over: 6000 },
+      { wheel: 6600, over: 6000 },
+      { hold: 600 },
+      { drag: [-240, 50], over: 4500 },
+      { hold: 600 },
+      { wheel: 23000, over: 9000 },
+      { drag: [-220, 120], over: 4500 },
       { hold: 2500 },
-      { move: { wheel: 12300, drag: [-260, 130] }, over: 9000 },
-      { hold: 3000 },
     ],
   },
   {

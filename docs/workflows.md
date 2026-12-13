@@ -43,7 +43,10 @@ card, the explorer and the game) are recorded by `tools/render-films.mjs` from t
 `tools/visual/films.mjs`. It drives the released site by default, with the day's space weather, one
 16 ms frame at a time on the same fake clock, and joins the frames with ffmpeg into 1920 x 1080
 films at 60 frames a second, so no frame is dropped however slowly the machine draws. Films go to
-`~/Build/radiation.space/films`, never into the repository.
+`~/Build/radiation.space/films`, never into the repository. The page is drawn at twice the
+film's size and scaled down. A step can dim the page around one element (`spot`) or move the frame
+onto it (`push`). `--site DIR --live https://radiation.space/` films a build that is not released
+yet with the day's space weather.
 
 ## Check the look of a change
 

@@ -16,6 +16,9 @@
  * --site   the released site (https://radiation.space/, the default: today's space weather, as
  *          visitors see it) or a built site folder, which is served with the frozen live data of
  *          tools/visual/fixtures/live at the fixture's time
+ * --live   with a built site folder: take /live/ from this address instead (https://radiation.space/),
+ *          so a build that is not released yet is filmed with today's space weather; the clock
+ *          then starts now
  * --out    where the films go (default ~/Build/radiation.space/films)
  * --only   film names, comma-separated (default all; see tools/visual/films.mjs)
  * --time   the clock's start (default now for a URL, the fixture's time for a folder)
@@ -32,6 +35,8 @@ import path from 'node:path';
 import { launch, openView, serveSite } from './visual/browser.mjs';
 import { resolveView, FIXTURE_NOW } from './visual/views.mjs';
 import { FILMS } from './visual/films.mjs';
+import { ORBIT_BY_KEY, kep, meanAnom } from '../apps/viz3d/src/orbits.js';
+import { OBLIQ, helio } from '../apps/viz3d/src/astro.js';
 
 const FRAME_MS = 16;
 const FPS = 60;
@@ -50,7 +55,9 @@ const isUrl = /^https?:\/\//.test(siteArg);
 const out = path.resolve(arg('--out', path.join(os.homedir(), 'Build/radiation.space/films')));
 const only = arg('--only', null)?.split(',');
 const still = flag('--still');
-const time = arg('--time', isUrl ? new Date().toISOString() : FIXTURE_NOW);
+const liveFrom = arg('--live', null)?.replace(/\/?$/, '/');
+if (liveFrom && isUrl) refuse('--live goes with a built site folder, not with a URL');
+const time = arg('--time', isUrl || liveFrom ? new Date().toISOString() : FIXTURE_NOW);
 if (Number.isNaN(Date.parse(time))) refuse(`--time ${time} is not a date`);
 const films = FILMS.filter((f) => !only || only.includes(f.name));
 if (only) for (const n of only) if (!FILMS.some((f) => f.name === n)) refuse(`no film named "${n}"`);
@@ -87,11 +94,51 @@ async function centre(page, sel, film) {
   return box;
 }
 
+/**
+ * The latest moment at or before `ms` when the Space Station is nearest the middle of the day side:
+ * a film of the Station over a dark Earth shows nothing. Looks back one orbit in one-minute steps.
+ */
+function stationNoon(ms) {
+  const o = ORBIT_BY_KEY['c_400_51.6'];
+  let best = ms;
+  let top = -2;
+  for (let t = ms; t > ms - 95 * 60e3; t -= 60e3) {
+    const p = kep(o, meanAnom(o, t)); // equatorial, Earth radii
+    const e = helio('earth', t); // ecliptic, AU: the Sun is at minus this
+    const sun = [
+      -e[0],
+      -e[1] * Math.cos(OBLIQ) + e[2] * Math.sin(OBLIQ),
+      -e[1] * Math.sin(OBLIQ) - e[2] * Math.cos(OBLIQ),
+    ];
+    const dot = (p[0] * sun[0] + p[1] * sun[1] + p[2] * sun[2]) / (Math.hypot(...p) * Math.hypot(...sun));
+    if (dot > top) [top, best] = [dot, t];
+  }
+  return new Date(best).toISOString();
+}
+
 async function record(film) {
-  const view = resolveView({ viewport: { width: 1920, height: 1080 }, settleMs: 1500, ...film.view, time });
+  const start = film.clock === 'station-noon' ? stationNoon(Date.parse(time)) : time;
+  const view = resolveView({
+    viewport: { width: 1920, height: 1080 },
+    settleMs: 1500,
+    ...film.view,
+    time: start,
+  });
   const { page, context, errors } = await openView(browser, server.url, view, {
     // drawn at twice the film's size and scaled down: smooth edges and sharp text
     deviceScaleFactor: film.scale ?? 2,
+    before: liveFrom
+      ? (p) =>
+          p.route(/\/live\//, async (route) => {
+            const u = new URL(route.request().url());
+            const rest = u.pathname.slice(u.pathname.indexOf('/live/') + 1) + u.search;
+            try {
+              await route.fulfill({ response: await route.fetch({ url: liveFrom + rest }) });
+            } catch {
+              await route.abort();
+            }
+          })
+      : null,
   });
   // The part of the page the film shows, in CSS pixels: the whole window until a `push` step.
   const FULL = [0, 0, 1920, 1080];
@@ -226,23 +273,6 @@ async function record(film) {
         [sel, value],
       );
       await hold(s.after ?? 600);
-    } else if (s.move) {
-      // the camera's own move: wheel travel and a drag at the same time, eased as one
-      const { wheel = 0, drag = [0, 0] } = s.move;
-      const n = frames(s.over ?? 4000);
-      const [x0, y0] = s.from ?? [1500, 860];
-      await page.mouse.move(x0, y0);
-      await page.mouse.down();
-      let done = 0;
-      for (let i = 1; i <= n; i++) {
-        const u = ease(i / n);
-        await page.mouse.move(x0 + drag[0] * u, y0 + drag[1] * u);
-        await page.mouse.wheel(0, wheel * u - done);
-        done = wheel * u;
-        await frame();
-      }
-      await page.mouse.up();
-      await page.mouse.move(-20, -20);
     } else if (s.spot !== undefined) {
       // dim the page around one element, with an outline, or lift the dimming with `spot: false`
       const box = s.spot
@@ -328,8 +358,9 @@ async function record(film) {
     film: film.name,
     what: film.what,
     site: server.url,
+    live: liveFrom ?? (isUrl ? "the site's own" : 'frozen fixture'),
     revision,
-    clock_start: time,
+    clock_start: start,
     frames: count,
     seconds: +(count / FPS).toFixed(2),
     size: [1920, 1080],

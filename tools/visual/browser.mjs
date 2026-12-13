@@ -251,7 +251,7 @@ export async function openView(
   browser,
   baseUrl,
   view,
-  { scale = 1, deviceScaleFactor = 1, missing: onMissing = 'throw' } = {},
+  { scale = 1, deviceScaleFactor = 1, missing: onMissing = 'throw', before = null } = {},
 ) {
   const viewport = {
     width: Math.round(view.viewport.width * scale),
@@ -280,6 +280,8 @@ export async function openView(
     await page.addInitScript((pairs) => {
       for (const [k, v] of Object.entries(pairs)) localStorage.setItem(k, v);
     }, view.storage);
+  // a caller's own preparation of the page (request routes), before anything loads
+  if (before) await before(page);
   await page.goto(new URL(viewHref(view), baseUrl).href, {
     waitUntil: 'networkidle',
   });
