@@ -458,6 +458,7 @@ small {
   justify-content: center;
 }
 
+#startup a,
 #guide {
   display: flex;
   align-items: center;
@@ -465,4 +466,18 @@ small {
   color: var(--mint);
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+
+#startup {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding: 24px;
+  text-align: center;
+  background: radial-gradient(ellipse at bottom, #102a4a, transparent 78%);
+}
+main[inert] {
+  visibility: hidden;
 }

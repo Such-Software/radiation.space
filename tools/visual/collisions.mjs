@@ -63,6 +63,16 @@ function layout() {
   return problems;
 }
 try {
+  const fallback = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await fallback.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await fallback.goto(server.url + 'collisions/');
+  assert.match(await fallback.textContent('#startup p'), /WebGL 2/);
+  assert.equal(await fallback.isVisible('#play'), false);
+  await fallback.click('#startup a');
+  await fallback.waitForSelector('h1');
+  await fallback.close();
   for (const [width, height, deviceScaleFactor] of matrix) {
     const page = await browser.newPage({
       viewport: { width, height },

@@ -8,7 +8,14 @@
     <link rel="stylesheet" href="{{css}}" />
   </head>
   <body>
-    <main>
+    <section id="startup" role="status">
+      <p>Loading the particle tracks…</p>
+      <!--online-->
+      <a href="{{root}}wiki/collisions.html">Read the guide ↗</a>
+      <!--/online-->
+      <noscript>Enable JavaScript for the 3D replay.</noscript>
+    </section>
+    <main inert>
       <canvas
         aria-label="Three-dimensional particle tracks. Drag to orbit, scroll through time, pinch to zoom."
         tabindex="0"

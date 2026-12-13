@@ -15,7 +15,20 @@ const query = new URLSearchParams(location.search);
 const film = query.has('film');
 const closeup = film && query.has('branch');
 if (film) document.body.classList.add('film');
-const renderer = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: film });
+const renderer = createRenderer();
+function createRenderer() {
+  const context = canvas.getContext('webgl2', {
+    antialias: true,
+    preserveDrawingBuffer: film,
+    alpha: false,
+    depth: true,
+  });
+  if (!context) {
+    $('#startup p').textContent = 'This 3D replay needs WebGL 2. Try a browser with hardware acceleration.';
+    throw new Error('WebGL 2 unavailable for the particle replay');
+  }
+  return new T.WebGLRenderer({ canvas, context, antialias: true, preserveDrawingBuffer: film });
+}
 const camera = new T.PerspectiveCamera(38, 1, 0.003, 40);
 const orbit = new OrbitControls(camera, canvas);
 orbit.minDistance = 0.15;
@@ -352,6 +365,9 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
 });
 load(query.get('scene') === 'atmosphere' ? atmosphere : wall);
+render();
+$('main').inert = false;
+$('#startup').remove();
 const ready = (async () => {
   if (location.protocol !== 'file:') {
     const img = new Image();
