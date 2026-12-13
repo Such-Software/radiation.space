@@ -1,0 +1,130 @@
+// Run against a built site with the same Playwright + Chromium as the visual harness.
+import assert from 'node:assert/strict';
+import { launch, serveSite } from './browser.mjs';
+import path from 'node:path';
+import os from 'node:os';
+import { mkdirSync } from 'node:fs';
+
+const out = path.join(os.homedir(), 'Build/radiation.space/visual/collisions');
+mkdirSync(out, { recursive: true });
+const matrix = [
+  [1280, 720, 2],
+  [1512, 982, 2],
+  [1920, 1080, 1],
+  [844, 390, 3],
+  [390, 844, 3],
+  [1180, 820, 2],
+];
+const { browser } = await launch();
+const server = await serveSite('dist');
+const errors = [];
+function layout() {
+  const problems = [];
+  const box = (n) => n.getBoundingClientRect();
+  const visible = (n) => box(n).width > 0;
+  const dialog = document.querySelector('dialog');
+  const modal = dialog.open;
+  const root = modal ? dialog : document.querySelector('main');
+  const actions = [...root.querySelectorAll('button,a,label,input[type=range]')].filter(visible);
+  const touches = (a, b, gap = 0) =>
+    a.right + gap > b.left && b.right + gap > a.left && a.bottom + gap > b.top && b.bottom + gap > a.top;
+  for (const [i, n] of actions.entries()) {
+    const r = box(n);
+    if (r.width < 48 || r.height < 48) problems.push('small ' + n.outerHTML.slice(0, 45));
+    for (const m of actions.slice(i + 1))
+      if (touches(r, box(m), 7.9)) problems.push('gap ' + [n.id || n.textContent, m.id || m.textContent]);
+    if (!modal && touches(r, box(document.querySelector('#intro')))) problems.push('covers intro ' + n.id);
+  }
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const sizes = new Set();
+  let words = 0,
+    runs = 0;
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const n = node.parentElement;
+    if (!node.textContent.trim() || !visible(n)) continue;
+    const r = box(n);
+    const size = parseFloat(getComputedStyle(n).fontSize);
+    sizes.add(size);
+    words += node.textContent.trim().split(/\s+/).length;
+    runs++;
+    if (
+      size < 12 ||
+      n.scrollWidth > n.clientWidth + 1 ||
+      r.left < 0 ||
+      r.right > innerWidth + 0.1 ||
+      (!modal && (r.top < 0 || r.bottom > innerHeight + 0.1))
+    )
+      problems.push('overflow ' + node.textContent.trim());
+  }
+  if (words > (modal ? 60 : 40) || sizes.size > 3 || (!modal && runs > 12))
+    problems.push('text budget ' + [words, runs, ...sizes]);
+  if (getComputedStyle(document.querySelector('canvas')).cursor === 'none') problems.push('hidden cursor');
+  return problems;
+}
+try {
+  for (const [width, height, deviceScaleFactor] of matrix) {
+    const page = await browser.newPage({
+      viewport: { width, height },
+      deviceScaleFactor,
+      hasTouch: deviceScaleFactor === 3,
+    });
+    page.setDefaultTimeout(4000);
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
+    const test = async (state) => {
+      for (const problem of await page.evaluate(layout))
+        errors.push([width, height, state, problem].join(' '));
+    };
+    await page.goto(server.url + 'collisions/');
+    await page.evaluate(() => document.fonts.ready);
+    for (const id of ['wall', 'atmosphere']) {
+      await page.click('#' + id);
+      await test(id);
+      await page.screenshot({ path: path.join(out, width + '-' + id + '.png'), scale: 'css' });
+      await page.click('#play');
+      await page.waitForFunction(() => +document.querySelector('input[type=range]').value > 25);
+      await page.click('#play');
+      await test('paused');
+      await page.click('#near');
+      await page.click('#far');
+      await page.click('#reset');
+      await page.click('#info');
+      await test('about ' + id);
+      await page.click('#colors button:nth-child(2)');
+      await page.focus('canvas');
+      await page.mouse.move(width / 2, height / 2);
+      const before = await page.inputValue('input[type=range]');
+      await page.mouse.wheel(0, 240);
+      await page.waitForFunction(
+        (u) => +document.querySelector('input[type=range]').value > u,
+        Number(before),
+      );
+      const rewind = await page.locator('#clock').textContent();
+      await page.keyboard.press('ArrowLeft');
+      assert.notEqual(await page.locator('#clock').textContent(), rewind);
+      await page.keyboard.press('ArrowRight');
+      assert.equal(await page.locator('#clock').textContent(), rewind);
+      await page.locator('input[type=range]').press('End');
+      assert.equal(await page.locator('#count').textContent(), id === 'wall' ? '332 tracks' : '1,641 tracks');
+      await test('end');
+      await page.click('#info');
+      await page.click('#colors button');
+      await page.locator('input[type=range]').press('End');
+      await test('guided');
+      assert.match(await page.locator('#story').textContent(), id === 'wall' ? /magnesium/ : /annihilates/);
+      await page.screenshot({ path: path.join(out, width + '-' + id + '-guided.png'), scale: 'css' });
+    }
+    await page.close();
+    console.log(width, height, deviceScaleFactor, 'cumulative issues', errors.length);
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+if (errors.length) {
+  console.error([...new Set(errors)]);
+  process.exitCode = 1;
+}

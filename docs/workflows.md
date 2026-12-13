@@ -295,3 +295,34 @@ Publishing the built site to a host is outside this repository.
 - [ ] The task ended with the verification its section names.
 - [ ] Generated files were regenerated, not edited.
 - [ ] `CHANGELOG.md` describes anything a user would notice.
+
+## Cosmic ray replays
+
+Open `/collisions/` from More in the 3D explorer. Play moves the camera, scroll or
+drag the timeline to seek, and drag the scene to take over the camera. Open the
+information button to select a family or trace one branch. The atmospheric view
+expands horizontal distances by three, or twelve in the pair close-up. Clear
+the width checkbox for equal spatial scales. The one-file edition is
+`dist/download/radiation-space-collisions.html`, with a procedural horizon.
+
+[Geant4 event generation](../engine/GEANT4.md) documents the selection, geometry
+and units. Both files include ancestors. An event is an example of one possible
+outcome. The cabin count is the number of distinct recorded tracks that cross
+the lower face of the slab by the displayed time. The screen trails retain
+previous positions. The background Earth and the glow are illustrative.
+
+With the same browser setup as the other films, run the following after building.
+
+```sh
+node tools/visual/collisions.mjs
+node tools/render-collisions.mjs
+```
+
+The first runs the interaction and layout checks on six device profiles. The
+second writes four silent 1080p clips at 30 fps to
+`~/Build/radiation.space/films/collisions/`. The wide clips play the full event
+linearly over fourteen seconds, then hold one second. The two branch clips start
+4.2 percent of the timeline before impact. The air close-up ends at 68 percent
+of the timeline to frame pair production and annihilation. The data files in
+`site/static/events/` are also the inputs to the Barns & Neutrons development
+preview and the such-graphics film projections.

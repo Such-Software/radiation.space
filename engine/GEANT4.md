@@ -155,3 +155,68 @@ recorded when the matrices were built and need a Geant4 installation to repeat:
 - [ ] `validation/run_validation.py` was rerun and the shielding tables reviewed.
 - [ ] The parity fixture was regenerated so the browser model is tested against the new matrices.
 - [ ] Geant4 version, physics list and production cut are recorded in the `.npz` metadata.
+
+## Single-event replays
+
+The two histories in `site/static/events` each follow one primary and its descendants.
+The seeds were selected to illustrate fragmentation and an air shower that reaches sea
+level. The wall is a teaching model of an aluminum spacecraft panel. The Station has
+layers, equipment and shielding along different lines of sight. Neither replay estimates
+the frequency of a collision, a particle spectrum or a crew dose.
+
+From `engine/`, with the data environment above and `geant4_pybind==0.1.3` (Geant4 11.4.1),
+run each scene in a fresh process.
+
+```sh
+python scripts/build_cascade_events.py wall
+python scripts/build_cascade_events.py atmosphere
+python -m pytest -q tests/test_cascade_events.py
+```
+
+Use `--out DIR` for a scratch replay. Compare generated files when updating the simulation.
+The physics list is [FTFP_BERT](https://geant4.web.cern.ch/documentation/pipelines/master/plg_html/PhysicsListGuide/reference_PL/FTFP_BERT.html).
+The two direct runs use vertical incidence and zero applied field. Seeds reproduce the
+events locally with the same binary and data. Physics and random sampling may change
+across Geant4 releases.
+
+| | Aluminum wall | Atmosphere |
+| --- | --- | --- |
+| Seed | 457 | 452 |
+| Primary kinetic energy | Iron-56, 56 GeV total (1 GeV per nucleon) | Proton, 80 GeV |
+| Source | 30 cm above the midplane | 39,999.99 m above sea level |
+| Geometry | 1.3 m square aluminum slab, 2 cm thick, vacuum above, 69 cm of air below | 80 km wide, 40 km tall, 80 horizontal layers of dry air |
+| Geant4 production range cut | 0.1 mm | 10 m, with a 1 MeV floor on the range-to-energy conversion |
+| First primary inelastic collision | 1.155 ns, 3.41 mm below the midplane | 47.953 µs, 25.625 km altitude |
+| Playback window | 0 to 4 ns | 0 to 137 µs |
+| Display filter | At least 1 mm net displacement | At least 15 MeV kinetic energy at birth, neutrinos omitted |
+| Recorded paths in the display | 332 of 2,592 | 1,641 of 50,540 |
+| Maximum interpolation error at saved simulation steps, before rounding | 10 µm | 20 cm |
+
+Air density follows the lower-atmosphere lapse rates and hydrostatic equations in the
+[U.S. Standard Atmosphere, 1976](https://ntrs.nasa.gov/citations/19770009539). Each
+500 m layer uses its midpoint temperature, pressure and density. The model treats
+geopotential height as vertical distance in a flat column and stops at sea level.
+The default neutron time cut would expire before the first atmospheric collision.
+The air run raises it to 200 µs. Production cuts affect the generation of secondaries.
+Display filters apply after transport, with ancestors kept even if they fail the filter.
+Counts refer to tracks for which the Geant4 stepping action ran, including late tracks
+outside the playback window.
+
+### Event schema 1
+
+- Positions are in meters, with positive Y up. The wall midplane or sea level is Y = 0.
+  `bounds` encloses the recorded positions, not the world volume.
+- All clocks use nanoseconds since launch. `impactNs`, `impact` and `impactProcess`
+  identify the primary's first inelastic collision. The primary can already have produced
+  secondary electrons before that collision.
+- `tracks` are sorted by Geant4 track ID. IDs are sparse and do not indicate birth order.
+  Track 1 has parent 0. Other tracks refer to their parent by ID. `species` and
+  `process` are the Geant4 particle and creator process names. `energyMeV` is initial
+  kinetic energy for the whole particle.
+- Each point holds `[tNs, x, y, z]`. Interpolate in time between adjacent samples and
+  hide the particle outside its track interval. Keep times in double precision because
+  some neutral pions live for tiny fractions of a nanosecond. The exporter preserves
+  daughter birth sites on the parent's path. A delayed product can appear after its
+  parent stopped. The last sample may be a world crossing or a time-window cut.
+- Straight segments interpolate condensed transport steps. The display omits microscopic
+  interactions and should not be used to measure velocity, energy loss or interaction rates.

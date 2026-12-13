@@ -1,0 +1,60 @@
+"""Contract shared by radiation.space, the Hall of Particles and film renders."""
+import json
+import math
+from pathlib import Path
+
+import pytest
+
+from scripts.build_cascade_events import atmosphere, clip, simplify
+
+
+def test_air_column():
+    # US Standard Atmosphere 1976. Hydrostatic mass per unit area between 0 and 40 km.
+    assert atmosphere(0)[2] == pytest.approx(1.225, rel=1e-4)
+    assert atmosphere(11000)[1] == pytest.approx(22632, rel=1e-4)
+    assert atmosphere(40000)[1] == pytest.approx(277.52, rel=1e-4)
+    column = sum(500 * atmosphere(h)[2] for h in range(250, 40000, 500))
+    assert column == pytest.approx((101325 - 277.52) / 9.80665, rel=.0002)
+
+
+def test_clip_and_simplify():
+    # An exactly collinear emission site must survive, as must a change in speed.
+    path = [[0, 0, 0, 0], [1, 1, 0, 0], [2, 2, 0, 0], [3, 3, 0, 0], [5, 4, 0, 0]]
+    assert clip(path, 4) == path[:-1] + [[4, 3.5, 0, 0]]
+    assert simplify(path, {(1, 0, 0)}, .01) == [path[i] for i in [0, 1, 3, 4]]
+
+
+@pytest.mark.parametrize("scene", ["wall", "atmosphere"])
+def test_recorded_event(repo_dir, scene):
+    path = Path(repo_dir) / "site" / "static" / "events" / f"{scene}.json"
+    e = json.loads(path.read_text())
+    assert e["schema"] == 1 and e["id"] == scene
+    assert e["provenance"]["simulatedTracks"] >= len(e["tracks"])
+    primary = e["tracks"][0]
+    assert primary["id"] == 1 and primary["parent"] == 0 and primary["process"] == "primary"
+    assert primary["species"] == e["primary"]["species"]
+    assert primary["energyMeV"] == e["primary"]["energyMeV"]
+    assert primary["points"][-1] == [e["impactNs"], *e["impact"]]
+    assert 0 < e["impactNs"] < e["durationNs"]
+    assert "inelastic" in e["impactProcess"].lower()
+    lo, hi = e["bounds"]
+    seen = {}
+    for track in e["tracks"]:
+        points = track["points"]
+        assert len(points) >= 2
+        assert 0 <= points[0][0] < points[-1][0] <= e["durationNs"]
+        assert all(a[0] < b[0] for a, b in zip(points, points[1:]))
+        assert all(len(p) == 4 and all(math.isfinite(x) for x in p) for p in points)
+        assert all(lo[i] <= p[i+1] <= hi[i] for p in points for i in range(3))
+        assert track["id"] not in seen
+        if track is not primary:
+            # Delayed products may be born after the parent stopped here.
+            assert any(v[1:] == points[0][1:] and v[0] <= points[0][0] for v in seen[track["parent"]])
+        seen[track["id"]] = points
+    if scene == "wall":
+        half = e["wall"]["thicknessM"] / 2
+        assert abs(e["impact"][1]) < half
+        assert any(t["species"] == "neutron" and t["points"][-1][2] < -half for t in e["tracks"])
+    else:
+        assert 0 < e["impact"][1] < e["atmosphere"]["topM"]
+        assert any(t["species"] in ("mu+", "mu-") and t["points"][-1][2] == 0 for t in e["tracks"])

@@ -271,6 +271,16 @@ const engine = await (async () => {
 const apps = [];
 apps.push(
   await buildApp({
+    id: 'collisions',
+    dir: 'apps/collisions',
+    outDir: 'collisions',
+    title: 'Cosmic ray collisions · radiation.space',
+    description:
+      'Replay a single simulated cosmic ray striking the atmosphere or an aluminum spacecraft wall. Scrub through the particle tracks in three dimensions.',
+  }),
+);
+apps.push(
+  await buildApp({
     id: '3d',
     dir: 'apps/viz3d',
     outDir: '',

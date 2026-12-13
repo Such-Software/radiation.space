@@ -21,3 +21,6 @@ docs/reference/
 
 # The Python engine has its own conventions.
 engine/
+
+# Playback tracks from engine/scripts/build_cascade_events.py
+site/static/events/
