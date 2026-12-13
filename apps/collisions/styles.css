@@ -457,3 +457,12 @@ small {
   color: var(--mint);
   justify-content: center;
 }
+
+#guide {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

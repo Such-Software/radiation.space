@@ -117,6 +117,12 @@ try {
       assert.match(await page.locator('#story').textContent(), id === 'wall' ? /magnesium/ : /annihilates/);
       await page.screenshot({ path: path.join(out, width + '-' + id + '-guided.png'), scale: 'css' });
     }
+    await page.click('#info');
+    await page.click('#guide');
+    await page.waitForSelector('h1');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.click('a[href="../collisions/"]');
+    await page.waitForSelector('#play');
     await page.close();
     console.log(width, height, deviceScaleFactor, 'cumulative issues', errors.length);
   }

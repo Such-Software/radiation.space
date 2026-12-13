@@ -14,12 +14,13 @@ Jovian electrons, the trapped radiation belts, and atmospheric secondaries. For 
 epoch and a level of solar activity it returns the differential spectrum of each population, the
 spectrum behind an aluminum wall, and the absorbed dose and dose equivalent in water and silicon.
 
-The site has three components:
+## Explore
 
 - **[3D explorer](../).** Populations rendered as tracers from the heliopause to low Earth orbit,
   with dose evaluation at any point.
 - **[Spectrum explorer](../explorer/).** Differential spectra and binned fluxes for any orbit on
   the precomputed grid or any heliocentric distance, with CSV export.
+- **[Cosmic ray collisions](collisions.md).** Follow an air shower or see what comes through a spacecraft wall.
 - **Wiki.** Methods, parameters, sources and accuracy of each model.
 
 ## Accuracy
