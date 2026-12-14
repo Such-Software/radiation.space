@@ -1,17 +1,25 @@
 ---
 title: radiation.space
 nav: Overview
-summary: Where does space radiation come from? Follow one particle, sample a whole orbit or try to protect a crew on the way to Mars.
+summary: What IS space radiation, and how does it interact with matter? Follow one particle, sample a whole orbit or try to protect a crew on the way to Mars.
 status: draft
 updated: 2026-12-13
 ---
+
+Space radiation includes fast-moving particles and electromagnetic waves. This site focuses on
+**ionizing radiation**, which can knock electrons out of atoms. The atom left behind has an electric
+charge. It’s an **ion**.
+
+A single particle can ionize many atoms along its path. Occasionally it strikes an atomic nucleus
+and starts a shower of new particles. Follow those tracks to see why a spacecraft wall can both
+shield the crew and produce radiation of its own.
 
 ## Pick a question
 
 - **How long does sunlight take to get here?** [Watch a solar storm](../?watch=storm).
   Choose **Probe** near Earth, then closer to the Sun. Compare the light travel times.
 - **Can one particle make thousands?** [Catch the first collision](../collisions/?scene=atmosphere&moment=impact).
-  The gold ring marks the spot. Open **Nuclear collision** to meet one of the 20 particles born there.
+  The gold ring marks the spot. Open **Pion production** to follow a neutral pion from the first interaction.
 - **Where does antimatter come from?** [Watch pair production](../collisions/?scene=wall&particle=gamma&moment=impact).
   Choose **Pair production** and follow the positron, the electron’s positively charged twin.
 - **What reaches the Space Station?** [Follow the ISS](../?v=2&f=iss) and choose **Probe**.

@@ -93,21 +93,12 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
   $('inc').value = 51.6;
   Object.entries(SR.EVENTS).forEach(([k, e]) => $('sep').add(new Option(e.label, k)));
   SHIELD_THICKNESSES.forEach((t) => $('shield').add(new Option(shellLabel(t), t)));
-  function chooseParticle(k) {
-    st.tab = k;
+  TABS.forEach(([id, name]) => $('particle').add(new Option(name, id)));
+  $('particle').onchange = (event) => {
+    st.tab = event.target.value;
     syncAddress();
     render();
-  }
-  $('particle').onchange = (e) => chooseParticle(e.target.value);
-  TABS.forEach(([k, l]) => {
-    const b = document.createElement('button');
-    b.textContent = l;
-    b.setAttribute('role', 'tab');
-    b.dataset.k = k;
-    b.onclick = () => chooseParticle(k);
-    $('particle').add(new Option(l, k));
-    $('tabs').appendChild(b);
-  });
+  };
 
   const orbitEntry = () => {
     const key = st.otype === 'circ' ? 'c_' + st.alt + '_' + st.inc : st.otype;
@@ -151,7 +142,6 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
   let failed = null;
   let asked = 0;
   let busyTimer = null;
-  const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
   function busy(on) {
     clearTimeout(busyTimer);
     // Only a compute that takes a while dims the results; a quick one never flickers.
@@ -190,7 +180,7 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
     $('orbit-ctrls').style.display = st.where === 'orbit' ? 'flex' : 'none';
     $('ip-ctrls').style.display = st.where === 'ip' ? 'flex' : 'none';
     $('circ-ctrls').style.display = st.otype === 'circ' ? 'flex' : 'none';
-    $('orbit-chips').style.display = st.otype === 'circ' ? 'flex' : 'none';
+
     $('geo-fs').style.display = st.where === 'orbit' ? 'flex' : 'none';
     $('trap-ctrls').style.display = st.where === 'orbit' ? 'flex' : 'none';
     $('sol-min').setAttribute('aria-pressed', st.solar === 'min');
@@ -209,7 +199,16 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
       ? `No peak flux is on record for ${SR.EVENTS[st.sep].label}: the event average or the fluence.`
       : '';
     $('particle').value = st.tab;
-    [...$('tabs').children].forEach((b) => b.setAttribute('aria-selected', b.dataset.k === st.tab));
+    $('shield-hint').hidden = st.shield === 0;
+    $('event-status').textContent = st.sep || st.sneut || st.flare ? 'Active' : '';
+    $('event-note').hidden = !(resFluence && (st.sep || st.sneut));
+    $('failure').hidden = !failed;
+    $('failure').textContent = failed
+      ? 'The model could not calculate this scenario. ' +
+        failed +
+        (res ? ' Showing the previous results.' : '')
+      : '';
+    $('dose-label').textContent = dose ? 'and dose' : '';
 
     // meta line
     const o = orbitEntry();
@@ -218,6 +217,13 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
         ? 'Interplanetary, r = ' + fmtAU(st.r)
         : o.label +
           (st.where === 'orbit' ? ' · sunlit ' + Math.round((1 - o.eclipse) * 100) + '% of the time' : '');
+    const iss = st.where === 'orbit' && st.otype === 'circ' && st.alt === 400 && st.inc === 51.6;
+    const place =
+      st.where === 'ip' ? fmtAU(st.r) + ' from the Sun' : iss ? 'ISS orbit · 400 km above Earth' : o.label;
+    $('place').textContent =
+      place +
+      (st.shield ? ' · ' + shellLabel(st.shield) : '') +
+      (st.sep || st.sneut || st.flare ? ' · Solar event' : '');
     $('meta').textContent =
       loc +
       ' · φ = ' +
@@ -246,7 +252,7 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
       ['Photons 10 keV–10 MeV', 'gamma', 0.01, 10],
     ];
     if (!res) {
-      $('tiles').innerHTML = TILES.map(
+      $('values').innerHTML = TILES.map(
         ([k]) =>
           '<div class="tile pending"><div class="k">' +
           k +
@@ -254,21 +260,18 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
           unitF +
           '</div></div>',
       ).join('');
-      $('flags').innerHTML = failed
-        ? '<div class="flag">The model could not compute this scenario (' + esc(failed) + ').</div>'
-        : '';
       return;
     }
     const tiles = TILES.map(([k, sp, a, b]) => [k, integ(sp, a, b), unitF]);
     if (dose) {
       tiles.push([
-        'Dose rate (water)',
+        'Absorbed dose rate in water',
         dose.mGy_day,
         'mGy/day (' + fmt(dose.neutral_mGy_day) + ' from n, γ)',
       ]);
-      tiles.push(['Dose equivalent', dose.mSv_day, 'mSv/day, ICRP 60 Q(L)']);
+      tiles.push(['Dose equivalent rate', dose.mSv_day, 'mSv/day, ICRP 60 Q(L)']);
     }
-    $('tiles').innerHTML = tiles
+    $('values').innerHTML = tiles
       .map(
         ([k, v, u]) =>
           '<div class="tile"><div class="k">' +
@@ -283,16 +286,11 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
 
     // flags
     const fl = res.flags.slice();
-    if (failed)
-      fl.unshift(
-        'The model could not compute this scenario (' +
-          esc(failed) +
-          '); the results shown are the last it did.',
-      );
     if (resFluence)
       fl.push(
-        'SEP / solar-neutron event shown as fluence (cm⁻² MeV⁻¹ and cm⁻² per bin). Excluded from totals, tiles and dose, which stay in rate units.',
+        'SEP / solar-neutron event shown as fluence (cm⁻² MeV⁻¹ and cm⁻² per bin). The flux and dose rates exclude this event.',
       );
+    $('note-count').textContent = fl.length ? fl.length + (fl.length === 1 ? ' note' : ' notes') : '';
     $('flags').innerHTML = fl.map((f) => '<div class="flag">' + f + '</div>').join('');
 
     drawChart();
@@ -331,6 +329,12 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
       dimColumns();
     },
   });
+  // Keep the chart's keyboard-accessible sample table with the other numeric views.
+  const samples = chart.el.querySelector('.rsc-table');
+  if (samples) {
+    samples.querySelector('summary').textContent = 'Values along each curve';
+    $('tiles').after(samples);
+  }
   let chartTab = null;
   let hoverX = null;
 
@@ -353,7 +357,7 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
     let reading = '';
     if (lead) {
       const pct = lead.share > 0.99 && lead.share < 1 ? '>99' : Math.round(100 * lead.share);
-      const unit = lead.unit === 'rate' ? 'rate' : 'event total';
+      const unit = lead.unit === 'rate' ? 'flux' : 'event fluence';
       const energy = plain(Number(lead.x.toPrecision(3)));
       reading = `${pct}% of shown ${unit} at ${energy} ${energyUnit(chartTab)}`;
     }
@@ -364,7 +368,17 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
     const sp = st.tab;
     const fluence = resFluence;
     const spec = chartSpec(res, sp, { fluence, edges: parseEdges(edgesFor(sp)) });
-    $('chart-title').textContent = tabLabel(sp);
+
+    // The model codes and the exact units stay in the bin tables and downloads.
+    const names = {
+      gcr: 'Galactic cosmic rays',
+      trapped: 'Radiation belts',
+      secondary: 'Atmospheric secondaries',
+      sep: 'Solar energetic particles',
+      albedo: 'Atmospheric albedo',
+    };
+    for (const line of spec.series) line.label = names[line.id] ?? line.label;
+    spec.units.rate.label = spec.units.rate.label.replace('omni flux', 'Differential flux');
     const compare =
       sp === 'H' && spec.series.some((s) => s.id === 'trapped') && spec.series.some((s) => s.id === 'gcr');
     const hint = !spec.series.length
@@ -539,6 +553,14 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
     compute();
   });
   on('otype', 'change', (e) => {
+    const preset = e.target.selectedOptions[0].dataset;
+    if (preset.a) {
+      st.alt = +preset.a;
+      st.inc = +preset.i;
+      $('alt').value = st.alt;
+      $('inc').value = st.inc;
+      e.target.value = 'circ';
+    }
     st.otype = e.target.value;
     compute();
   });
@@ -550,18 +572,6 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
     st.inc = +e.target.value;
     compute();
   });
-  document.querySelectorAll('#orbit-chips .chip').forEach(
-    (b) =>
-      (b.onclick = () => {
-        st.otype = 'circ';
-        $('otype').value = 'circ';
-        st.alt = +b.dataset.a;
-        st.inc = +b.dataset.i;
-        $('alt').value = st.alt;
-        $('inc').value = st.inc;
-        compute();
-      }),
-  );
   on('rau', 'input', (e) => {
     st.r = Math.pow(10, +e.target.value);
     render_r();

@@ -75,7 +75,7 @@ export const FILMS = [
       { spot: '#circ-ctrls', pad: 10 },
       { hold: 1200 },
       { select: ['#alt', '1400'], after: 1500 },
-      { spot: '#tiles', pad: 8 },
+      { spot: '#guide', pad: 8 },
       { hold: 2500 },
       { spot: false },
       { cursor: false },

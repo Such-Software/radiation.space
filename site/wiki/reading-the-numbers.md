@@ -10,8 +10,10 @@ updated: 2026-12-13
 
 ## Energy
 
-Energy is kinetic energy, in MeV for photons, neutrons, electrons, positrons and protons, and in
-MeV per nucleon (MeV/n) for nuclei with Z ≥ 2. A 100 MeV/n iron nucleus carries 5600 MeV in total.
+The graph shows photon energy or, for particles with mass, kinetic energy. A megaelectronvolt
+(MeV) is one million electronvolts. For nuclei with two or more protons, the graph shows
+energy **per nucleon** (MeV/n). Each proton or neutron counts as one nucleon. At 100 MeV/n,
+an iron-56 nucleus carries 5,600 MeV of kinetic energy.
 Spectra are evaluated on a grid of 601 points from 10⁻⁷ to 10⁵ MeV, 50 per decade.
 
 ## Flux
@@ -31,6 +33,13 @@ Two corrections are applied:
   zero while the spacecraft is in Earth's shadow.
 
 Earth-orbit results are time averages over the orbit.
+
+## From flux to dose
+
+**Flux** describes how many particles arrive per unit area per second. **Fluence** adds up
+those arrivals over an interval. A short, intense burst and a long, weak one can deliver
+the same fluence. Their [absorbed doses](dose.md) can still differ because different
+particles and energies deposit different amounts of energy in the same material.
 
 ## Environmental parameters
 

@@ -3,19 +3,25 @@ export const sources = {
   gcr: ['Galactic cosmic rays (GCR)', 'These particles come from beyond our solar system.'],
   acr: [
     'Anomalous cosmic rays',
-    'Gas from interstellar space gains energy near the edge of the solar system.',
+    'Atoms from interstellar space lose electrons. The resulting ions accelerate in the outer solar system.',
   ],
   sep: ['Solar energetic particles (SEP)', 'A burst from the Sun sends fast particles through space.'],
   trapped: [
     'Trapped in Earth’s radiation belts',
     'Earth’s magnetic field traps charged particles around the planet.',
   ],
-  albedo: ['Atmospheric albedo', 'Cosmic rays hit the air and send radiation back into space.'],
-  secondary: ['Atmospheric secondaries', 'Collisions in the air send new particles up past the atmosphere.'],
+  albedo: [
+    'Atmospheric albedo',
+    'Cosmic rays strike nuclei in the atmosphere. Some of the radiation escapes back into space.',
+  ],
+  secondary: [
+    'Atmospheric secondaries',
+    'Cosmic rays produce particles in the atmosphere. Some escape upward, then curve back toward Earth.',
+  ],
   cxb: ['Cosmic X-rays and gamma rays', 'Distant sources fill the sky with high-energy light.'],
   solar: ['Quiet Sun', 'The Sun emits high-energy light even between flares.'],
   flare: ['Solar flare', 'A solar flare heats gas until it shines in X-rays.'],
-  solar_wind: ['Solar wind', 'A stream of charged particles flows out from the Sun.'],
+  solar_wind: ['Solar wind', 'Plasma flows outward from the Sun, mostly protons and electrons.'],
   geo_plasma: ['Hot plasma', 'This shows an extreme case at geostationary orbit.'],
   jovian: ['Jupiter’s electrons', 'Electrons escape Jupiter’s magnetic field and travel through space.'],
   solar_n: ['Solar neutrons', 'Collisions in a solar flare knock neutrons loose.'],
@@ -29,11 +35,11 @@ export const sources = {
 
 export const particles = {
   H: 'A proton is the nucleus of ordinary hydrogen.',
-  n: 'Neutrons have no electric charge. They can knock other particles loose.',
-  'e-': 'Electrons carry negative charge and can be stripped from atoms.',
-  'e+': 'A positron is the positively charged antimatter twin of an electron.',
+  n: 'Neutrons have no electric charge. They can transfer energy to nuclei by scattering.',
+  'e-': 'An electron carries negative charge. Ejecting one from a neutral atom leaves a positive ion.',
+  'e+': 'A positron is the electron’s antiparticle. It has the same mass and a positive charge.',
   gamma: 'Photons are packets of light. This graph starts at 1 keV. Sunlight is in the table.',
-  pi: 'Pions are short-lived particles born in high-energy collisions.',
+  pi: 'Pions are short-lived particles produced in nuclear collisions. Neutral pions usually decay into two photons.',
   ...Object.fromEntries(
     Object.entries({ He: 2, C: 6, O: 8, Si: 14, Fe: 26 }).map(([id, count]) => [
       id,

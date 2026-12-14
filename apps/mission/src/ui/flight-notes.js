@@ -34,11 +34,11 @@ export function wallNote(walls, chosen) {
   const best = walls.reduce((a, b) => (a.dose <= b.dose ? a : b));
   const heavy = walls.at(-1);
   if (heavy.dose > best.dose && chosen === heavy.wall) {
-    return `<strong>More metal, more dose?</strong> Cosmic rays hitting aluminum can make neutrons and fragments. That pushes the dose above the ${best.wall} g/cm² option.`;
+    return `<strong>More metal, more dose?</strong> Nuclear reactions in aluminum release neutrons and fragments. The modeled dose exceeds the ${best.wall} g/cm² option.`;
   }
   if (chosen === best.wall)
     return '<strong>Lowest cosmic-ray dose on this route.</strong> Try the heaviest hull. What happens to the blue bar?';
-  return 'The blue bars compare cosmic-ray dose for the same trip. The wall number tells you how many grams cover each square centimeter.';
+  return 'The blue bars compare cosmic-ray dose for the same trip. Areal density is the mass of shielding per square centimeter.';
 }
 
 /** The same person and color breakdown as the HUD. Storm comparison fixes today's layout. */
@@ -56,7 +56,7 @@ export function flightNotes(run, location) {
     const placed = run.panels.reduce((a, b) => a + b, 0);
     detail = `<strong>Water panels placed · ${placed}</strong> <br>For the whole storm with this setup, the model gives ${show(outside, 'mSv', 'model')} in the cabin and ${show(inside, 'mSv', 'model')} inside the ring. Amber sections let in the most protons.`;
   } else {
-    detail = `<strong>You’re in the ${location === 'shelter' ? 'shelter' : 'cabin'}.</strong> The daily rate follows you. The ring numbers are grams of shielding per square centimeter. Solar storms add bursts of protons.`;
+    detail = `<strong>You’re in the ${location === 'shelter' ? 'shelter' : 'cabin'}.</strong> The daily rate follows you. The ring numbers are grams of shielding per square centimeter. Solar storms can send bursts of energetic protons.`;
   }
   return `<strong>${name}</strong><div class="flight-key"><span>Cosmic rays</span>${gcr}<span>Storm protons</span>${storm}</div><p>The tick marks the career limit of ${show(CAREER_MSV, 'mSv', '[ref:nasa_std_3001]')}.</p><p>${detail}</p>`;
 }

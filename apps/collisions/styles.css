@@ -871,6 +871,46 @@ main[inert] {
   border-radius: 14px;
   padding: 6px;
 }
+.pair-energy {
+  font-size: 14px;
+  padding: 10px 8px 4px;
+  font-variant-numeric: tabular-nums;
+}
+.pair-energy div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pair-energy b {
+  white-space: nowrap;
+  color: #c8fff0;
+}
+.pair-energy div:nth-child(2) b {
+  color: #9ad0ff;
+}
+.pair-energy div:last-child b {
+  color: #ffd27a;
+}
+@media (max-height: 540px) and (min-width: 640px) {
+  #lesson:has(#pairSketch:not([hidden])) {
+    width: min(94vw, 890px);
+    padding: 14px;
+  }
+  #pairSketch:not([hidden]) {
+    float: left;
+    width: 42%;
+    margin-right: 18px;
+  }
+  #lesson:has(#pairSketch:not([hidden])) h2 {
+    margin-bottom: 6px;
+  }
+  #lessonDetail {
+    margin: 6px 0 12px;
+  }
+}
+.pair-path {
+  position: relative;
+}
 #pairSketch svg {
   width: 100%;
   height: auto;
@@ -879,17 +919,17 @@ main[inert] {
 #pairSketch span {
   position: absolute;
   left: 8%;
-  top: 21%;
+  bottom: 53%;
   font-weight: 600;
   color: #c8fff0;
 }
 #pairSketch span:nth-of-type(2) {
-  top: 24%;
+  bottom: 54%;
   left: 62%;
   color: #9ad0ff;
 }
 #pairSketch span:nth-of-type(3) {
-  top: 46%;
+  top: 53%;
   left: 62%;
   color: #ffd27a;
 }

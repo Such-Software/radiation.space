@@ -6,7 +6,7 @@ status: draft
 updated: 2026-12-13
 ---
 
-> **What can a single photon do?** A gamma ray is a high-energy packet of light. [Watch its track end in aluminum](../collisions/?scene=wall&particle=gamma&moment=impact). Two charged particles start there. This process is called **pair production**.
+> **What can a single photon do?** A gamma ray is a high-energy packet of light. [Watch its track end in aluminum](../collisions/?scene=wall&particle=gamma&moment=impact). An electron and a positron start there. In [pair production](collisions.md), the photon supplies their rest energy and kinetic energy.
 
 ## Definition
 

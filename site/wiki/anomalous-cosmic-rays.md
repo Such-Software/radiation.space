@@ -5,7 +5,7 @@ status: draft
 updated: 2026-12-13
 ---
 
-> **What happens when a neutral atom loses an electron?** The atom now has an electric charge. The [solar wind](plasma.md) can carry it away from the Sun. Some of these ions gain energy far from the Sun and return as cosmic rays.
+> **What happens when a neutral atom loses an electron?** It becomes a positive ion. The [solar wind](plasma.md) can carry it away from the Sun. Some of these ions gain energy far from the Sun and return as cosmic rays.
 
 ## Definition
 

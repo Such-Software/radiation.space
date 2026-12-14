@@ -61,7 +61,7 @@ export const DEFAULT_HUD = {
     '#sharepop',
     '#labels',
   ],
-  'explorer/': ['#meta', '#tiles', '#flags', '#chart-title'],
+  'explorer/': ['#place', '#guide', '#particle-note', '#chart-title', '#failure'],
   'mission/': ['#title', '#plan', '#challenge', '#wx'],
 };
 

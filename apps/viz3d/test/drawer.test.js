@@ -114,3 +114,37 @@ test("the dose tab says why it is not the Now value, at the card's place only", 
     'a simulated event is running, the clock is not live, a different wall',
   );
 });
+
+test('Probe totals follow the dose controls even with the Dose tab hidden and ignore late results', async () => {
+  const { DosePanel } = await import('../src/dose.js');
+  const pending = [];
+  const summaries = [];
+  const panel = new DosePanel(
+    { querySelector: () => ({}), classList: { add() {}, remove() {} }, addEventListener() {} },
+    { call: () => new Promise((resolve) => pending.push(resolve)) },
+  );
+  panel.isVisible = () => false;
+  panel.needsSummary = () => true;
+  panel.onSummary = (...args) => summaries.push(args);
+  const rows = (perDay) => [{ id: 'crew', perDay }];
+  panel.update({ rid: 1 }, 'point', [], { on: false });
+  panel.defaultWall(SR.ISS_INTERIOR.id);
+  panel.update({ rid: 2 }, 'ISS', [], { on: false });
+  pending[1]({ rate: rows(0.00045) });
+  await Promise.resolve();
+  assert.match(summaries.at(-1)[0], /450 µSv/);
+  assert.match(summaries.at(-1)[1], /1 day · ISS interior/);
+  const count = summaries.length;
+  pending[0]({ rate: rows(0.004) });
+  await Promise.resolve();
+  assert.equal(summaries.length, count);
+  panel.dur = 30;
+  panel.render();
+  assert.match(summaries.at(-1)[0], /13.5 mSv/);
+  panel.defaultWall(10);
+  panel.update({ rid: 3 }, 'storm', [], { on: true, evRid: 4 });
+  pending[2]({ rate: rows(2), event: rows(0.132 * 86400) });
+  await Promise.resolve();
+  assert.match(summaries.at(-1)[0], /132 mSv/);
+  assert.match(summaries.at(-1)[1], /storm only · 10 g\/cm² Al/);
+});

@@ -54,3 +54,9 @@ test('the storm tag follows an emitted photon or neutron and drops it after deca
   assert.deepEqual(tracerPosition(layer, 0, 5, 0), [R_SUN_AU * 1.02 + C_AU_S, 0, 0]);
   assert.equal(tracerPosition(layer, 0, 16, 0), null);
 });
+
+test('the large flux card clears the center of a followed ISS on a landscape phone', () => {
+  const position = cardPosition(422, 195, { w: 328, h: 255 }, { width: 844, top: 62, bottom: 332 }, 110);
+  assert.ok(position.left + 328 < 422 || position.left > 422);
+  assert.ok(position.top >= 62 && position.top + 255 <= 332);
+});

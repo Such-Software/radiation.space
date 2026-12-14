@@ -224,12 +224,12 @@ export class Probe {
       this.draw();
     };
     body.querySelector('#p-shield').onchange = (e) => {
-      this.shield = +e.target.value;
-      this.dirty = true;
+      this.setShield(+e.target.value);
     };
   }
 
   setShield(t) {
+    this.gen++;
     this.shield = t;
     this.el.querySelector('#p-shield').value = String(t);
     this.dirty = true;
@@ -481,7 +481,7 @@ export class Probe {
       out = await this.engine.call('probe', { sc, shield: this.shield, fluence: !!ev.on, stripWall });
     } catch (e) {
       console.error(e);
-      this.busy = false;
+      if (gen !== this.gen) return;
       this.fail();
       return;
     } finally {
@@ -533,7 +533,7 @@ export class Probe {
         'p > 10 MeV',
         I('H', 10, 1e5),
         'cm⁻² s⁻¹',
-        'Integral omnidirectional proton flux above 10 MeV: the usual SEP alert threshold (10 pfu = 10 cm⁻² s⁻¹ sr⁻¹)',
+        'Proton flux above 10 MeV summed over all directions. Space weather alerts use pfu, a flux per steradian.',
       ],
       ['p > 100 MeV', I('H', 100, 1e5), 'cm⁻² s⁻¹', 'Protons that get through several g/cm² of shielding'],
       [

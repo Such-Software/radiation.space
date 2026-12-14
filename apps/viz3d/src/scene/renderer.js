@@ -227,7 +227,10 @@ export function installRenderer(app) {
       H = canvas.clientHeight;
     if (!W || !H) return;
     if (shift.tick++ % 6 === 0) {
-      let { cx, cy } = phoneMq.matches && !app.storm.active ? uncovered(W, H) : { cx: W / 2, cy: H / 2 };
+      let { cx, cy } =
+        phoneMq.matches && (!app.storm.active || app.drawer.isOpen())
+          ? uncovered(W, H)
+          : { cx: W / 2, cy: H / 2 };
       // Portrait tablets retain the desktop weather card. Leave a quarter of the
       // viewport width on either side of a planet and keep the timeline clear.
       if (!phoneMq.matches && H > W && app.bodies[st.focus]) {

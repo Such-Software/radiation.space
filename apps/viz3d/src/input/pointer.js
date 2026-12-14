@@ -21,7 +21,7 @@ const READOUT_HOLD_MS = 4000;
 export function installPointer(app) {
   const { st, $ } = app;
   const { camera, canvas } = app.three;
-  let frame;
+  let frame, previous;
   const sampling = (app.sampling = installSampling(app));
   const cancelProbe = sampling.cancel;
   function probePoint() {
@@ -29,17 +29,24 @@ export function installPointer(app) {
     if (!app.storm.active) app.interruptFlight();
     app.coach.hide();
     app.closeCard();
-    app.drawer.close();
     app.setLeft(false);
+    previous = null;
     sampling.open();
-    if (frame?.craft && st.follow) sampleOrbit(st.follow);
+    if (st.pin) {
+      const pin = st.pin;
+      const reading = pin.kind === 'near' ? earthSample(pin.g) : spaceSample(Math.hypot(...pin.p));
+      app.probe.setPin(pin);
+      sampling.select({ ...reading, anchor: () => pinProjection(pin) });
+    } else if (st.focus === 'earth' && (frame?.orbOn || app.drawer.isOpen()))
+      sampleOrbit(st.follow || st.orbit);
     canvas.focus({ preventScroll: true });
     hideTip();
   }
   const rs = rsApp();
   rs.actions.probe = probePoint;
   rs.on('panels', ({ left, right }) => {
-    if (left || right) cancelProbe();
+    if (left) cancelProbe();
+    else sampling.dock(!!right);
   });
   rs.on('sheet', () => cancelProbe());
   $('probe-cancel').onclick = () => cancelProbe();
@@ -132,8 +139,21 @@ export function installPointer(app) {
       const until = held;
       setTimeout(() => held === until && hideTip(), READOUT_HOLD_MS);
     } else if (down && !down.drag) {
-      if (sampling.enabled()) sampleAt(e.clientX, e.clientY);
-      else if (hovered) activate(hovered);
+      if (sampling.enabled()) {
+        const now = performance.now();
+        // A second release may land over a moving Earth or a newly shifted sheet.
+        if (
+          !previous ||
+          now - previous.t > 450 ||
+          Math.hypot(e.clientX - previous.x, e.clientY - previous.y) > 5
+        )
+          sampleAt(e.clientX, e.clientY);
+        previous = { x: e.clientX, y: e.clientY, t: now };
+      } else if (st.follow && hitsCraft(e.clientX, e.clientY)) {
+        // The station is in front of Earth. Reading it must not end the chase.
+        probePoint();
+        app.drawer.open();
+      } else if (hovered) activate(hovered);
       else {
         clearPin();
         hideTip();
@@ -234,7 +254,8 @@ export function installPointer(app) {
     sampling.select({ name, detail, note, anchor });
   }
   function sampleOrbit(key, x, y) {
-    if (st.focus !== 'earth') return;
+    if (st.focus !== 'earth' || (st.follow && st.follow !== key)) return;
+    if (sampling.orbit === key) return;
     app.selectOrbit(key, { quiet: true });
     const pts = app.ringProj[key] || [];
     let index = -1;
@@ -301,10 +322,14 @@ export function installPointer(app) {
     else clearPin();
     sampling.select({ ...reading, anchor: () => projectPoint(p) });
   }
+  function hitsCraft(x, y) {
+    const craft = frame?.craft;
+    return craft && Math.hypot(craft.x - x, craft.y - y) < craft.r;
+  }
   function sampleAt(x, y) {
     if (!frame) return;
     const { craft, pickables, orbOn, dispR, pos } = frame;
-    if (craft && Math.hypot(craft.x - x, craft.y - y) < craft.r) return sampleOrbit(craft.key);
+    if (hitsCraft(x, y)) return sampleOrbit(craft.key);
     const ring = orbOn && app.pickRing(x, y);
     if (ring && st.focus === 'earth' && (!st.follow || ring === st.follow)) return sampleOrbit(ring, x, y);
     setRay(x, y);
@@ -439,7 +464,7 @@ export function installPointer(app) {
     else if (!best && changed) hideTip();
     pointer.still = 1;
   }
-  const api = { dropPin, clearPin, placePin, cancelProbe };
+  const api = { sampleOrbit, dropPin, clearPin, placePin, cancelProbe };
   Object.assign(app, api);
   expose(app, {
     pointer: { get: () => pointer, set: (v) => (pointer = v) },

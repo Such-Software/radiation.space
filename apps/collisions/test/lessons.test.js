@@ -15,18 +15,36 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
     assert.doesNotMatch(hit.text, /undefined/);
     if (event.impactProcess === 'conv') {
       assert.equal(hit.title, 'Pair production');
+      assert.match(hit.detail, /1\.022 MeV/);
+      assert.ok(
+        Math.abs(event.primary.energyMeV - hit.track.energyMeV - hit.other.energyMeV - 1.022) < 0.002,
+      );
+      assert.equal(hit.energies[0], air ? '80,000 MeV' : '56,000 MeV');
       assert.equal(hit.track.species, 'e+');
       assert.equal(hit.other.species, 'e-');
       assert.deepEqual(hit.track.points[0], hit.other.points[0]);
     }
     if (file === 'atmosphere.json') {
-      assert.match(hit.text, /nitrogen-14/);
+      assert.equal(hit.title, 'Pion production');
+      assert.match(hit.text, /nitrogen-14.*20.*12 pions/);
+      const products = event.tracks.filter(
+        (t) => t.parent === 1 && t.process === 'protonInelastic' && t.points[0][0] === event.impactNs,
+      );
+      assert.equal(products.length, 20);
+      assert.equal(products.filter((t) => t.species.startsWith('pi')).length, 12);
+      assert.equal(products.filter((t) => t.species === 'pi0').length, 6);
       const guided = (id) => cue(event.tracks.find((t) => t.id === id).points[0][0], true);
       assert.equal(guided(5917).title, 'Annihilation');
       assert.equal(guided(5901).title, 'Pair production');
       assert.equal(guided(5449).title, 'Pion decay');
     }
     const end = cue(event.durationNs);
+    if (air && event.impactProcess === 'conv') {
+      assert.equal(end.track.process, 'eBrem');
+      assert.equal(end.track.parent, hit.track.id);
+      assert.deepEqual(end.point, end.track.points[0]);
+      assert.match(end.text, /26.2 GeV/);
+    }
     if (!air) assert.ok(end.text.startsWith(String(entries(event).length) + ' '));
     assert.equal(cue(0).track.id, 1);
     assert.equal(cue(event.impactNs), hit);

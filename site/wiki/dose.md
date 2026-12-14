@@ -5,7 +5,7 @@ status: draft
 updated: 2026-12-13
 ---
 
-> **Why count energy as well as particles?** [Look inside a spacecraft wall](../collisions/?scene=wall). A particle can cross the wall and miss the crew. **Absorbed dose** depends on the energy left in a material and how much material received it.
+> **Why count energy as well as particles?** [Look inside a spacecraft wall](../collisions/?scene=wall). A particle can cross the wall and miss the crew. **Absorbed dose** is the energy deposited per kilogram. One joule deposited in one kilogram gives one gray.
 
 ## Quantities
 
@@ -13,8 +13,7 @@ updated: 2026-12-13
   (1 Gy = 100 rad).
 - **Dose equivalent:** absorbed dose weighted by the quality factor Q, a function of linear
   energy transfer, in sievert (Sv).
-- **Total ionizing dose:** cumulative absorbed dose in silicon, the measure of electronic
-  degradation.
+- **Total ionizing dose:** the energy deposited by ionization per unit mass over time. Here the material is silicon. This quantity helps assess cumulative damage to electronics.
 
 ## Method
 

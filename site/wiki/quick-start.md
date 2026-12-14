@@ -10,7 +10,16 @@ updated: 2026-12-13
 
 [Follow the ISS](../?v=2&f=iss). Choose **Probe**. The marker on the spacecraft shows
 an average over the ISS orbit. Tap nearby space to sample a single location instead.
-Tap again to move the marker. **Done** returns to navigation.
+Tap again to move the marker. **Dose & spectra** keeps the panel open as you sample.
+**Done** returns to navigation.
+
+- **Total dose** is the estimated crew dose equivalent over the selected time behind the
+  indicated shielding. Change the duration in **Dose**. Under steady conditions, doubling
+  the duration doubles the dose.
+- **Flux** counts arrivals per square centimeter per second above each energy threshold.
+  Protons above 100 MeV also count toward the 10 MeV total. Adding those two numbers would
+  count the fastest protons twice. The **Spectra** tab has its own shielding control, so you
+  can compare the incident flux outside the ISS with the crew dose inside.
 
 In [the solar storm](../?watch=storm), choose **Probe** to pause the action.
 Select the Sun or a loop to identify it. Once the camera pulls back, sample space
@@ -114,7 +123,7 @@ layers, then Copy link or Save image. On a phone Share goes straight to the syst
 with words that carry their time ("Space weather at 18:31 UTC, 22 Nov 2026: quiet."); More ›
 Share options opens the same choices. Links are always on radiation.space.
 
-**On a phone.** The tab bar holds Layers, Places, Dose and More. Places has the bodies, the
+**On a phone.** The tab bar holds Layers, Places, Probe, Dose and More. Places has the bodies, the
 deep-space probes with their distance in light hours, the reference orbits with Follow, and Fly
 to Mars. A sheet opens at half height above the timeline; drag its head up for the full height or
 down to close it, and Back closes it too. Turned on its side, the phone shows the sheets as a
@@ -124,18 +133,19 @@ The mapping from intensity to tracers is described in [visual encoding](visual-e
 
 ## Spectrum explorer
 
-The [spectrum explorer](../explorer/) has five control groups:
+The [spectrum explorer](../explorer/) opens on protons in the ISS orbit. Choose the particle
+name above the graph to switch species. On a phone, **Settings** takes you to the controls
+and **Back to graph** returns to the plot.
 
-1. **Location.** An Earth orbit from the precomputed grid (13 altitudes by 5 inclinations, plus
-   geostationary, Molniya and geostationary transfer), or a heliocentric distance.
-2. **Solar cycle.** Modulation potential, trapped-belt model, optional populations.
-3. **Geomagnetic activity.** Kp, and whether L > 5 is treated as unshielded.
-4. **Solar events.** Reference particle event, flare class, solar neutrons.
-5. **Shielding.** Aluminum wall from 0.3 to 100 g/cm².
+- **Location** selects an orbit or a distance from the Sun. Change the aluminum shielding
+  to compare incident radiation with the spectrum inside a wall.
+- **Solar events** adds energetic particles, flare photons or solar neutrons.
+- **Advanced settings** controls the solar cycle, trapped radiation and geomagnetic activity.
 
-Outputs are the differential spectrum per species, fluxes in editable energy bins, a table of
-nuclei above a threshold, and the caveats for the scenario. On a phone the results come first;
-"Change scenario" jumps to the controls and "Show the results" jumps back.
+Trace a curve to see which source contributes the largest share of the visible flux at that
+energy. **Integrated flux** adds up the contributions across an energy range. Open **Compare
+energy ranges** to set the boundaries yourself, or **Model assumptions** to check the limits
+of the calculation.
 
 **Reading the chart.**
 

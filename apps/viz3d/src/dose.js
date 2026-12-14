@@ -208,9 +208,17 @@ export class DosePanel {
       this.el.querySelector('#d-wall').value = String(w);
     }
   }
+  invalidate() {
+    this.gen++;
+    this.T = this.TE = this.rid = null;
+    this.stale = true;
+    this.el.classList.add('pending');
+    this.fail('');
+  }
   /** The probe's new result ({ rid }), where it is, its flags and the event's state ({ on, evRid, ... }). */
   update(out, where, flags, evi) {
     const was = this.evi && this.evi.on;
+    this.invalidate();
     this.rid = out.rid;
     this.where = where;
     this.flags = flags || [];
@@ -220,8 +228,7 @@ export class DosePanel {
       else if (this.dur === 'event') this.dur = 1;
       this.durOptions();
     }
-    this.stale = true;
-    if (this.isOpen) this.recompute();
+    if (this.isOpen || this.needsSummary?.()) this.recompute();
   }
   durOptions() {
     const ev = this.evi && this.evi.on && this.evi.evRid != null,
@@ -240,6 +247,9 @@ export class DosePanel {
   /** Ask the engine for the rows behind the wall; a newer request supersedes this one. */
   async recompute() {
     if (this.rid == null) return;
+    this.T = this.TE = null;
+    this.el.classList.add('pending');
+    this.onSummary?.('Calculating…', '');
     const gen = ++this.gen;
     const evRid = this.evi && this.evi.evRid != null ? this.evi.evRid : null;
     let out;
@@ -248,6 +258,7 @@ export class DosePanel {
     } catch (e) {
       console.error(e);
       if (gen !== this.gen) return;
+      this.onSummary?.('Dose unavailable', '');
       const gone = this.engine.mode === 'failed';
       this.fail(
         gone
@@ -259,6 +270,7 @@ export class DosePanel {
     }
     if (!out || gen !== this.gen) return;
     this.el.querySelector('#d-fail').hidden = true;
+    this.el.classList.remove('pending');
     this.T = out.rate;
     this.TE = out.event || null;
     this.stale = false;
@@ -271,19 +283,26 @@ export class DosePanel {
   }
 
   render() {
-    if (!this.T || !this.isOpen) return;
+    if (!this.T) return;
     const el = this.el,
       whole = this.dur === 'event' && this.TE;
     const T = whole ? this.TE : this.T,
       d = whole ? 1 / 86400 : this.dur === 'event' ? 1 : this.dur; // fluence spectra: "per day" x 86400
+    if (this.needsSummary?.()) {
+      const total = T.find((row) => row.id === 'crew').perDay * d;
+      const duration = whole ? 'storm only' : DUR.find(([, days]) => days === d)[0];
+      const wall = HABITATS[this.wall] ? 'ISS interior' : this.wall + ' g/cm² Al';
+      this.onSummary('Total dose · ' + fmtSv(total), 'Crew dose equivalent · ' + duration + ' · ' + wall);
+    }
+    if (!this.isOpen) return;
     this.cur = { T, d };
     const ev = this.evi || {};
     el.querySelector('#d-ctx').innerHTML = whole
-      ? `<b>Whole event:</b> ${esc(ev.label)}, solar protons and neutrons integrated over the event (fluence). It excludes the cosmic-ray background. Inside 1 AU the fluence scales as r⁻²; beyond 1 AU the model keeps the 1 AU value (conservative).`
+      ? `<b>Whole event:</b> ${esc(ev.label)}, dose from solar ions and neutrons over the entire event. It excludes the cosmic-ray background. Inside 1 AU the fluence scales as r⁻²; beyond 1 AU the model keeps the 1 AU value (conservative).`
       : ev.measured
         ? `<b>Solar particle event, measured:</b> the solar-proton part is the spectrum fitted to GOES at this moment${ev.measured.since ? ` (the event began ${esc(String(ev.measured.since).slice(0, 16).replace('T', ' '))} UTC)` : ''}, held at that rate for the period chosen; a real event changes within hours. Measured at Earth; elsewhere the model scales it with distance from the Sun.`
         : ev.on
-          ? `<b>Solar event running:</b> the solar-proton part uses the event's <i>peak</i> rate, which lasts hours, not days. Pick "Whole event" for the event total. Peak rates scale as r<sup>−2.7</sup> inside 1 AU.`
+          ? `<b>Solar event running:</b> the estimate holds the event’s ${ev.average ? 'average' : 'peak'} proton flux constant for the selected duration. Pick “Whole event” for the integrated solar dose.`
           : `<b>Quiet conditions.</b> Sunlight and the ~1 keV solar wind are stopped within micrometers of a suit or hull; the dose here is from galactic cosmic rays${ev.inside ? ' and the trapped belts' : ''}. Solar particle events scale as r⁻² or steeper inside 1 AU. <button type="button" class="btn sm acc" id="d-start" data-tip="Starts the chosen reference event at the clock's time; the camera and the date stay where they are">Simulate a solar event here</button>`;
     const present = CATS.filter((c) => T.some((x) => x.cats[c.k] > 1e-3 * x.perDay));
     el.querySelector('#d-leg').innerHTML = present

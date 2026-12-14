@@ -190,6 +190,24 @@ try {
           await page.click('#explain');
           await test('explain pair');
           assert.ok(await page.isVisible('#pairSketch'));
+          assert.match(await page.innerText('#lessonDetail'), /1\.022 MeV/);
+          assert.equal(
+            await page.locator('.pair-energy b').first().textContent(),
+            id === 'wall' ? '56,000 MeV' : '80,000 MeV',
+          );
+          assert.ok(
+            await page.evaluate(() => {
+              const labels = [...document.querySelectorAll('.pair-path span')].map((el) =>
+                el.getBoundingClientRect(),
+              );
+              const path = document.querySelector('.pair-path').getBoundingClientRect();
+              return (
+                labels.every((r) => r.right <= path.right && r.bottom <= path.bottom) &&
+                labels[0].bottom < path.top + path.height / 2 &&
+                labels[1].bottom < labels[2].top
+              );
+            }),
+          );
           await page.click('#follow button');
           assert.equal(await page.textContent('#tree [aria-pressed=true]'), 'Positron');
           await page.click('#dismiss');

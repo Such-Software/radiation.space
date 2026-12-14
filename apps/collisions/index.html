@@ -128,21 +128,28 @@
       <h2 id="lessonTitle"></h2>
       <div id="reaction"></div>
       <div id="pairSketch" hidden>
-        <svg
-          viewBox="0 0 300 106"
-          aria-label="A gamma ray ends where electron and positron tracks begin. Angles exaggerated."
-          role="img"
-        >
-          <path stroke="#c8fff0" d="M12 53h114" />
-          <path stroke="#9ad0ff" d="M126 53L181 22H277" />
-          <path stroke="#ffd27a" d="M126 53L181 84H277" />
-          <circle cx="126" cy="53" r="5" fill="white" />
-          <circle cx="12" cy="53" r="4" fill="#c8fff0" class="incoming" />
-          <circle cx="126" cy="53" r="4" fill="#9ad0ff" class="outgoing electron" />
-          <circle cx="126" cy="53" r="4" fill="#ffd27a" class="outgoing positron" />
-        </svg>
-        <span>Gamma ray</span><span>Electron −</span><span>Positron +</span>
+        <div class="pair-path">
+          <svg
+            viewBox="0 0 300 106"
+            aria-label="A gamma ray ends where electron and positron tracks begin. Angles exaggerated."
+            role="img"
+          >
+            <path stroke="#c8fff0" d="M12 53h114" />
+            <path stroke="#9ad0ff" d="M126 53L181 22H277" />
+            <path stroke="#ffd27a" d="M126 53L181 84H277" />
+            <circle cx="126" cy="53" r="5" fill="white" />
+            <circle cx="12" cy="53" r="4" fill="#c8fff0" class="incoming" />
+            <circle cx="126" cy="53" r="4" fill="#9ad0ff" class="outgoing electron" />
+            <circle cx="126" cy="53" r="4" fill="#ffd27a" class="outgoing positron" />
+          </svg>
+          <span>Gamma ray</span><span>Electron −</span><span>Positron +</span>
+        </div>
         <small>Angles exaggerated</small>
+        <div class="pair-energy">
+          <div>Photon energy <b></b></div>
+          <div>Electron kinetic energy <b></b></div>
+          <div>Positron kinetic energy <b></b></div>
+        </div>
       </div>
       <p id="lessonDetail"></p>
       <div id="follow"></div>

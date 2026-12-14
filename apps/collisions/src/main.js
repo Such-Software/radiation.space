@@ -518,9 +518,7 @@ function load(data) {
 
   $('#model').textContent = air ? '40 km of air.' : 'Simplified ISS wall, 2 cm aluminum.';
   $('#details').textContent =
-    (species === 'gamma' ? 'Pair production at ' : 'Nuclear collision at ') +
-    formatTime(event.impactNs) +
-    ' · selected tracks.';
+    lessonAt(event.impactNs).title + ' at ' + formatTime(event.impactNs) + ' · selected tracks.';
   $('#rail').style.setProperty('--impact', (100 * event.impactNs) / event.durationNs + '%');
   const types = counts(data);
   const traceName = air ? 'Trace pair production' : 'Trace fragments';
@@ -551,8 +549,12 @@ $('#explain').onclick = () => {
   playback(false);
   clearTrack();
   $('#lessonTitle').textContent = cue.title;
-  $('#pairSketch').hidden = cue.title !== 'Pair production';
-  $('#reaction').hidden = !cue.symbol || cue.title === 'Pair production';
+  $('#pairSketch').hidden = !cue.energies;
+  if (cue.energies)
+    document.querySelectorAll('#pairSketch b').forEach((label, i) => {
+      label.textContent = cue.energies[i];
+    });
+  $('#reaction').hidden = !cue.symbol;
   $('#reaction').textContent = cue.symbol ?? '';
   $('#lessonDetail').textContent = cue.detail;
   $('#follow').replaceChildren(

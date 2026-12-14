@@ -6,7 +6,7 @@ status: draft
 updated: 2026-12-13
 ---
 
-> **What blows away from the Sun?** The **solar wind** is a stream of moving charges. [Explore the inner solar system](../?v=2&f=sun&l=inner) and look for the spiral that forms as the Sun rotates.
+> **What blows away from the Sun?** The **solar wind** is a stream of plasma, mostly electrons and protons. [Explore the inner solar system](../?v=2&f=sun&l=inner) and look for the spiral that forms as the Sun rotates.
 
 ## Definition
 

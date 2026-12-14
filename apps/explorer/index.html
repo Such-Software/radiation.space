@@ -9,39 +9,42 @@
   </head>
   <body>
     <div class="app">
-      <!-- Source order is the phone order: the header, the results, then the controls. On wider
-           screens the grid puts the header and the controls in the left rail. -->
       <header class="head">
+        <h1>
+          <svg viewBox="0 0 40 40" width="36" height="36" fill="none" aria-hidden="true">
+            <circle cx="20" cy="20" r="12" stroke="currentColor" stroke-width="2" />
+            <ellipse
+              cx="20"
+              cy="20"
+              rx="21"
+              ry="6"
+              transform="rotate(-40 20 20)"
+              stroke="currentColor"
+              stroke-width="1.5"
+            />
+            <circle cx="30" cy="6" r="3.2" fill="currentColor" /></svg
+          >Spectrum explorer
+        </h1>
         <!--online-->
         <nav class="sitelinks" aria-label="Site">
           <a href="{{root}}">3D view</a><a href="{{root}}wiki/">How it works</a>
         </nav>
         <!--/online-->
-        <h1>Spectrum explorer</h1>
-        <p class="sub">
-          Read the graph from left to right for more energy. Higher lines mean more particles at that energy.
-          Both scales go up by powers of ten.
-        </p>
       </header>
-
       <main id="results">
-        <div class="scenario">
-          <span class="meta" id="meta"></span>
-          <a class="jump" href="#controls">Change scenario</a>
-        </div>
-        <div class="tiles" id="tiles"></div>
-        <div class="flags" id="flags"></div>
-
-        <section class="card" id="spectrum">
-          <div class="cardhead">
-            <h2 id="chart-title">Differential spectrum</h2>
-            <div class="chart-tools">
-              <div class="tabs" role="tablist" aria-label="Species" id="tabs"></div>
-              <select id="particle" aria-label="Choose a particle"></select>
-              <div id="chart-menu"></div>
-            </div>
+        <section id="spectrum" aria-labelledby="chart-title">
+          <div class="toolbar">
+            <h2 id="chart-title"><select id="particle" aria-label="Choose a particle"></select></h2>
+            <a class="jump" href="#controls">Settings</a>
+            <div id="chart-menu"></div>
           </div>
-          <p id="particle-note"></p>
+          <p id="place"></p>
+          <p id="failure" class="flag" role="alert" hidden></p>
+          <p id="event-note" class="flag" hidden>
+            Solar particle and neutron events use totals over the whole event. The other curves and the
+            combined rate count particles per second.
+          </p>
+          <div id="chart"></div>
           <div id="guide" hidden>
             <div class="reading">
               <strong id="source-name"></strong>
@@ -50,36 +53,18 @@
             <div class="meter" aria-hidden="true"></div>
             <div id="source-note"></div>
           </div>
-          <div id="chart"></div>
-        </section>
 
-        <section class="card">
-          <div class="cardhead">
-            <h2>Flux per energy bin <span class="meta" id="bin-unit"></span></h2>
-            <div class="row" style="flex: 0 1 560px; align-items: end">
-              <label for="edges" style="flex: 4"
-                >Bin edges (MeV, or MeV/n for nuclei)<input type="text" id="edges"
-              /></label>
-              <button class="btn" id="copy" style="flex: 0 0 auto">Copy CSV</button>
-            </div>
-          </div>
-          <div class="tablewrap"><table id="bins"></table></div>
+          <p id="particle-note"></p>
         </section>
-
-        <section class="card">
-          <div class="cardhead">
-            <h2>Nuclei Z = 1–28 above a threshold</h2>
-            <label for="zthr" style="flex-direction: row; align-items: center; gap: 8px"
-              >E &gt; <input type="number" id="zthr" value="10" style="width: 90px" /> MeV/n</label
-            >
-          </div>
-          <div class="tablewrap"><table id="ztab"></table></div>
-        </section>
-
-        <section class="card">
-          <h2 style="margin-bottom: 10px">What is modeled, and how well</h2>
+        <details id="model">
+          <summary>Model assumptions <span id="note-count"></span></summary>
+          <p id="meta"></p>
+          <div class="flags" id="flags"></div>
           <div class="notes">
-            <p>The notes above the chart list the caveats that apply to the selected scenario.</p>
+            <p>
+              The curves estimate how many particles arrive from all directions, per unit area, time and
+              energy. On these logarithmic axes, moving from 10¹ to 10² means multiplying by ten.
+            </p>
             <!--online-->
             <p>
               <a href="{{root}}wiki/models.html">Accuracy of each component</a> ·
@@ -90,173 +75,205 @@
             </p>
             <!--/online-->
           </div>
-        </section>
+        </details>
+        <details id="tiles">
+          <summary>Integrated flux <span id="dose-label"></span></summary>
+          <p>
+            Integrated flux adds up the contributions across an energy range. A value of 10 cm⁻² s⁻¹ means ten
+            particles per square centimeter per second, summed over all directions.
+          </p>
+          <div class="tiles" id="values"></div>
+        </details>
+        <details>
+          <summary>Compare energy ranges</summary>
+          <section class="card">
+            <div class="cardhead">
+              <h2>Flux per energy bin <span class="meta" id="bin-unit"></span></h2>
+              <div class="row" style="flex: 0 1 560px; align-items: end">
+                <label for="edges" style="flex: 4"
+                  >Bin edges (MeV, or MeV/n for nuclei)<input type="text" id="edges"
+                /></label>
+                <button class="btn" id="copy" style="flex: 0 0 auto">Copy CSV</button>
+              </div>
+            </div>
+            <div class="tablewrap"><table id="bins"></table></div>
+          </section>
+        </details>
+        <details>
+          <summary>Compare nuclei</summary>
+          <section class="card">
+            <div class="cardhead">
+              <h2>Nuclei Z = 1–28 above a threshold</h2>
+              <label for="zthr" style="flex-direction: row; align-items: center; gap: 8px"
+                >E &gt; <input type="number" id="zthr" value="10" style="width: 90px" /> MeV/n</label
+              >
+            </div>
+            <div class="tablewrap"><table id="ztab"></table></div>
+          </section>
+        </details>
       </main>
-
       <aside id="controls" aria-label="Scenario">
-        <h2 class="controls-head">Scenario</h2>
-
-        <fieldset>
-          <legend>Where</legend>
-          <div class="seg" role="group" aria-label="Regime">
-            <button id="reg-orbit" aria-pressed="true">Earth orbit</button>
-            <button id="reg-ip" aria-pressed="false">Interplanetary</button>
+        <h2>Location</h2>
+        <div class="seg" role="group" aria-label="Regime">
+          <button id="reg-orbit" aria-pressed="true">Earth orbit</button>
+          <button id="reg-ip" aria-pressed="false">Interplanetary</button>
+        </div>
+        <div id="orbit-ctrls" style="display: flex; flex-direction: column; gap: 8px">
+          <label for="otype"
+            >Orbit type
+            <select id="otype">
+              <option value="circ">Circular</option>
+              <option value="geo">GEO (75°W)</option>
+              <option value="molniya">Molniya 600×39 500 km, 63.4°</option>
+              <option value="gto">GTO 300×35 786 km, 27°</option>
+              <optgroup label="Set a circular orbit">
+                <option value="iss" data-a="400" data-i="51.6">ISS · 400 km</option>
+                <option value="sso" data-a="800" data-i="98">Sun-synchronous · 800 km</option>
+                <option value="hubble" data-a="500" data-i="28.5">Hubble-like · 500 km</option>
+                <option value="belt" data-a="1400" data-i="51.6">Radiation belt · 1,400 km</option>
+                <option value="gps" data-a="20200" data-i="51.6">GPS-like · 20,200 km</option>
+              </optgroup>
+            </select></label
+          >
+          <div class="row" id="circ-ctrls">
+            <label for="alt">Altitude (km)<select id="alt"></select></label>
+            <label for="inc">Inclination<select id="inc"></select></label>
           </div>
-          <div id="orbit-ctrls" style="display: flex; flex-direction: column; gap: 8px">
-            <label for="otype"
-              >Orbit
-              <select id="otype">
-                <option value="circ">Circular</option>
-                <option value="geo">GEO (75°W)</option>
-                <option value="molniya">Molniya 600×39 500 km, 63.4°</option>
-                <option value="gto">GTO 300×35 786 km, 27°</option>
-              </select></label
-            >
-            <div class="row" id="circ-ctrls">
-              <label for="alt">Altitude (km)<select id="alt"></select></label>
-              <label for="inc">Inclination<select id="inc"></select></label>
-            </div>
-            <div class="chips" id="orbit-chips">
-              <button class="chip" data-a="400" data-i="51.6">ISS</button>
-              <button class="chip" data-a="800" data-i="98">SSO 800</button>
-              <button class="chip" data-a="500" data-i="28.5">Hubble-like</button>
-              <button class="chip" data-a="1400" data-i="51.6">1400 km</button>
-              <button class="chip" data-a="20200" data-i="51.6">GPS-like</button>
-            </div>
-          </div>
-          <div id="ip-ctrls" style="display: none; flex-direction: column; gap: 8px">
-            <label for="rau"
-              >Heliocentric distance <span class="val" id="rau-v"></span>
-              <input type="range" id="rau" min="-0.52" max="2.3" step="0.005" value="0"
-            /></label>
-            <div class="chips">
-              <button class="chip" data-r="0.39">Mercury orbit</button
-              ><button class="chip" data-r="0.72">Venus orbit</button>
-              <button class="chip" data-r="1">1 AU / L1</button
-              ><button class="chip" data-r="1.52">Mars orbit</button>
-              <button class="chip" data-r="5.2">Jupiter orbit</button
-              ><button class="chip" data-r="30.1">Neptune orbit</button>
-              <button class="chip" data-r="172.4">Voyager 1 (interstellar)</button>
-            </div>
-            <span class="hint"
-              >Free space at that distance: planetary fields and atmospheres are not modeled.</span
-            >
-          </div>
-        </fieldset>
-
-        <fieldset>
-          <legend>Solar cycle</legend>
-          <label for="phi"
-            >Modulation potential φ <span class="val" id="phi-v"></span>
-            <input type="range" id="phi" min="300" max="1300" step="10" value="600"
+        </div>
+        <div id="ip-ctrls" style="display: none; flex-direction: column; gap: 8px">
+          <label for="rau"
+            >Distance from the Sun <span class="val" id="rau-v"></span>
+            <input type="range" id="rau" min="-0.52" max="2.3" step="0.005" value="0"
           /></label>
           <div class="chips">
-            <button class="chip" data-phi="390">2009 minimum</button
-            ><button class="chip" data-phi="480">typical min</button>
-            <button class="chip" data-phi="650">moderate</button
-            ><button class="chip" data-phi="900">typical max</button>
-            <button class="chip" data-phi="1100">extreme max</button>
+            <button class="chip" data-r="0.39">Mercury orbit</button
+            ><button class="chip" data-r="0.72">Venus orbit</button>
+            <button class="chip" data-r="1">1 AU / L1</button
+            ><button class="chip" data-r="1.52">Mars orbit</button>
+            <button class="chip" data-r="5.2">Jupiter orbit</button
+            ><button class="chip" data-r="30.1">Neptune orbit</button>
+            <button class="chip" data-r="172.4">Voyager 1 (interstellar)</button>
           </div>
-          <label class="check" for="acr"
-            ><input type="checkbox" id="acr" checked /> Anomalous cosmic rays (He, N, O, Ne…)</label
+          <span class="hint"
+            >This model uses empty space at that distance and leaves out planetary fields and
+            atmospheres.</span
           >
-          <label class="check" for="jov"
-            ><input type="checkbox" id="jov" checked /> Jovian electrons (0.2–30 MeV)</label
-          >
-          <label for="date"
-            >Date <span class="hint">sets Jupiter–observer magnetic connection</span
-            ><input type="date" id="date" value="2025-01-01"
-          /></label>
-          <div id="trap-ctrls" style="display: flex; flex-direction: column; gap: 8px">
-            <label>Trapped belt model</label>
-            <div class="seg" role="group" aria-label="AP8/AE8 epoch">
-              <button id="sol-min" aria-pressed="true">AP8/AE8 MIN</button
-              ><button id="sol-max" aria-pressed="false">MAX</button>
+        </div>
+
+        <label for="shield"
+          >Aluminum shielding<select id="shield">
+            <option value="0">None</option>
+          </select></label
+        >
+
+        <p id="shield-hint" class="hint" hidden>
+          The model surrounds you with an aluminum shell. Collisions in the wall can slow particles down or
+          create new ones.
+        </p>
+        <details>
+          <summary>Solar events <span id="event-status"></span></summary>
+          <fieldset>
+            <legend>Solar events</legend>
+            <label for="sep"
+              >Solar particle event<select id="sep">
+                <option value="">None (quiet)</option>
+              </select></label
+            >
+            <div class="row">
+              <label for="sepmode"
+                >Spectrum<select id="sepmode">
+                  <option value="peak">Peak flux</option>
+                  <option value="average">Event average</option>
+                  <option value="fluence">Event fluence</option>
+                </select></label
+              >
+              <label for="sephr"
+                >Duration (h)<input type="number" id="sephr" value="48" min="1" step="1"
+              /></label>
             </div>
-            <label class="check" for="tcorr"
-              ><input type="checkbox" id="tcorr" /> Armstrong &amp; Colborn factor for LEO protons (×2 above
-              15 MeV)</label
-            >
-            <label for="nmodel"
-              >Albedo neutrons<select id="nmodel">
-                <option value="ogo6">Calibrated to OGO-6 / Salyut-6 data</option>
-                <option value="kole2015">Kole et al. 2015 as published</option>
+            <span class="hint" id="sepmode-hint" hidden></span>
+            <label for="flare"
+              >Solar flare, GOES class <span class="hint">soft + hard X-rays, γ lines</span
+              ><select id="flare">
+                <option value="">None</option>
+                <option>C1</option>
+                <option>M1</option>
+                <option>X1</option>
+                <option>X5</option>
+                <option>X10</option>
+                <option>X28</option>
               </select></label
             >
-          </div>
-        </fieldset>
-
-        <fieldset id="geo-fs">
-          <legend>Geomagnetic activity</legend>
-          <label for="kp"
-            >Kp <span class="val" id="kp-v"></span
-            ><input type="range" id="kp" min="0" max="9" step="1" value="2"
-          /></label>
-          <label class="check" for="stormer"
-            ><input type="checkbox" id="stormer" /> Apply Störmer cutoff above L = 5 too</label
-          >
-          <label class="check" for="geow"
-            ><input type="checkbox" id="geow" /> Add ECSS worst-case GEO hot plasma</label
-          >
-        </fieldset>
-
-        <fieldset>
-          <legend>Solar events</legend>
-          <label for="sep"
-            >Solar particle event<select id="sep">
-              <option value="">None (quiet)</option>
-            </select></label
-          >
-          <div class="row">
-            <label for="sepmode"
-              >Spectrum<select id="sepmode">
-                <option value="peak">Peak flux</option>
-                <option value="average">Event average</option>
-                <option value="fluence">Event fluence</option>
+            <label for="sneut"
+              >Solar-flare neutrons<select id="sneut">
+                <option value="">None</option>
+                <option value="1982jun03">1982 Jun 3 (X8; Chupp 1990 spectrum)</option>
+                <option value="2003oct28">2003 Oct 28 (X17; 0.93 × 1982)</option>
               </select></label
             >
-            <label for="sephr"
-              >Duration (h)<input type="number" id="sephr" value="48" min="1" step="1"
+          </fieldset>
+        </details>
+        <details>
+          <summary>Advanced settings</summary>
+          <fieldset>
+            <legend>Solar cycle</legend>
+            <label for="phi"
+              >Modulation potential φ <span class="val" id="phi-v"></span>
+              <input type="range" id="phi" min="300" max="1300" step="10" value="600"
             /></label>
-          </div>
-          <span class="hint" id="sepmode-hint" hidden></span>
-          <label for="flare"
-            >Solar flare, GOES class <span class="hint">soft + hard X-rays, γ lines</span
-            ><select id="flare">
-              <option value="">None</option>
-              <option>C1</option>
-              <option>M1</option>
-              <option>X1</option>
-              <option>X5</option>
-              <option>X10</option>
-              <option>X28</option>
-            </select></label
-          >
-          <label for="sneut"
-            >Solar-flare neutrons<select id="sneut">
-              <option value="">None</option>
-              <option value="1982jun03">1982 Jun 3 (X8; Chupp 1990 spectrum)</option>
-              <option value="2003oct28">2003 Oct 28 (X17; 0.93 × 1982)</option>
-            </select></label
-          >
-        </fieldset>
+            <div class="chips">
+              <button class="chip" data-phi="390">2009 minimum</button
+              ><button class="chip" data-phi="480">typical min</button>
+              <button class="chip" data-phi="650">moderate</button
+              ><button class="chip" data-phi="900">typical max</button>
+              <button class="chip" data-phi="1100">extreme max</button>
+            </div>
+            <label class="check" for="acr"
+              ><input type="checkbox" id="acr" checked /> Anomalous cosmic rays (He, N, O, Ne…)</label
+            >
+            <label class="check" for="jov"
+              ><input type="checkbox" id="jov" checked /> Jovian electrons (0.2–30 MeV)</label
+            >
+            <label for="date"
+              >Date <span class="hint">sets Jupiter–observer magnetic connection</span
+              ><input type="date" id="date" value="2025-01-01"
+            /></label>
+            <div id="trap-ctrls" style="display: flex; flex-direction: column; gap: 8px">
+              <label>Trapped belt model</label>
+              <div class="seg" role="group" aria-label="AP8/AE8 epoch">
+                <button id="sol-min" aria-pressed="true">AP8/AE8 MIN</button
+                ><button id="sol-max" aria-pressed="false">MAX</button>
+              </div>
+              <label class="check" for="tcorr"
+                ><input type="checkbox" id="tcorr" /> Armstrong &amp; Colborn factor for LEO protons (×2 above
+                15 MeV)</label
+              >
+              <label for="nmodel"
+                >Albedo neutrons<select id="nmodel">
+                  <option value="ogo6">Calibrated to OGO-6 / Salyut-6 data</option>
+                  <option value="kole2015">Kole et al. 2015 as published</option>
+                </select></label
+              >
+            </div>
+          </fieldset>
 
-        <fieldset>
-          <legend>Inside a spacecraft</legend>
-          <label for="shield"
-            >Aluminum wall (spherical, isotropic)<select id="shield">
-              <option value="0">None: free-space spectra</option>
-            </select></label
-          >
-          <span class="hint" id="shield-hint"
-            >Geant4 11.4 (QBBC) response matrices: primaries are slowed and absorbed; neutrons, γ, e±, π, μ
-            and fragments produced in the wall are added.</span
-          >
-        </fieldset>
-        <a class="jump to-results" href="#results">Show the results</a>
+          <fieldset id="geo-fs">
+            <legend>Geomagnetic activity</legend>
+            <label for="kp"
+              >Kp <span class="val" id="kp-v"></span
+              ><input type="range" id="kp" min="0" max="9" step="1" value="2"
+            /></label>
+            <label class="check" for="stormer"
+              ><input type="checkbox" id="stormer" /> Apply Störmer cutoff above L = 5 too</label
+            >
+            <label class="check" for="geow"
+              ><input type="checkbox" id="geow" /> Add ECSS worst-case GEO hot plasma</label
+            >
+          </fieldset>
+        </details>
+        <a class="jump" href="#results">Back to graph</a>
       </aside>
     </div>
-
     <p class="foot">
       radiation.space {{version}} ({{revision}}). Estimates for learning and early trade studies. Not for
       mission design or medical decisions. Developed and hosted by

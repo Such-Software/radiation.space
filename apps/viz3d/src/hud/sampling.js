@@ -73,6 +73,9 @@ export function cardPosition(x, y, box, area, gap) {
   if (x - gap - w >= 10) return { left: x - gap - w, top: cy };
   if (y + gap + h <= bottom) return { left: cx, top: y + gap };
   if (y - gap - h >= top) return { left: cx, top: y - gap - h };
+  // Sacrifice clearance around a large spacecraft before covering its center.
+  if (x > w + 24) return { left: 10, top: cy };
+  if (width - x > w + 24) return { left: width - w - 10, top: cy };
   return { left: cx, top: y > (top + bottom) / 2 ? top : Math.max(top, bottom - h) };
 }
 
@@ -83,6 +86,26 @@ export function installSampling(app) {
     leader = $('sample-line');
   const toggles = [$('tb-probe'), $('tab-probe'), $('storm-probe')];
   const rs = app.probe;
+  const drawer = $('drawer');
+  function dock(right) {
+    const active = enabled() && right;
+    if (active === (card.parentElement === drawer)) return;
+    // Choose a side once when opening. Further clicks keep the drawer still.
+    const anchor = active && selected?.anchor?.();
+    drawer.classList.toggle(
+      'sample-left',
+      !!anchor?.ok && anchor.x > innerWidth - 406 && anchor.x > innerWidth / 2,
+    );
+    if (active) {
+      drawer.insertBefore(card, $('dr-where'));
+      drawer.scrollTop = 0;
+    } else document.body.insertBefore(card, $('labels'));
+    drawer.setAttribute('aria-labelledby', active ? 'sample-name' : 'dr-name');
+    $('sample-open').hidden = !active && !selected?.model;
+    text($('sample-open'), active ? 'Hide details' : 'Dose & spectra');
+    card.style.transform = '';
+    position();
+  }
   let selected = null,
     resume = false,
     last = null;
@@ -92,11 +115,14 @@ export function installSampling(app) {
     app.canvas.classList.toggle('probing', on);
     document.body.classList.toggle('sampling', on);
     card.hidden = !on;
+    dock(app.drawer.isOpen());
   };
   function cancel({ keep = false, play = true } = {}) {
     if (!enabled()) return;
+    if (app.storm.active || !selected?.model) app.drawer.close();
     updateButtons(false);
-    if (!keep) app.clearPin();
+    drawer.classList.remove('no-sample');
+    if (!keep && !app.drawer.isOpen()) app.clearPin();
     marker.hidden = true;
     leader.hidden = true;
     selected = null;
@@ -112,6 +138,11 @@ export function installSampling(app) {
   }
   function select(target) {
     selected = target;
+    drawer.classList.add('no-sample');
+    if (target?.model) app.dose.invalidate();
+    drawer.scrollTop = 0;
+    $('sample-flux').hidden = true;
+    text($('sample-wall'), '');
     text($('sample-delta'), '');
     text($('sample-kind'), target ? 'Probe' : 'Probe on');
     text(
@@ -127,25 +158,43 @@ export function installSampling(app) {
     );
     text($('sample-reading'), target?.model ? 'Calculating…' : '');
     text($('sample-note'), target?.note || '');
-    $('sample-open').hidden = !target?.model;
-    $('sample-open').textContent = target?.model ? 'Dose & spectra' : '';
+    $('sample-open').hidden = !target?.model && !app.drawer.isOpen();
     $('sample-iss').hidden = !target?.earth;
+    text(
+      $('sample-iss'),
+      st.focus === 'earth' && (!st.follow || st.follow === app.ISS_KEY) ? 'ISS orbit' : 'Follow ISS',
+    );
     if (!target) last = null;
     if (!app.reducedMotion && target) marker.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
     position();
   }
+  function dose(total, context) {
+    if (!selected?.model) return;
+    text($('sample-reading'), total);
+    text($('sample-wall'), context);
+  }
   function result(ev) {
     if (!selected?.model) return;
     const value = rs.integ('H', 10, 1e5);
-    const period = ev.on ? (ev.average ? 'Model average' : 'Model peak') : 'Model';
-    const wall = rs.shield ? ' · ' + rs.shield + ' g/cm² Al' : ' · unshielded';
-    text($('sample-kind'), period + wall);
-    text($('sample-reading'), compact.format(value) + ' protons/cm²/s');
+    drawer.classList.remove('no-sample');
+    const period = ev.on ? 'Storm model' : 'Model estimate';
+    const wall = rs.shield ? rs.shield + ' g/cm² Al' : 'unshielded';
+    text($('sample-kind'), period);
+    const flux = ev.on ? (ev.average ? 'Average flux' : 'Peak flux') : 'Flux';
+    text($('sample-units'), flux + ' · ' + wall + ' · cm⁻² s⁻¹');
+    $('sample-flux').hidden = false;
+    for (const [id, flux] of [
+      ['p10', value],
+      ['p100', rs.integ('H', 100, 1e5)],
+      ['e', rs.integ('e-', 1, 1e5)],
+      ['n', rs.integ('n', 1, 1e5)],
+    ])
+      text($('sample-' + id), compact.format(flux));
     const limit = ev.on && selected.au > 1 ? 'Storm protons held at 1 AU level' : selected.note;
-    text($('sample-note'), '>10 MeV · ' + limit);
+    text($('sample-note'), limit);
     if (selected.value == null) {
       if (last > 0 && value > 0)
-        text($('sample-delta'), Number((value / last).toPrecision(3)) + '× previous reading');
+        text($('sample-delta'), Number((value / last).toPrecision(3)) + '× previous >10 MeV protons');
       selected.value = value;
       last = value;
     }
@@ -157,9 +206,14 @@ export function installSampling(app) {
       h = innerHeight;
     const on = point?.ok && point.x >= 0 && point.x < w && point.y >= 0 && point.y < h;
     marker.hidden = leader.hidden = !on;
+    if (on) marker.style.transform = 'translate(' + point.x + 'px,' + point.y + 'px)';
+    if (app.drawer.isOpen()) {
+      leader.hidden = true;
+      return;
+    }
     const top = app.storm.active
       ? $('storm-guide').querySelector('header').getBoundingClientRect().bottom + 8
-      : Math.max(...['toolbar', 'nav', 'now-bar'].map((id) => $(id).getBoundingClientRect().bottom), 0) + 10;
+      : Math.max(...['toolbar', 'nav'].map((id) => $(id).getBoundingClientRect().bottom), 0) + 10;
     const dock = $('dock').getBoundingClientRect();
     const bottom = app.storm.active || !dock.height ? h - 12 : dock.top - 8;
     const box = { w: card.offsetWidth, h: card.offsetHeight };
@@ -170,27 +224,39 @@ export function installSampling(app) {
     if (!on) return;
     const dx = clamp(point.x, pos.left, pos.left + box.w) - point.x;
     const dy = clamp(point.y, pos.top, pos.top + box.h) - point.y;
-    marker.style.transform = 'translate(' + point.x + 'px,' + point.y + 'px)';
     leader.style.transform = marker.style.transform + ' rotate(' + Math.atan2(dy, dx) + 'rad)';
     leader.style.width = Math.hypot(dx, dy) + 'px';
   }
   $('sample-open').onclick = () => {
-    cancel({ keep: true, play: false });
-    app.interruptFlight();
-    app.drawer.open('dose');
+    app.drawer.toggle();
   };
   $('sample-iss').onclick = () => {
+    if (st.focus === 'earth' && (!st.follow || st.follow === app.ISS_KEY))
+      return app.sampleOrbit(app.ISS_KEY);
     cancel({ play: false });
     app.interruptFlight();
     app.follow(app.ISS_KEY);
   };
   return {
     enabled,
+    dock,
+    dose,
+    get modeled() {
+      return selected?.model;
+    },
+    get orbit() {
+      return selected?.orbit;
+    },
     open,
     select,
     cancel,
     position,
     result,
-    fail: () => text($('sample-reading'), 'Model unavailable'),
+    fail() {
+      if (!selected?.model) return;
+      drawer.classList.add('no-sample');
+      $('sample-flux').hidden = true;
+      dose('Model unavailable', '');
+    },
   };
 }

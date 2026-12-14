@@ -5,7 +5,7 @@ status: draft
 updated: 2026-12-13
 ---
 
-> **Can a wall make more particles?** [Watch iron break apart in aluminum](../collisions/?scene=wall&moment=impact). These new particles are **secondaries**. A shield can stop some particles and create others in the same collision.
+> **Can a wall make more particles?** [Watch iron break apart in aluminum](../collisions/?scene=wall&moment=impact). A nuclear reaction in the shield can release **secondary particles**, including neutrons and nuclear fragments. Some reach the cabin.
 
 ## Definition
 
