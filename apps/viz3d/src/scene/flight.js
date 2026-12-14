@@ -53,16 +53,28 @@ export function installFlight(app) {
           : isProbe(key)
             ? 1e-7
             : app.bodies[key].r_AU;
-  const defaultDist = (key) =>
-    key === 'earth'
-      ? 30 * R_E_AU
-      : key === 'sun'
-        ? 3.2
-        : key === 'moon'
-          ? 0.0012
-          : isProbe(key)
-            ? 0.35
-            : Math.max(90 * bodyRadiusAU(key), 0.004);
+  function defaultDist(key) {
+    if (key === 'earth') return 30 * R_E_AU;
+    if (key === 'sun') return 3.2;
+    if (isProbe(key)) return 0.35;
+    if (key === 'free') return 0.004;
+    // Frame the whole day side on the smaller axis, including Saturn's rings.
+    const { clientWidth: w, clientHeight: h } = app.three.canvas;
+    const span = key === 'saturn' ? 9.8 : 5.3;
+    return span * bodyRadiusAU(key) * Math.max(1, h / Math.max(1, w));
+  }
+  function planetView(key) {
+    const sun = new THREE.Vector3(...bodyPos(key)).negate().normalize();
+    const up = new THREE.Vector3(0, 0, 1);
+    sun.applyAxisAngle(up, -0.54);
+    // Keep the rings open to view even around Saturn's equinoxes.
+    if (key === 'saturn') {
+      up.applyQuaternion(app.bodies[key].group.quaternion);
+      const angle = sun.dot(up);
+      if (Math.abs(angle) < 0.44) sun.addScaledVector(up, (angle < 0 ? -0.5 : 0.5) - angle);
+    } else sun.addScaledVector(up, 0.22);
+    return sun.normalize();
+  }
   /** Unit vector a fraction k of the way from a to b along the great circle between them. */
   function slerpDir(a, b, k) {
     const ang = a.angleTo(b);
@@ -103,7 +115,9 @@ export function installFlight(app) {
         ? dirFrom(az, el ?? 20)
         : isProbe(key) && probePos(key, st.ms)
           ? probeViewDir(probePos(key, st.ms))
-          : camera.position.clone().normalize();
+          : !dist && Object.hasOwn(app.bodies, key)
+            ? planetView(key)
+            : camera.position.clone().normalize();
     if (instant) {
       const o = bodyPos(key);
       origin[0] = o[0];

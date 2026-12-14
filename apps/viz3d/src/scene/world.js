@@ -22,12 +22,11 @@ import {
 } from '../astro.js';
 import { PROBES } from '../spacecraft.js';
 import { parkerSpiral } from '../helio.js';
-import { EarthSystem, zSphere } from '../earth.js';
+import { EarthSystem } from '../earth.js';
+import { planet } from './planets.js';
 import { Station } from '../station.js';
 import { moonPos, probePos } from './probes3d.js';
 import { installProbeTracks } from './probetracks.js';
-
-const D2R = Math.PI / 180;
 
 /** Install the world on the app: publishes world, bodies, buildOrbits, earth, station; returns them and the frame steps. */
 export function installWorld(app) {
@@ -86,29 +85,13 @@ void main(){
   world.add(sunGlow);
 
   const bodies = {};
-  for (const p of PLANETS) {
+  for (const p of [...PLANETS, MOON]) {
     if (p.key === 'earth') continue;
-    const g = new THREE.Group();
-    const mesh = new THREE.Mesh(
-      zSphere(1, 48, 24),
-      new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.95, metalness: 0 }),
-    );
-    g.add(mesh);
-    if (p.key === 'saturn') {
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(1.24, 2.27, 96),
-        new THREE.MeshBasicMaterial({
-          color: 0xcdbb8f,
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: 0.55,
-        }),
-      );
-      ring.rotation.x = 26.7 * D2R;
-      g.add(ring);
-    }
-    world.add(g);
-    bodies[p.key] = { def: p, group: g, r_AU: p.r_km / AU_KM };
+    const body = planet(p, app.tier);
+    body.r_AU = p.r_km / AU_KM;
+    if (p.key === 'moon') body.magK = 0.0035;
+    world.add(body.group);
+    bodies[p.key] = body;
   }
   const orbitLines = new THREE.Group();
   world.add(orbitLines);
@@ -128,18 +111,6 @@ void main(){
   }
   buildOrbits();
 
-  // The Moon: a lit sphere at its true geocentric position, with its orbit over one sidereal month.
-  {
-    const g = new THREE.Group();
-    g.add(
-      new THREE.Mesh(
-        zSphere(1, 48, 24),
-        new THREE.MeshStandardMaterial({ color: MOON.color, roughness: 1, metalness: 0 }),
-      ),
-    );
-    world.add(g);
-    bodies.moon = { def: MOON, group: g, r_AU: MOON.r_km / AU_KM, magK: 0.0035 };
-  }
   const moonOrbit = new THREE.Line(
     new THREE.BufferGeometry(),
     new THREE.LineBasicMaterial({ color: 0x8a8780, transparent: true, opacity: 0.45, depthWrite: false }),
@@ -237,6 +208,7 @@ void main(){
     for (const [key, B] of Object.entries(bodies)) {
       const p = pos[key],
         m = B.magK ? (st.magnify ? Math.max(1, (B.magK * dist(p)) / B.r_AU) : 1) : mag(key, B.r_AU);
+      B.update(st.ms, p, pos.earth, st.focus === key || dist(p) < 45 * B.r_AU);
       B.group.position.set(p[0], p[1], p[2]);
       B.group.scale.setScalar(B.r_AU * m);
       dispR[key] = B.r_AU * m;

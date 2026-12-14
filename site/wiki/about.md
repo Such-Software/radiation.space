@@ -3,7 +3,7 @@ title: License, credits and privacy
 nav: License and credits
 summary: License, third-party software and data, data collection, and disclaimer.
 status: draft
-updated: 2026-11-22
+updated: 2026-12-13
 ---
 
 ## License
@@ -29,6 +29,18 @@ through the project repository.
 | Earth by day and by night (Blue Marble, Black Marble 2016)        | NASA Earth Observatory                  | Public domain                            |
 | IBM Plex typefaces                                                | IBM Corp.                               | SIL Open Font License 1.1                |
 | marked, wiki rendering                                            | marked contributors                     | MIT                                      |
+
+The Moon, Mercury, Venus atmosphere, Mars, Jupiter, Saturn, Uranus, Neptune and Saturn's
+rings use [Solar System Scope textures](https://www.solarsystemscope.com/textures/) by INOVE,
+licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We converted the
+globe maps from JPEG to WebP and kept the original ring PNG. These illustrations include
+enhanced colors and reconstructed terrain. The planets turn using the leading spin and pole
+terms from [JPL's planetary constants](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc).
+Cloud patterns are fixed to the maps. The Moon keeps its near side facing Earth.
+
+The Station is a schematic based on [NASA's configuration diagram](https://www.nasa.gov/wp-content/uploads/2023/12/iss-2024-calendar.pdf)
+and [roll-out array dimensions](https://www.nasa.gov/blogs/spacestation/2023/06/15/nasa-spacewalkers-finish-installing-roll-out-solar-array/).
+The displayed size is exaggerated. The panels track the Sun in an idealized pose.
 
 Tables produced with Geant4 and IRBEM are outputs of this project. Measurements used for
 validation belong to the collaborations that published them and are cited in

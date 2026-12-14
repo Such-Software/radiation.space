@@ -20,6 +20,12 @@ the bundles (as comments at the end of each script) or beside the files.
 - Earth by day (Blue Marble Next Generation, December, with topography and
   bathymetry) and by night (Black Marble 2016), in site/static/textures/.
   NASA Earth Observatory; public domain. Resized and recompressed.
+- Moon, Mercury, Venus atmosphere, Mars, Jupiter, Saturn, Uranus, Neptune
+  and Saturn ring textures by Solar System Scope (INOVE).
+  https://www.solarsystemscope.com/textures/
+  Creative Commons Attribution 4.0 International.
+  https://creativecommons.org/licenses/by/4.0/
+  Planet and Moon JPEGs recompressed as WebP. Ring PNG unchanged.
 - IBM Plex Sans and IBM Plex Mono, through the Fontsource packages. SIL Open
   Font License 1.1. Copyright IBM Corp.
 

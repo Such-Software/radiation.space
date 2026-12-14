@@ -101,6 +101,7 @@ export function installRenderer(app) {
   let glowProbe = { n: 0, t: 0 };
   function draw() {
     renderer.render(scene, camera);
+    app.station.drawForeground(renderer, camera);
     if (!st.glow) return;
     if (glowProbe) {
       const now = performance.now();
@@ -195,7 +196,14 @@ export function installRenderer(app) {
       H = canvas.clientHeight;
     if (!W || !H) return;
     if (shift.tick++ % 6 === 0) {
-      const { cx, cy } = phoneMq.matches ? uncovered(W, H) : { cx: W / 2, cy: H / 2 };
+      let { cx, cy } = phoneMq.matches ? uncovered(W, H) : { cx: W / 2, cy: H / 2 };
+      // Portrait tablets retain the desktop weather card. Leave a quarter of the
+      // viewport width on either side of a planet and keep the timeline clear.
+      if (!phoneMq.matches && H > W && app.bodies[st.focus]) {
+        const card = $('nowcard').getBoundingClientRect();
+        const room = W / 4 + 16;
+        if (card.right > cx - room) cy = Math.max(cy, Math.min(card.bottom + room, H - room - 80));
+      }
       shift.tx = W / 2 - cx;
       shift.ty = H / 2 - cy;
     }

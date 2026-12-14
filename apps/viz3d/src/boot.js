@@ -60,7 +60,7 @@ function bootLegacy(app, link) {
     const d = boot.dist ? +boot.dist : undefined;
     app.flyTo(st.focus, {
       dist: d,
-      az: boot.az ? +boot.az : app.isProbe(st.focus) ? undefined : 215,
+      az: boot.az ? +boot.az : app.isProbe(st.focus) || app.bodies[st.focus] ? undefined : 215,
       el: boot.el ? +boot.el : 22,
       instant: true,
     });
@@ -180,7 +180,11 @@ export function applyShare(app, share, { instant = false, place = true } = {}) {
           share.focus,
           cam
             ? { dist: cam.dist, az: cam.az, el: cam.el, instant }
-            : { az: app.isProbe(share.focus) ? undefined : 215, el: 22, instant },
+            : {
+                az: app.isProbe(share.focus) || app.bodies?.[share.focus] ? undefined : 215,
+                el: 22,
+                instant,
+              },
         );
       if (st.orbit !== share.orbit) {
         st.orbit = share.orbit;

@@ -95,7 +95,7 @@ export function installLabels(app) {
       x = p.x + dx,
       y = p.y - 9;
     const w = el._w || 7.5 * text.length + 8;
-    let vis = st.ctx.has('labels') && p.ok;
+    let vis = st.ctx.has('labels') && p.ok && !(st.focus === key && app.bodies[key]);
     // The first label placed in a frame keeps its spot; a later one that would overlap it is hidden.
     if (vis && (hudCovers(x, y, w, 18) || labelHits(x, y, w))) vis = false;
     if (vis) labelRects.push({ x, y, w });

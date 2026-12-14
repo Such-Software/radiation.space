@@ -191,10 +191,17 @@ export function installEarthSats(app) {
       const d = sat3.distanceTo(camera.position),
         pr = app.project([sat3.x, sat3.y, sat3.z]);
       // the station model, when following the ISS orbit or close to it
-      // Drawn at up to 170 px, but never wider than 12 % of Earth's on-screen radius, so it stays a
-      // detail beside the planet when zoomed out; below 28 px the orbit marker takes over.
-      const issPx = Math.min(170, earthScr ? 0.12 * earthScr.r : 170);
+      // Keep the orbit overview small. Inside the ISS chase distance let the
+      // viewer zoom in to inspect the modules and arrays, even in portrait.
+      const short = Math.min(canvas.clientWidth, canvas.clientHeight);
+      const overview = Math.min(170, earthScr ? 0.12 * earthScr.r : 170);
+      const chase = (0.3 * R_E_AU * sE) / d;
+      const issPx =
+        st.follow === app.ISS_KEY
+          ? Math.max(Math.min(overview, short * 0.36), Math.min(0.66 * short, short * 0.27 * chase))
+          : overview;
       issOn = st.orbit === app.ISS_KEY && (st.follow === app.ISS_KEY || d < 0.6 * R_E_AU * sE) && issPx >= 28;
+      const hid = earthScr && Math.hypot(pr.x - earthScr.x, pr.y - earthScr.y) < earthScr.r && d > earthScr.d;
       if (issOn) {
         const p0 = satEcl(app.ISS_KEY, st.ms, 1),
           p1 = satEcl(app.ISS_KEY, st.ms + 1000, 1);
@@ -205,12 +212,13 @@ export function installEarthSats(app) {
           sun: new THREE.Vector3(-eP[0], -eP[1], -eP[2]),
           pxSize: (2 * d * Math.tan((camera.fov * D2R) / 2)) / canvas.clientHeight,
           targetPx: issPx,
+          foreground: st.follow === app.ISS_KEY && !app.flight && !hid && chase > 0.6,
         });
       }
-      const hid = earthScr && Math.hypot(pr.x - earthScr.x, pr.y - earthScr.y) < earthScr.r && d > earthScr.d;
       if (pr.ok && !hid) {
         mkOn = true;
-        mk.style.transform = `translate(${pr.x}px, ${pr.y}px)`;
+        const clearance = app.station.shown ? issPx * 0.54 : 0;
+        mk.style.transform = `translate(${pr.x}px, ${pr.y + clearance}px)`;
         mk.firstChild.textContent = app.station.shown
           ? 'ISS · not to scale'
           : st.follow

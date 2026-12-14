@@ -111,6 +111,7 @@ export async function loadGlobeMaps(
   material,
   { tier = 'full', anisotropy = 8, base = document.baseURI } = {},
 ) {
+  if (new URL(base).protocol === 'file:') return false; // Standalone HTML keeps the drawn map.
   // decoded off the main thread, so a frame is not held up by a 4096-pixel image
   const loader = new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY' });
   const get = (file) =>
