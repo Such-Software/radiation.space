@@ -16,6 +16,21 @@
       tabindex="0"
       aria-label="3D view of the solar system with radiation populations. Click a planet to fly to it."
     ></canvas>
+    <section id="storm-guide" aria-label="Guided solar storm" hidden>
+      <header>
+        <span id="storm-clock"></span>
+        <div>
+          <button type="button" id="storm-play">Pause</button>
+          <button type="button" id="storm-skip">Skip</button>
+        </div>
+      </header>
+      <p id="storm-copy" aria-live="polite"></p>
+      <div id="storm-progress"></div>
+    </section>
+    <div id="probe-mode" hidden>
+      <span role="status">Choose a point in space</span>
+      <button type="button" class="btn" id="probe-cancel">Cancel</button>
+    </div>
     <div id="labels"></div>
     <div id="scmark"><span></span></div>
     <div id="pinmk" aria-hidden="true">
@@ -183,6 +198,10 @@
       <div class="pop" id="sharepop" role="dialog" aria-labelledby="sp-title" hidden></div>
       <div class="pop" id="moremenu" role="menu" aria-label="More" hidden>
         <button type="button" role="menuitem" data-act="tour">Take the tour<kbd>T</kbd></button>
+        <button type="button" role="menuitem" data-act="storm">
+          Watch a solar storm<span class="mm-sub">simulation</span>
+        </button>
+        <button type="button" role="menuitem" data-act="probe">Probe a point<kbd>P</kbd></button>
         <!--online-->
         <a role="menuitem" href="{{root}}collisions/"
           >Cosmic ray collisions <span class="mm-sub">replay</span></a
@@ -459,6 +478,14 @@
           <h2 id="dr-name">ISS</h2>
           <span class="dr-detail" id="dr-detail"></span>
         </div>
+        <button
+          type="button"
+          class="btn"
+          id="dr-probe"
+          data-tip="Choose a point in space for Dose and spectra (P)"
+        >
+          Probe
+        </button>
         <button type="button" class="x" id="dr-x" aria-label="Close Dose and spectra">×</button>
       </div>
       <div class="dr-where" id="dr-where"></div>
@@ -552,10 +579,7 @@
           </tr>
           <tr>
             <td>hover</td>
-            <td>
-              explanations for every control and body. Near Earth, rest the cursor anywhere for the local L
-              shell, belt flux and cosmic-ray cutoff.
-            </td>
+            <td>see object names. Near Earth, press and hold empty space for a probe reading.</td>
           </tr>
           <tr>
             <td><kbd>0</kbd>–<kbd>9</kbd></td>
@@ -581,8 +605,8 @@
             <td>slower / faster</td>
           </tr>
           <tr>
-            <td>click empty space</td>
-            <td>place a pin: Dose and spectra evaluates a person and a silicon chip at that point</td>
+            <td><kbd>P</kbd> or More → Probe a point</td>
+            <td>Choose a point for Dose and spectra. Click empty space again to clear the pin.</td>
           </tr>
           <tr>
             <td><kbd>Esc</kbd>, or click the body in focus</td>

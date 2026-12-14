@@ -17,7 +17,7 @@
     </section>
     <main inert>
       <canvas
-        aria-label="Three-dimensional particle tracks. Drag to orbit, scroll or pinch to zoom. Tap a track to identify it."
+        aria-label="Three-dimensional particle tracks. Drag to orbit, scroll or pinch to zoom. Tap a track for its history."
         tabindex="0"
       ></canvas>
       <header>
@@ -44,6 +44,16 @@
           ><span>Legend</span>
         </button>
       </header>
+      <section id="history" aria-label="Particle history" hidden>
+        <div id="historyActions">
+          <button id="replayChain">Replay chain</button>
+          <button id="dismiss" aria-label="Close history">
+            <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        </div>
+        <div id="tree"></div>
+        <div id="reading"></div>
+      </section>
       <section id="intro">
         <select aria-label="Incoming particle" id="beam"></select>
         <h1></h1>
@@ -51,6 +61,7 @@
       </section>
       <label id="stretch"><input id="spread" type="checkbox" /><span>3× width</span></label>
       <div id="key" aria-label="Track colors"></div>
+      <button id="explore">Explore a track</button>
       <div id="camera">
         <button id="near" aria-label="Zoom in" title="Zoom in">
           <svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16" /></svg>
@@ -58,7 +69,7 @@
         <button id="far" aria-label="Zoom out" title="Zoom out">
           <svg viewBox="0 0 24 24"><path d="M4 12h16" /></svg>
         </button>
-        <button id="reset" aria-label="Reset view" title="Reset view">
+        <button id="reset" aria-label="Restore cinematic camera" title="Restore cinematic camera">
           <svg viewBox="0 0 24 24"><path d="M3 9V4m0 5h5M3 9a9 9 0 1 1 2 9" /></svg>
         </button>
       </div>
@@ -84,7 +95,7 @@
       <p id="model"></p>
       <p id="details"></p>
       <p>Geant4 replay · fixed seed.</p>
-      <p>Tap a track to identify it. Scroll to zoom. Shift-drag to pan.</p>
+      <p>Tap a track for its history. Scroll to zoom. Shift-drag to pan.</p>
       <!--online-->
       <a id="guide" href="{{root}}wiki/collisions.html">Read the guide ↗</a>
       <!--/online-->

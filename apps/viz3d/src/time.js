@@ -96,7 +96,8 @@ export function installTime(app) {
    * while playing. A paused live clock that has fallen out of the live window leaves live.
    */
   function update({ dt }) {
-    if (st.live) {
+    if (app.storm?.active) app.storm.update(dt);
+    else if (st.live) {
       if (st.playing) st.ms = Date.now();
       else if (!staysLive(st, Date.now())) {
         app.setLive(false);

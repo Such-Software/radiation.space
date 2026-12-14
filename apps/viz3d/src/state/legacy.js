@@ -37,6 +37,7 @@ export const BOOT_KEYS = [
   'rate',
   'pause',
   'hint',
+  'watch',
   'tour',
   'welcome',
   'follow',

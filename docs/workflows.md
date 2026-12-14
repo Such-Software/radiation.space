@@ -305,9 +305,12 @@ starts its recorded event unless reduced motion is enabled. Direct links can spe
 The particle keys match Geant4 names (`Fe56`, `proton`, `alpha`, `gamma`).
 
 - Drag the timeline to seek. Drag the scene to orbit, Shift-drag to pan, and
-  scroll or pinch to zoom. Reset view restores the camera.
+  scroll or pinch to zoom. Manual framing persists across replays and projectile changes
+  on the same target. The curved arrow restores the cinematic camera.
 - Hover while paused to read the particle name and kinetic energy at birth. Tap a track to
-  pause and pin the readout. Tap empty space to clear it.
+  pause and open its history. Use **Replay chain** to follow its ancestors at variable
+  speed. The URL saves the selected track by event-local ID, for example
+  `/collisions/?scene=atmosphere&particle=proton&track=5901`. Tap empty space to clear it.
 - Open **Legend** to highlight a family. The original iron-on-aluminum and
   proton-in-air events also have guided traces. The air view expands horizontal
   distances by three, or twelve in the pair close-up. Clear the width checkbox for

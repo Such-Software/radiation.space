@@ -9,7 +9,7 @@ import { PLANETS, helio, R_E_AU, R_SUN_AU, MOON } from '../astro.js';
 import { PROBE_BY_KEY } from '../spacecraft.js';
 import { ORBIT_BY_KEY } from '../orbits.js';
 import { moonPos, probePos } from './probes3d.js';
-import { smooth } from './populations.js';
+import { flightFrame } from './motion.js';
 import { expose } from '../app.js';
 
 const D2R = Math.PI / 180;
@@ -101,6 +101,11 @@ export function installFlight(app) {
     return s.multiplyScalar(0.72).addScaledVector(side, 0.6).addScaledVector(up, 0.35).normalize();
   }
   function flyTo(key, { dist, az, el, instant = false, dur = 1.8, onDone = null } = {}) {
+    app.storm?.stop();
+    app.cancelProbe();
+    controls.enabled = true;
+    app.cancelZoom();
+    instant ||= app.reducedMotion;
     if (st.follow) {
       st.follow = null;
       prevU = null;
@@ -159,6 +164,11 @@ export function installFlight(app) {
   function follow(key, { instant = false } = {}) {
     const o = ORBIT_BY_KEY[key];
     if (!o) return;
+    app.storm?.stop();
+    app.cancelProbe();
+    controls.enabled = true;
+    app.cancelZoom();
+    instant ||= app.reducedMotion;
     if (st.orbit !== key) {
       st.orbit = key;
       app.probe.setOrbit(key);
@@ -215,17 +225,11 @@ export function installFlight(app) {
       tgt = [tgt[0] + satOff[0], tgt[1] + satOff[1], tgt[2] + satOff[2]];
     }
     if (flight) {
-      flight.t = Math.min(1, flight.t + dt / (flight.dur || 1.8));
-      const k = smooth(flight.t);
-      // Zooming in, the target arrives early so it is in view while the camera closes in; zooming
-      // out, the camera pulls back first and then moves.
-      const ko =
-        flight.d1 < flight.d0
-          ? smooth(Math.min(1, flight.t / 0.6))
-          : smooth(Math.max(0, (flight.t - 0.4) / 0.6));
-      for (let i = 0; i < 3; i++) origin[i] = flight.o0[i] + (tgt[i] - flight.o0[i]) * ko;
-      const d = Math.exp(Math.log(flight.d0) + (Math.log(flight.d1) - Math.log(flight.d0)) * k);
-      camera.position.copy(slerpDir(flight.dir0, flight.dir1, k).multiplyScalar(d));
+      if (!app.storm.active || st.playing) flight.t = Math.min(1, flight.t + dt / (flight.dur || 1.8));
+      const span = Math.hypot(...tgt.map((x, i) => x - flight.o0[i]));
+      const { k, move, distance } = flightFrame(flight.t, flight.d0, flight.d1, span);
+      for (let i = 0; i < 3; i++) origin[i] = flight.o0[i] + (tgt[i] - flight.o0[i]) * move;
+      camera.position.copy(slerpDir(flight.dir0, flight.dir1, k).multiplyScalar(distance));
       controls.enabled = false;
       if (flight.t >= 1) {
         const done = flight.onDone;
@@ -238,6 +242,7 @@ export function installFlight(app) {
       origin[1] = tgt[1];
       origin[2] = tgt[2];
     }
+    app.storm.frame();
     Object.assign(F, { tgt, satOff });
   }
   /** Frame step 7: the chase camera turns with the spacecraft around Earth. */
@@ -250,7 +255,30 @@ export function installFlight(app) {
       prevU = u;
     }
   }
-  const api = { origin, NAV, isProbe, bodyPos, bodyRadiusAU, flyTo, freeView, camView, follow, stopFollow };
+  function interruptFlight() {
+    if (!flight && !app.storm?.active) return;
+    app.storm?.stop();
+    flight = null;
+    controls.enabled = true;
+    const goal = bodyPos(st.focus);
+    if (st.follow || goal.some((x, i) => x !== origin[i])) {
+      st.free = [...origin];
+      flyTo('free', { dist: camera.position.length(), instant: true });
+    }
+  }
+  const api = {
+    interruptFlight,
+    origin,
+    NAV,
+    isProbe,
+    bodyPos,
+    bodyRadiusAU,
+    flyTo,
+    freeView,
+    camView,
+    follow,
+    stopFollow,
+  };
   Object.assign(app, api);
   expose(app, {
     flight: { get: () => flight, set: (v) => (flight = v) },

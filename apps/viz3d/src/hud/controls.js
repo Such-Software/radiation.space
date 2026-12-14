@@ -245,7 +245,8 @@ export function installControls(app) {
         if (p.rate) app.setRate(p.rate);
       } else if (p.rate > 60) offerRate(p.rate);
     }
-    if (p.focus)
+    if (fly && name === 'Solar storm') app.storm.start();
+    else if (p.focus)
       app.flyTo(p.focus, {
         dist: p.dist,
         az: p.dist ? (p.focus === 'earth' ? 205 : 255) : undefined,

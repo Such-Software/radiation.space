@@ -1,11 +1,13 @@
 """Contract shared by radiation.space, the Hall of Particles and film renders."""
+from collections import Counter
+from hashlib import sha256
 import json
 import math
 from pathlib import Path
 
 import pytest
 
-from scripts.build_cascade_events import DEFAULTS, PRESETS, SEEDS, atmosphere, clip, filename, simplify
+from scripts.build_cascade_events import DEFAULTS, PRESETS, SEEDS, atmosphere, clip, family, filename, simplify
 
 
 def test_air_column():
@@ -72,3 +74,43 @@ def test_recorded_event(repo_dir, scene, projectile):
                      if t["species"] in ("mu+", "mu-") and t["points"][-1][2] == 0]
             assert len(muons) == 2
             assert math.dist(*muons) == pytest.approx(3623, abs=1)
+
+
+@pytest.mark.parametrize("scene, target, daughters, window", [
+    ("wall", (13, 27, "Al27"), 38, 2447),
+    ("atmosphere", (7, 14, "N14"), 20, 48678),
+])
+def test_secondary_clock(repo_dir, scene, target, daughters, window):
+    root = Path(repo_dir) / "site" / "static"
+    raw = (root / "events" / f"{scene}.json").read_bytes()
+    event = json.loads(raw)
+    tally = json.loads((root / "tallies" / f"{scene}.json").read_bytes())
+    assert tally["eventSha256"] == sha256(raw).hexdigest()
+    assert tally["seed"] == event["provenance"]["seed"]
+    assert tally["id"] == scene and tally["schema"] == 1
+    assert tally["durationNs"] == event["durationNs"]
+    assert tally["impactNs"] == event["impactNs"]
+    assert tally["impactTarget"] == dict(zip(("Z", "A", "species"), target))
+    assert tally["impactDaughters"] == sum(tally["impactProducts"].values()) == daughters
+
+    # Compare speed recorded at launch with both relativity and the first replay segment.
+    mass = tally["primaryMassMeV"]
+    beta = math.sqrt(1 - (mass / (mass + event["primary"]["energyMeV"]))**2)
+    a, b = event["tracks"][0]["points"][:2]
+    assert tally["primaryBeta"] == pytest.approx(beta, abs=1e-12)
+    assert tally["primarySpeedKms"] == pytest.approx(beta * 299792.458, abs=1e-6)
+    assert math.dist(a[1:], b[1:]) / (b[0]-a[0]) == pytest.approx(beta * .299792458, rel=1e-6)
+
+    times, indices = tally["timesNs"], tally["familyIndices"]
+    assert times == sorted(times) and 0 <= times[0] <= times[-1] <= event["durationNs"]
+    assert len(times) == len(indices) == tally["windowSecondaries"] == window
+    assert times.count(event["impactNs"]) == daughters
+    groups = tally["families"]
+    assert sum(g["total"] for g in groups) == tally["totalSecondaries"] == event["provenance"]["simulatedTracks"] - 1
+    assert sum(g["displayed"] for g in groups) == tally["displayedSecondaries"] == len(event["tracks"]) - 1
+    assert Counter(indices) == Counter({i: g["window"] for i, g in enumerate(groups) if g["window"]})
+    assert all(g["total"] >= g["window"] >= g["displayed"] for g in groups)
+    # Multiplicity matters when many siblings are born in the same step.
+    births = Counter((time, groups[i]["name"]) for time, i in zip(times, indices))
+    shown = Counter((t["points"][0][0], family(t["species"])) for t in event["tracks"] if t["parent"])
+    assert not (shown - births)

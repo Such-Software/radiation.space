@@ -51,10 +51,15 @@ export function installKeys(app) {
     // Space and Enter belong to the control that has the focus: without this, Space on a focused
     // button pressed the button and toggled the clock as well.
     if ((e.code === 'Space' || e.key === 'Enter') && pressable(e.target)) return;
+    if (app.storm?.active && e.code !== 'Space' && e.key !== 'Tab' && e.key !== 'Shift') {
+      if (e.key === 'Escape') return app.storm.skip();
+      if (e.key.length === 1) app.interruptFlight();
+    }
     if (e.key === 'Escape') {
       // the topmost first: a popover, the help, a drawer or sheet, the Now card's Details, then
       // the tour, the card, the pin, following and the focus (live-ux 12.1)
       if (closePop()) return;
+      if (!$('probe-mode').hidden) return app.cancelProbe();
       if ($('help').classList.contains('open')) $('help').classList.remove('open');
       else if (app.drawer.isOpen()) app.drawer.close();
       else if (document.body.dataset.left) app.setLeft(false);
@@ -67,6 +72,7 @@ export function installKeys(app) {
       else if (st.focus !== 'free') app.freeView();
       return;
     }
+    if (e.key.toLowerCase() === 'p' && !e.repeat) return rs.actions.probe();
     if (app.tour && e.key === 'ArrowRight') {
       app.tourStep(app.tour.i + 1);
       return;

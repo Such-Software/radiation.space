@@ -141,6 +141,7 @@ function bootV2(app, link) {
  */
 export function applyShare(app, share, { instant = false, place = true } = {}) {
   const { st, $ } = app;
+  app.storm?.stop();
   // Clock. Live is the present with measured conditions; otherwise the moment, rate and play state.
   if (share.live) {
     if (!st.live) app.goLive();

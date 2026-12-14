@@ -185,7 +185,7 @@ export function installTimePanel(app) {
         return `<li><button type="button" data-k="${k}" title="${esc(sub)}">${esc(E.label.replace(/\s*\(.*\)$/, ''))}</button></li>`;
       })
       .join('')}</ul>` +
-    `<p class="tp-note">The model's version of each event: its measured proton spectrum, released by its recorded flare at the flare's date. The camera stays where it is.</p></section>` +
+    `<p class="tp-note">The model's version of each event: its measured proton spectrum, released by its recorded flare at the flare's date. Watch the flare, or skip to the wide view.</p></section>` +
     `<section class="tp-sec"><h3>Any date</h3><form class="tp-date" id="tp-date"><input type="text" id="tp-when" autocomplete="off" spellcheck="false" placeholder="YYYY-MM-DD HH:MM" aria-label="Date and time, UTC, 24-hour: year-month-day hours:minutes" /><span class="tp-utc">UTC</span><button type="submit" class="btn sm">Go</button></form>` +
     `<p class="tp-note">1800 to 2050. Before our record and in the future: modeled only.</p></section>`;
   el.setAttribute('aria-labelledby', 'tp-title');
@@ -662,13 +662,13 @@ export function installTimePanel(app) {
     });
   }
 
-  /** Start reference event `key` at its flare's time, its own flare drawn, the camera kept. */
+  /** Start reference event `key` at its flare's time with a guided view. */
   function simulateStorm(key) {
     const f = eventFlare(key);
     const own = drawnFlare(key, st.event.flare) || { flare: st.event.flare, west: st.event.west };
     app.setEvent({ key, ...own });
     if (f) app.setTime(f.ms);
-    app.simulateEvent({ rate: 600 });
+    app.applyPreset('Solar storm');
   }
 
   el.addEventListener('click', (e) => {

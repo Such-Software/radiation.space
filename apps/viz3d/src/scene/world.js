@@ -23,6 +23,7 @@ import {
 import { PROBES } from '../spacecraft.js';
 import { parkerSpiral } from '../helio.js';
 import { EarthSystem } from '../earth.js';
+import { solarSurface } from './solar.js';
 import { planet } from './planets.js';
 import { Station } from '../station.js';
 import { moonPos, probePos } from './probes3d.js';
@@ -34,41 +35,15 @@ export function installWorld(app) {
   const { scene, camera, controls, sunLight } = app.three;
   const world = new THREE.Group();
   scene.add(world); // heliocentric objects, shifted by -origin
-  const sunMat = new THREE.ShaderMaterial({
-    uniforms: { uT: { value: 0 } },
-    vertexShader: `#include <common>
-#include <logdepthbuf_pars_vertex>
-varying vec3 vN; varying vec3 vP; void main(){ vN = normalize(normalMatrix * normal); vP = position;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  #include <logdepthbuf_vertex>
-}`,
-    fragmentShader: `#include <common>
-#include <logdepthbuf_pars_fragment>
-uniform float uT; varying vec3 vN; varying vec3 vP;
-float h(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
-float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
-void main(){
-  #include <logdepthbuf_fragment>
-  float mu = clamp(abs(vN.z), 0.0, 1.0);
-  float limb = 0.35 + 0.65 * pow(mu, 0.45);
-  vec3 q = normalize(vP) * 9.0;
-  float g = 0.65 * n3(q + uT * 0.02) + 0.35 * n3(q * 2.3 - uT * 0.03);
-  vec3 c = mix(vec3(1.0, 0.55, 0.18), vec3(1.0, 0.92, 0.7), g) * limb;
-  gl_FragColor = vec4(c, 1.0);
-}`,
-  });
-  const sun = new THREE.Mesh(new THREE.SphereGeometry(R_SUN_AU, 64, 32), sunMat);
-  sun.layers.enable(1); // GLOW
-  world.add(sun);
+  const sun = solarSurface(world);
   const glowTex = (() => {
     const c = document.createElement('canvas');
     c.width = c.height = 256;
     const g = c.getContext('2d');
     const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
     gr.addColorStop(0, 'rgba(255,220,160,0.9)');
-    gr.addColorStop(0.15, 'rgba(255,170,80,0.35)');
+    gr.addColorStop(0.11, 'rgba(255,145,35,0.38)');
+    gr.addColorStop(0.17, 'rgba(255,90,15,0.065)');
     gr.addColorStop(1, 'rgba(255,140,40,0)');
     g.fillStyle = gr;
     g.fillRect(0, 0, 256, 256);
@@ -191,7 +166,7 @@ void main(){
     world.position.set(-app.origin[0], -app.origin[1], -app.origin[2]);
     sunLight.position.set(-app.origin[0], -app.origin[1], -app.origin[2]);
     const camDist = camera.position.length();
-    controls.minDistance = st.follow ? 3e-7 : app.bodyRadiusAU(st.focus) * 1.15;
+    controls.minDistance = app.flight ? 1e-8 : st.follow ? 3e-7 : app.bodyRadiusAU(st.focus) * 1.15;
     const camW = [
       camera.position.x + app.origin[0],
       camera.position.y + app.origin[1],
@@ -201,9 +176,16 @@ void main(){
     const mag = (key, R) => (st.magnify ? Math.max(1, (0.006 * dist(pos[key])) / R) : 1);
 
     const sSun = st.magnify ? Math.max(1, (0.0035 * dist([0, 0, 0])) / R_SUN_AU) : 1;
-    sun.scale.setScalar(sSun);
+    sun(
+      sSun,
+      dist(pos.sun),
+      app.storm.active ? app.storm.elapsed : st.flow,
+      st.event.lonSrc || 0,
+      app.storm.flash,
+      +app.storm.active,
+    );
     sunGlow.scale.setScalar(R_SUN_AU * sSun * 9);
-    sunMat.uniforms.uT.value = st.flow;
+
     const dispR = { sun: R_SUN_AU * sSun };
     for (const [key, B] of Object.entries(bodies)) {
       const p = pos[key],
@@ -234,7 +216,10 @@ void main(){
     earth.context.orbits.visible = st.ctx.has('sats') && near;
     // Planet orbits and the Parker spiral fade out as the camera closes in on a body: seen from inside
     // the ecliptic, at planetary distances, they are long straight lines across the whole view.
-    const helioFade = Math.min(1, Math.max(0, (Math.log10(camDist) + 2.3) / 1.0));
+    const helioFade = Math.min(
+      1,
+      Math.max(0, (Math.log10(camDist) + (st.focus === 'sun' ? 1.1 : 2.3)) / 1.0),
+    );
     orbitLines.visible = st.ctx.has('orbits') && helioFade > 0.02;
     orbitLines.children.forEach((l) => {
       l.material.opacity = 0.55 * helioFade;

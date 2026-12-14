@@ -40,7 +40,7 @@ function layout() {
   const sizes = new Set();
   let words = 0,
     runs = 0;
-  if (!modal) {
+  if (!modal && visible(document.querySelector('#beam'))) {
     const beam = document.querySelector('#beam');
     words += beam.selectedOptions[0].textContent.split(/\s+/).length;
     runs++;
@@ -137,8 +137,37 @@ try {
       await page.keyboard.press('ArrowRight');
       assert.equal(await page.locator('#clock').textContent(), rewind);
       await page.locator('input[type=range]').press('End');
-      assert.equal(await page.locator('#count').textContent(), id === 'wall' ? '332 tracks' : '1,641 tracks');
+      assert.equal(
+        await page.locator('#count').textContent(),
+        id === 'wall' ? '2,447 created · 332 tracks' : '48,678 created · 1,641 tracks',
+      );
       await test('end');
+      await page.click('#explore');
+      await test('history');
+      const selected = page.locator('#tree [aria-pressed=true]');
+      assert.equal(await selected.getAttribute('data-track'), id === 'wall' ? '340' : '5901');
+      await page.screenshot({ path: path.join(out, width + '-' + id + '-history.png'), scale: 'css' });
+      await page.click('#replayChain');
+      await page.waitForFunction(
+        () =>
+          document.querySelector('#tree [data-current]') ||
+          +document.querySelector('input[type=range]').value > 5,
+      );
+      await page.click('#play');
+      await page.click('#tree button[data-track]');
+      await test('jump');
+      await page.click('#dismiss');
+      await page.click('#reset');
+      await page.click('#near');
+      await page.locator('input[type=range]').press('End');
+      const pose = async () => page.locator('#reset').getAttribute('data-manual');
+      assert.equal(await pose(), 'true');
+      await page.click('#play');
+      await page.waitForTimeout(150);
+      assert.equal(await pose(), 'true');
+      await page.click('#play');
+      await page.click('#reset');
+      assert.equal(await pose(), null);
       await page.click('#info');
       await page.click('#colors button');
       await page.locator('input[type=range]').press('End');

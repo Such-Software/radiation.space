@@ -3,7 +3,7 @@ title: Using the explorers
 nav: Using the explorers
 summary: Controls of the 3D explorer and the spectrum explorer, and the self-contained offline copies.
 status: draft
-updated: 2026-11-22
+updated: 2026-12-13
 ---
 
 ## 3D explorer
@@ -30,7 +30,7 @@ highlights and the opening flight.
 | Orbit, zoom, pan    | Drag; scroll or pinch; right-drag                                                                         |
 | Fly to a body       | Click a planet, its label or the top bar; keys `0` to `9`                                                 |
 | Approach            | Double-click                                                                                              |
-| Dose at a point     | Click empty space to place a pin                                                                          |
+| Dose at a point     | Choose **More → Probe a point** or press `P`, then click to place a pin                                   |
 | Set the probe orbit | Near Earth, click an orbit ring                                                                           |
 | Follow a spacecraft | Double-click its ring, or `F`; `Esc` stops                                                                |
 | Simulation clock    | The timeline: play or pause (`Space`), the speed menu (`,` and `.`), Go live (`L`), the date (time panel) |
@@ -74,15 +74,21 @@ measurements [@berger_2016]. The Spectra tab gives the spectra, from the same mo
 spectrum explorer; near Earth it uses the Kp NOAA measures while the view is live. See
 [dose](dose.md).
 
-**Simulated storms.** The time panel lists the reference solar particle events. Each sets the
-clock to its flare, as NOAA recorded it, and releases photons, neutrons and protons from the Sun at
-their physical speeds; the camera stays where it is. A chip above the timeline shows the event and
-its clock, and opens the flare's class and site: the recorded flare, or an illustrative one you
-draw instead. "Simulate a solar event here" in the Dose tab starts the chosen event at the clock's
-time.
+**Simulated storms.** [Watch a solar storm](../?watch=storm) or choose **More → Watch a solar storm**.
+The camera moves in toward a region of strong magnetic activity. The opening compresses
+hours of changes into seconds. Its colors illustrate how hot loops can vary in extreme
+ultraviolet light before a flare, as seen in
+[NASA observations](https://science.nasa.gov/science-research/heliophysics/nasa-solar-observatory-sees-coronal-loops-flicker-before-big-flares/).
+This scene illustrates a possible sequence. It cannot predict a flare.
 
-**Near Earth.** A cursor readout gives the local L shell, trapped flux and cosmic-ray cutoff (on
-a touch screen, a long press). Seven rings mark the reference orbits, from a Space Station orbit
+At the burst, the simulation clock starts. Watch light race ahead of neutrons and
+charged particles as the view widens. Drag to take over the camera or choose **Skip**
+for the wide view. The time panel also offers historical events. To keep the camera
+where it is, choose **Simulate a solar event here** in the Dose tab.
+
+**Near Earth.** Press and hold empty space to sample the model on the plane through
+Earth's center facing the camera. The reading gives altitude and, inside the modeled
+belts, the local L shell, trapped flux and proton cutoff. Seven rings mark the reference orbits, from a Space Station orbit
 to geostationary transfer. The magnetopause and the bow shock are drawn on the side facing the
 Sun; the label at the magnetopause's nose gives its distance in Earth radii, with "live" while the
 solar wind measured at L1 sets it.

@@ -244,3 +244,48 @@ outside the playback window.
   parent stopped. The last sample may be a world crossing or a time-window cut.
 - Straight segments interpolate condensed transport steps. The display omits microscopic
   interactions and should not be used to measure velocity, energy loss or interaction rates.
+
+### Secondary birth clocks for the two film events
+
+Run these from `engine/` in the Geant4 environment to regenerate both the default
+replay files and their separate time series.
+
+```sh
+python scripts/build_cascade_events.py atmosphere --tallies ../site/static/tallies
+python scripts/build_cascade_events.py wall --tallies ../site/static/tallies
+```
+
+The stepping action reads the secondaries created in each simulation step. Before
+writing a tally it checks every birth time and species, including multiplicities,
+against the first step of every nonprimary track. Both runs agree exactly. These
+are particles Geant4 creates explicitly under the production cuts. Continuous
+energy losses do not generate an entry for every ionized atom.
+
+| Quantity | Iron in aluminum | Proton in air |
+| --- | --- | --- |
+| Initial speed as a fraction of light speed | 0.87621946 | 0.99993281 |
+| Target nucleus at primary inelastic vertex | Aluminum-27 | Nitrogen-14 |
+| Immediate products of that interaction | 38 | 20 |
+| All secondary births by 4 ns or 137 µs | 2,447 | 48,678 |
+| Displayed secondaries within that time | 331 | 1,640 |
+| Secondary births over the complete run | 2,591 | 50,539 |
+
+The table excludes the incoming particle from all counts. A birth is counted even
+if the particle later decays, stops, or never leaves the material. At the wall,
+354 secondaries are already born before the iron's nuclear collision. Only 49
+tracks cross the lower face by 4 ns. Neither value is a dose.
+
+The binding does not expose the target isotope directly. At the first inelastic
+vertex, the primary ends. Sum the charge and baryon number of that process's
+immediate products and subtract the incoming projectile. For the air run,
+the products total 8 elementary charges and 15 baryons. Subtracting the proton
+leaves 7 and 14. For the wall, subtracting 26 and 56 from 39 and 83 leaves 13
+and 27. The launch speed recorded at the first step is checked against the
+relativistic kinetic energy relation and the initial segment in the replay.
+
+The tally file shares the replay filename and identifies the exact event by
+`eventSha256`. Each element of `timesNs` is one birth inside the replay window.
+Count entries less than or equal to the clock for a cumulative total. The
+parallel `familyIndices` array indexes `families` from zero. Each family gives
+its complete, in-window and displayed counts as `total`, `window` and `displayed`.
+Later births are included only in complete totals.

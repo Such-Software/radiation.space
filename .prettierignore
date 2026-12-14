@@ -24,3 +24,4 @@ engine/
 
 # Playback tracks from engine/scripts/build_cascade_events.py
 site/static/events/
+site/static/tallies/

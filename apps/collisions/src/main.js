@@ -8,8 +8,11 @@ import wallGamma from '../../../site/static/events/wall-gamma.json';
 import airIron from '../../../site/static/events/atmosphere-Fe56.json';
 import airAlpha from '../../../site/static/events/atmosphere-alpha.json';
 import airGamma from '../../../site/static/events/atmosphere-gamma.json';
-import { picker, describe, projectiles } from './inspect.js';
-import { cabinModel } from './cabin.js';
+import airTally from '../../../site/static/tallies/atmosphere.json';
+import wallTally from '../../../site/static/tallies/wall.json';
+import { indexEvent, lineage, chainClock, samplePath } from './history.js';
+import { picker, describe, projectiles, particleName, birthEnergy } from './inspect.js';
+import { cabinModel, roofFrame } from './cabin.js';
 import { family, counts, colors, entries, started } from './tracks.js';
 import { lead, ribbons, flare } from './light.js';
 import { backdrop, slab } from './environment.js';
@@ -45,6 +48,7 @@ orbit.zoomSpeed = 0.9;
 orbit.screenSpacePanning = true;
 orbit.touches.TWO = T.TOUCH.DOLLY_PAN;
 const uniforms = {
+  historyOn: { value: false },
   selected: { value: -1 },
   focus: { value: -1 },
   shower: { value: false },
@@ -78,10 +82,145 @@ function identify(index) {
   canvas.style.cursor = track ? 'pointer' : '';
   schedule();
 }
+let tree,
+  trails,
+  branch,
+  run,
+  tally,
+  free = false;
+const panel = $('#history');
 function clearTrack() {
-  pinned = false;
+  if (pinned) {
+    if (run) {
+      playback(false);
+      directed = false;
+    }
+    linkTrack(null);
+    panel.hidden = true;
+    $('main').classList.remove('inspecting');
+    uniforms.historyOn.value = false;
+    pinned = false;
+    if (!free) updateView();
+    run = null;
+    branch = null;
+    seek(progress);
+  }
   identify(-1);
 }
+// Blend from the current shot into a new automatic flight. User input cancels it.
+let transition;
+function startFlight() {
+  directed = !free && !still;
+  transition = directed
+    ? { position: camera.position.clone(), target: orbit.target.clone(), start: performance.now() }
+    : null;
+}
+function takeCamera() {
+  transition = null;
+  free = true;
+  directed = false;
+  $('#reset').dataset.manual = 'true';
+}
+function linkTrack(id) {
+  if (film || location.protocol === 'file:') return;
+  const url = new URL(location.href);
+  if (id) url.searchParams.set('track', id);
+  else url.searchParams.delete('track');
+  history.replaceState(null, '', url);
+}
+function selectTrack(index, jump = false) {
+  playback(false);
+  directed = false;
+  poster = false;
+  pinned = true;
+  if (!free) updateView();
+  run = null;
+  branch = lineage(tree, index);
+  uniforms.historyOn.value = true;
+  trails.setLineage(branch.roles);
+  identify(index);
+  panel.hidden = false;
+  $('main').classList.add('inspecting');
+  const t = event.tracks[index];
+  linkTrack(t.id);
+  if (jump) seek(t.points[0][0] / event.durationNs);
+  $('#reading').textContent = birthEnergy(t);
+  drawTree();
+  seek(progress);
+  schedule();
+}
+function drawTree(offset) {
+  const host = $('#tree'),
+    { path, offspring } = branch;
+  const rows = path.concat(offspring);
+  const pager = document.createElement('div');
+  pager.className = 'pager';
+  const size = Math.min(6, Math.max(2, Math.floor((innerHeight - (innerHeight < 541 ? 264 : 340)) / 56)));
+  const start = T.MathUtils.clamp(
+    offset ?? path.length - size + (size > 2 ? 1 : 0),
+    0,
+    Math.max(0, rows.length - size),
+  );
+  host.replaceChildren();
+  function page(delta, label) {
+    const btn = document.createElement('button');
+    btn.setAttribute('aria-label', delta > 0 ? 'Show later particles' : 'Show earlier particles');
+    btn.className = 'more';
+    btn.textContent = label;
+    btn.onclick = () => drawTree(start + delta);
+    pager.append(btn);
+  }
+  if (start > 0) page(1 - size, '↑ Back');
+  for (const i of rows.slice(start, start + size)) {
+    const track = event.tracks[i];
+    const btn = document.createElement('button');
+    const child = tree.parents[i] === path.at(-1);
+    const label = particleName(track);
+    btn.style.setProperty('--ink', colors[family(track.species)]);
+    btn.className = child ? 'child' : 'ancestor';
+    btn.setAttribute('aria-pressed', String(i === path.at(-1)));
+    btn.dataset.track = track.id;
+    btn.textContent = label + (child ? ' · ' + track.id : '');
+    btn.title = (child ? 'Child · ' : '') + label + ' #' + track.id + ' · ' + formatTime(track.points[0][0]);
+    btn.setAttribute('aria-label', 'Jump to ' + btn.title);
+    btn.onclick = () => {
+      selectTrack(i, true);
+      $('#tree [aria-pressed=true]').focus({ preventScroll: true });
+    };
+    host.append(btn);
+  }
+  if (start + size < rows.length) page(size - 1, '↓ ' + (rows.length - start - size));
+  if (pager.childElementCount) host.append(pager);
+}
+function replayChain() {
+  const clock = chainClock(event, branch.path);
+  run = { clock, seconds: 0 };
+  startFlight();
+  seek(0);
+  playback(true);
+}
+function followBranch() {
+  const position = samplePath(event, branch.path, progress);
+  const scale = air ? 1 / 40000 : 1;
+  const spread = uniforms.spread.value;
+  orbit.target.set(position[0] * spread, position[1], position[2] * spread).multiplyScalar(scale);
+  const d = air ? 0.72 : 1.12;
+  camera.position.set(0.32, 0.17, d).add(orbit.target);
+  camera.lookAt(orbit.target);
+}
+$('#explore').onclick = () => {
+  const example = event === atmosphere ? 5901 : event === wall ? 340 : null;
+  const index = tree.ids.get(example) ?? event.tracks.findIndex((t) => t.parent && t.species === 'e+');
+  const i = index > 0 ? index : 1;
+  const t = event.tracks[i];
+  seek(Math.max(progress, t.points.at(-1)[0] / event.durationNs));
+  selectTrack(i);
+};
+$('#dismiss').onclick = () => {
+  clearTrack();
+  canvas.focus();
+};
+$('#replayChain').onclick = replayChain;
 
 let event,
   air,
@@ -129,7 +268,7 @@ function playback(on) {
   play.setAttribute('aria-label', on ? 'Pause replay' : 'Play replay');
   last = performance.now();
   if (on) {
-    clearTrack();
+    if (!pinned) clearTrack();
     schedule();
   }
 }
@@ -139,16 +278,27 @@ function schedule() {
 function frame(now) {
   request = null;
   if (playing) {
-    const next = progress + (Math.max(0, Math.min(0.1, (now - last) / 1000)) * rate) / playLength;
+    const elapsed = Math.max(0, Math.min(0.1, (now - last) / 1000)) * rate;
+    if (run) run.seconds += elapsed;
+    const next = run ? run.clock.at(run.seconds) : progress + elapsed / playLength;
     last = now;
     seek(next);
-    if (next >= 1) playback(false);
+    if (run ? run.seconds >= run.clock.duration : next >= 1) playback(false);
     else schedule();
   }
   render();
 }
 function render() {
-  if (directed) direct(Math.max(0, progress));
+  if (directed && run) followBranch();
+  else if (directed) direct(Math.max(0, progress));
+  if (directed && transition) {
+    const weight = T.MathUtils.smoothstep(performance.now() - transition.start, 0, 560);
+    camera.position.lerp(transition.position, 1 - weight);
+    orbit.target.lerp(transition.target, 1 - weight);
+    camera.lookAt(orbit.target);
+    if (weight >= 1) transition = null;
+    else schedule();
+  }
   uniforms.azimuth.value = orbit.getAzimuthalAngle();
   renderer.render(scene, camera);
 }
@@ -166,11 +316,17 @@ function seek(value) {
           ? 1
           : 2;
   let caption = [
-    air ? 'The particle descends toward Earth.' : 'The particle approaches the wall.',
+    event === wall
+      ? 'Iron travels at 87.6% of light speed.'
+      : air
+        ? 'The particle descends toward Earth.'
+        : 'The particle approaches the wall.',
     photon
       ? 'Light becomes an electron and a positron.'
       : air
-        ? 'The particle hits an air nucleus.'
+        ? event === atmosphere
+          ? 'The proton strikes nitrogen-14.'
+          : 'The particle hits an air nucleus.'
         : 'The particle hits an aluminum nucleus.',
     'New particles spread toward Earth.',
     (groundCount === 2 ? 'Two' : groundCount) + ' muons reach the ground.',
@@ -197,11 +353,24 @@ function seek(value) {
   slider.setAttribute('aria-valuetext', time);
   $('#rail').style.setProperty('--u', Math.max(0, progress) * 100 + '%');
   $('#clock').textContent = time;
+  if (run) {
+    let active = branch.path[0];
+    for (const i of branch.path) if (event.tracks[i].points[0][0] <= ns) active = i;
+    for (const row of $('#tree').querySelectorAll('[data-track]'))
+      row.toggleAttribute('data-current', Number(row.dataset.track) === event.tracks[active].id);
+  }
   const n = started(births, ns);
-  $('#count').textContent = n.toLocaleString('en-US') + (n === 1 ? ' track' : ' tracks');
+  $('#count').textContent =
+    (tally && !pinned ? started(tally.timesNs, ns).toLocaleString('en-US') + ' created · ' : '') +
+    n.toLocaleString('en-US') +
+    (n === 1 ? ' track' : ' tracks');
 }
 function manual(u) {
-  clearTrack();
+  if (pinned) {
+    run = null;
+    directed = false;
+    drawTree();
+  } else clearTrack();
   u = Math.max(0, u);
   playback(false);
   poster = false;
@@ -209,20 +378,35 @@ function manual(u) {
   schedule();
 }
 function toggle() {
+  if (pinned) {
+    if (!playing && (progress === 1 || (run && run.seconds >= run.clock.duration))) replayChain();
+    else playback(!playing);
+    return;
+  }
   if (!playing && progress === 1 && uniforms.focus.value === -2) {
     trace();
     playback(true);
     return;
   }
   if (!playing && (poster || progress === 1 || progress === 0)) {
-    directed = !still;
+    startFlight();
     seek(still ? 0 : -lead);
   }
   poster = false;
   playback(!playing);
 }
 function reset() {
-  clearTrack();
+  transition = null;
+  free = false;
+  delete $('#reset').dataset.manual;
+  updateView();
+  if (pinned) {
+    directed = !still && !!run;
+    if (directed) {
+      schedule();
+      return;
+    }
+  } else clearTrack();
   directed = false;
   const portrait = innerWidth / innerHeight < 0.8;
   const d = portrait ? 2.59 : air ? 2.16 : 2.18,
@@ -230,24 +414,30 @@ function reset() {
   orbit.target.set(0, y, 0);
   const az = air ? -0.32 : 0.46;
   camera.position.set(d * Math.sin(az), y + (air ? 0.12 : 0.56), d * Math.cos(az));
-  camera.setViewOffset(
-    innerWidth,
-    innerHeight,
-    film || portrait ? 0 : -innerWidth * 0.047,
-    portrait ? -innerHeight * 0.035 : 0,
-    innerWidth,
-    innerHeight,
-  );
   orbit.update();
   schedule();
 }
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2, 2400 / innerWidth));
   renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
+  updateView();
   uniforms.size.value.set(innerWidth, innerHeight);
-  reset();
+  if (pinned) drawTree();
+  schedule();
+}
+function updateView() {
+  const portrait = innerWidth / innerHeight < 0.8;
+  camera.aspect = innerWidth / innerHeight;
+  camera.setViewOffset(
+    innerWidth,
+    innerHeight,
+    film ? 0 : portrait ? (pinned && !free ? -innerWidth * 0.18 : 0) : -innerWidth * 0.047,
+    portrait ? -innerHeight * 0.035 : 0,
+    innerWidth,
+    innerHeight,
+  );
+
+  camera.updateProjectionMatrix();
 }
 function setSpread() {
   const width = uniforms.focus.value === -2 ? 12 : 3;
@@ -257,9 +447,9 @@ function setSpread() {
 }
 function trace() {
   playback(false);
-  reset();
+  if (!free) reset();
   poster = false;
-  if (air) {
+  if (air && !free) {
     orbit.target.set(-0.07, 0.48, -0.08);
     camera.position.set(-0.68, 0.54, 0.55);
     orbit.update();
@@ -293,7 +483,7 @@ function legend(el, names) {
         setSpread();
         if (focus.value === -2) trace();
         else {
-          reset();
+          if (!free) reset();
           seek(progress);
         }
         schedule();
@@ -306,8 +496,11 @@ function load(data) {
   playback(false);
 
   poster = true;
-  event = data;
+  const preserve = free && data.id === event?.id;
   clearTrack();
+  event = data;
+  tree = indexEvent(data);
+  tally = data === wall ? wallTally : data === atmosphere ? airTally : null;
   air = data.id === 'atmosphere';
   const guided = data === wall || data === atmosphere;
   const species = event.primary.species;
@@ -321,6 +514,7 @@ function load(data) {
     const url = new URL(location.href);
     url.searchParams.set('scene', event.id);
     url.searchParams.set('particle', species);
+    url.searchParams.delete('track');
     history.replaceState(null, '', url);
   }
   if (cabin) scene.remove(cabin);
@@ -337,11 +531,11 @@ function load(data) {
   $('#spread').parentNode.hidden = !air;
   $('#spread').checked = air;
   setSpread();
-  const trails = ribbons(event, scale, uniforms, guided);
+  trails = ribbons(event, scale, uniforms, guided);
   pick = picker(trails, camera, uniforms);
   scene.add(backdrop(air, uniforms, earth), trails, flare(event, scale, uniforms));
   if (!air) {
-    scene.add(slab(event.wall.thicknessM));
+    scene.add(slab(event.wall.thicknessM), roofFrame());
     if (cabin) scene.add(cabin);
   }
   const ground = event.tracks.filter((t) => t.species.startsWith('mu') && t.points.at(-1)[2] === 0);
@@ -365,8 +559,11 @@ function load(data) {
   const types = counts(data);
   const traceName = air ? 'Trace pair production' : 'Trace fragments';
   legend($('#colors'), guided ? [traceName, ...types] : types);
-  legend($('#key'), guided ? [traceName, air ? 'Muons' : 'Neutrons'] : types.slice(0, 2));
-  resize();
+  legend($('#key'), guided ? [traceName] : types.slice(0, 1));
+  if (!preserve) {
+    resize();
+    reset();
+  }
   seek(air ? 0.82 : 0.74);
 }
 $('#wall').onclick = () => load(wall);
@@ -376,7 +573,10 @@ beam.onchange = () => {
   if (!still) toggle();
 };
 $('#spread').onchange = setSpread;
-$('#reset').onclick = reset;
+$('#reset').onclick = () => {
+  reset();
+  if (playing && !still) directed = true;
+};
 $('#info').onclick = () => {
   playback(false);
   dialog.showModal();
@@ -386,7 +586,7 @@ $('#speed').onclick = () => {
   $('#speed').textContent = rate + '×';
 };
 function zoom(f) {
-  directed = false;
+  takeCamera();
   const v = camera.position.sub(orbit.target);
   v.multiplyScalar(f).add(orbit.target);
   orbit.update();
@@ -396,11 +596,19 @@ $('#far').onclick = () => zoom(1 / 0.72);
 play.onclick = toggle;
 slider.oninput = () => manual(+slider.value / 10000);
 let down;
-canvas.addEventListener('pointerdown', (e) => {
-  down = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
-});
+canvas.addEventListener(
+  'pointerdown',
+  (e) => {
+    down = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
+    if (!down) takeCamera();
+  },
+  true,
+);
 canvas.addEventListener('pointermove', (e) => {
-  if (down && Math.hypot(down.x - e.clientX, down.y - e.clientY) > 5) down = null;
+  if (down && Math.hypot(down.x - e.clientX, down.y - e.clientY) > 5) {
+    down = null;
+    takeCamera();
+  }
   if (!pinned && !e.buttons && e.pointerType === 'mouse' && !playing) identify(pick(e.clientX, e.clientY, 8));
 });
 canvas.addEventListener('pointerleave', () => {
@@ -419,17 +627,19 @@ canvas.addEventListener('pointerup', (e) => {
   }
   playback(false);
   poster = false;
-  pinned = true;
-  identify(index);
+  selectTrack(index);
 });
 orbit.addEventListener('start', () => {
-  directed = false;
+  if (!down) takeCamera();
   if (!pinned) clearTrack();
 });
 orbit.addEventListener('change', schedule);
 window.addEventListener('resize', resize);
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') clearTrack();
+  if (e.key === 'Escape') {
+    clearTrack();
+    return;
+  }
   if (e.target === beam || dialog.open || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.code === 'Space' && !e.target.closest('button')) toggle();
   else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
@@ -439,11 +649,17 @@ document.addEventListener('keydown', (e) => {
 });
 const initial = query.get('scene') === 'atmosphere' ? atmosphere : wall;
 load(events.find((e) => e.id === initial.id && e.primary.species === query.get('particle')) ?? initial);
+const linked = tree.ids.get(Number(query.get('track')));
+if (!film && linked !== undefined) {
+  seek(1);
+  selectTrack(linked);
+}
 render();
 $('main').inert = false;
 $('#startup').remove();
 const ready = (async () => {
   cabin = await cabinModel();
+  cabin.position.y = -0.18;
   if (!air) scene.add(cabin);
   render();
   if (location.protocol !== 'file:') {

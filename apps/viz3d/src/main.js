@@ -29,6 +29,7 @@ import { installRenderer } from './scene/renderer.js';
 import { installWorld } from './scene/world.js';
 import { installEmphasis } from './scene/emphasis.js';
 import { installPopulations } from './scene/populations.js';
+import { installStorm } from './story/storm.js';
 import { installFlight } from './scene/flight.js';
 import { installLabels } from './hud/labels.js';
 import { installEarthSats } from './scene/earthsats.js';
@@ -92,6 +93,7 @@ const loop = createLoop(app, {
 installHighlights(app);
 installIntro(app);
 installCoach(app);
+installStorm(app);
 const scale = installScale(app);
 installKeys(app);
 
@@ -140,6 +142,10 @@ installShare(app);
 // once as the v2 link of what it opened, after its boot actions settle.
 const hist = installHistory(app);
 const ready = runBoot(app, link).then(() => {
+  if (link.boot.watch === 'storm') {
+    app.endIntro(true);
+    app.applyPreset('Solar storm');
+  }
   hist.rewrite();
   hist.start();
 });

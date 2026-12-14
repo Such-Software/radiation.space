@@ -65,7 +65,7 @@ export function decode(searchParams, now = Date.now()) {
     share,
     named,
     shot,
-    boot: pick(['hint', 'welcome', 'group', 'hover', 'flow']),
+    boot: pick(['watch', 'hint', 'welcome', 'group', 'hover', 'flow']),
     dev: pick(['debug', 'gS', 'gT', 'gK']),
   };
 }

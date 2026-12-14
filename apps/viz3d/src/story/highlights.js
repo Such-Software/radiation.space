@@ -34,6 +34,7 @@ export function installHighlights(app) {
       app.tour ||
       app.flight ||
       app.intro ||
+      app.storm.active ||
       app.coach?.open ||
       hlRow ||
       document.hidden

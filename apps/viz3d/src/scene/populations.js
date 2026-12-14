@@ -193,6 +193,7 @@ export function installPopulations(app) {
       }
       u.uOpacity.value =
         L.base *
+        (app.storm.active && !L.row.event ? 0.05 : 1) *
         smooth(Math.min(1, (now - L.born) / 900)) *
         (L.row.section === 'Earth' ? earthFade : 1) *
         L.dimK;

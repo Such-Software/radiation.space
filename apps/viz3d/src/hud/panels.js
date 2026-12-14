@@ -1,7 +1,7 @@
 /**
  * The Dose and spectra drawer (live-ux 5.5): one panel on the right for the numbers about a place,
  * under one head that names the place, with a Dose tab (dose.js) and a Spectra tab (probe.js). It
- * opens from the toolbar, the D key, a click on an orbit ring or in empty space (a pin), and a
+ * opens from the toolbar, the D key, an orbit ring or a probe pin, and a
  * link (`u=dose`, `u=spectra`); on a phone it is the Dose sheet.
  *
  * Both tabs read the model through the model engine (apps/shared/engine: a Web Worker where the

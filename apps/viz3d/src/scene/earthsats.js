@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { ORBIT_CLASSES, ORBIT_DEFS, ORBIT_BY_KEY, kep, meanAnom, period } from '../orbits.js';
 import { OBLIQ, R_E_AU } from '../astro.js';
 import { RATES } from '../time.js';
-import { fmt, esc } from '../ui.js';
+import { esc } from '../ui.js';
 import { expose } from '../app.js';
 
 const D2R = Math.PI / 180;
@@ -39,17 +39,7 @@ export function installEarthSats(app) {
     for (const R of RATES) if (P / R >= 60) r = R;
     return r;
   };
-  const perTxt = (P) => (P < 7200 ? (P / 60).toFixed(0) + ' min' : (P / 3600).toFixed(1) + ' h');
-  function ringText(key) {
-    const o = ORBIT_BY_KEY[key],
-      nz = app.probe.norm(o, st.solar),
-      sel = key === st.orbit;
-    return (
-      `<b>${esc(o.label)}</b><br>${o.info}<br>` +
-      `Period ${perTxt(period(o))} · orbit average <span class="k">p&gt;10 MeV ${fmt(nz.ip)}</span>, <span class="k">e⁻&gt;0.5 MeV ${fmt(nz.ie)}</span> cm⁻² s⁻¹<br>` +
-      `<span class="m">${sel ? (st.follow === key ? 'Following. Esc stops.' : 'The probe is on this orbit. Double-click or press F to follow it.') : 'Click: put the probe on this orbit · Double-click: follow it'}</span>`
-    );
-  }
+  const ringText = (key) => esc(ORBIT_BY_KEY[key].name);
   function selectOrbit(key, { quiet = false } = {}) {
     if (!ORBIT_BY_KEY[key]) return;
     st.orbit = key;
@@ -77,7 +67,6 @@ export function installEarthSats(app) {
       d.ondblclick = () => app.follow(key);
       d.onpointerenter = () => {
         chipHover = key;
-        d.dataset.tip = ringText(key);
       };
       d.onpointerleave = () => {
         chipHover = null;

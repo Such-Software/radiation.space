@@ -935,3 +935,112 @@ kbd {
     transition: none;
   }
 }
+
+/* Full canvas during the guided storm. Keep focus and pointer input on the camera. */
+body.storm-view > :not(#c, #storm-guide, #toast) {
+  visibility: hidden !important;
+}
+#storm-guide {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  background: linear-gradient(#020409bf, transparent 19%, transparent 67%, #020409ef);
+  color: #fff;
+  text-shadow: 0 1px 6px #000;
+  --edge: clamp(16px, 4vmin, 60px);
+}
+#storm-guide header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: max(var(--edge), env(safe-area-inset-top)) max(var(--edge), env(safe-area-inset-right)) 0
+    max(var(--edge), env(safe-area-inset-left));
+}
+#storm-clock {
+  font:
+    600 clamp(14px, 1.9vmin, 26px)/1.4 ui-monospace,
+    monospace;
+  color: #ffd299;
+}
+#storm-guide button {
+  pointer-events: auto;
+  min-height: 44px;
+  min-width: 80px;
+  font-size: clamp(16px, 2vmin, 26px);
+  border-radius: 24px;
+  color: white;
+  background: #0d1019bf;
+  border: 1px solid #fff5;
+  cursor: pointer;
+}
+#storm-guide button:hover {
+  background: #343c4b;
+}
+#storm-copy {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(var(--edge), env(safe-area-inset-bottom));
+  margin: 0;
+  width: min(34em, 92%);
+  font-size: clamp(18px, 3.1vmin, 48px);
+  line-height: 1.24;
+  text-align: center;
+  text-wrap: balance;
+  font-weight: 500;
+}
+#storm-progress {
+  position: absolute;
+  height: 3px;
+  bottom: 0;
+  width: 100%;
+  transform-origin: left;
+  background: #ffb455;
+}
+
+body.storm-view #labels [data-object='earth'] {
+  visibility: visible;
+  pointer-events: none;
+  font-size: clamp(15px, 1.7vmin, 24px);
+  color: white;
+  font-weight: 600;
+}
+@media (max-width: 530px) {
+  #storm-guide header {
+    flex-direction: column;
+  }
+}
+@media (max-width: 530px) {
+  body.storm-view #labels [data-object='earth'] {
+    margin: 22px 0 0 -38px;
+  }
+}
+#c.probing {
+  cursor: crosshair;
+}
+#probe-mode:not([hidden]) {
+  position: fixed;
+  z-index: 24;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--dock-top, 100px) + 12px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+  border-radius: 14px;
+  padding: 6px 8px 6px 14px;
+  width: max-content;
+  max-width: 94vw;
+}
+#probe-cancel,
+#dr-probe {
+  min-height: 44px;
+  font-size: 15px;
+  flex-shrink: 0;
+}

@@ -35,6 +35,8 @@ export function ribbons(event, scale, uniforms, guided) {
   }
   for (const [name, list] of Object.entries({ a, b, ink }))
     g.setAttribute(name, new T.InstancedBufferAttribute(new Float32Array(list), 4));
+  const role = new T.InstancedBufferAttribute(new Float32Array(ids.length), 1).setUsage(T.DynamicDrawUsage);
+  g.setAttribute('role', role);
   g.setAttribute('trackId', new T.InstancedBufferAttribute(new Float32Array(ids), 1));
   g.setAttribute('groupId', new T.InstancedBufferAttribute(new Float32Array(groups), 1));
   g.instanceCount = a.length / 4;
@@ -48,7 +50,7 @@ export function ribbons(event, scale, uniforms, guided) {
     forceSinglePass: true,
     vertexShader: `
  attribute vec4 a,b,ink;
- attribute float groupId,trackId; uniform float selected; uniform float clock,spread,focus; uniform bool shower;
+ attribute float groupId,trackId,role; uniform bool historyOn; uniform float selected; uniform float clock,spread,focus; uniform bool shower;
  uniform vec2 size;
  varying vec4 tint;
  varying vec4 shape;
@@ -65,6 +67,11 @@ export function ribbons(event, scale, uniforms, guided) {
  bool picked=focus==-2.?groupId>=100.:abs(mod(groupId,100.)-focus)<.1;
  bool muted=focus!=-1. && !picked && ink.a<2.;
  if(selected>=0.){picked=trackId==selected;muted=!picked;}
+ if(historyOn){
+  picked=role>.3;
+  muted=role==0.;
+  w=role==1.?1.65:role>.5?1.1:.72;
+ }
  bool dense=shower && ink.a<2. && !picked;
  if(dense)w*=.78;
  if(picked)w*=1.6;
@@ -82,6 +89,12 @@ export function ribbons(event, scale, uniforms, guided) {
  if(dense)tint.a*=.42;
  if(muted)tint.a*=selected>=0.?.18:focus==-2.?.013:.04;
  shape.w*=muted?.01:(dense?.58:1.);
+ if(historyOn){
+  tint.a=(role==0.?.0008:(role==1.?1.05:role*.85))*min(1.,len/w+.015);
+  if(role==1.)tint.rgb=mix(tint.rgb,vec3(1.),.23);
+  if(a.w<0.)tint.a*=1.-smoothstep(0.,.1,clock);
+  shape.w*=role;
+ }
  }
  `,
     fragmentShader: `
@@ -92,12 +105,16 @@ export function ribbons(event, scale, uniforms, guided) {
  float head=length(vec2(shape.x-shape.z,shape.y));
  float bulge=shape.w*(exp(-.38*head*head)+.45*exp(-.045*head*head));
  float ray=tint.a*(exp(-1.9*d*d)+.32*exp(-.32*d)+.08*exp(-.09*d*d));
- gl_FragColor=vec4(tint.rgb*1.14+vec3(.48)*bulge*bulge,min(1.,ray*1.3+bulge));
+ gl_FragColor=vec4(tint.rgb*1.14+vec3(.48)*bulge*bulge,min(1.,ray*1.3+bulge)*(1.-smoothstep(3.,8.8,d)));
  }`,
   });
   const mesh = new T.Mesh(g, material);
   mesh.frustumCulled = false;
   mesh.renderOrder = 4;
+  mesh.setLineage = (roles) => {
+    for (let i = 0; i < ids.length; i++) role.array[i] = roles[ids[i]];
+    role.needsUpdate = true;
+  };
   return mesh;
 }
 

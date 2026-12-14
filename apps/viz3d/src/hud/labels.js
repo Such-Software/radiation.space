@@ -23,9 +23,9 @@ export function installLabels(app) {
     if (!labelEls[key]) {
       const d = document.createElement('div');
       d.className = 'lbl';
+      d.dataset.object = key;
       d.textContent = text;
       d.onclick = () => app.flyTo(key);
-      d.dataset.tip = `<b>${text}</b><br><span class="m">Click to fly there</span>`;
       labelBox.appendChild(d);
       labelEls[key] = d;
     }

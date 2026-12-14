@@ -283,7 +283,7 @@ export const PRESETS = {
     el: 55,
     event: true,
     layers: { sep: [0, 1, 2], flare: [0, 1, 2], sn: [0], sw: [0] },
-    tip: 'An illustrative flare at W60: photons, neutrons and protons leave the Sun at their real speeds',
+    tip: 'Watch a simulated solar flare and follow the light, neutrons and protons',
   },
   'Cosmic rays near Earth': {
     focus: 'earth',
@@ -445,7 +445,7 @@ export const TOUR = [
   },
   {
     title: 'Dose and spectra',
-    text: 'Dose and spectra (the Dose tab on a phone) gives the numbers about a place, here the ISS orbit during the event. Its Dose tab puts a person and a silicon chip, bare and behind a wall, on log ladders of familiar doses; a wall thickness folds the spectra through Geant4 aluminum-shell responses. Its Spectra tab shows the fluxes by species. Click or tap empty space to ask the same anywhere.',
+    text: 'Dose and spectra (the Dose tab on a phone) gives the numbers about a place, here the ISS orbit during the event. Its Dose tab puts a person and a silicon chip, bare and behind a wall, on log ladders of familiar doses; a wall thickness folds the spectra through Geant4 aluminum-shell responses. Its Spectra tab shows the fluxes by species. Choose Probe to measure at another point.',
     focus: 'earth',
     dist: 30 * RE,
     az: 205,

@@ -25,13 +25,16 @@ const names = {
   'kaon+': 'Positive kaon',
   'kaon-': 'Negative kaon',
 };
-function particleName({ species }) {
+export function particleName({ species }) {
   return names[species] ?? species[0].toUpperCase() + species.slice(1);
 }
 export function describe(track, parent) {
   const name = particleName(track);
   const immediate = track.via?.[0] ?? parent;
   const origin = immediate ? particleName(immediate) + ' → ' : '';
+  return origin + name + ' · ' + birthEnergy(track);
+}
+export function birthEnergy(track) {
   const mev = track.energyMeV;
   const energy =
     mev >= 1000
@@ -39,7 +42,7 @@ export function describe(track, parent) {
       : mev >= 1
         ? +mev.toPrecision(3) + ' MeV'
         : +(mev * 1000).toPrecision(3) + ' keV';
-  return origin + name + ' · ' + energy + ' at birth';
+  return energy + ' at birth';
 }
 
 // Project the same stretched, time-clipped segments as the vertex shader.
@@ -48,7 +51,7 @@ export function picker(mesh, camera, uniforms) {
   const matrix = new T.Matrix4(),
     p = new T.Vector4(),
     q = new T.Vector4();
-  const { a, b, trackId, groupId } = mesh.geometry.attributes;
+  const { a, b, trackId, groupId, role } = mesh.geometry.attributes;
   return (x, y, radius) => {
     const { x: w, y: h } = uniforms.size.value;
     const time = uniforms.clock.value,
@@ -62,7 +65,13 @@ export function picker(mesh, camera, uniforms) {
         end = b.getW(i),
         group = groupId.getX(i);
       if (time < start || (start < 0 && time >= 0)) continue;
-      if (trackId.getX(i) !== 0 && focus !== -1 && (focus === -2 ? group < 100 : group % 100 !== focus))
+      if (uniforms.historyOn?.value) {
+        if (role.getX(i) === 0) continue;
+      } else if (
+        trackId.getX(i) !== 0 &&
+        focus !== -1 &&
+        (focus === -2 ? group < 100 : group % 100 !== focus)
+      )
         continue;
       p.set(a.getX(i) * s, a.getY(i), a.getZ(i) * s, 1);
       q.set(b.getX(i) * s, b.getY(i), b.getZ(i) * s, 1);

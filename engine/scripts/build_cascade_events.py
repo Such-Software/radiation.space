@@ -1,6 +1,7 @@
 """Record one Geant4 collision per scene and projectile for offline event displays. See GEANT4.md."""
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
+from hashlib import sha256
 from importlib.metadata import version
 import json
 import math
@@ -42,7 +43,87 @@ def atmosphere(height):
     raise ValueError("Outside atmospheric model")
 
 
-def run(scene, seed, energy, cut_mm, duration, projectile):
+# In the same order as the replay legend (apps/collisions/src/tracks.js).
+FAMILIES = ("Protons", "Neutrons", "Electrons", "Positrons", "Photons", "Alpha particles",
+            "Neutrinos", "Muons", "Kaons", "Pions", "Ions")
+
+
+def family(name):
+    if "nu_" in name:
+        return "Neutrinos"
+    if name.startswith("mu"):
+        return "Muons"
+    if name.startswith("kaon"):
+        return "Kaons"
+    if name.startswith("pi"):
+        return "Pions"
+    return {"proton": "Protons", "neutron": "Neutrons", "e-": "Electrons", "e+": "Positrons",
+            "gamma": "Photons", "alpha": "Alpha particles"}.get(name, "Ions")
+
+
+class BirthAudit:
+    """Record secondary creation before display filtering, independently of track stepping."""
+
+    def __init__(self):
+        self.births = Counter()
+        self.target = None
+
+    def observe(self, g, step):
+        track = step.GetTrack()
+        if track.GetTrackID() == 1 and track.GetCurrentStepNumber() == 1:
+            pre = step.GetPreStepPoint()
+            self.mass = pre.GetMass() / g.MeV
+            self.beta = pre.GetVelocity() / g.c_light
+            expected = math.sqrt(1 - (self.mass / (self.mass + pre.GetKineticEnergy() / g.MeV))**2)
+            if not math.isclose(self.beta, expected, rel_tol=1e-12):
+                raise ValueError("Primary velocity differs from relativistic kinetic energy check")
+
+        if not step.GetNumberOfSecondariesInCurrentStep():
+            return
+        products = step.GetSecondaryInCurrentStep()
+        self.births.update((p.GetGlobalTime()/g.ns, p.GetDefinition().GetParticleName()) for p in products)
+        if track.GetTrackID() != 1 or self.target is not None:
+            return
+        process = step.GetPostStepPoint().GetProcessDefinedStep().GetProcessName()
+        if "inelastic" not in process.lower():
+            return
+        # The binding exposes G4VProcess but no GetTargetNucleus(). Reconstruct
+        # the struck nucleus from charge and baryon balance at the single vertex.
+        if track.GetTrackStatus() != g.fStopAndKill:
+            raise ValueError("Expected the incoming primary to end at the impact vertex")
+        out = [p.GetDefinition() for p in products if p.GetCreatorProcess().GetProcessName() == process]
+        a = sum(d.GetBaryonNumber() for d in out) - track.GetDefinition().GetBaryonNumber()
+        charge = sum(d.GetPDGCharge() for d in out) - track.GetDefinition().GetPDGCharge()
+        z = round(charge / g.eplus)
+        if not math.isclose(charge / g.eplus, z) or not 0 < z <= a:
+            raise ValueError("Could not balance the inelastic vertex")
+        self.target = dict(Z=z, A=a, species=g.G4NistManager.Instance().FindOrBuildElement(z).GetSymbol()+str(a))
+        self.products = Counter(d.GetParticleName() for d in out)
+
+    def export(self, records, event, digest):
+        tracked = Counter((t["points"][0][0], t["species"]) for t in records.values() if t["parent"])
+        if self.births != tracked:
+            raise ValueError("Creation times and species differ from first-step records")
+        if self.target is None:
+            raise ValueError("Missing inelastic vertex for default primary")
+        total = Counter(family(s) for _, s in self.births.elements())
+        shown = Counter(family(t["species"]) for t in event["tracks"] if t["parent"])
+        duration = event["durationNs"]
+        rows = sorted((round(time, 10), FAMILIES.index(family(name)))
+                      for time, name in self.births.elements() if time <= duration)
+        times, indices = zip(*rows)
+        window = Counter(indices)
+        return dict(schema=1, id=event["id"], seed=event["provenance"]["seed"], eventSha256=digest,
+                    primaryMassMeV=self.mass, primaryBeta=self.beta, primarySpeedKms=self.beta*299792.458,
+                    impactNs=event["impactNs"], impactTarget=self.target, impactDaughters=sum(self.products.values()),
+                    impactProducts=self.products, durationNs=duration, totalSecondaries=sum(total.values()),
+                    windowSecondaries=len(times), displayedSecondaries=sum(shown.values()),
+                    families=[dict(name=name, total=total[name], window=window[i], displayed=shown[name])
+                              for i, name in enumerate(FAMILIES)],
+                    timesNs=times, familyIndices=indices)
+
+
+def run(scene, seed, energy, cut_mm, duration, projectile, audit=None):
     g = _import_g4()
     wall = scene == "wall"
     tracks, impacts = {}, []
@@ -98,6 +179,8 @@ def run(scene, seed, energy, cut_mm, duration, projectile):
 
     class Record(g.G4UserSteppingAction):
         def UserSteppingAction(self, step):
+            if audit is not None:
+                audit.observe(g, step)
             track = step.GetTrack()
             key = track.GetTrackID()
             pre, post = step.GetPreStepPoint(), step.GetPostStepPoint()
@@ -250,15 +333,28 @@ def main():
                         help="Geant4 primary name, default Fe56 for wall and proton for atmosphere")
     parser.add_argument("--out", type=Path,
                         default=Path(__file__).resolve().parents[2] / "site" / "static" / "events")
+    parser.add_argument("--tallies", type=Path, metavar="DIR",
+                        help="Also verify and export the complete secondary birth counts for a default event")
     args = parser.parse_args()
     projectile = args.projectile or DEFAULTS[args.scene]
-    records = run(args.scene, projectile=projectile, seed=SEEDS[args.scene][projectile], **PRESETS[args.scene])
+    if args.tallies and (projectile != DEFAULTS[args.scene] or args.tallies.resolve() == args.out.resolve()):
+        parser.error("--tallies needs the default projectile and a separate output directory")
+    audit = BirthAudit() if args.tallies else None
+    records = run(args.scene, projectile=projectile, seed=SEEDS[args.scene][projectile],
+                  audit=audit, **PRESETS[args.scene])
     event = export(args.scene, *records)
     if event["primary"]["species"] != projectile:
         raise ValueError("Recorded particle differs from requested projectile")
     args.out.mkdir(exist_ok=True, parents=True)
     target = args.out / filename(args.scene, projectile)
-    target.write_text(json.dumps(event, separators=(",", ":"), allow_nan=False) + "\n")
+    data = (json.dumps(event, separators=(",", ":"), allow_nan=False) + "\n").encode()
+    if audit:
+        tally = audit.export(records[0], event, sha256(data).hexdigest())
+        args.tallies.mkdir(exist_ok=True, parents=True)
+        output = args.tallies / target.name
+        output.write_text(json.dumps(tally, separators=(",", ":"), allow_nan=False) + "\n")
+        print(f'{output}  {tally["windowSecondaries"]} secondary births within replay')
+    target.write_bytes(data)
     print(f'{target}  {len(event["tracks"])} tracks, {target.stat().st_size} bytes')
 
 

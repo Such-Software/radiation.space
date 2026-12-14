@@ -7,6 +7,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { damping } from './motion.js';
 import { PHONE } from '../now/media.js';
 
 // Glow: the particle populations and the Sun (render layer GLOW) are drawn a second time into a
@@ -37,6 +38,34 @@ export function installRenderer(app) {
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
+  // OrbitControls applies wheel deltas in one step. Integrate them in log distance
+  // instead, while leaving touch pinch directly coupled to finger separation.
+  let zoom = 0;
+  app.cancelZoom = () => {
+    zoom = 0;
+  };
+  canvas.addEventListener(
+    'wheel',
+    (event) => {
+      app.interruptFlight();
+      if (!controls.enabled || !controls.enableZoom) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? canvas.clientHeight : 1;
+      zoom = THREE.MathUtils.clamp(zoom + event.deltaY * unit * (event.ctrlKey ? 0.009 : 0.0014), -2, 2);
+      app.store.touch('cam');
+    },
+    { capture: true, passive: false },
+  );
+  canvas.addEventListener(
+    'pointerdown',
+    () => {
+      app.tookOver = !!app.flight || app.storm.active;
+      app.interruptFlight();
+      app.cancelZoom();
+    },
+    true,
+  );
   controls.zoomSpeed = 1.6;
   controls.rotateSpeed = 0.6;
   controls.minDistance = 1e-6;
@@ -191,12 +220,12 @@ export function installRenderer(app) {
     if (bottom - top < H * 0.2 || right < W * 0.3) return { cx: W / 2, cy: H / 2 };
     return { cx: right / 2, cy: (top + bottom) / 2 };
   }
-  function viewShift() {
+  function viewShift(dt) {
     const W = canvas.clientWidth,
       H = canvas.clientHeight;
     if (!W || !H) return;
     if (shift.tick++ % 6 === 0) {
-      let { cx, cy } = phoneMq.matches ? uncovered(W, H) : { cx: W / 2, cy: H / 2 };
+      let { cx, cy } = phoneMq.matches && !app.storm.active ? uncovered(W, H) : { cx: W / 2, cy: H / 2 };
       // Portrait tablets retain the desktop weather card. Leave a quarter of the
       // viewport width on either side of a planet and keep the timeline clear.
       if (!phoneMq.matches && H > W && app.bodies[st.focus]) {
@@ -207,7 +236,7 @@ export function installRenderer(app) {
       shift.tx = W / 2 - cx;
       shift.ty = H / 2 - cy;
     }
-    const k = app.reducedMotion ? 1 : 0.18;
+    const k = app.reducedMotion ? 1 : damping(dt, 0.085);
     shift.x += (shift.tx - shift.x) * k;
     shift.y += (shift.ty - shift.y) * k;
     if (Math.abs(shift.x - shift.tx) < 0.5) shift.x = shift.tx;
@@ -218,9 +247,15 @@ export function installRenderer(app) {
     camera.updateProjectionMatrix();
   }
   /** Frame step 22: the controls' damping, then the frame. */
-  function render() {
+  function render({ dt }) {
+    if (zoom) {
+      const step = app.reducedMotion || Math.abs(zoom) < 0.0001 ? zoom : zoom * damping(dt, 0.072);
+      camera.position.multiplyScalar(Math.exp(step));
+      zoom -= step;
+    }
+    controls.dampingFactor = app.reducedMotion ? 1 : damping(dt, 0.16);
     controls.update();
-    viewShift();
+    viewShift(dt);
     draw();
   }
   Object.assign(app, { draw, resize });

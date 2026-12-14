@@ -15,12 +15,16 @@ start a replay. If you prefer reduced motion, press **Play** when ready.
 Each bright point follows one particle. The trail shows where it has been.
 
 - **Follow a track.** While paused, hover to see its name and kinetic energy at birth.
-  An arrow leads from the parent to its child. Tap to pause and pin the readout. Tap empty space to clear it. Open **Legend** to highlight one family.
+  Tap a track or choose **Explore a track** to see its history. The brightest line is the
+  selected particle. Its ancestors appear above it in the list, its children indented below.
+  Choose a row to jump to its birth. **Replay chain** follows the path from the incoming
+  particle, slowing near each birth. Tap empty space to close. **Legend** highlights a family.
 - **Rewind a collision.** Drag the timeline in either direction. The gold tick marks a
   nuclear collision or a photon turning into an electron and a positron.
 - **Look closer.** Drag to orbit. Scroll or pinch to zoom. The air view widens the shower
   three times horizontally, or twelve times in the pair close-up. Clear **width** to see
-  the same scale on all axes.
+  the same scale on all axes. Moving the camera keeps your framing during playback.
+  The curved arrow restores the automatic camera.
 
 ## Change the incoming particle
 
@@ -41,6 +45,7 @@ the two protons and two neutrons in helium-4 and you get 14 GeV each. Iron-56 ha
 ## A wall between you and space
 
 Choose **ISS wall** and **Iron-56**. A bare iron nucleus arrives with 56 GeV of kinetic energy.
+That works out to about 262,684,000 meters per second, or 87.6% of light speed.
 Its flight starts 30 cm above the middle of a 2 cm aluminum sheet. Imagine sitting on the other side.
 
 - At **1.10 ns**, the iron starts to enter the metal. A nanosecond is a billionth of a second.
@@ -61,7 +66,7 @@ The real Station has different amounts of [shielding](shielding.md) in different
 Choose **Atmosphere** and **Proton**, then **Trace pair production** in **Legend**.
 The clock now reads microseconds (µs), each a millionth of a second.
 
-- A proton starts 40 km up. At **47.95 µs**, it strikes an air nucleus at an altitude of 25.6 km.
+- A proton starts 40 km up. At **47.95 µs**, it strikes a nitrogen-14 nucleus at an altitude of 25.6 km.
   One of the new particles, a neutral pion, almost immediately decays into two photons.
 - At **52.62 µs**, one photon disappears. An electron and a positron start at that same point.
   A positron is the electron's antimatter partner. It has the same mass and the opposite electric charge.
@@ -71,6 +76,25 @@ The clock now reads microseconds (µs), each a millionth of a second.
 
 Highlight **Muons**. Two positive muons make it all the way to sea level. Their landing points
 are 3.62 km apart.
+
+[Follow the positron](../collisions/?scene=atmosphere&particle=proton&track=5901)
+to see the whole chain. The photon numbers distinguish different tracks of the same kind.
+
+## Where did all the other particles go?
+
+The first proton collision makes 20 particles. Some make more particles almost immediately.
+By 137 µs the simulation has created **48,678** new particles. The counter keeps counting
+each birth even after a particle stops or disappears. The incoming proton is excluded.
+
+The second counter shows how many paths we kept for drawing. Here we kept the proton
+and 1,640 of those new particles. The iron example creates 2,447 particles by 4 ns,
+with 331 new tracks shown alongside the iron. The other six events show track counts only.
+
+The [air tally](../tallies/atmosphere.json) and [wall tally](../tallies/wall.json)
+include every secondary Geant4 explicitly produced within each replay window.
+The model handles some energy loss continuously, so the count does not include every
+electron displaced from an atom. We identified each target nucleus by adding up the
+charge and baryon number of the immediate products and subtracting the incoming particle.
 
 ## What the replay keeps
 

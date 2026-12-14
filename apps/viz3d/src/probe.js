@@ -336,7 +336,7 @@ export class Probe {
       this.lastTrack = 0;
     } else if (this.loc === 'pin') {
       w.innerHTML = `<div class="pinbox"><span class="pinico" aria-hidden="true"></span><span id="p-pin"></span><button type="button" class="btn sm" id="p-unpin" data-tip="Remove the pin and go back to the focused body <kbd>Esc</kbd>">Clear</button></div>
-        <p class="m p-hint">Click elsewhere in space to move it.</p>`;
+        <p class="m p-hint">Choose Probe to move the pin.</p>`;
       w.querySelector('#p-unpin').onclick = () => this.onUnpin && this.onUnpin();
     } else if (this.loc === 'sun') {
       w.innerHTML = `<label class="p-r">Distance from the Sun <span class="val" id="p-rv">${this.r.toFixed(2)} AU</span>

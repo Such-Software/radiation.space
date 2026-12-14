@@ -14,7 +14,6 @@ const DOLLY = { from: 1.7, s: 1.5 };
 
 /** Install the opening on the app: publishes opening, startIntro, endIntro, and whether it runs (intro). */
 export function installIntro(app) {
-  const { controls } = app.three;
   let intro = null; // { coach } while the opening flight runs
 
   /** The opening of the bare address: the flight in on a first visit, else the dolly. */
@@ -55,8 +54,7 @@ export function installIntro(app) {
     const { coach } = intro;
     intro = null;
     if (interrupted && app.flight) {
-      app.flight = null;
-      controls.enabled = true;
+      app.interruptFlight();
     }
     if (coach) app.coach.show();
   }
