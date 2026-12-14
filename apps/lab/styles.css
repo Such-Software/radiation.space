@@ -1437,3 +1437,39 @@ dialog strong {
     padding: 12px;
   }
 }
+#report canvas[role='slider'] {
+  height: clamp(130px, 23vh, 200px);
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+#report .yieldEvent {
+  color: var(--gold);
+}
+#report .yieldStats tr:nth-child(2) td {
+  color: var(--mint);
+}
+#report .yieldStats tr:nth-child(3) td {
+  color: #c6aaff;
+}
+#report:has(.yieldEvent) {
+  gap: 8px;
+}
+#report:has(.yieldEvent) select {
+  width: 100%;
+}
+#report button#explainReport {
+  color: var(--mint);
+}
+#report table {
+  width: 100%;
+}
+@media (max-width: 390px) {
+  #analysis td,
+  #analysis th {
+    padding: 6px 2px;
+  }
+  #analysis .eTabs button {
+    padding: 0 4px;
+    font-size: 14px;
+  }
+}

@@ -27,9 +27,17 @@ break up the nuclei and create new particles.
 | Which particles reach the cabin?                     | [Transport through a wall](../collisions/?scene=wall&moment=impact) | Tracks crossing a surface after propagation through the material |
 
 The [geometry experiment](lab-methods.md#transverse-overlap) lets us choose
-the sideways offset, or impact parameter. Geant4 samples the nuclear interaction
-independently. We cannot assign a particular offset from the geometry slider to
-an event in the reaction sample.
+the sideways offset, or **impact parameter** b. Start with a [near miss](../lab/?mode=geometry&b=1.15&view=side&play=1),
+then try [grazing contact](../lab/?mode=geometry&b=0.8&view=beam) or a [head-on approach](../lab/?mode=geometry&b=0&view=beam).
+The slider sets b relative to the sum of the two model radii. Below 1 the projected
+outlines overlap. We can count the nucleon centers inside that overlap.
+
+In the reaction viewer, we set the projectile, target and beam energy. Geant4’s
+[Binary Light Ion Cascade](https://github.com/Geant4/geant4/blob/v11.4.1/source/processes/hadronic/models/binary_cascade/src/G4BinaryLightIonReaction.cc#L482-L486)
+samples the transverse position internally. Our event files contain the incoming
+and outgoing particles but omit that position. We cannot recover b or the overlap
+area from the product count. A study of yields at fixed b would need a calculation
+that controls or records b for each event.
 
 ## Sampling method
 
@@ -73,7 +81,17 @@ includes that preceding flight and follows later generations of particles.
 
 ## What the counts mean
 
-Open **Analyze** and select **Yields**. The **multiplicity** of an event is the
+The animation replays **one saved reaction**. **Products** lists its particles and
+**Balance** checks their totals. **Yields** compares two samples of 128 reactions
+each. The colors distinguish beam energies. The gold triangle locates the selected
+event on the horizontal axis.
+
+Open **Analyze → Yields** and select **Free neutrons** for iron at 1 GeV/n.
+Tap the bar at 2 or focus the chart and use the arrow keys. The **Exactly 2**
+column shows that 16 of the 128 reactions released two free neutrons at this energy.
+The **Mean** column includes all 128 reactions, even the two that released none.
+
+The **multiplicity** of an event is the
 number of outgoing particles. A free neutron counts once. A helium-4 nucleus
 also counts once, as one fragment, although it contains four nucleons. We count
 nuclei with mass number A ≥ 2 as fragments, including deuterons. Protons and

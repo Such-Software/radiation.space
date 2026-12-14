@@ -258,8 +258,7 @@ export function geometry() {
         side.name +
         ' · ' +
         (n.proton ? 'Proton' : 'Neutron') +
-        ' · ' +
-        (n.participant ? 'Participant' : 'Spectator');
+        (path.curved ? '' : ' · ' + (n.participant ? 'Participant' : 'Spectator'));
     }
 
     view.draw(model, path, begin, end, instant, selected, only, split, magnify);

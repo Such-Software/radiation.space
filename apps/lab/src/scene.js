@@ -185,7 +185,10 @@ export function createView(stage, redraw, onPick) {
     // incoming asymptotes. Never magnify the impact parameter or the speed.
     const gain =
       path.curved && magnify
-        ? Math.max(1, Math.round((0.94 * r) / Math.max(last.projectile.y - event.b, -last.target.y)))
+        ? Math.max(
+            1,
+            Number(((0.94 * r) / Math.max(last.projectile.y - event.b, -last.target.y)).toPrecision(2)),
+          )
         : 1;
     const lift = (a, k) => (k ? 0 : event.b) + gain * (a.y - (k ? 0 : event.b));
     const bounds = [path.at(begin), last].flatMap((v) => [v.projectile, v.target]);
@@ -239,8 +242,16 @@ export function createView(stage, redraw, onPick) {
     });
     const squash = bodies.map((a) => T.MathUtils.lerp(a.contraction, 1, spread));
     const centers = origins.map((o) => project(...o));
-    const marker = T.MathUtils.clamp(Math.min(w, h) * 0.04, 10, 30);
-    const radii = path.curved ? [marker, marker] : [p.r * unit, q.r * unit];
+    // In the trajectory view use round miniature nuclei, scaled together.
+    // Only the centers carry position information. Keep the bend visible.
+    const mini = path.curved
+      ? Math.min(
+          1,
+          T.MathUtils.clamp(Math.min(w, h) * 0.065, 12, 44) / (Math.max(p.r, q.r) * unit),
+          (0.31 * r) / Math.max(p.r, q.r),
+        )
+      : 1;
+    const radii = [p.r * unit * mini, q.r * unit * mini];
     const tint = ['#7bf4d6', '#acbcff'];
     const showDots = !gl;
     const angle = Math.atan2(-axis.y, axis.x);
@@ -303,16 +314,7 @@ export function createView(stage, redraw, onPick) {
         }
       }
       if (path.curved) {
-        // A fixed-size charge symbol marks the trajectory, not a nuclear radius.
-        const fill = bg.createRadialGradient(c.x, c.y, 0, c.x, c.y, radius);
-        fill.addColorStop(0, '#0c2034');
-        fill.addColorStop(0.7, color + '42');
-        fill.addColorStop(1, color + 'be');
-        circle(bg, c, radius + 5, null, color + '66', 1);
-        circle(bg, c, radius, fill, color, 2);
-        const d = radius * 0.45;
-        line(bg, { x: c.x - d, y: c.y }, { x: c.x + d, y: c.y }, '#fff', 2);
-        line(bg, { x: c.x, y: c.y - d }, { x: c.x, y: c.y + d }, '#fff', 2);
+        circle(bg, c, radius + 3, null, color + 'aa', 1.5);
         continue;
       }
       if (split > 0) continue;
@@ -359,7 +361,6 @@ export function createView(stage, redraw, onPick) {
       count = 0;
     points = [];
     for (const [k, side] of [p, q].entries()) {
-      if (path.curved) continue;
       const [x, y] = origins[k];
       for (const a of side.nucleons) {
         const id = idx++;
@@ -367,11 +368,11 @@ export function createView(stage, redraw, onPick) {
         if (only && (only === 'inside') !== a.participant) continue;
         // Exploded diagram. Distribute marked centers on a spiral for
         // inspection, preserving original IDs, charge and spectator positions.
-        let xx = x + a.x * squash[k],
-          yy = y + a.y,
-          zz = a.z;
+        let xx = x + a.x * (path.curved ? mini : squash[k]),
+          yy = y + a.y * mini,
+          zz = a.z * mini;
         const s = Math.min(0.91, side.r * 0.5);
-        let marker = s;
+        let marker = s * mini;
         if (split && a.participant) {
           const u = T.MathUtils.smoothstep(split, (0.14 * n) / total, 0.78 + (0.19 * n) / total);
           const distance = r * 0.94 * Math.sqrt((n + 0.5) / total);
@@ -398,7 +399,7 @@ export function createView(stage, redraw, onPick) {
           bg.restore();
           glow(a1, marker * unit * 1.9, '#ff9d21');
         }
-        const size = showDots ? Math.min(0.24 * unit, 8) : marker * unit;
+        const size = showDots ? Math.min(0.24 * unit * mini, 8) : marker * unit;
         const c = { ...project(xx, yy, zz), radius: size, i: id };
         points.push(c);
         if (showDots) {
