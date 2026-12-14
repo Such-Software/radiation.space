@@ -23,13 +23,14 @@ const material = new T.ShaderMaterial({
  float rim=1.-max(0.,v.z);
  float key=clamp(dot(v,l)*.63+.4,0.,1.);
  float ao=clamp(.90+dot(v,occlusion)*.38,.27,1.);
- vec3 base=mix(vec3(.13,.49,.99),vec3(1.,.145,.091),tag.x);
+ vec3 base=mix(vec3(.065,.44,.91),vec3(.99,.155,.105),tag.x);
  vec3 light=mix(vec3(.48,.82,1.),vec3(1.,.54,.31),tag.x);
  vec3 rgb=(base*(.09+key*.73)+light*(.22*pow(key,5.)))*ao;
  rgb+=vec3(.23,.35,.65)*pow(rim,2.)+light*.45*pow(rim,5.);
  rgb+=vec3(.41,.46,.48)*pow(max(dot(v,normalize(l+vec3(0.,0.,1.))),0.),38.);
  rgb+=vec3(.28,.31,.38)*pow(max(dot(v,normalize(vec3(.5,-.64,.33))),0.),14.);
- rgb=mix(rgb,vec3(1.,.68,.16),tag.y*smoothstep(.27,.67,rim));
+ rgb+=light*.15*pow(max(0.,v.y),3.);
+ rgb=mix(rgb,vec3(1.,.69,.16),tag.y*smoothstep(.25,.62,rim));
  rgb+=tag.z*vec3(.8,1.,.9)*(.2+1.4*smoothstep(.22,.72,rim));
  gl_FragColor=vec4(rgb,1.);
  }`,
@@ -82,7 +83,7 @@ export function createView(stage, redraw, onPick) {
     orbit.target.set(0, 0, 0);
     camera.zoom = 1;
     camera.position
-      .set(...{ beam: [-1, 0, 0], side: [0, 0, 1], top: [0, 1, 0.0001], orbit: [0.35, 0.24, 1] }[mode])
+      .set(...{ beam: [-1, 0, 0], side: [0, 0, 1], top: [0, 1, 0.0001], orbit: [0.36, -0.16, 1] }[mode])
       .setLength(80);
     orbit.update();
     flight =
@@ -155,7 +156,7 @@ export function createView(stage, redraw, onPick) {
     (i * 1.618) % 1,
     0.34 + (i % 9) / 14,
   ]);
-  function draw(event, path, begin, end, t, selected, only) {
+  function draw(event, path, begin, end, t, selected, only, split, magnify) {
     if (!w || !h) return;
 
     if (flight) {
@@ -179,20 +180,38 @@ export function createView(stage, redraw, onPick) {
       r = p.r + q.r;
     const state = path.at(t),
       bodies = [state.projectile, state.target];
-    // A fixed origin for the entire pass keeps a stationary target stationary.
-    const bounds = [path.at(begin), path.at(end)].flatMap((v) => [v.projectile, v.target]);
+    const last = path.at(end);
+    // Apply the same displacement gain to both ions, relative to their
+    // incoming asymptotes. Never magnify the impact parameter or the speed.
+    const gain =
+      path.curved && magnify
+        ? Math.max(1, Math.round((0.94 * r) / Math.max(last.projectile.y - event.b, -last.target.y)))
+        : 1;
+    const lift = (a, k) => (k ? 0 : event.b) + gain * (a.y - (k ? 0 : event.b));
+    const bounds = [path.at(begin), last].flatMap((v) => [v.projectile, v.target]);
     const low = Math.min(...bounds.map((a, i) => a.x - [p, q][i % 2].r * a.contraction));
     const high = Math.max(...bounds.map((a, i) => a.x + [p, q][i % 2].r * a.contraction));
-    const bottom = Math.min(-q.r, event.b - p.r),
-      top = Math.max(q.r, event.b + p.r);
+    const bottom = Math.min(-q.r, event.b - p.r, lift(last.target, 1) - q.r),
+      top = Math.max(q.r, event.b + p.r, lift(last.projectile, 0) + p.r);
+    const spread = T.MathUtils.smoothstep(split, 0, 0.94);
+    const originX = (low + high) / 2,
+      originY = (bottom + top) / 2;
     const axis = new T.Vector3(1, 0, 0).applyQuaternion(camera.quaternion.clone().invert());
     beam = Math.abs(axis.z) > 0.999;
-    const span = high - low,
-      across = top - bottom;
-    const extent = Math.min(
-      w / (span * Math.abs(axis.x) + r * (0.35 + 1.2 * Math.abs(axis.z))),
-      Math.max(0.5 * h, h - 74) / (across + span * Math.abs(axis.y) + 0.12 * r),
+    const span = high - low;
+    const approach = Math.min(
+      w / (span * Math.abs(axis.x) + r * (0.42 + 1.2 * Math.abs(axis.z))),
+      Math.max(0.45 * h, h - (path.curved ? 117 : 90)) / (top - bottom + span * Math.abs(axis.y) + 0.12 * r),
     );
+    // The diagram spreads the three sets across the viewing plane. The
+    // spectator positions within each set still rotate with the camera.
+    const plane = (x, y, z) => new T.Vector3(x, y, z).applyQuaternion(camera.quaternion).toArray();
+    const portrait = h > w;
+    const diagram = Math.min(
+      w / (r * (portrait ? 2.45 : 4.95)),
+      Math.max(0.48 * h, h - 110) / (r * (portrait ? 4.85 : 2.08)),
+    );
+    const extent = T.MathUtils.lerp(approach, diagram, spread);
     unit = extent * camera.zoom;
     camera.left = -w / (2 * extent);
     camera.right = -camera.left;
@@ -211,40 +230,78 @@ export function createView(stage, redraw, onPick) {
       bg.fillStyle = 'rgba(154,203,255,' + (0.05 + s * 0.17) + ')';
       bg.fillRect(xx, y * h, s, s);
     }
-    const origins = bodies.map((a) => [a.x - (low + high) / 2, a.y - (bottom + top) / 2, 0]);
+    const origin = (a, k) => [a.x - originX, lift(a, k) - originY, 0];
+    const initial = bodies.map(origin);
+    const origins = initial.map((coordinates, k) => {
+      const d = (k ? 1 : -1) * r;
+      const dest = portrait ? plane(0.32 * d, -1.68 * d, 0) : plane(1.68 * d, -0.32 * d, 0);
+      return coordinates.map((v, i) => T.MathUtils.lerp(v, dest[i], spread));
+    });
+    const squash = bodies.map((a) => T.MathUtils.lerp(a.contraction, 1, spread));
     const centers = origins.map((o) => project(...o));
     const radii = [p.r * unit, q.r * unit];
     const tint = ['#7bf4d6', '#acbcff'];
     const showDots = !gl;
     const angle = Math.atan2(-axis.y, axis.x);
-    const factors = bodies.map((a) => Math.sqrt(axis.z ** 2 + (1 - axis.z ** 2) * a.contraction ** 2));
+    const factors = squash.map((a) => Math.sqrt(axis.z ** 2 + (1 - axis.z ** 2) * a * a));
     for (const [k, c] of centers.entries()) {
       const radius = radii[k],
         color = tint[k];
-      glow(c, radius * 1.85, k ? '#2855d7' : '#187ba7');
-      if (!beam) {
-        const y = origins[k][1],
-          a = project(-4 * r, y, 0),
-          b = project(4 * r, y, 0);
-        line(bg, a, b, color + '8a', 1, [5, 7]);
-        if (!k || path.frame === 'cm') {
-          // Streamlines show the incident direction, not paths of emitted particles.
-          for (let i = -6; i <= 6; i++) {
-            const spread = i / 7,
-              shift = 0.45 * Math.sin(i * 337);
-            const left = project(
-                origins[k][0] - (k ? -q.r : p.r) * (2.2 + shift),
-                y + [p, q][k].r * spread,
-                0,
-              ),
-              right = project(origins[k][0], y + [p, q][k].r * spread, 0);
-            const g = bg.createLinearGradient(left.x, left.y, right.x, right.y);
-            g.addColorStop(0, color + '00');
-            g.addColorStop(1, color + '79');
-            line(bg, left, right, g, i % 4 === 0 ? 1.6 : 0.7);
+      glow(c, radius * 2.15, k ? '#363ac1' : '#0c8b99');
+      const base = (k ? 0 : event.b) - originY;
+      if (!beam && split === 0)
+        line(bg, project(-5 * r, base, 0), project(5 * r, base, 0), color + '90', 1.3, [7, 7]);
+      if (path.curved || (!beam && !split)) {
+        // The illuminated paths trace the actual displayed centers. A faint
+        // continuation shows where each center is headed before it turns.
+        const sample = (at) => project(...origin(path.at(at)[k ? 'target' : 'projectile'], k));
+        bg.save();
+        bg.lineJoin = 'round';
+        bg.lineCap = 'round';
+        const trace = (from, to, alpha, width) => {
+          bg.beginPath();
+          for (let i = 0; i <= 68; i++) {
+            const pt = sample(from + ((to - from) * i) / 68);
+            bg.lineTo(pt.x, pt.y);
+          }
+          bg.strokeStyle = color;
+          bg.globalAlpha = alpha;
+          bg.lineWidth = width;
+          bg.stroke();
+        };
+        if (path.curved) {
+          trace(t, end, 0.22, 1.6);
+          // Shade the growing separation from the undeflected beam.
+          if (!k && !beam) {
+            bg.beginPath();
+            for (let i = 0; i <= 48; i++) {
+              const pt = sample(begin + ((t - begin) * i) / 48);
+              bg.lineTo(pt.x, pt.y);
+            }
+            for (const x of [origins[k][0], bounds[k].x - originX]) {
+              const pt = project(x, base, 0);
+              bg.lineTo(pt.x, pt.y);
+            }
+            bg.globalAlpha = 0.23;
+            bg.fillStyle = '#84f1ce';
+            bg.fill();
+          }
+        }
+        bg.shadowColor = color;
+        bg.shadowBlur = 14;
+        trace(begin, t, 0.1, 11);
+        trace(begin, t, 0.52, 3.6);
+        trace(begin, t, 0.95, 1.5);
+        bg.restore();
+        if (path.curved) {
+          const ref = project(origins[k][0], base, 0);
+          if (Math.hypot(c.x - ref.x, c.y - ref.y) > radius + 6) {
+            line(bg, ref, c, '#ffdb89', 2, [3, 4]);
+            circle(bg, ref, 5, '#071321', '#ffdb89', 2);
           }
         }
       }
+      if (split > 0) continue;
       bg.save();
       bg.translate(c.x, c.y);
       bg.rotate(angle);
@@ -256,7 +313,7 @@ export function createView(stage, redraw, onPick) {
       }
       bg.restore();
     }
-    if (beam) {
+    if (beam && !split) {
       bg.save();
       circle(bg, centers[0], radii[0]);
       bg.clip();
@@ -265,7 +322,7 @@ export function createView(stage, redraw, onPick) {
       for (let x = -h; x < w; x += 9) line(bg, { x, y: h }, { x: x + h, y: 0 }, '#ffd79730');
       bg.restore();
     }
-    if (!beam && event.b > 0.05 && Math.abs(axis.x) > 0.999) {
+    if (!beam && !path.curved && !split && event.b > 0.05 && Math.abs(axis.x) > 0.999) {
       const x = 22;
       const a = { x, y: centers[0].y },
         b = { x, y: centers[1].y };
@@ -277,6 +334,13 @@ export function createView(stage, redraw, onPick) {
         bg.fillText('b', x - 14, (a.y + b.y) / 2 + 4);
       }
     }
+    const total = p.participants.a + q.participants.a;
+    let order = 0;
+    if (split) {
+      const focus = project(0, 0, 0);
+      glow(focus, unit * r * (0.86 + spread * 0.5), '#aa5620');
+      glow(focus, unit * r * 0.65 * (1 - spread) + 1, '#ffb645');
+    }
     let idx = 0,
       count = 0;
     points = [];
@@ -284,12 +348,42 @@ export function createView(stage, redraw, onPick) {
       const [x, y] = origins[k];
       for (const a of side.nucleons) {
         const id = idx++;
+        const n = a.participant ? order++ : 0;
         if (only && (only === 'inside') !== a.participant) continue;
-        const xx = x + a.x * bodies[k].contraction,
+        // Exploded diagram. Distribute marked centers on a spiral for
+        // inspection, preserving original IDs, charge and spectator positions.
+        let xx = x + a.x * squash[k],
           yy = y + a.y,
           zz = a.z;
-        const s = Math.min(0.94, side.r * 0.5);
-        const size = showDots ? Math.min(0.24 * unit, 8) : s * unit;
+        const s = Math.min(0.91, side.r * 0.5);
+        let marker = s;
+        if (split && a.participant) {
+          const u = T.MathUtils.smoothstep(split, (0.14 * n) / total, 0.78 + (0.19 * n) / total);
+          const distance = r * 0.94 * Math.sqrt((n + 0.5) / total);
+          const phi = n * 2.39996323 + 0.45;
+          const start = [initial[k][0] + a.x * bodies[k].contraction, initial[k][1] + a.y, a.z];
+          const dest = plane(
+            Math.cos(phi) * distance,
+            Math.sin(phi) * distance,
+            0.55 * r * Math.sin(phi * 3),
+          );
+          const point = start.map((v, i) => T.MathUtils.lerp(v, dest[i], u));
+          [xx, yy, zz] = point;
+          marker *= 1 - u * (1 - Math.min(0.83, (0.75 * r) / (s * Math.sqrt(total))));
+          const a0 = project(...start),
+            a1 = project(...point);
+          const gradient = bg.createLinearGradient(a0.x, a0.y, a1.x, a1.y);
+          gradient.addColorStop(0, '#ef852400');
+          gradient.addColorStop(1, '#ffe595');
+          bg.save();
+          bg.globalAlpha = 0.95 - 0.66 * spread;
+          bg.shadowColor = '#ffb32f';
+          bg.shadowBlur = 9;
+          line(bg, a0, a1, gradient, 2);
+          bg.restore();
+          glow(a1, marker * unit * 1.9, '#ff9d21');
+        }
+        const size = showDots ? Math.min(0.24 * unit, 8) : marker * unit;
         const c = { ...project(xx, yy, zz), radius: size, i: id };
         points.push(c);
         if (showDots) {
@@ -302,7 +396,7 @@ export function createView(stage, redraw, onPick) {
             a.participant ? 2 : 1,
           );
         } else {
-          matrix.makeScale(s * bodies[k].contraction, s, s).setPosition(xx, yy, zz);
+          matrix.makeScale(marker, marker, marker).setPosition(xx, yy, zz);
           mesh.setMatrixAt(count, matrix);
           tags.setXYZ(count, +a.proton, +a.participant, +(selected === id));
           if (previous !== event || only !== previousOnly) {
@@ -323,57 +417,24 @@ export function createView(stage, redraw, onPick) {
     mesh.count = count;
     tags.needsUpdate = shades.needsUpdate = mesh.instanceMatrix.needsUpdate = true;
     renderer?.render(world, camera);
-    // Use empty space beside the apparatus for the transverse measurement.
-    // Suppress it if the user pans or zooms a nucleus into the inset.
     ink.textAlign = 'center';
-    if (w >= 880 && h >= 275 && centers.every((c, i) => c.x - radii[i] > 246)) {
-      const x = 130,
-        y = h * 0.5;
-      ink.fillStyle = '#071525cc';
+    if (path.curved || split) {
+      const label = split ? 'DIAGRAM  /  ' + total + ' in overlap' : 'SIDEWAYS SHIFT  ×' + gain;
+      const width = ink.measureText(label).width + 24;
+      const y = h > 240 ? 20 : 14;
+      ink.fillStyle = '#191709ec';
       ink.beginPath();
-      ink.roundRect(x - 108, y - 105, 216, 210, 18);
+      ink.roundRect((w - width) / 2, y - 13, width, 26, 9);
       ink.fill();
-      ink.fillStyle = '#b8cde1';
-      if (path.curved) {
-        const bend = path.projectileAngle;
-        const mag = 10 ** Math.floor(Math.log10(0.5 / bend));
-        ink.fillText('Electric deflection', x, y - 79);
-        const a = { x: x - 82, y: y + 29 },
-          b = { x: x + 82, y: y + 29 };
-        const end = { x: b.x, y: b.y - 164 * Math.tan(mag * bend) };
-        line(ink, a, b, '#b0c9e6', 1, [4, 4]);
-        line(ink, a, end, '#84f1ce', 2);
-        circle(ink, end, 4, '#84f1ce');
-        ink.fillStyle = '#ffcf79';
-        ink.fillText(((bend * 180) / Math.PI).toPrecision(3) + '°  ·  angle ×' + mag, x, y + 78);
-      } else {
-        ink.fillText('Along the beam', x, y - 79);
-        const scale = 117 / (top - bottom);
-        const disks = [p, q].map((side, k) => ({
-          x,
-          y: y + ((bottom + top) / 2 - (k ? 0 : event.b)) * scale,
-          r: scale * side.r,
-        }));
-        for (const [i, d] of disks.entries()) circle(ink, d, d.r, tint[i] + '16', tint[i], 1.4);
-        ink.save();
-        circle(ink, disks[0], disks[0].r);
-        ink.clip();
-        circle(ink, disks[1], disks[1].r, '#ffbd4bb0');
-        ink.restore();
-        ink.fillStyle = '#ffcf79';
-        ink.fillText(
-          p.participants.a + ' ' + p.key + '  +  ' + q.participants.a + ' ' + q.key + ' nucleons',
-          x,
-          y + 79,
-        );
-      }
+      ink.fillStyle = '#ffcf79';
+      ink.fillText(label, w / 2, y);
     }
     const chosen = points.find((o) => o.i === selected);
     if (chosen) circle(ink, chosen, chosen.radius + 4, null, '#e0fff5', 2);
     // Anchor labels outside the projected surfaces. In the axial view, show
     // depth separately so the approach remains visible even at exact alignment.
     ink.textAlign = 'center';
-    if (beam) {
+    if (beam && !split) {
       const x = w / 2,
         y = h - 13;
       const text = 'Axial separation  ' + Math.abs(bodies[0].x - bodies[1].x).toFixed(2) + ' fm';
@@ -386,16 +447,22 @@ export function createView(stage, redraw, onPick) {
       const c = centers[k];
       if (c.x < 0 || c.x > w || c.y < 0 || c.y > h) continue;
       const speed = Math.hypot(bodies[k].vx, bodies[k].vy) / 2.99792458e23;
-      const title =
-        (small ? side.key : side.name) +
-        '  ' +
-        (speed ? speed.toPrecision(3) + 'c' : 'at rest') +
-        (h > 310 && !path.curved && !only ? '  ·  ' + side.participants.a + '/' + side.a : '');
+      if (split && (only === 'inside' || !side.spectators.a)) continue;
+      const title = split
+        ? side.key + '  ·  ' + side.spectators.a + ' spectators'
+        : (small ? side.key : side.name) +
+          '  ' +
+          (speed ? speed.toPrecision(3) + 'c' : 'at rest') +
+          (h > 310 && !path.curved && !only ? '  ·  ' + side.participants.a + '/' + side.a : '');
       const width = ink.measureText(title).width;
       const sign = k ? 1 : -1;
       const x = T.MathUtils.clamp(c.x, width / 2 + 12, w - width / 2 - 12);
       const dy = radii[k] * Math.hypot(Math.cos(angle), Math.sin(angle) * factors[k]);
-      const y = T.MathUtils.clamp(c.y + sign * (dy + 24), font + 2, h - font - 2 - (beam ? 27 : 0));
+      const y = T.MathUtils.clamp(
+        c.y + sign * (dy + 24),
+        (split || path.curved) && h > 240 ? 51 : font + 2,
+        h - font - 2 - (beam && !split ? 27 : 0),
+      );
       if (Math.abs(c.y - y) > dy + 14) line(ink, { x: c.x, y: c.y + sign * dy }, { x, y }, tint[k] + 'aa');
       ink.fillStyle = '#091526ee';
       ink.beginPath();

@@ -89,7 +89,12 @@ alignment in Lab and **15.5 yoctoseconds** before it in CM. One yoctosecond
 is 10⁻²⁴ seconds. With an oblique approach, different points on the two
 surfaces can be first to touch according to the two observers.
 
-**The on-screen clock reads zero at first touch.** The lab stops there.
+**The on-screen clock reads zero at first touch.** When there are participants,
+the approach occupies 40% of playback. After a brief hold we switch to an exploded
+diagram. We restore rest lengths, move the two spectator groups apart and arrange
+participants on a spiral to keep them visible. No physical time, momentum or
+fragment identity is assigned to this layout. With zero participants the approach
+uses the full timeline.
 For a miss, zero marks when the undeflected centers would line up in x.
 The animation begins with a separation along x of 2.1 times the sum of the
 radii. A miss continues to the matching time on the far side. The time slider
@@ -117,7 +122,10 @@ Call the magnitude of either incoming CM momentum times c **P′**.
 We rotate the two equal and opposite momenta through an angle θ with
 sin θ = Q/P′. We then transform the outgoing momenta back to Lab, including
 the aluminum’s recoil. This preserves total energy and momentum between the
-incoming and outgoing states. The inset magnifies the angle by the indicated factor. The animation spreads the turn smoothly across
+incoming and outgoing states. The dashed reference paths retain the original offset. To display a
+small deflection we multiply each transverse displacement from its reference path
+by the same labeled factor. This changes the apparent slope. The reported angle
+and speeds always use the original calculation. The animation spreads the turn smoothly across
 the pass using the time profile of the approximate force.
 
 ## Limits of the approximation

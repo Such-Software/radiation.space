@@ -51,8 +51,10 @@ beam change. The transverse overlap still contains 20 nucleons.
 The clock counts down to first contact in yoctoseconds (1 ys = 10⁻²⁴ s).
 For a miss, zero marks the closest approach along the original straight paths.
 In the [near miss](../lab/?b=1.15), electric repulsion turns the iron
-through an estimated 0.071° in Lab and 0.266° in CM. The bend is small enough
-to be difficult to see at this scale. The [methods page](lab-methods.md) derives
+through an estimated 0.071° in Lab and 0.266° in CM. Dashed lines mark the incoming directions.
+The luminous trails show the bend with a common magnification applied to each
+nucleus’s sideways displacement. Select **Display settings** and **Use true scale**
+to [compare the same pass without magnification](../lab/?b=1.15&scale=true&view=side&t=1). The [methods page](lab-methods.md) derives
 the angles and contact times and describes the approximations near tangency.
 
 **Side**, **Top**, **Beam** and **Oblique** change only the camera. Drag to rotate,
@@ -68,8 +70,12 @@ An excited remnant can then cool by emitting more particles, a stage called
 **ablation**. “Shearing” is a visual analogy for abrasion. A head-on collision
 can leave too little spectator matter for this simple picture to be useful.
 
-The animation stops at the first contact of the model surfaces. Marker sizes
-are illustrative, so spheres can appear to touch before the outlines meet.
+The gold tick marks first contact when there are participants. After contact
+the clock reads **Diagram**. In the [exploded view](../lab/?b=0.6&t=1), we move
+the 20 marked nucleons into the center and show the other 63 in two groups
+according to their origin. Gold trails trace this rearrangement. No new particles
+enter the diagram. The groups do not imply that two bound fragments survive.
+The circular markers have illustrative sizes and can touch before the outlines meet.
 Real nuclei have diffuse edges. Nucleons inside the overlap can escape interaction.
 The count alone gives neither a yield of secondary particles nor a scattering angle
 for a nuclear collision. See the [Geant4 abrasion and ablation model](https://geant4.web.cern.ch/documentation/dev/prm_html/PhysicsReferenceManual/hadronic/AbrasionAblation/index.html)

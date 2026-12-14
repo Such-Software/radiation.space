@@ -22,11 +22,11 @@
         <button id="setup" aria-label="Choose nuclei and kinetic energy">
           <span></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
         </button>
-        <button id="limits" aria-label="Model limits">
+        <button id="limits" aria-label="Display settings and model limits">
           <svg viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="9" />
             <path d="M12 11v6m0-10v1" /></svg
-          ><span>Model limits</span>
+          ><span>Display settings</span>
         </button>
         <button id="wall" aria-label="Replay a separate Geant4 event in aluminum">
           Replay<span> ISS impact</span><svg viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z" /></svg>
@@ -128,13 +128,11 @@
       </section>
       <section id="explain">
         <p>
-          The impact parameter <i>b</i> measures the sideways offset between incoming paths. At 1× the sharp
-          edges just touch in straight flight.
+          Impact parameter measures sideways offset. After contact we separate the marked nucleons in a
+          diagram. Fast nuclei shorten along their path.
         </p>
-        <p>
-          Gold outlines identify existing protons and neutrons in the projected overlap. We stop at contact.
-          The geometry cannot predict reaction products.
-        </p>
+        <p>Dashed lines show straight flight. We magnify sideways shifts.</p>
+        <button id="scale"></button>
         <button id="why">Compare reference frames</button>
         <button id="more">What happens next?</button>
         <!--online--><a href="{{root}}wiki/lab.html">Methods and limits ↗</a><!--/online-->

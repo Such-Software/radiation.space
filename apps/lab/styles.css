@@ -770,3 +770,31 @@ dialog strong {
     text-wrap: balance;
   }
 }
+
+#clock {
+  background:
+    linear-gradient(
+        to right,
+        transparent calc(var(--contact) - 1px),
+        #ffcf79 var(--contact),
+        transparent calc(var(--contact) + 2px)
+      )
+      center/100% 22px no-repeat,
+    linear-gradient(to right, var(--color) var(--progress), #334459 var(--progress)) center/100% 4px no-repeat;
+}
+#caption {
+  background: linear-gradient(100deg, #0b233966, transparent 72%);
+  padding-left: 16px;
+  border-left: 2px solid #84f1ce65;
+}
+#phase {
+  color: #f3fbff;
+}
+#hint {
+  color: #c8dded;
+}
+@media (max-width: 650px) {
+  #caption {
+    padding-left: 7px;
+  }
+}

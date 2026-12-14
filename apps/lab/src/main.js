@@ -30,6 +30,7 @@ let model = encounter(
 const camera = $('view');
 camera.value = params.get('view') || 'orbit';
 if (!camera.value) camera.value = 'orbit';
+let magnify = params.get('scale') !== 'true';
 let observer = params.get('frame') === 'cm' ? 'cm' : 'lab',
   path = motion(model, observer),
   selected = -1,
@@ -74,6 +75,7 @@ function save() {
     t: time(),
     view: camera.value,
     frame: observer,
+    scale: magnify ? 'auto' : 'true',
   }))
     url.searchParams.set(k, v);
   if (dialog.open && !$('compare').hidden) url.searchParams.set('replay', 'wall');
@@ -116,7 +118,15 @@ for (const key of ['lab', 'cm'])
   };
 $('why').onclick = explainFrames;
 $('resume').onclick = () => dialog.close();
-function describe(b, count, p, q) {
+function describe(b, count, p, q, split) {
+  if (split > 0) {
+    const left = p.spectators.a + q.spectators.a;
+    if (split < 0.48) return ['Abrasion model', 'Abrasion can strip these ' + count + ' nucleons.'];
+    return [
+      b === 0 ? 'Central impact' : b > 0.72 ? 'Grazing impact' : 'Abrasion model',
+      left + ' spectators remain outside. No new particles shown.',
+    ];
+  }
   const u = time(),
     done = u === 1;
   const title = b === 0 ? 'Head-on' : b === 1 ? 'Tangency' : b > 0.72 ? 'Grazing' : 'Abrasion';
@@ -128,8 +138,8 @@ function describe(b, count, p, q) {
         ? u < 0.38
           ? 'Positive nuclei repel. Estimated projectile deflection ≈ ' + angle
           : u < 0.65
-            ? 'Coulomb repulsion bends both paths. Nuclear forces omitted.'
-            : 'Outgoing bend ≈ ' + angle + ' from electric forces alone.'
+            ? 'Repulsion pushes both nuclei off course.'
+            : 'Projectile deflection ≈ ' + angle + ' (electric only).'
         : 'Deflection exceeds the small-angle model. Paths shown straight.',
     ];
   }
@@ -141,25 +151,8 @@ function describe(b, count, p, q) {
         : 'Edges just brush. Geometry gives no scattering angle.',
     ];
   if (!count) return [title, 'The narrow overlap misses every sampled nucleon center.'];
-  if (done)
-    return [
-      'First contact',
-      b === 0
-        ? 'Both nuclei may fragment. Replay shows a separate event.'
-        : b > 0.72
-          ? 'Nuclear forces can deflect or fragment either nucleus.'
-          : 'Edges may break away. Replay shows a separate event.',
-    ];
-  if (u > 0.66)
-    return [
-      title,
-      b === 0
-        ? 'A central impact can break both nuclei apart.'
-        : b > 0.72
-          ? 'Electric and nuclear forces both affect the outgoing angle.'
-          : 'Abrasion can strip nucleons from both nuclear surfaces.',
-    ];
-  if (u > 0.33)
+  if (u >= 0.4) return ['First contact', 'Gold marks nucleons that could break away.'];
+  if (u > 0.25)
     return [
       title,
       p.participants.a +
@@ -174,8 +167,8 @@ function describe(b, count, p, q) {
   return [
     title,
     b === 0
-      ? 'Centers align. Gold rims mark nucleons in both projections.'
-      : 'Gold rims mark existing nucleons in the projected overlap.',
+      ? 'Centers align. Gold marks the projected overlap.'
+      : 'Gold rims mark nucleons in the projected overlap.',
   ];
 }
 function symbol(key) {
@@ -189,7 +182,7 @@ function render(now) {
     const step = Math.min(80, now - last);
     last = now;
     // Normalize the approach duration across energies. The frame clock gives physical time.
-    elapsed += step / (path.curved ? 12 : 8);
+    elapsed += step / (path.curved ? 12 : 11);
     clock.value = Math.round(elapsed);
     if (time() >= 1) {
       stop();
@@ -205,7 +198,10 @@ function render(now) {
     'aria-valuetext',
     model.b.toFixed(2) + ' femtometers, ' + b.toFixed(2) + ' times the sum of radii',
   );
-  const instant = begin + (end - begin) * time();
+  const illustrate = count > 0 && b < 1;
+  const fraction = illustrate ? Math.min(1, time() / 0.4) : time();
+  const split = illustrate ? Math.max(0, (time() - 0.45) / 0.55) : 0;
+  const instant = fraction === 1 ? end : begin + (end - begin) * fraction;
   const ys = (instant - (path.contactTime ?? 0)) * 1e24;
   for (const key of ['lab', 'cm']) $(key).setAttribute('aria-pressed', observer === key);
   $('time').value = (ys > 0.05 ? '+' : '') + (Math.abs(ys) < 0.05 ? 0 : ys).toFixed(1) + ' ys';
@@ -213,10 +209,15 @@ function render(now) {
     'aria-valuetext',
     ys.toFixed(1) + ' yoctoseconds from ' + (b > 1 ? 'nominal closest approach' : 'contact'),
   );
+  if (split > 0) {
+    $('time').value = 'Diagram';
+    clock.setAttribute('aria-valuetext', 'Illustrative separation after first contact');
+  }
+  clock.style.setProperty('--contact', illustrate ? '40%' : '-10%');
   for (const r of [offset, clock])
     r.style.setProperty('--progress', (100 * r.valueAsNumber) / Number(r.max) + '%');
   $('counts').textContent = count + '/' + (p.a + q.a) + ' aligned';
-  const [title, hint] = describe(b, count, p, q);
+  const [title, hint] = describe(b, count, p, q, split);
   $('phase').textContent = title;
   $('hint').textContent =
     only === 'outside'
@@ -235,7 +236,7 @@ function render(now) {
       (n.participant ? 'Participant' : 'Spectator');
   }
 
-  view.draw(model, path, begin, end, instant, selected, only);
+  view.draw(model, path, begin, end, instant, selected, only, split, magnify);
 }
 function changeModel(p, q, e) {
   model = encounter(p, q, offset.valueAsNumber / 100, e, seed);
@@ -282,7 +283,16 @@ $('apply').onclick = () => {
   dialog.close();
   save();
 };
-$('limits').onclick = () => modal('explain', 'Model limits');
+$('limits').onclick = () => {
+  $('scale').textContent = magnify ? 'Use true scale' : 'Magnify deflection';
+  modal('explain', 'Display settings');
+};
+$('scale').onclick = () => {
+  magnify = !magnify;
+  dialog.close();
+  request();
+  save();
+};
 $('more').onclick = () => modal('next', 'Beyond geometry');
 let wallTick = 0;
 function wallFrame() {
