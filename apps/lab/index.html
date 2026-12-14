@@ -31,7 +31,8 @@
             <path d="M12 11v6m0-10v1" /></svg
           ><span>Display settings</span>
         </button>
-        <button id="wall" aria-label="Replay a separate Geant4 event in aluminum">
+        <a id="impactGeometry" href="?mode=impact">Yields</a
+        ><button id="wall" aria-label="Replay a separate Geant4 event in aluminum">
           ISS replay<svg viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z" /></svg>
         </button>
       </header>
@@ -79,7 +80,15 @@
       <footer>
         <div id="impact">
           <label for="offset">Impact parameter</label><output id="distance" for="offset"></output
-          ><input type="range" id="offset" min="0" max="150" value="60" aria-label="Impact parameter" />
+          ><input
+            type="range"
+            id="offset"
+            step="0.1"
+            min="0"
+            max="150"
+            value="60"
+            aria-label="Impact parameter"
+          />
         </div>
         <div id="transport">
           <button id="play" aria-label="Play approach">
@@ -202,7 +211,8 @@
         ><!--/online-->
         <b class="eBrand">Collision lab</b>
         <select id="beamChoice" aria-label="Projectile and kinetic energy per nucleon"></select>
-        <a href="?mode=geometry&amp;b=1.15" data-offset="1.15" id="toAim">Deflection</a>
+        <a id="impactLink" href="?mode=impact">Offset</a
+        ><a href="?mode=geometry&amp;b=1.15" data-offset="1.15" id="toAim">Deflection</a>
         <button id="how" aria-label="How to read the reaction display">?</button>
       </div>
       <div class="eField">
@@ -301,7 +311,8 @@
       <form method="dialog"><button aria-label="Close navigation">×</button></form>
       <h2 id="navTitle">Collision lab</h2>
       <nav>
-        <a id="navEvents">Reactions <small>Geant4 events</small></a>
+        <a id="navImpact" href="?mode=impact">Yields by offset <small>Geant4</small></a
+        ><a id="navEvents">Reactions <small>Geant4 events</small></a>
         <a data-offset="1.15">Deflection only <small>Near miss</small></a>
         <a data-offset="0.8">Grazing contact <small>Edge overlap</small></a>
         <a data-offset="0.6">Abrasion <small>Partial overlap</small></a>
@@ -313,6 +324,95 @@
         <a href="{{root}}">Return to radiation.space</a>
         <!--/online-->
       </nav>
+    </dialog>
+    <div id="sweep" hidden role="main" aria-label="Yields by offset">
+      <div class="bHead">
+        <button class="lab-menu" aria-label="Choose experiment" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24"><path d="M3 5h18m-18 7h18M3 19h18" /></svg>
+        </button>
+        <a id="bBack">Reactions</a>
+        <select id="bRun" aria-label="Beam and kinetic energy per nucleon"></select>
+        <button id="bHelp" aria-label="How to read yields by offset">?</button>
+      </div>
+      <div class="bTitle">
+        <h1>Yields by offset</h1>
+        <select id="bMetric" aria-label="Reaction product to count"></select>
+      </div>
+      <div class="bGrid">
+        <section class="bScene">
+          <canvas id="bOverlap" aria-label="Schematic view down the beam"></canvas>
+          <div class="bFact"><strong id="bPhase"></strong><span id="bNote"></span></div>
+        </section>
+        <section class="bData">
+          <canvas
+            id="bMap"
+            aria-label="Select an offset interval on the distribution chart"
+            role="slider"
+            aria-valuemin="0"
+            aria-valuemax="14"
+            tabindex="0"
+          ></canvas>
+          <div class="bRow">
+            <button
+              class="bStats"
+              id="bDetails"
+              aria-live="polite"
+              aria-haspopup="dialog"
+              title="Inspect this interval"
+            >
+              <span><span id="bRange"></span><b id="bCount"></b></span>
+              <span>Mean<b id="bMean"></b></span>
+              <span>Median<b id="bMedian"></b></span><span aria-hidden="true">+</span>
+            </button>
+            <canvas id="bHist" aria-label="Product count distribution for selected interval"></canvas>
+          </div>
+        </section>
+      </div>
+      <div class="bControls">
+        <div class="bSlide">
+          <label for="bSlider">Impact parameter</label><output id="bValue" for="bSlider"></output>
+          <input type="range" min="0" max="1.5" step="0.001" id="bSlider" value="0.6" />
+        </div>
+        <div class="bLinks"><a id="bGeometry">Geometry</a><a id="bExample"></a></div>
+      </div>
+    </div>
+    <dialog id="bTable" aria-labelledby="bTableTitle">
+      <form method="dialog"><button aria-label="Close distribution">×</button></form>
+      <h2 id="bTableTitle"></h2>
+      <section>
+        <strong id="bSample"></strong>
+        <p id="bCondition"></p>
+        <table>
+          <thead>
+            <tr>
+              <th>Count</th>
+              <th>Reactions</th>
+              <th>Share</th>
+            </tr>
+          </thead>
+          <tbody id="bRows"></tbody>
+        </table>
+        <div class="ePager">
+          <button id="bPrevious" aria-label="Lower counts">‹</button><output id="bPage"></output
+          ><button id="bNext" aria-label="Higher counts">›</button>
+        </div>
+        <!--online--><a href="{{root}}wiki/impact.html">Methods</a><!--/online-->
+      </section>
+    </dialog>
+    <dialog id="bGuide" aria-labelledby="bGuideTitle">
+      <form method="dialog"><button aria-label="Close guide">×</button></form>
+      <h2 id="bGuideTitle">Yields by offset</h2>
+      <section>
+        <p>
+          Drag the slider. Each column groups inelastic reactions by offset. Brighter cells mark more frequent
+          counts within that column. Dots mark medians. Hollow dots mean fewer than 30 reactions.
+        </p>
+        <p>
+          Illustrated edges meet at 1. Geant4 models diffuse nuclei. These samples cannot predict reaction
+          probability.
+        </p>
+        <!--online--><a href="{{root}}wiki/impact.html">Methods</a><!--/online-->
+      </section>
     </dialog>
     <script src="{{js}}"></script>
   </body>

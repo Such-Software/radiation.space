@@ -60,7 +60,7 @@ def summary(events):
             for name, include in metrics.items()}
 
 
-def simulate(projectile, energy, seed, count):
+def simulate(projectile, energy, seed, count, observer=None):
     g = _import_g4()
     z, a = IONS[projectile]
     events = []
@@ -118,6 +118,9 @@ def simulate(projectile, energy, seed, count):
             events.append(dict(id=actions.source.index, process=process, incoming=incoming, target=target,
                                products=products, continued=continued, depositMeV=deposit, residual=residual))
 
+            if observer:
+                observer.record(events[-1])
+
     class Actions(g.G4VUserActionInitialization):
         def Build(self):
             self.source, self.record, self.stop = Source(), Record(), Stop()
@@ -153,6 +156,8 @@ def simulate(projectile, energy, seed, count):
     print("Active processes", active, flush=True)
     if len(active) != 2 or "Transportation" not in active:
         raise ValueError("Expected transportation and exactly one inelastic process")
+    if observer:
+        observer.install(g, projectile)
     manager.BeamOn(count)
     if [e["id"] for e in events] != list(range(count)):
         raise ValueError("Missing or repeated primary reactions")

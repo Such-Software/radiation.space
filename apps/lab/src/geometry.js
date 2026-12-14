@@ -80,6 +80,7 @@ export function geometry() {
     updateLinks(
       { p: model.projectile.key, target: model.target.key, energy: model.gevPerN, frame: observer, seed },
       params.get('from'),
+      model.offset,
     );
     if (location.protocol === 'file:') return;
     const url = new URL(location.href);

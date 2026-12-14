@@ -1,6 +1,6 @@
 # Geant4 in spacerad: shielding and dose
 
-> Status: draft · Updated 2026-12-13 · Applies to: engine
+> Status: draft · Updated 2026-12-14 · Applies to: engine
 
 There are two ways to get numbers for the inside of a spacecraft:
 
@@ -330,8 +330,9 @@ of those tracks. A neutral pion counts once, even if it would later decay into
 two photons. If Geant4 continues the original track the code includes its
 post-step state once. All 768 shipped reactions terminated the original track.
 
-These samples have no recorded impact parameter. The geometric overlap slider,
-its random seed and the separate wall replay do not select a reaction. No wall
+The original file omits the impact parameter. We join the offsets recorded by
+the [instrumented rerun](#impact-parameter-sampling) after matching all 768 full
+events. The geometry seed and the wall replay remain independent. No wall
 thickness, interaction probability, dose or secondary flux can be inferred
 from the fraction of sampled primaries that reacted.
 
@@ -375,3 +376,57 @@ unchanged. The run's `audit` gives the largest absolute energy residual and
 largest momentum residual magnitude among **all** reactions. Across these
 six runs, both integer balances were exact. The largest energy discrepancy
 was 0.121 MeV and the largest momentum discrepancy was 0.0947 MeV/c.
+
+## Impact parameter sampling
+
+Use the same environment as the gallery. We generated this dataset on macOS
+arm64 with Python 3.12, geant4_pybind 0.1.3, Apple Clang and CMake. The observer
+uses the C++ symbols exported by that wheel. The bundle build is platform specific.
+From the engine directory with the Geant4 data environment loaded, use an
+unmodified [Geant4 v11.4.1 source tree](https://github.com/Geant4/geant4/releases/tag/v11.4.1).
+
+```sh
+work="$HOME/Build/radiation.space/impact"
+mkdir -p "$work"
+curl -fLsS https://codeload.github.com/Geant4/geant4/tar.gz/refs/tags/v11.4.1 -o "$work/g4.tar.gz"
+tar -xzf "$work/g4.tar.gz" -C "$work"
+cmake -G "Unix Makefiles" -S "$work/geant4-11.4.1" -B "$work/build" -DGEANT4_USE_SYSTEM_EXPAT=OFF -DGEANT4_BUILD_MULTITHREADED=ON
+python -B scripts/impact/instrument.py "$work/geant4-11.4.1" "$work/build" "$work/observer.so"
+python -B scripts/impact/build.py "$work/observer.so" "$work/records" --jobs 3
+```
+
+CMake prepares headers and include paths. We compile a second, separately
+named version of G4BinaryLightIonReaction. The observer script verifies the
+upstream source hash and each insertion point. It replaces the binary cascade
+entry in the active inelastic process for one serial worker. The installed
+wheel and external source tree stay unchanged. Only the extra observer model
+is compiled. No Geant4 source or binary is included in the web bundle.
+
+For each call to ApplyYourself we clear the previous candidate. Interact resamples
+both nuclei and their transverse offset after an empty cascade. After a nonempty
+result we copy aX and aY in fm and the attempt number. Only the final successful
+model call with a terminated primary and the same number of secondaries as the
+step qualifies. We consume that record once. Every event must pass these checks.
+The observer makes no additional random draws. We compare every original field
+of the first 128 reactions per seed with the uninstrumented gallery.
+
+The same seeds generate 16,384 accepted reactions per beam, including the gallery.
+We retain the complete worker files in the local build directory. Use `--reuse`
+to repeat the validation and aggregation there. The two portable files under
+`site/static/` are sufficient to reproduce all six distributions for all beams.
+
+- `impact-events.csv` contains run key, one-based event number, sampled b in fm,
+  attempt number within the last model call, zero-based bin and six product counts
+  or mass numbers. The largest value refers to baryon number of the largest
+  individual product, including a possible free nucleon.
+- `impact.json` includes source, gallery and CSV hashes, offset magnitudes for
+  each replay, run audits, overflow counts and frequency arrays indexed by the
+  product count or mass number. For a bin with n entries, divide every frequency
+  by n to recover its conditional distribution.
+
+The bin is floor(10b / R), where R is the sum of nominal radii in fm using
+1.2 times the cube root of the mass number. We keep bins 0 through 14 for the
+plot and count the remainder separately. An event beyond the illustrative
+surface can still interact in the cascade. Each distribution describes accepted
+inelastic reactions only. The attempt number is internal model bookkeeping.
+It cannot be used to infer an incident flux, efficiency or reaction cross section.

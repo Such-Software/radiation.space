@@ -3,7 +3,7 @@ title: Nuclear overlap in iron–aluminum collisions
 nav: Nuclear collision lab
 summary: We vary the offset of a 56 GeV iron beam, count the nucleons in its path and compare the geometry with independent Geant4 reactions.
 status: stable
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 [Open the geometry experiment](../lab/?mode=geometry), [inspect simulated reactions](../lab/?mode=events)
@@ -82,14 +82,24 @@ The count alone gives neither a yield of secondary particles nor a scattering an
 for a nuclear collision. See the [Geant4 abrasion and ablation model](https://geant4.web.cern.ch/documentation/dev/prm_html/PhysicsReferenceManual/hadronic/AbrasionAblation/index.html)
 for an example of the additional reaction physics.
 
-## Repeated reactions at the same beam energy
+## Experiment 3. Compare yields at different offsets
+
+Open [Yields by offset](../lab/?mode=impact&run=Fe56-1&b=0.05&metric=neutrons).
+Keep the iron beam at 1 GeV per nucleon. Moving from 0.05× to
+[0.85×](../lab/?mode=impact&run=Fe56-1&b=0.85&metric=neutrons) changes the
+median free neutron count from 29 to 5. Each column groups simulated
+inelastic reactions in a range of offsets. The [sampling methods](impact.md)
+explain why the distribution extends beyond 1.00× even though the two
+circles in the geometry diagram have separated.
 
 In [the reaction sample](../lab/?mode=events), compare two iron-56 events at
 1 GeV per nucleon. Count the free neutrons, then compare the masses of the
 outgoing nuclei. We can hold the beam and target fixed and still obtain
 different products. The [reaction methods](reactions.md) show how to check
 each event against the initial charge and baryon number and how to calculate
-an average over the sample. The geometry slider does not select these events.
+an average over the sample. We recorded each replay’s offset in the cascade.
+The positions of individual nucleons in the geometry diagram come from a
+separate drawing model.
 
 ## Comparison with a transport calculation
 

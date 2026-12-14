@@ -28,3 +28,7 @@ site/static/tallies/
 
 # Conditional Geant4 vertices from engine/scripts/build_reactions.py
 site/static/reactions.json
+
+# Offset histograms and per-event counts from engine/scripts/impact/build.py
+site/static/impact.json
+site/static/impact-events.csv

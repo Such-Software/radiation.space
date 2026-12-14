@@ -1,3 +1,4 @@
+import { eventOffset, impactRuns } from './impact-data.js';
 import { reaction } from '../../collisions/src/reactions.js';
 import { energy, degrees, number, runKey, beamName } from './particles.js';
 
@@ -9,61 +10,96 @@ const metrics = {
   fragments: ['Nuclei (A ≥ 2)', (p) => p.a >= 2],
   photons: ['Photons', (p) => p.species === 'gamma'],
 };
+function noun(key, n) {
+  const root = {
+    multiplicity: 'product',
+    fragments: 'fragment',
+    neutrons: 'free neutron',
+    protons: 'free proton',
+    photons: 'photon',
+  }[key];
+  return root + (n === 1 ? '' : 's');
+}
 const el = (tag, str) => {
   const item = document.createElement(tag);
   if (str !== undefined) item.textContent = str;
   return item;
 };
-function histogram(canvas, run, other, key, value, cursor) {
+// One plot per energy so even the widest distributions have a full bar per
+// integer count on a phone. Both use the same count and frequency scales.
+function histogram(canvas, rows, key, value, cursor) {
   const { width: w, height: h } = canvas.getBoundingClientRect();
-  if (!w) return;
-  const r = Math.min(devicePixelRatio, 2);
-  canvas.width = w * r;
-  canvas.height = h * r;
+  if (!w || !h) return;
+  const ratio = Math.min(devicePixelRatio, 2);
+  if (canvas.width !== Math.round(w * ratio)) canvas.width = Math.round(w * ratio);
+  if (canvas.height !== Math.round(h * ratio)) canvas.height = Math.round(h * ratio);
   const c = canvas.getContext('2d');
-  c.scale(r, r);
-  const a = run.summary[key],
-    b = other.summary[key];
-  const max = Math.max(a.max, b.max, 1);
-  const peak = Math.max(...Object.values(a.histogram), ...Object.values(b.histogram));
-  const step = (w - 36) / (max + 1);
-  const x = (i) => 28 + (i + 0.5) * step;
-  const base = h - 43;
-  c.font = '13px "IBM Plex Sans",sans-serif';
-  c.textAlign = 'right';
-  for (const tick of [0, Math.round(peak / 2), peak]) {
-    const y = base - (tick * (h - 65)) / peak;
-    c.fillStyle = '#9cbbcc';
-    c.fillText(tick, 22, y + 4);
-    c.fillStyle = '#90bafa35';
-    c.fillRect(26, y, w - 26, 1);
+  c.setTransform(ratio, 0, 0, ratio, 0, 0);
+  c.clearRect(0, 0, w, h);
+  const max = Math.max(...rows.map((r) => r.summary[key].max), 1);
+  const peak = Math.max(...rows.flatMap((r) => Object.values(r.summary[key].histogram)));
+  const left = 30;
+  const step = (w - left - 10) / (max + 1);
+  const x = (i) => left + (i + 0.5) * step;
+  const panel = (h - 42) / 2;
+  const height = panel - 33;
+  const colors = ['#84f1ce', '#c6aaff'];
+  for (const [i, r] of rows.entries()) {
+    const frequencies = r.summary[key].histogram;
+    const base = (i + 1) * panel - 4;
+    const top = base - height;
+    c.fillStyle = colors[i];
+    c.font = '600 14px "IBM Plex Sans",sans-serif';
+    c.textAlign = 'left';
+    c.fillText(r.gevPerN + ' GeV/n', left, top - 10);
+    c.textAlign = 'right';
+    c.fillText((frequencies[cursor] || 0) + ' of ' + r.reactions + ' reactions', w - 6, top - 10);
+    c.font = '14px "IBM Plex Sans",sans-serif';
+    for (const tick of [0, peak]) {
+      const y = base - (tick / peak) * height;
+      c.fillStyle = '#b6cbe0';
+      c.fillText(tick, left - 7, y + 4);
+      c.fillStyle = '#90bafa3d';
+      c.fillRect(left, y, step * (max + 1), 1);
+    }
+    const bar = Math.max(1, Math.min(28, step * 0.79));
+    for (let n = 0; n <= max; n++) {
+      c.fillStyle = colors[i];
+      c.fillRect(x(n) - bar / 2, base, bar, (-height * (frequencies[n] || 0)) / peak);
+    }
+    // Only the first sample contains the event being replayed.
+    if (!i) {
+      c.fillStyle = '#ffcf79';
+      c.beginPath();
+      c.moveTo(x(value), top + 7);
+      c.lineTo(x(value) - 6, top - 2);
+      c.lineTo(x(value) + 6, top - 2);
+      c.fill();
+    }
+    c.fillStyle = '#fff2';
+    const width = Math.max(6, bar + 4);
+    c.fillRect(x(cursor) - width / 2, top, width, height);
+    c.fillStyle = '#fff';
+    c.fillRect(x(cursor) - 0.75, top, 1.5, height);
   }
-  c.fillStyle = '#84f1ce47';
-  c.fillRect(x(cursor) - step / 2, 20, step, base - 20);
   c.textAlign = 'center';
-  for (let i = 0; i <= max; i++) {
-    for (const [d, color, shift] of [
-      [a, '#84f1ce', -0.45],
-      [b, '#bc9afe', 0],
-    ]) {
-      const height = ((h - 65) * (d.histogram[i] || 0)) / peak;
-      c.fillStyle = color;
-      c.fillRect(x(i) + step * shift, base - height, 0.44 * step, height);
-    }
-    if (i % Math.max(1, Math.ceil(30 / step)) === 0) {
-      c.fillStyle = '#becddd';
-      c.fillText(i, x(i), h - 25);
-    }
+  const stride = [1, 2, 5, 10, 20, 50, 100].find((n) => step * n >= 30) || max;
+  const y = h - 25;
+  for (let n = 0; n <= max; n += stride) {
+    if (Math.abs(x(n) - x(cursor)) < 28) continue;
+    c.fillStyle = '#b6cbe0';
+    c.fillText(n, x(n), y);
   }
-  c.fillStyle = '#c5d8e9';
-  c.fillText(metrics[key][0] + ' per reaction', w / 2, h - 4);
-  c.fillStyle = '#ffcf79';
+  const pin = Math.min(w - 15, x(cursor));
+  c.fillStyle = '#e3edf8';
   c.beginPath();
-  c.moveTo(x(value), 17);
-  c.lineTo(x(value) - 5, 7);
-  c.lineTo(x(value) + 5, 7);
+  c.roundRect(pin - 14, y - 15, 28, 20, 5);
   c.fill();
-  return { max, step };
+  c.fillStyle = '#08111c';
+  c.fillText(cursor, pin, y);
+  c.fillStyle = '#e3edf8';
+  c.fillText(metrics[key][0] + ' per reaction', w / 2, h - 3);
+  return { left, max, step };
 }
 function table(rows) {
   const t = el('table');
@@ -84,19 +120,29 @@ export function createReport(data, select, follow) {
     page = 0,
     tab;
   const observer = new ResizeObserver((entries) => {
-    if (tab === 'yields' && entries[0].target.isConnected) draw();
+    if (tab === 'yields' && entries[0].target.isConnected) redraw();
   });
-  let cursor, bins;
-  function draw() {
-    const other = data.runs.find((r) => r.projectile === run.projectile && r !== run);
-    bins = histogram(
-      body.querySelector('canvas'),
-      run,
-      other,
-      key,
-      result.products.filter(metrics[key][1]).length,
-      cursor,
+  let cursor, redraw;
+  function offsetButton() {
+    const button = el('button');
+    button.className = 'reportOffset';
+    const offset = eventOffset(runKey(run), index);
+    const label = el('b', 'Yields by offset');
+    if (tab === 'yields')
+      label.append(el('small', impactRuns.get(runKey(run)).n.toLocaleString('en-US') + ' reactions'));
+    button.append(label, el('span', offset.toFixed(2) + ' fm ↗'));
+    button.setAttribute(
+      'aria-label',
+      'Explore yields by offset at event ' + (index + 1) + ', ' + offset.toFixed(2) + ' femtometers',
     );
+    button.onclick = () => {
+      const link = $('impactLink');
+      if (tab === 'yields') link.dataset.metric = key;
+      modal.close();
+      link.click();
+      delete link.dataset.metric;
+    };
+    return button;
   }
   function show(which) {
     tab = which;
@@ -110,7 +156,7 @@ export function createReport(data, select, follow) {
     for (const name of ['balance', 'yields', 'products'])
       $(name).setAttribute('aria-pressed', which === name);
     body.replaceChildren();
-    const help = (label, paragraphs) => {
+    const help = (label, content) => {
       const button = el('button', label);
       button.id = 'explainReport';
       button.onclick = () => {
@@ -121,7 +167,27 @@ export function createReport(data, select, follow) {
           show(which);
           $('explainReport').focus();
         };
-        body.replaceChildren(...paragraphs.map((p) => el('p', p)), back);
+        const notes = el('div');
+        notes.className = 'reportNotes';
+        notes.setAttribute('aria-live', 'polite');
+        const write = (paragraphs) => notes.replaceChildren(...paragraphs.map((p) => el('p', p)));
+        body.replaceChildren();
+        if (typeof content === 'function') write(content());
+        else {
+          const topics = el('div');
+          topics.className = 'reportTopics';
+          for (const [name, paragraphs] of Object.entries(content)) {
+            const topic = el('button', name);
+            topic.onclick = () => {
+              for (const t of topics.children) t.setAttribute('aria-pressed', t === topic);
+              write(paragraphs);
+            };
+            topics.append(topic);
+          }
+          body.append(topics);
+          topics.firstChild.click();
+        }
+        body.append(notes, back);
         modal.scrollTop = 0;
         back.focus({ preventScroll: true });
       };
@@ -136,10 +202,10 @@ export function createReport(data, select, follow) {
       const identity =
         p.a >= 2
           ? p.z +
-            ' protons · ' +
+            (p.z === 1 ? ' proton, ' : ' protons, ') +
             (p.a - p.z) +
-            ' neutrons' +
-            (p.name.endsWith('*') ? ' · excited nucleus' : '')
+            (p.a - p.z === 1 ? ' neutron' : ' neutrons') +
+            (p.name.endsWith('*') ? ' (excited)' : '')
           : p.a === 1
             ? 'Free nucleon'
             : p.species === 'gamma'
@@ -148,22 +214,26 @@ export function createReport(data, select, follow) {
       const nice = (n) => (n === 0 ? '0' : +n.toPrecision(5));
       body.append(
         el('strong', identity),
-        el('p', 'Charge ' + p.z + 'e · Rest energy ' + nice(p.mass) + ' MeV'),
+        el('p', 'Charge ' + p.z + 'e, rest energy ' + nice(p.mass) + ' MeV'),
         table([
           ['Quantity', 'Lab', 'CM'],
-          pair('K (MeV)', (q) => nice(q.kinetic)),
+          pair('Kinetic (MeV)', (q) => nice(q.kinetic)),
           pair('Speed (c)', (q) => nice(q.beta)),
           pair('Beam angle', (q) => (q.angle === null ? '—' : q.angle.toFixed(2) + '°')),
           ...['px', 'py', 'pz'].map((axis) => pair(axis, (q) => nice(q[axis]))),
         ]),
-        el('small', 'K denotes kinetic energy. Momentum components in MeV/c. The beam defines +x.'),
+        el('small', 'Momentum in MeV/c. Beam along +x.'),
+        offsetButton(),
       );
     }
     if (which === 'read') {
       body.append(
         el('p', 'Geant4 samples nuclear reactions. The approach is schematic. Ray length encodes speed.'),
         el('p', 'Select a ray. Compare it in Lab and center of momentum (CM).'),
-        el('small', 'Use the menu for grazing or head-on geometry. Each replay shows one saved reaction.'),
+        el(
+          'small',
+          'Each replay shows one reaction. Yields by offset compares thousands at different impact parameters.',
+        ),
         Object.assign(el('button', 'Follow neutron · event 1'), {
           onclick: () => {
             modal.close();
@@ -179,19 +249,20 @@ export function createReport(data, select, follow) {
       selector.value = key;
       selector.onchange = () => {
         key = selector.value;
+        cursor = null;
         show(tab);
         body.querySelector('select').focus();
       };
       const other = data.runs.find((r) => r.projectile === run.projectile && r !== run);
       const count = result.products.filter(metrics[key][1]).length;
+      const rows = [run, other];
+      const max = Math.max(...rows.map((r) => r.summary[key].max));
       const chart = el('canvas');
       chart.tabIndex = 0;
       chart.setAttribute('role', 'slider');
-      chart.setAttribute('aria-label', 'Products per reaction. Use arrow keys to inspect counts.');
+      chart.setAttribute('aria-label', metrics[key][0] + ' per reaction. Use arrow keys to inspect counts.');
       chart.setAttribute('aria-valuemin', '0');
-      chart.setAttribute('aria-valuemax', Math.max(run.summary[key].max, other.summary[key].max));
-
-      const rows = [run, other];
+      chart.setAttribute('aria-valuemax', max);
       const stats = table([
         ['GeV/n', 'Mean', 'Range', 'Matches'],
         ...rows.map((r) => [
@@ -202,18 +273,35 @@ export function createReport(data, select, follow) {
         ]),
       ]);
       stats.className = 'yieldStats';
+      stats.setAttribute('aria-label', 'Yield per reaction at each beam energy');
+      const stepper = el('div');
+      stepper.className = 'yieldStep';
+      const previous = el('button', '−');
+      const next = el('button', '+');
+      previous.setAttribute('aria-label', 'Decrease inspected count');
+      next.setAttribute('aria-label', 'Increase inspected count');
+      const home = el('button', '▼ Event ' + (index + 1) + ' · ' + count + ' at ' + run.gevPerN + ' GeV/n');
+      home.className = 'yieldEvent';
+      home.setAttribute('aria-label', 'Return to event ' + (index + 1) + ' at count ' + count);
+      stepper.append(previous, home, next);
+      let bins;
+      redraw = () => {
+        bins = histogram(chart, rows, key, count, cursor);
+      };
       const inspect = (n) => {
-        cursor = n;
-        const matches = rows.map((r) => r.summary[key].histogram[n] || 0);
-        const label = 'Count ' + n;
-        stats.rows[0].cells[3].textContent = 'Exactly ' + n;
+        cursor = Math.max(0, Math.min(max, n));
+        previous.disabled = cursor === 0;
+        next.disabled = cursor === max;
+        const matches = rows.map((r) => r.summary[key].histogram[cursor] || 0);
+        stats.rows[0].cells[3].textContent = 'Exactly ' + cursor;
         rows.forEach((r, i) => {
           stats.rows[i + 1].cells[3].textContent = matches[i] + '/' + r.reactions;
         });
-        chart.setAttribute('aria-valuenow', n);
+        chart.setAttribute('aria-valuenow', cursor);
         chart.setAttribute(
           'aria-valuetext',
-          label +
+          'Count ' +
+            cursor +
             '. ' +
             rows
               .map(
@@ -222,76 +310,125 @@ export function createReport(data, select, follow) {
               )
               .join('. '),
         );
-        draw();
+        redraw();
       };
+      previous.onclick = () => inspect(cursor - 1);
+      next.onclick = () => inspect(cursor + 1);
+      home.onclick = () => inspect(count);
       const point = (e) => {
         if (!bins) return;
         const x = e.clientX - chart.getBoundingClientRect().left;
-        inspect(Math.max(0, Math.min(bins.max, Math.floor((x - 28) / bins.step))));
+        const n = Math.floor((x - bins.left) / bins.step);
+        if (n !== cursor) inspect(n);
       };
-      chart.onpointerdown = point;
+      chart.onpointerdown = (e) => {
+        if (!e.isPrimary || e.button !== 0) return;
+        chart.setPointerCapture(e.pointerId);
+        point(e);
+      };
       chart.onpointermove = (e) => {
-        if (e.pointerType === 'mouse' || e.buttons) point(e);
-      };
-      chart.onpointerleave = (e) => {
-        if (e.pointerType === 'mouse') inspect(count);
+        if (chart.hasPointerCapture(e.pointerId)) point(e);
       };
       chart.onkeydown = (e) => {
-        if (!bins) return;
         const keys = {
           ArrowLeft: cursor - 1,
           ArrowRight: cursor + 1,
           ArrowDown: cursor - 1,
           ArrowUp: cursor + 1,
           Home: 0,
-          End: bins.max,
+          End: max,
         };
         if (Object.hasOwn(keys, e.key)) {
           e.preventDefault();
-          inspect(Math.max(0, Math.min(bins.max, keys[e.key])));
+          inspect(keys[e.key]);
         }
       };
-      const selected = el(
-        'strong',
-        '▼ Event ' + (index + 1) + ' · ' + count + ' at ' + run.gevPerN + ' GeV/n',
-      );
-      selected.className = 'yieldEvent';
-      body.append(
+      const controls = el('div');
+      controls.className = 'reportControls';
+      controls.append(
         selector,
-        selected,
-        el('small', 'Height counts reactions (128 per energy). Tap a bar.'),
-        chart,
-
-        stats,
-        help('How to read yields', [
-          'Each color shows a beam energy per nucleon. Taller bars mean more reactions produced that count.',
-          'Read across for the count per reaction. The mean includes zeros. Each fragment counts once, regardless of size.',
-          'Gold marks your event.',
+        help('How to read yields', () => [
+          'Each bar counts reactions. The two plots use the same scales. Gold marks your event.',
+          'At ' +
+            run.gevPerN +
+            ' GeV/n, ' +
+            (run.summary[key].histogram[cursor] || 0) +
+            ' of ' +
+            run.reactions +
+            ' reactions produced exactly ' +
+            cursor +
+            ' ' +
+            noun(key, cursor) +
+            '.',
+          'The mean includes zeros. Each fragment counts once.',
         ]),
       );
-      inspect(count);
+      body.append(
+        controls,
+        stepper,
+        el('small', 'Gallery · ' + run.reactions + ' per energy. Drag to compare.'),
+        chart,
+        stats,
+        offsetButton(),
+      );
+      inspect(cursor ?? count);
       observer.observe(chart);
     }
     if (which === 'balance') {
       const { incoming: a, outgoing: b, deposit: d, residual: z } = result.audit;
-      const f = (x) => (Math.abs(x) < 1e-7 ? '<10⁻⁷' : number(x));
+      const { projectile, target } = result;
+      const f = (x) => {
+        if (x === 0) return '0';
+        if (Math.abs(x) < 1e-7) return '≈0';
+        return number(x).length > 8 ? x.toExponential(2) : number(x);
+      };
       const rounded = (x) => (Math.abs(x) < 0.005 ? '0.00' : x.toFixed(2));
-      body.append(
+      const controls = el('div');
+      controls.className = 'reportControls';
+      controls.append(
         el('strong', 'Conservation · ' + result.frame.toUpperCase()),
-        table([
-          ['Quantity', 'In', 'Out', 'Residual'],
-          ['Charge (e)', a.z, b.z, z.z],
-          ['Baryons', a.a, b.a, z.a],
-          ['E (MeV)', a.energy.toFixed(2), b.energy.toFixed(2), f(z.energy)],
-          ...['px', 'py', 'pz'].map((k) => [k, rounded(a[k]), rounded(b[k]), f(z[k])]),
-        ]),
-        el('small', 'Residual = In − Out − deposit (' + number(d.energy) + ' MeV). Zero means agreement.'),
-        help('Explain balance', [
-          'Charge uses proton units. Baryons count free and bound protons and neutrons.',
-          'E includes rest energy. Momentum (MeV/c) runs along the beam (x) and across it (y, z).',
-          'A negative residual means the outgoing total is higher. We subtract before rounding.',
-        ]),
+        help('Explain balance', {
+          Counts: [
+            'Incoming charge in proton units is ' + projectile.z + ' + ' + target.z + ' = ' + a.z + '.',
+            'Baryons count free and bound protons and neutrons. ' +
+              projectile.a +
+              ' + ' +
+              target.a +
+              ' = ' +
+              a.a +
+              ' across ' +
+              result.products.length +
+              ' products.',
+            'A negative residual means the outgoing total is higher.',
+          ],
+          Energy: [
+            'Total energy includes rest energy. The local deposit is ' + number(d.energy) + ' MeV.',
+            'We subtract before rounding. ' +
+              (z.energy === 0
+                ? 'Energy balances exactly.'
+                : 'The accounted energy is ' +
+                  number(Math.abs(z.energy)) +
+                  ' MeV ' +
+                  (z.energy < 0 ? 'above' : 'below') +
+                  ' the incoming energy.'),
+            'Small discrepancies remain in the simulation.',
+          ],
+          Momentum: [
+            'We split momentum into components along the beam (x) and across it (y and z). Opposite directions cancel.',
+            'We compare each component in MeV/c. The incoming momenta cancel in CM.',
+          ],
+        }),
       );
+      const ledger = table([
+        ['Quantity', 'In', 'Out', 'Residual'],
+        ['Charge (e)', a.z, b.z, z.z],
+        ['Baryons', a.a, b.a, z.a],
+        ['E (MeV)', a.energy.toFixed(2), b.energy.toFixed(2), f(z.energy)],
+        ...['px', 'py', 'pz'].map((k) => [k, rounded(a[k]), rounded(b[k]), f(z[k])]),
+      ]);
+      ledger.className = 'balanceLedger';
+      ledger.setAttribute('aria-label', 'Conservation at this event. Momentum components in MeV per c.');
+      body.append(controls, ledger, el('small', 'Residual = In − Out − deposit. Zero means agreement.'));
     }
     if (which === 'products') {
       const n = 4,
@@ -342,6 +479,7 @@ export function createReport(data, select, follow) {
       run: runKey(run),
       seed: run.seed,
       ordinal: index + 1,
+      offsetFm: eventOffset(runKey(run), index),
       event: e,
     };
     const link = el('a');
@@ -353,6 +491,7 @@ export function createReport(data, select, follow) {
     setTimeout(() => URL.revokeObjectURL(link.href), 5000);
   };
   return (r, i, state, view, selected) => {
+    cursor = null;
     particle = selected;
     run = r;
     index = i;

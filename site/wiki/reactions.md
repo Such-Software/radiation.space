@@ -3,7 +3,7 @@ title: Nuclear reactions in aluminum
 nav: Reaction samples
 summary: How we sample inelastic collisions, count the products and test the balance of charge, baryon number, energy and momentum.
 status: stable
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 [Open the reaction sample](../lab/?mode=events) or [download the event data and histograms](../reactions.json).
@@ -18,13 +18,14 @@ We study this variation by repeating the calculation with fixed inputs. Each
 trial contributes one **inelastic reaction**, an interaction that can excite or
 break up the nuclei and create new particles.
 
-## Three experiments at different scales
+## Four views of a nuclear reaction
 
-| Question                                             | Calculation                                                         | Observable                                                       |
-| ---------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Which nucleons lie in the path of the other nucleus? | [Projected geometry](../lab/?mode=geometry)                         | Number of sampled centers inside the opposite outline            |
-| Which particles emerge from one reaction?            | [Reaction sample](../lab/?mode=events)                              | Identities, energies and momenta of the products                 |
-| Which particles reach the cabin?                     | [Transport through a wall](../collisions/?scene=wall&moment=impact) | Tracks crossing a surface after propagation through the material |
+| Question                                             | Calculation                                                               | Observable                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Which nucleons lie in the path of the other nucleus? | [Projected geometry](../lab/?mode=geometry)                               | Number of sampled centers inside the opposite outline            |
+| Which particles emerge from one reaction?            | [Reaction sample](../lab/?mode=events)                                    | Identities, energies and momenta of the products                 |
+| How do yields vary with offset?                      | [Yields by offset](../lab/?mode=impact&run=Fe56-1&b=0.85&metric=neutrons) | Distribution of products in each interval of impact parameter    |
+| Which particles reach the cabin?                     | [Transport through a wall](../collisions/?scene=wall&moment=impact)       | Tracks crossing a surface after propagation through the material |
 
 The [geometry experiment](lab-methods.md#transverse-overlap) lets us choose
 the sideways offset, or **impact parameter** b. Start with a [near miss](../lab/?mode=geometry&b=1.15&view=side&play=1),
@@ -32,12 +33,11 @@ then try [grazing contact](../lab/?mode=geometry&b=0.8&view=beam) or a [head-on 
 The slider sets b relative to the sum of the two model radii. Below 1 the projected
 outlines overlap. We can count the nucleon centers inside that overlap.
 
-In the reaction viewer, we set the projectile, target and beam energy. Geant4’s
-[Binary Light Ion Cascade](https://github.com/Geant4/geant4/blob/v11.4.1/source/processes/hadronic/models/binary_cascade/src/G4BinaryLightIonReaction.cc#L482-L486)
-samples the transverse position internally. Our event files contain the incoming
-and outgoing particles but omit that position. We cannot recover b or the overlap
-area from the product count. A study of yields at fixed b would need a calculation
-that controls or records b for each event.
+For the reaction sample we set the projectile, target and beam energy.
+Geant4 samples the offset internally. We [record the successful draw](impact.md#how-we-record-the-offset)
+and match it to the outgoing particles. Iron event 1 has b = 4.15 fm. In
+event 8 the offset is 7.12 fm. Select **Offset** to compare the event with
+other reactions in its interval. A product count alone cannot identify b.
 
 ## Sampling method
 
@@ -83,11 +83,12 @@ includes that preceding flight and follows later generations of particles.
 
 The animation replays **one saved reaction**. **Products** lists its particles and
 **Balance** checks their totals. **Yields** compares two samples of 128 reactions
-each. The colors distinguish beam energies. The gold triangle locates the selected
-event on the horizontal axis.
+each. The plots share the same axes. The gold triangle marks the selected event
+in the upper plot. [Yields by offset](impact.md) uses a larger
+sample of 16,384 reactions per beam setting, including the 128 replays.
 
 Open **Analyze → Yields** and select **Free neutrons** for iron at 1 GeV/n.
-Tap the bar at 2 or focus the chart and use the arrow keys. The **Exactly 2**
+Drag to 2 or use the **−** and **+** controls. The **Exactly 2**
 column shows that 16 of the 128 reactions released two free neutrons at this energy.
 The **Mean** column includes all 128 reactions, even the two that released none.
 

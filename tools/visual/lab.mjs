@@ -11,7 +11,8 @@ const server = await serveSite('dist');
 const errors = [];
 function layout() {
   const dialog = document.querySelector('dialog[open]');
-  const root = dialog || document.querySelector('main:not([hidden]),#studio:not([hidden])');
+  const root =
+    dialog || document.querySelector('main:not([hidden]),#studio:not([hidden]),#sweep:not([hidden])');
   const problems = [];
   const nodes = [...root.querySelectorAll('button,a,select,input')].filter((n) => n.offsetWidth);
   for (const [i, n] of nodes.entries()) {
@@ -86,7 +87,44 @@ try {
         },
         [id, v],
       );
+    await page.goto(server.url + 'lab/?mode=impact&b=0.05');
+    await page.waitForSelector('#bMean:not(:empty)');
+    assert.equal(await page.innerText('#bMean'), '29.59');
+    await audit('central', true);
+    await click('bHelp');
+    await audit('impact-guide');
+    await close();
+    await range('bSlider', 0.85);
+    await audit('grazing', true);
+    assert.equal(await page.innerText('#bMean'), '5.80');
+    await click('bDetails');
+    await audit('frequencies', true);
+    await click('bPrevious');
+    assert.equal(await page.locator('#bRows tr:first-child td:nth-child(2)').innerText(), '30');
+    await close();
+    await page.selectOption('#bMetric', 'largest');
+    assert.equal(await page.innerText('#bMedian'), '48');
+    await page.locator('#bMap').press('End');
+    await audit('rare', true);
+    assert.ok(await page.locator('#bCount.sparse').isVisible());
+    await range('bSlider', 1.15);
+    await click('bGeometry');
+    await page.waitForSelector('#scaleToggle');
+    await page.click('header .lab-menu');
+    await click('navImpact');
+    await page.waitForSelector('#bRange:not(:empty)');
+    assert.equal(await page.inputValue('#bSlider'), '1.15');
+    await click('bExample');
+    await page.waitForSelector('#serial:not(:empty)');
     await page.goto(server.url + 'lab/?mode=events&t=1');
+    await page.waitForSelector('#headline:not(:empty)');
+    await click(width <= 760 ? 'inspectSmall' : 'analyze');
+    await page.selectOption('#report select', 'photons');
+    await page.click('.reportOffset');
+    await page.waitForSelector('#bRange:not(:empty)');
+    assert.equal(await page.inputValue('#bMetric'), 'photons');
+    assert.match(await page.innerText('#bExample'), /Play #1 · 4.15/);
+    await click('bBack');
     await page.waitForSelector('#headline');
     assert.equal(await page.innerText('#headline'), '52 products');
     await audit('velocity', true);
