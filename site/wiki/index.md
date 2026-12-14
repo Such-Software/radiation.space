@@ -18,6 +18,8 @@ shield the crew and produce radiation of its own.
 
 - **How long does sunlight take to get here?** [Watch a solar storm](../?watch=storm).
   Choose **Probe** near Earth, then closer to the Sun. Compare the light travel times.
+- **What if two nuclei barely touch?** [Line them up in the lab](../lab/?view=beam).
+  Slide one nucleus sideways and count how many protons and neutrons stay clear.
 - **Can one particle make thousands?** [Catch the first collision](../collisions/?scene=atmosphere&moment=impact).
   The gold ring marks the spot. Open **Pion production** to follow a neutral pion from the first interaction.
 - **Where does antimatter come from?** [Watch pair production](../collisions/?scene=wall&particle=gamma&moment=impact).

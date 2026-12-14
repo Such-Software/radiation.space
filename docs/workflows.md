@@ -296,6 +296,17 @@ Publishing the built site to a host is outside this repository.
 - [ ] Generated files were regenerated, not edited.
 - [ ] `CHANGELOG.md` describes anything a user would notice.
 
+## Nuclear collision lab
+
+Run `node tools/build-site.mjs`, then `node tools/visual/lab.mjs` with the same Chromium
+environment as the [replay checks](#cosmic-ray-replays). The lab and its offline copy
+use the same sampled geometry. The URL records the species, kinetic energy per nucleon,
+offset as a fraction of summed radii, seed, clock fraction and projection.
+
+Open `/lab/?view=beam`. Check the projected count at zero offset, then move past 1.00×.
+Choose **ISS wall** and follow magnesium-25 into the recorded history. The calculated
+geometry must never relabel or modify the fixed Geant4 tracks.
+
 ## Cosmic ray replays
 
 Open `/collisions/` from More in the 3D explorer. Choose **ISS wall** or

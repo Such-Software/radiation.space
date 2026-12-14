@@ -81,6 +81,12 @@ Those 49 crossings belong to one particular collision. A particle crossing the w
 Even if it reaches you, the [dose](dose.md) depends on how much energy it leaves behind.
 The real Station has different amounts of [shielding](shielding.md) in different directions.
 
+### What if the iron had just grazed the aluminum nucleus?
+
+[Look down the beam](../lab/?view=beam) and move the iron off center. The
+[nuclear collision lab](lab.md) lets you change the overlap and count the protons
+and neutrons in its path. The replay above shows one separate Geant4 simulation.
+
 ## From a proton to a pion to antimatter
 
 Choose **Atmosphere** and **Proton**, then **Trace pair production** in **Legend**.

@@ -170,12 +170,22 @@ with the unit of each column. "Copy CSV" copies the bin table, or saves it as a 
 clipboard is not available. The address keeps the species tab and the lines you hid, so a copied
 link opens the same view.
 
+## Try a collision
+
+In **More**, choose [Nuclear collision lab](../lab/) to line up two nuclei.
+[Look down the beam](../lab/?view=beam) to see how much of the target lies in the way.
+The [lab guide](lab.md) explains the counts. Choose
+[Cosmic ray collisions](../collisions/) to follow particles through aluminum or air
+in a [recorded simulation](collisions.md).
+
 ## Offline copies
 
 Each explorer is also available as a single self-contained HTML file that requires no network
 connection.
 
 - [3D explorer, one file](../download/radiation-space-3d.html)
+- [Nuclear collision lab, one file](../download/radiation-space-lab.html)
+- [Cosmic ray collisions, one file](../download/radiation-space-collisions.html)
 - [Spectrum explorer, one file](../download/radiation-space-explorer.html)
 
 ## Links to a view

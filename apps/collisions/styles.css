@@ -986,3 +986,11 @@ main[inert] {
     }
   }
 }
+#toLab:not([hidden]) {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+  color: var(--mint);
+}

@@ -1,0 +1,143 @@
+// Exercise both projections, the sampled model and the independent recorded event.
+import assert from 'node:assert/strict';
+import { launch, serveSite } from './browser.mjs';
+import path from 'node:path';
+import os from 'node:os';
+import { mkdirSync } from 'node:fs';
+const out = path.join(os.homedir(), 'Build/radiation.space/visual/lab');
+mkdirSync(out, { recursive: true });
+const { browser } = await launch();
+const server = await serveSite('dist');
+const errors = [];
+function layout() {
+  const dialog = document.querySelector('dialog[open]');
+  const root = dialog || document.querySelector('main');
+  const problems = [];
+  const nodes = [...root.querySelectorAll('button,a,select,input')].filter((n) => n.offsetWidth);
+  for (const [i, n] of nodes.entries()) {
+    const a = n.getBoundingClientRect();
+    if (a.width < 47.9 || a.height < 47.9) problems.push('small ' + (n.id || n.tagName));
+    if (
+      a.left < -0.1 ||
+      a.right > innerWidth + 0.1 ||
+      (!dialog && (a.top < 0 || a.bottom > innerHeight + 0.1))
+    )
+      problems.push('off screen ' + n.id);
+    for (const m of nodes.slice(i + 1)) {
+      const b = m.getBoundingClientRect();
+      if (
+        a.top < b.bottom + 7.9 &&
+        b.top < a.bottom + 7.9 &&
+        a.left < b.right + 7.9 &&
+        b.left < a.right + 7.9
+      )
+        problems.push('gap ' + n.id + ' ' + m.id);
+    }
+  }
+  const words = root.innerText.trim().split(/\s+/).length;
+  if (words > (dialog ? 60 : 40)) problems.push('word budget ' + words);
+  if (root.scrollWidth > root.clientWidth + 1) problems.push('horizontal scroll');
+  return problems;
+}
+try {
+  for (const [width, height, deviceScaleFactor] of [
+    [390, 844, 3],
+    [844, 390, 3],
+    [1180, 820, 2],
+    [1280, 720, 2],
+    [1512, 982, 2],
+    [1920, 1080, 1],
+    [320, 568, 3],
+  ]) {
+    const page = await browser.newPage({
+      viewport: { width, height },
+      deviceScaleFactor,
+      hasTouch: deviceScaleFactor === 3,
+    });
+    page.setDefaultTimeout(10000);
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (e) => {
+      if (e.type() === 'error') errors.push(e.text().slice(0, 260));
+    });
+    const audit = async (name, shot = false) => {
+      await page.waitForTimeout(100);
+      for (const message of await page.evaluate(layout)) errors.push([width, name, message].join(' '));
+      if (shot) await page.screenshot({ path: path.join(out, width + '-' + name + '.png'), scale: 'css' });
+    };
+    const click = (id) => page.click('#' + id);
+    const close = () => page.keyboard.press('Escape');
+    const range = (id, v) =>
+      page.evaluate(
+        ([id, v]) => {
+          const el = document.getElementById(id);
+          el.value = v;
+          el.dispatchEvent(new Event('input'));
+          el.dispatchEvent(new Event('change'));
+        },
+        [id, v],
+      );
+    await page.goto(server.url + 'lab/');
+    await page.waitForFunction(() => document.getElementById('counts').textContent.includes('20/83'));
+    assert.ok(await page.isHidden('#fallback'));
+    await audit('start', true);
+    await click('counts');
+    await audit('counts', true);
+    await click('remnants');
+    await audit('spectators');
+    await click('reset');
+    await click('view');
+    await page.waitForTimeout(800);
+    await audit('beam', true);
+    await range('offset', 0);
+    await page.waitForFunction(() => document.getElementById('counts').textContent.includes('70/83'));
+    await range('offset', 115);
+    await audit('miss', true);
+    assert.match(await page.innerText('#counts'), /^0\//);
+    await click('view');
+    await range('offset', 60);
+    await page.waitForTimeout(750);
+    await range('clock', 790);
+    await audit('cut', true);
+    await range('clock', 500);
+    await audit('closest', true);
+    await click('limits');
+    await audit('limits');
+    await click('more');
+    await audit('ablation');
+    await close();
+    await click('setup');
+    await audit('setup', true);
+    await page.selectOption('#ion', 'He4');
+    await page.selectOption('#material', 'Fe56');
+    await page.selectOption('#energy', '0.2');
+    await click('shuffle');
+    await click('apply');
+    await audit('custom');
+    await click('setup');
+    assert.equal(await page.inputValue('#energy'), '0.2');
+    await close();
+    await click('play');
+    await page.waitForTimeout(240);
+    await click('play');
+    assert.ok(Number(await page.inputValue('#clock')) > 500);
+    await click('wall');
+    await audit('wall', true);
+    await range('record', 25);
+    await page.click('#compare a');
+    await page.waitForSelector('#tree [aria-pressed=true]');
+    assert.match(await page.innerText('#tree [aria-pressed=true]'), /magnesium-25/i);
+    await page.goto(server.url + 'collisions/?scene=wall&moment=impact');
+    await click('explain');
+    await page.click('#toLab');
+    await page.waitForSelector('#offset');
+    console.log(width, height, 'cumulative problems', errors.length);
+    await page.close();
+  }
+} finally {
+  server.close();
+  await browser.close();
+}
+if (errors.length) {
+  console.error(errors);
+  process.exitCode = 1;
+}

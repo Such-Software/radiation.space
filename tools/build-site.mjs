@@ -2,8 +2,9 @@
 /**
  * Build the static site: the 3D explorer at the root (two scripts: a small first one with the live
  * Now card, then the scene), the spectrum explorer under explorer/, the Fly to Mars game under
- * mission/, the wiki under wiki/, one-file offline copies of the apps under download/, and the
- * service worker sw.js with this build's files (tools/lib/sw.mjs).
+ * mission/, the collision replay under collisions/, the nuclear collision lab under lab/, the
+ * wiki under wiki/, one-file offline copies of the apps under download/, and the service worker
+ * sw.js with this build's files (tools/lib/sw.mjs).
  *
  *   node tools/build-site.mjs [--out DIR] [--dev]
  *
@@ -277,6 +278,16 @@ apps.push(
     title: 'Cosmic ray collisions · radiation.space',
     description:
       'Replay a single simulated cosmic ray striking the atmosphere or an aluminum spacecraft wall. Scrub through the particle tracks in three dimensions.',
+  }),
+);
+apps.push(
+  await buildApp({
+    id: 'lab',
+    dir: 'apps/lab',
+    outDir: 'lab',
+    title: 'Nuclear collision lab · radiation.space',
+    description:
+      'Aim one nucleus at another. Compare a head-on pass and a near miss, then count the protons and neutrons in the overlap.',
   }),
 );
 apps.push(

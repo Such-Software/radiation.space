@@ -8,6 +8,10 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- The [nuclear collision lab](site/wiki/lab.md) compares side and beam views of a sampled
+  nuclear encounter. Vary the impact parameter, identify spectators or inspect a separate
+  recorded iron collision in a simplified space station wall.
+
 - The Earth in the 3D view is NASA's Blue Marble by day and Black Marble (city lights) on the night
   side, with a sea that glints and the air as a blue rim. The drawn coastline map shows until the
   photographs arrive (4096 pixels wide on a desktop, 2048 on a phone, decoded off the main thread),

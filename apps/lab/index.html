@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{{title}}</title>
+    {{head}}
+    <link rel="stylesheet" href="{{css}}" />
+  </head>
+  <body>
+    <!-- radiation.space {{version}} ({{revision}}) -->
+    <main>
+      <header>
+        <!--online-->
+        <a href="{{root}}" aria-label="Back to radiation.space" id="home"
+          ><svg viewBox="0 0 32 32">
+            <circle cx="16" cy="16" r="9" />
+            <ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-35 16 16)" /></svg
+        ></a>
+        <!--/online-->
+        <h1>Collision lab</h1>
+        <button id="setup" aria-label="Choose nuclei and kinetic energy">
+          <span></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+        <button id="limits" aria-label="Model limits">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v6m0-10v1" /></svg
+          ><span>Model limits</span>
+        </button>
+        <button id="wall" aria-label="Open ISS wall comparison">ISS <span>wall</span> ↗</button>
+      </header>
+      <section id="stage">
+        <canvas id="field" aria-hidden="true"></canvas>
+        <canvas
+          id="space"
+          tabindex="0"
+          aria-label="Nuclear geometry. Drag to rotate, pinch or scroll to zoom. Shift-drag to pan. Select a nucleon to follow it."
+        ></canvas>
+        <canvas id="ink" aria-hidden="true"></canvas>
+
+        <div id="fallback" hidden>3D needs WebGL 2. Showing projected centers.</div>
+      </section>
+      <div id="caption">
+        <div>
+          <strong id="phase"></strong>
+          <p id="hint"></p>
+        </div>
+        <button id="counts" aria-label="Inspect projected participant and spectator counts"></button>
+      </div>
+      <div id="tools">
+        <div class="legend"><span>Proton</span><span>Neutron</span></div>
+        <div class="views">
+          <button id="view"></button>
+          <button id="reset" title="Reset camera" aria-label="Reset camera">
+            <svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7" /></svg>
+          </button>
+        </div>
+      </div>
+      <footer>
+        <div id="impact">
+          <label for="offset">Impact parameter</label><output id="distance" for="offset"></output
+          ><input type="range" id="offset" min="0" max="150" value="60" aria-label="Impact parameter" />
+        </div>
+        <div id="transport">
+          <button id="play" aria-label="Play approach">
+            <svg viewBox="0 0 24 24"><path /></svg></button
+          ><input
+            type="range"
+            id="clock"
+            min="0"
+            max="1000"
+            value="150"
+            aria-label="Time relative to closest approach"
+          /><output id="time" for="clock"></output>
+        </div>
+      </footer>
+    </main>
+    <dialog aria-labelledby="heading">
+      <form method="dialog">
+        <button aria-label="Close" autofocus>
+          <svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19" /></svg>
+        </button>
+      </form>
+      <h2 id="heading"></h2>
+      <section id="configure">
+        <label>Projectile<select id="ion"></select></label>
+        <label>Target<select id="material"></select></label>
+        <label
+          >Kinetic energy per nucleon<select id="energy">
+            <option value="0.2">0.2 GeV/n</option>
+            <option value="1" selected>1 GeV/n</option>
+            <option value="5">5 GeV/n</option>
+            <option value="10">10 GeV/n</option>
+          </select></label
+        >
+        <p id="speed"></p>
+        <p>Energy changes speed. The overlap depends only on geometry.</p>
+        <div class="row">
+          <button id="shuffle">Resample positions</button><button class="primary" id="apply">Apply</button>
+        </div>
+      </section>
+      <section id="explain">
+        <p>
+          Impact parameter <i>b</i> measures sideways offset in femtometers (10⁻¹⁵ m). At 1.00× the outlines
+          touch.
+        </p>
+        <p>
+          Spheres follow straight paths. Gold markers shrink to expose the cut. Their sizes are illustrative.
+          Real nuclei have diffuse edges and contract along their motion.
+        </p>
+        <button id="more">What happens next?</button>
+        <!--online--><a href="{{root}}wiki/lab.html">Model and sources ↗</a><!--/online-->
+      </section>
+      <section id="next">
+        <p>
+          In the <strong>abrasion</strong> model, a grazing encounter strips nucleons from the overlap.
+          Excited remnants may emit more particles as they cool. That stage is called
+          <strong>ablation</strong>.
+        </p>
+        <p>
+          This geometry cannot predict fragments or their paths. The clock reads zero at closest approach in
+          the target frame. One yoctosecond (ys) is 10⁻²⁴ seconds.
+        </p>
+      </section>
+      <section id="breakdown">
+        <p id="note"></p>
+        <table>
+          <thead>
+            <tr>
+              <th>Region</th>
+              <th>Protons</th>
+              <th>Neutrons</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p>
+          Participants lie in the projected overlap. Spectators lie outside. Neither count predicts the final
+          fragments.
+        </p>
+        <div class="row">
+          <button id="isolate">Only participants</button><button id="remnants">Only spectators</button>
+        </div>
+      </section>
+      <section id="compare">
+        <p>
+          A 2 cm sheet spans about two trillion iron nuclei. Scrub to follow the purple magnesium fragment.
+        </p>
+        <canvas
+          id="slice"
+          aria-label="Side projection of iron-56 striking aluminum and producing magnesium-25"
+        ></canvas>
+        <input id="record" type="range" value="78" aria-label="Time in recorded wall event" />
+        <p>
+          Fixed Geant4 event · 56 GeV iron on aluminum. Selected tracks projected onto a plane. The lab
+          settings do not change this event.
+        </p>
+        <!--online-->
+        <a class="primary" href="{{root}}collisions/?scene=wall&amp;track=340">Follow magnesium-25 in 3D ↗</a>
+        <!--/online-->
+      </section>
+    </dialog>
+    <script src="{{js}}"></script>
+  </body>
+</html>

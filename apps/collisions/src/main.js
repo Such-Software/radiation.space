@@ -573,6 +573,10 @@ $('#explain').onclick = () => {
       return button;
     }),
   );
+  const lab = $('#toLab');
+  if (lab) {
+    lab.hidden = event !== wall;
+  }
   lesson.showModal();
 };
 $('#speed').onclick = () => {

@@ -8,6 +8,9 @@ updated: 2026-12-13
 
 > **Does one dot mean one particle?** In the [3D explorer](../), a dot represents a population sample. Use **Probe** for the numbers. In a [collision replay](../collisions/), each trail follows one particular simulated particle.
 
+In the [nuclear collision lab](lab.md), every sphere inside a nucleus stands for
+one proton or one neutron. Its position comes from a repeatable geometric model.
+
 ## Encoding rules
 
 Each tracer position is a closed-form function of time and a per-tracer random seed, evaluated

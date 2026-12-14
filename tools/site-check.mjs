@@ -8,7 +8,7 @@
  *     links to papers and standards are fine; resources are not. The one exception is the
  *     analytics script, and only when site/analytics.json configures it.
  *   - Every hosted page declares exactly the content security policy that enforces the same thing.
- *   - The one-file offline copies never carry analytics.
+ *   - The one-file offline copies never carry analytics or depend on sibling files.
  *   - Every local link and resource in a page exists in the output.
  *   - An app that can start the model engine ships it: its hosted page names the engine script
  *     in a meta element that points at a file in the output, and its one-file copy carries
@@ -90,8 +90,10 @@ for (const rel of files.filter((f) => f.endsWith('.html'))) {
     if (analytics && name === 'script' && url === analytics.script_url) {
       if (offline) errors.push(`${rel}: a one-file copy must not carry analytics`);
     } else if (/^(https?:)?\/\//.test(url)) errors.push(`${rel}: <${name}> loads ${url} from another origin`);
-    else if (!/^(data:|blob:|#)/.test(url) && !(name === 'link' && /rel=["']canonical/.test(tag)))
-      local(rel, url);
+    else if (!/^(data:|blob:|#)/.test(url) && !(name === 'link' && /rel=["']canonical/.test(tag))) {
+      if (offline) errors.push(`${rel}: a one-file copy must inline <${name}> resource ${url}`);
+      else local(rel, url);
+    }
   }
   for (const m of markup.matchAll(/<a\b[^>]*?\bhref=["']([^"']+)["']/gi)) {
     const url = m[1];

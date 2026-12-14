@@ -236,7 +236,7 @@ export function buildWiki({ root, site, cssHref, jsHref, sharedHead, emit, analy
         if (!pageIds.includes(other)) throw new Error(`wiki: ${page} links to missing page "${file}"`);
         target = `${other}.html${hash ? `#${hash}` : ''}`;
       }
-      const attrs = external ? ' rel="noopener"' : '';
+      const attrs = external ? ' rel="noopener"' : target.startsWith('../download/') ? ' download' : '';
       return `<a href="${escapeHtml(target)}"${title ? ` title="${escapeHtml(title)}"` : ''}${attrs}>${text}</a>`;
     };
 
