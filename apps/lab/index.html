@@ -146,7 +146,7 @@
           diagram. Fast nuclei shorten along their path.
         </p>
         <p>Near misses use miniature nuclei. Dashes show undeflected paths.</p>
-        <button id="scale"></button>
+        <button id="scale"></button><button id="holdFraming"></button>
         <button id="why">Compare reference frames</button>
         <button id="more">What can break apart?</button>
         <!--online--><a href="{{root}}wiki/lab.html">Methods and limits ↗</a><!--/online-->
@@ -229,6 +229,7 @@
         <h1 id="headline"></h1>
         <p id="story"></p>
         <p id="intro"></p>
+        <p id="mobileAngles"></p>
         <div id="species" aria-label="Isolate a particle family"></div>
         <div id="comparison">
           <div>Lab<strong id="labReading"></strong></div>
@@ -238,7 +239,7 @@
         <div class="eActions">
           <button id="analyze">Analyze</button
           ><button id="follow" title="Switch to iron event 1 and compare the same neutron in Lab and CM">
-            Follow neutron
+            Follow neutron #1
           </button>
         </div>
       </div>
@@ -248,6 +249,7 @@
           ><button id="observerCM" aria-label="Center of momentum">CM</button>
         </div>
         <select id="angle" aria-label="Camera or chart">
+          <option value="fixed">Fixed 3D</option>
           <option value="orbit">Orbit</option>
           <option value="side">Side</option>
           <option value="beam">Beam</option>
@@ -287,7 +289,8 @@
         </p>
         <canvas aria-label="Product count versus largest baryon number"></canvas>
         <strong id="atlasValue"></strong>
-        <input id="browse" type="range" min="1" max="128" aria-label="Event number" />
+        <label id="replayLabel" for="browse"></label
+        ><input id="browse" type="range" min="1" max="128" aria-label="Event number" />
         <div class="eTabs">
           <button id="fewest">Fewest products</button><button id="most">Most products</button>
         </div>
@@ -385,18 +388,35 @@
         <table>
           <thead>
             <tr>
-              <th>Count</th>
+              <th id="bUnit">Count</th>
               <th>Reactions</th>
               <th>Share</th>
             </tr>
           </thead>
           <tbody id="bRows"></tbody>
         </table>
-        <div class="ePager">
+        <div class="ePager" id="bPages">
           <button id="bPrevious" aria-label="Lower counts">‹</button><output id="bPage"></output
           ><button id="bNext" aria-label="Higher counts">›</button>
         </div>
+        <button id="bBrowse" class="primary"></button>
         <!--online--><a href="{{root}}wiki/impact.html">Methods</a><!--/online-->
+      </section>
+    </dialog>
+    <dialog id="bEvent" aria-labelledby="bEventTitle">
+      <form method="dialog"><button aria-label="Close event">×</button></form>
+      <h2 id="bEventTitle"></h2>
+      <section>
+        <strong id="bBeam"></strong>
+        <div id="bProducts"></div>
+        <p id="bEmission"></p>
+        <div class="eventViews">
+          <a id="bReplay">Replay</a><a id="bAngle">Lab angle</a><a id="bEnergy">Energy plot</a>
+        </div>
+        <div class="ePager" id="bCycle">
+          <button id="bEarlier" aria-label="Previous replay">‹</button><output id="bOrdinal"></output
+          ><button id="bLater" aria-label="Next replay">›</button>
+        </div>
       </section>
     </dialog>
     <dialog id="bGuide" aria-labelledby="bGuideTitle">
@@ -404,13 +424,11 @@
       <h2 id="bGuideTitle">Yields by offset</h2>
       <section>
         <p>
-          Drag the slider. Each column groups inelastic reactions by offset. Brighter cells mark more frequent
-          counts within that column. Dots mark medians. Hollow dots mean fewer than 30 reactions.
+          Each column counts inelastic events on aluminum-27. Excitation alone can qualify. Elastic scattering
+          and misses are excluded. Brighter cells mean a larger share within that column. Dots mark medians.
+          Hollow dots flag fewer than 30 events.
         </p>
-        <p>
-          Illustrated edges meet at 1. Geant4 models diffuse nuclei. These samples cannot predict reaction
-          probability.
-        </p>
+        <p>The circles touch at 1. Real nuclei have diffuse edges.</p>
         <!--online--><a href="{{root}}wiki/impact.html">Methods</a><!--/online-->
       </section>
     </dialog>

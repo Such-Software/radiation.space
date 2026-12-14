@@ -191,7 +191,7 @@ In **Analyze**, **Yields** summarizes all 128 reactions for the beam setting.
 include a worked example and the data download.
 
 Select [Deflection](../lab/?mode=geometry&b=1.15&view=side&play=1) to see the two positive nuclei repel.
-The dashed lines show where they would go without that force. Select **True scale** to remove the magnification.
+The dashed lines show where they would go without that force. Select **Actual bend** to remove the magnification.
 **Reactions** returns to the event you left.
 
 For contact, open the upper-left menu and choose [Grazing contact](../lab/?mode=geometry&view=beam&b=0.8), **Abrasion** or **Head-on**.

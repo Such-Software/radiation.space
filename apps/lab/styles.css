@@ -2000,8 +2000,15 @@ dialog strong {
 #bTable .ePager {
   justify-content: space-between;
 }
-#bRows tr {
-  background: linear-gradient(90deg, #84f1ce32 var(--share), transparent var(--share));
+#mobileAngles {
+  display: none;
+}
+@media (max-width: 760px) and (min-height: 531px) {
+  #studio.probing:not(.moving) #mobileAngles {
+    display: block;
+    color: var(--mint);
+    font-size: 15px;
+  }
 }
 #bTable button:disabled {
   opacity: 0.38;
@@ -2013,5 +2020,61 @@ dialog strong {
   }
   .bFact strong {
     white-space: nowrap;
+  }
+}
+#bTable table {
+  border-collapse: separate;
+  border-spacing: 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+#bTable :is(th, td) {
+  padding: 8px clamp(6px, 2vw, 14px);
+}
+#bTable td {
+  color: var(--ink);
+  background: #102235;
+}
+#bTable td:first-child {
+  border-radius: 8px 0 0 8px;
+  color: var(--gold);
+}
+#bTable td:last-child {
+  border-radius: 0 8px 8px 0;
+  background: linear-gradient(90deg, #20544f var(--share), #102235 var(--share));
+}
+#bRows tr {
+  background: none;
+}
+#bProducts,
+.eventViews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#bProducts span {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #132538;
+  border-left: 3px solid var(--family);
+}
+.eventViews a {
+  flex: auto;
+  padding: 0 8px;
+  color: var(--mint);
+}
+#bCycle {
+  justify-content: space-between;
+}
+@media (max-width: 1100px) {
+  #bCount {
+    font-size: 14px;
+  }
+}
+@media (max-width: 389px) {
+  #studio #impactLink {
+    display: flex;
+  }
+  #studio #toAim {
+    display: none;
   }
 }

@@ -36,7 +36,7 @@ function histogram(canvas, rows, key, value, cursor) {
   const c = canvas.getContext('2d');
   c.setTransform(ratio, 0, 0, ratio, 0, 0);
   c.clearRect(0, 0, w, h);
-  const max = Math.max(...rows.map((r) => r.summary[key].max), 1);
+  const max = Math.max(value, ...rows.map((r) => r.summary[key].max), 1);
   const peak = Math.max(...rows.flatMap((r) => Object.values(r.summary[key].histogram)));
   const left = 30;
   const step = (w - left - 10) / (max + 1);
@@ -67,7 +67,7 @@ function histogram(canvas, rows, key, value, cursor) {
       c.fillStyle = colors[i];
       c.fillRect(x(n) - bar / 2, base, bar, (-height * (frequencies[n] || 0)) / peak);
     }
-    // Only the first sample contains the event being replayed.
+    // Mark the replay count even when the event falls outside the comparison sample.
     if (!i) {
       c.fillStyle = '#ffcf79';
       c.beginPath();
@@ -126,14 +126,18 @@ export function createReport(data, select, follow) {
   function offsetButton() {
     const button = el('button');
     button.className = 'reportOffset';
-    const offset = eventOffset(runKey(run), index);
+    const offset = eventOffset(runKey(run), run.events[index].id);
     const label = el('b', 'Yields by offset');
     if (tab === 'yields')
       label.append(el('small', impactRuns.get(runKey(run)).n.toLocaleString('en-US') + ' reactions'));
     button.append(label, el('span', offset.toFixed(2) + ' fm ↗'));
     button.setAttribute(
       'aria-label',
-      'Explore yields by offset at event ' + (index + 1) + ', ' + offset.toFixed(2) + ' femtometers',
+      'Explore yields by offset at event ' +
+        (run.events[index].id + 1) +
+        ', ' +
+        offset.toFixed(2) +
+        ' femtometers',
     );
     button.onclick = () => {
       const link = $('impactLink');
@@ -151,8 +155,8 @@ export function createReport(data, select, follow) {
       which === 'read'
         ? 'Reading the display'
         : which === 'yields'
-          ? beamName(run) + ' + Al-27'
-          : beamName(run) + ' · Event ' + (index + 1);
+          ? beamName(run) + ' on Al-27'
+          : beamName(run) + ' · Event ' + (run.events[index].id + 1);
     for (const name of ['balance', 'yields', 'products'])
       $(name).setAttribute('aria-pressed', which === name);
     body.replaceChildren();
@@ -228,13 +232,13 @@ export function createReport(data, select, follow) {
     }
     if (which === 'read') {
       body.append(
-        el('p', 'Geant4 samples nuclear reactions. The approach is schematic. Ray length encodes speed.'),
-        el('p', 'Select a ray. Compare it in Lab and center of momentum (CM).'),
+        el('p', 'Geant4 simulates one inelastic reaction. The approach is schematic.'),
         el(
-          'small',
-          'Each replay shows one reaction. Yields by offset compares thousands at different impact parameters.',
+          'p',
+          'Ray length shows speed. Color identifies particle families. Larger dots mark fragments. Glow is decorative.',
         ),
-        Object.assign(el('button', 'Follow neutron · event 1'), {
+        el('small', 'Select a ray to compare Lab and center of momentum (CM).'),
+        Object.assign(el('button', 'Follow neutron #1 · event 1'), {
           onclick: () => {
             modal.close();
             follow();
@@ -253,10 +257,10 @@ export function createReport(data, select, follow) {
         show(tab);
         body.querySelector('select').focus();
       };
-      const other = data.runs.find((r) => r.projectile === run.projectile && r !== run);
+      const other = data.runs.find((r) => r.projectile === run.projectile && r.gevPerN !== run.gevPerN);
       const count = result.products.filter(metrics[key][1]).length;
       const rows = [run, other];
-      const max = Math.max(...rows.map((r) => r.summary[key].max));
+      const max = Math.max(count, ...rows.map((r) => r.summary[key].max), 1);
       const chart = el('canvas');
       chart.tabIndex = 0;
       chart.setAttribute('role', 'slider');
@@ -280,9 +284,12 @@ export function createReport(data, select, follow) {
       const next = el('button', '+');
       previous.setAttribute('aria-label', 'Decrease inspected count');
       next.setAttribute('aria-label', 'Increase inspected count');
-      const home = el('button', '▼ Event ' + (index + 1) + ' · ' + count + ' at ' + run.gevPerN + ' GeV/n');
+      const home = el(
+        'button',
+        '▼ Event ' + (run.events[index].id + 1) + ' · ' + count + ' at ' + run.gevPerN + ' GeV/n',
+      );
       home.className = 'yieldEvent';
-      home.setAttribute('aria-label', 'Return to event ' + (index + 1) + ' at count ' + count);
+      home.setAttribute('aria-label', 'Return to event ' + (run.events[index].id + 1) + ' at count ' + count);
       stepper.append(previous, home, next);
       let bins;
       redraw = () => {
@@ -348,7 +355,7 @@ export function createReport(data, select, follow) {
       controls.append(
         selector,
         help('How to read yields', () => [
-          'Each bar counts reactions. The two plots use the same scales. Gold marks your event.',
+          'Bars count inelastic reactions on aluminum-27. Gold marks the replay count.',
           'At ' +
             run.gevPerN +
             ' GeV/n, ' +
@@ -366,7 +373,13 @@ export function createReport(data, select, follow) {
       body.append(
         controls,
         stepper,
-        el('small', 'Gallery · ' + run.reactions + ' per energy. Drag to compare.'),
+        el(
+          'small',
+          'First ' +
+            run.reactions +
+            ' inelastic reactions per energy. ' +
+            (run.events[index].id >= run.reactions ? 'Replay excluded.' : 'Drag to compare.'),
+        ),
         chart,
         stats,
         offsetButton(),
@@ -466,7 +479,8 @@ export function createReport(data, select, follow) {
         pager.append(arrow);
         if (sign === -1) pager.append(el('span', page + 1 + '/' + last));
       }
-      body.append(el('small', result.frame.toUpperCase() + ' · kinetic energy · beam angle'), items, pager);
+      body.append(el('small', result.frame.toUpperCase() + ' · kinetic energy · beam angle'), items);
+      if (last > 1) body.append(pager);
     }
     modal.scrollTop = 0;
   }
@@ -478,15 +492,15 @@ export function createReport(data, select, follow) {
       provenance: data.provenance,
       run: runKey(run),
       seed: run.seed,
-      ordinal: index + 1,
-      offsetFm: eventOffset(runKey(run), index),
+      ordinal: e.id + 1,
+      offsetFm: eventOffset(runKey(run), run.events[index].id),
       event: e,
     };
     const link = el('a');
     link.href = URL.createObjectURL(
       new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
     );
-    link.download = runKey(run) + '-event-' + (index + 1) + '.json';
+    link.download = runKey(run) + '-event-' + (run.events[index].id + 1) + '.json';
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 5000);
   };

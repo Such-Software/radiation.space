@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { reaction } from '../src/reactions.js';
 
 function read(name) {
   return readFileSync(new URL('../../../site/static/' + name, import.meta.url), 'utf8');
@@ -30,6 +31,9 @@ test('Offset distributions reproduce all six beams and match the actual gallery 
       n: 0,
       ...Object.fromEntries(metrics.map((k) => [k, []])),
     }));
+    const extra = new Map(run.replays.map((e) => [e.id, e]));
+    assert.equal(extra.size, run.replays.length);
+    const coverage = bins.map(() => 0);
     let overflow = 0;
     for (let i = 0; i < run.n; i++) {
       const [key, ...parts] = rows[row++].split(',');
@@ -41,9 +45,12 @@ test('Offset distributions reproduce all six beams and match the actual gallery 
       assert.equal(index, Math.floor((10 * b) / run.nominalFm));
       assert.equal(values.length, metrics.length);
       assert.ok(values.every((v) => Number.isInteger(v) && v >= 0));
-      if (i < run.galleryFm.length) {
-        assert.equal(run.galleryFm[i], b);
-        const products = saved.events[i].products;
+      const replay = saved.events[i] ?? extra.get(i);
+      if (replay) {
+        assert.equal(run.galleryFm[i] ?? replay.bFm, b);
+        if (index < bins.length) coverage[index]++;
+        extra.delete(i);
+        const products = replay.products;
         const count = (s) => products.filter((p) => p.species === s).length;
         const mass = products.map((p) => p.baryon);
         assert.deepEqual(values, [
@@ -66,8 +73,31 @@ test('Offset distributions reproduce all six beams and match the actual gallery 
         hist[values[j]]++;
       });
     }
+    assert.equal(extra.size, 0);
+    for (const [i, bin] of bins.entries()) {
+      if (bin.n < 30) assert.equal(coverage[i], bin.n);
+      else assert.ok(coverage[i] > 0);
+    }
     assert.deepEqual(bins, run.bins);
     assert.equal(overflow, run.overflow);
   }
   assert.equal(rows.length, row);
+});
+
+test('Outer iron column includes the zero-neutron channel and the intact iron example', () => {
+  const run = data.runs.find((r) => r.key === 'Fe56-1');
+  const outer = run.replays.filter((e) => e.bFm / run.nominalFm >= 1.4);
+  assert.equal(outer.length, 9);
+  assert.deepEqual(run.bins[14].neutrons, [1, 5, 3]);
+  for (const e of outer)
+    assert.ok(!['Fe56', 'Al27'].every((isotope) => e.products.some((p) => p.species === isotope)));
+  const mn = reaction(outer.find((e) => e.id === 2660)).products;
+  assert.deepEqual(
+    mn.map((p) => p.species),
+    ['proton', 'proton', 'Mn55', 'gamma', 'Mg26', 'gamma', 'gamma'],
+  );
+  assert.equal(mn[2].angle.toFixed(4), '0.0483');
+  const iron = reaction(outer.find((e) => e.id === 14472)).products[1];
+  assert.equal(iron.species, 'Fe56');
+  assert.equal(iron.angle.toFixed(4), '0.0976');
 });

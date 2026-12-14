@@ -56,9 +56,38 @@ flags fewer than 30 reactions. This is a warning about sample size, with no
 statistical confidence level attached. Hatching means the interval is empty.
 
 The diagram moves continuously. The statistics change when the slider enters
-another column. **Play** opens the nearest recorded example in that column
-among the 128 gallery replays for this beam setting. A column may contain
-hundreds of reactions and still have no replay.
+another column. **Nearest replay** opens the saved example closest to the slider
+within that column. We keep the first 128 events per beam setting, every
+event in columns with fewer than 30 reactions and the event nearest the
+midpoint of any remaining column without an example. This selection affects
+only the replays. All recorded events in the column contribute to its statistics.
+
+## What qualifies as a reaction?
+
+We count one accepted inelastic interaction on stationary aluminum-27 per
+event. Elastic deflections and misses are absent. Inelastic scattering can
+leave a nucleus excited. It can emit a photon and return to its original
+ground state without losing a nucleon. The inelastic process label alone
+therefore cannot establish fragmentation.
+
+Select the [nine outermost iron events](../lab/?mode=impact&run=Fe56-1&b=1.45&metric=neutrons),
+then open the count table. One event released no free neutrons, five released
+one each and three released two each. The mean is 11/9, or **1.22 free neutrons
+per event**. All nine changed at least one of the incident isotopes.
+
+- In [event 2661](../lab/?mode=events&run=Fe56-1&event=2661&frame=lab&view=polar&product=3&t=1),
+  the products were manganese-55, magnesium-26, two protons and three photons.
+  This is the zero in the neutron table. The manganese emerged at 0.0483°.
+- In [event 14473](../lab/?mode=events&run=Fe56-1&event=14473&frame=lab&view=polar&product=2&t=1),
+  iron-56 emerged at 0.0976°. The remaining products were aluminum-26,
+  one neutron and five photons.
+
+We measure each angle from the incident beam using that product’s momentum.
+After breakup there is no unique outgoing projectile angle. The separate
+[near miss](../lab/?mode=geometry&b=1.45&view=side) estimates electric
+deflection for two intact nuclei. It does not simulate these nine reactions.
+
+## Counting products
 
 We count all outgoing particles for **multiplicity**. A bound nucleus counts
 once, regardless of its size. The separate counts cover free neutrons, free

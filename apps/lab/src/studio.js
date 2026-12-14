@@ -1,4 +1,5 @@
 import { bindNavigation, updateLinks } from './navigation.js';
+import { impactRuns, examples } from './impact-data.js';
 import { atlas } from './atlas.js';
 import data from '../../../site/static/reactions.json';
 import { reaction, atBoost } from '../../collisions/src/reactions.js';
@@ -18,14 +19,21 @@ export function studio(params) {
   const runFrom = (id) => data.runs.find((r) => runKey(r) === id) || data.runs[0];
   let run = runFrom(params.get('run')),
     index = Math.floor(clamp(+params.get('event') - 1, run.events.length - 1));
-  let frame = params.get('frame') === 'lab' ? 'lab' : 'cm',
+  const sample = impactRuns.get(runKey(run));
+  const extra = sample.replays.find((e) => e.id === Number(params.get('event')) - 1);
+  if (extra) {
+    const events = examples(sample, run, extra.bFm / sample.nominalFm);
+    run = { ...run, events };
+    index = events.indexOf(extra);
+  }
+  let frame = params.get('frame') === 'cm' ? 'cm' : 'lab',
     observer = Number(frame === 'cm'),
     flight = null,
     result,
     filter = '',
     selected = -1;
-  angle.value = params.get('view') || 'orbit';
-  if (!angle.value) angle.value = 'orbit';
+  angle.value = params.get('view') || 'fixed';
+  if (!angle.value) angle.value = 'fixed';
   let t = params.has('t') ? clamp(params.get('t'), 1) : still.matches ? 1 : 0;
   let running = false,
     last,
@@ -64,7 +72,7 @@ export function studio(params) {
     url.search = new URLSearchParams({
       mode: 'events',
       run: runKey(run),
-      event: index + 1,
+      event: run.events[index].id + 1,
       frame,
       view: angle.value,
       t: t.toFixed(3),
@@ -84,8 +92,8 @@ export function studio(params) {
   function start() {
     if (running) return stop();
     if (angle.value === 'plot') {
-      angle.value = 'orbit';
-      scope.reset('orbit');
+      angle.value = 'fixed';
+      scope.reset('fixed');
     }
     if (t >= 1) t = 0;
     last = performance.now();
@@ -108,7 +116,9 @@ export function studio(params) {
     result = reaction(run.events[index], frame);
     result.products = result.products.map(describe);
     choice.value = runKey(run);
-    $('serial').textContent = 'Event ' + (index + 1) + ' ▾';
+    $('prior').disabled = $('nextEvent').disabled = run.events.length === 1;
+    $('serial').textContent =
+      (run.events[index].id >= 128 ? '#' : 'Event ') + (run.events[index].id + 1) + ' ▾';
     $('observerLab').setAttribute('aria-pressed', frame === 'lab');
     $('observerCM').setAttribute('aria-pressed', frame === 'cm');
     const groups = new Map();
@@ -131,7 +141,7 @@ export function studio(params) {
     request();
   }
   function change(delta) {
-    run = runFrom(choice.value);
+    if (!delta) run = runFrom(choice.value);
     index = delta ? (index + delta + run.events.length) % run.events.length : 0;
     selected = -1;
     filter = '';
@@ -180,14 +190,14 @@ export function studio(params) {
       t = 1;
       stop();
     }
-    scope.reset(angle.value, t);
+    scope.reset(angle.value, t, chooseProduct);
     save();
   }
   angle.onchange = () => view(true);
   $('recenter').onclick = () => {
     selected = -1;
     filter = '';
-    angle.value = 'orbit';
+    angle.value = 'fixed';
     view();
   };
   $('vertex').onclick = () => {
@@ -231,8 +241,8 @@ export function studio(params) {
     if (t < impact)
       return [
         'Approach · ' + frame.toUpperCase(),
-        beamName(run) + ' → Al-27',
-        energy(result.projectile.kinetic) + ' projectile kinetic energy. Schematic.',
+        beamName(run) + ' on Al-27',
+        energy(result.projectile.kinetic) + ' total beam kinetic energy.',
       ];
     if (p)
       return [
@@ -259,7 +269,7 @@ export function studio(params) {
       return ['Energy vs angle', total + ' products', 'Select a point for details.'];
     if (t < 0.47) return ['Geant4 · inelastic', total + ' products', 'Rays show outgoing velocities.'];
     if (t < 0.76) return ['Velocity map', total + ' products', 'Rotate to see depth. Length encodes speed.'];
-    return [beamName(run) + ' + Al-27', total + ' products', 'Select a ray for kinetic energy.'];
+    return [beamName(run) + '/Al-27', total + ' products', 'Ray length shows speed.'];
   }
   function render(now) {
     raf = 0;
@@ -298,14 +308,16 @@ export function studio(params) {
       $('studio').classList.toggle('moving', !!flight);
       $('intro').textContent =
         frame === 'cm'
-          ? 'In CM, the incoming momenta cancel.'
+          ? 'Center of momentum (CM). Momenta cancel.'
           : 'In the laboratory frame, aluminum starts at rest.';
       if (probe && !flight) {
         const lab = reaction(run.events[index], 'lab').products[selected];
         const cm = reaction(run.events[index], 'cm').products[selected];
+        $('mobileAngles').textContent = 'Lab ' + degrees(lab) + ' · CM ' + degrees(cm);
         $('labReading').textContent = energy(lab.kinetic) + ' · ' + lab.angle.toFixed(2) + '°';
         $('cmReading').textContent = energy(cm.kinetic) + ' · ' + cm.angle.toFixed(2) + '°';
-        $('effect').textContent = lab.vx > 0 && cm.vx < 0 ? 'Forward becomes backward.' : 'Same particle.';
+        $('effect').textContent =
+          lab.vx > 0 && cm.vx < 0 ? 'Forward (Lab), backward (CM).' : 'Same particle.';
       }
       ['tag', 'headline', 'story'].forEach((id, i) => ($(id).textContent = words[i]));
       for (const b of $('species').children) b.setAttribute('aria-pressed', b.dataset.group === filter);

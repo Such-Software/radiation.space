@@ -1,7 +1,10 @@
+import gallery from '../../../site/static/reactions.json';
+import { reaction } from '../../collisions/src/reactions.js';
+import { describe, runKey } from './particles.js';
 import { encounter } from '../../collisions/src/abrasion.js';
 import { bindNavigation, updateLinks } from './navigation.js';
 import { drawImpact, hitBin, impactMedian } from './impact-chart.js';
-import { impactRuns, metrics, interval, nearestExample } from './impact-data.js';
+import { impactRuns, metrics, interval, nearestExample, examples, eventOffset } from './impact-data.js';
 
 const $ = (id) => document.getElementById(id);
 const mint = '#84f1ce',
@@ -84,7 +87,7 @@ function projection(canvas, model) {
     c.restore();
     c.textAlign = left ? 'left' : 'right';
     c.fillStyle = color;
-    c.fillText(symbol(side.key), left ? 12 : w - 12, 16);
+    c.fillText(symbol(side.key) + (left ? ' beam' : ' target'), left ? 12 : w - 12, 16);
   }
   c.save();
   circle(x0, y, p.r * scale);
@@ -129,17 +132,23 @@ function distribution(canvas, bin) {
   const step = (w - 8) / bin.histogram.length;
   c.font = '500 14px "IBM Plex Sans",sans-serif';
   c.fillStyle = '#c2d6eb';
-  c.fillText('Reactions by count', 4, 14);
+  c.fillText(metrics.get($('bMetric').value) + ' per event', 4, 14);
   if (!max) return;
   c.textAlign = 'right';
-  c.fillText(max.toLocaleString('en-US') + ' peak', w - 4, 14);
+  c.fillText(max.toLocaleString('en-US') + ' events at peak', w - 4, 14);
   const grad = c.createLinearGradient(0, 22, 0, h - 22);
   grad.addColorStop(0, '#fff0b7');
   grad.addColorStop(1, '#ec9e38');
   c.fillStyle = grad;
   bin.histogram.forEach((v, i) => {
-    const height = ((h - 46) * v) / max;
-    c.fillRect(4 + step * i, h - 23 - height, Math.max(1, step * 0.82), height);
+    const height = ((h - 60) * v) / max;
+    c.fillStyle = grad;
+    c.fillRect(4 + step * (i + 0.09), h - 23 - height, Math.max(1, step * 0.82), height);
+    if (step > 42 && v) {
+      c.textAlign = 'center';
+      c.fillStyle = gold;
+      c.fillText(v, 4 + step * (i + 0.5), h - 28 - height);
+    }
   });
   c.fillStyle = '#c2d6eb';
   c.textAlign = 'center';
@@ -158,7 +167,7 @@ export function sweep(params) {
   for (const [k, v] of metrics) metric.add(new Option(v, k));
   if (impactRuns.has(params.get('run'))) runChoice.value = params.get('run');
   if (metrics.has(params.get('metric'))) metric.value = params.get('metric');
-  const frame = params.get('frame') === 'lab' ? 'lab' : 'cm';
+  const frame = params.get('frame') === 'cm' ? 'cm' : 'lab';
   const from = params.get('from');
   let b = params.has('b') && Number.isFinite(+params.get('b')) ? clamp(+params.get('b')) : 0.55;
   const save = () => {
@@ -173,6 +182,53 @@ export function sweep(params) {
     if (from) next.set('from', from);
     history.replaceState(null, '', '?' + next);
   };
+  function browse(run, events) {
+    let i = 0;
+    const [p, energy] = run.key.split('-');
+    function show() {
+      const event = events[i];
+      const products = reaction(event, 'lab').products.map(describe);
+      const lead = products.reduce((a, b) => (a.a >= b.a ? a : b));
+      const groups = new Map();
+      for (const p of products) {
+        if (!groups.has(p.name)) groups.set(p.name, { ...p, count: 0 });
+        groups.get(p.name).count++;
+      }
+      $('bEventTitle').textContent = 'Event #' + (event.id + 1);
+      $('bBeam').textContent =
+        symbol(p) + ' on Al-27 · ' + energy + ' GeV/n · ' + eventOffset(run.key, event.id).toFixed(2) + ' fm';
+      $('bProducts').replaceChildren();
+      for (const p of [...groups.values()].sort((a, b) => b.a - a.a)) {
+        const tag = document.createElement('span');
+        tag.style.setProperty('--family', p.color);
+        tag.textContent = p.count + ' × ' + p.name;
+        $('bProducts').append(tag);
+      }
+      $('bEmission').textContent =
+        lead.name +
+        (lead.angle === null
+          ? ' is at rest.'
+          : ' emerges at ' + lead.angle.toFixed(3) + '° to the beam in the lab.');
+      const query = new URLSearchParams({ mode: 'events', run: run.key, event: event.id + 1, frame: 'lab' });
+      $('bReplay').href = '?' + query;
+      query.set('product', lead.index + 1);
+      query.set('t', 1);
+      $('bAngle').href = '?' + query + '&view=polar';
+      $('bEnergy').href = '?' + query + '&view=plot';
+      $('bOrdinal').textContent = i + 1 + ' / ' + events.length;
+      $('bCycle').hidden = events.length === 1;
+    }
+    $('bEarlier').onclick = () => {
+      i = (i + events.length - 1) % events.length;
+      show();
+    };
+    $('bLater').onclick = () => {
+      i = (i + 1) % events.length;
+      show();
+    };
+    show();
+    $('bEvent').showModal();
+  }
   function table() {
     const run = impactRuns.get(runChoice.value);
     const bin = run.bins[interval(b)];
@@ -181,18 +237,39 @@ export function sweep(params) {
       pages = Math.ceil(hist.length / size);
     let page = Math.floor(impactMedian({ n: bin.n, histogram: hist }) / size);
     $('bTableTitle').textContent = metrics.get(metric.value);
-    $('bSample').textContent = $('bRange').textContent + ' · ' + $('bCount').textContent;
+    const events = examples(
+      run,
+      gallery.runs.find((r) => runKey(r) === run.key),
+      b,
+    );
+    $('bBrowse').textContent =
+      events.length === bin.n
+        ? 'Inspect all ' + bin.n + ' events'
+        : 'Inspect ' + events.length + (events.length === 1 ? ' replay' : ' replays');
+    $('bBrowse').onclick = () => browse(run, events);
+    $('bPages').hidden = pages === 1;
+    $('bUnit').textContent = metric.value === 'largest' ? 'Mass A' : 'Count';
+    $('bSample').textContent =
+      symbol(run.key.split('-')[0]) +
+      ' on Al-27 · ' +
+      $('bRange').textContent +
+      ' · ' +
+      bin.n.toLocaleString('en-US') +
+      ' inelastic events';
     $('bCondition').textContent =
-      bin.n < 30
-        ? 'Small sample. Individual reactions strongly affect these percentages.'
-        : 'Among recorded inelastic reactions in this interval.';
+      metric.value === 'neutrons' && hist[0]
+        ? (bin.n < 30 ? 'Small sample. ' : '') + 'Zero means the reaction released no free neutrons.'
+        : bin.n < 30
+          ? 'Small sample. Each row counts events with the stated result.'
+          : 'Each row counts events with exactly that yield, including zero.';
     function list() {
       $('bRows').replaceChildren();
       hist.slice(page * size, (page + 1) * size).forEach((n, i) => {
         const row = $('bRows').insertRow();
         row.insertCell().textContent = page * size + i;
         row.insertCell().textContent = n.toLocaleString('en-US');
-        row.insertCell().textContent = ((100 * n) / bin.n).toFixed(2) + '%';
+        row.insertCell().textContent =
+          (n > 0 && (100 * n) / bin.n < 0.1 ? '<0.1' : ((100 * n) / bin.n).toFixed(1)) + '%';
         row.style.setProperty('--share', (100 * n) / bin.n + '%');
       });
       $('bPage').value = page + 1 + ' / ' + pages;
@@ -242,9 +319,9 @@ export function sweep(params) {
               : b === 1
                 ? 'Tangency'
                 : 'No overlap';
-    $('bNote').textContent = b >= 1 ? 'Diffuse edges can still interact.' : 'Schematic beam view';
+    $('bNote').textContent = b >= 1 ? 'Diffuse edges can still react.' : 'View along the beam';
     $('bRange').textContent = range;
-    $('bCount').textContent = bin.n.toLocaleString('en-US') + ' reactions';
+    $('bCount').textContent = bin.n.toLocaleString('en-US') + ' inelastic events';
     $('bDetails').disabled = !bin.n;
     $('bCount').classList.toggle('sparse', bin.n < 30);
     $('bMean').textContent = mean;
@@ -280,12 +357,12 @@ export function sweep(params) {
     const link = $('bExample');
     if (entry) {
       link.href = '?' + new URLSearchParams({ mode: 'events', run: key, event: entry.event, frame });
-      link.textContent = 'Play #' + entry.event + ' · ' + entry.fm.toFixed(2) + ' fm';
-      link.title = 'Nearest gallery reaction in this interval';
+      link.textContent = 'Nearest replay · ' + entry.fm.toFixed(2) + ' fm';
+      link.title = 'Closest saved event in this interval, #' + entry.event;
     } else {
       link.removeAttribute('href');
       link.textContent = 'No replay in bin';
-      link.title = 'The gallery contains the first 128 reactions per run.';
+      link.title = 'No saved event in this interval.';
     }
   }
   function move(value) {

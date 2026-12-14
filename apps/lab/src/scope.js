@@ -93,7 +93,15 @@ export function createScope(canvas, redraw, pick) {
     const yaw = 0.51 - 0.96 * a;
     return [Math.sin(yaw), 0.23 + 0.16 * Math.sin(a * Math.PI), Math.cos(yaw)];
   }
-  function reset(view, progress = 0) {
+  function reset(view, progress = 0, pin = false) {
+    // Pin the current orbit, including a manual pan or zoom.
+    if (pin && view === 'fixed' && ['side', 'beam', 'orbit'].includes(mode)) {
+      mode = view;
+      turn = null;
+      orbit.enabled = true;
+      redraw();
+      return;
+    }
     const old = camera.quaternion.clone();
     const fly =
       mode && !['plot', 'polar'].includes(mode) && !['plot', 'polar'].includes(view) && !still.matches;
@@ -105,6 +113,7 @@ export function createScope(canvas, redraw, pick) {
       .set(
         ...{
           orbit: orbitPosition(progress),
+          fixed: orbitPosition(0),
           polar: [0, 0, 1],
           side: [0, 0, 1],
           beam: [-1, 0, 0],
@@ -202,12 +211,18 @@ export function createScope(canvas, redraw, pick) {
     }
   }
   function incoming(result, t) {
-    const amount = t / impact;
+    const amount = Math.min(1, t / impact);
     const meet = smoothstep(amount, 0.77, 1);
     const { projectile: p, target: q } = result;
-    const sep = (result.frame === 'cm' ? 1.58 : 1.04) * (1 - amount * 0.55 - 0.45 * meet);
+    const radius = 0.32;
+    const initial = result.frame === 'cm' ? 1.58 : 1.04;
+    // Keep one apparent size through contact. Crossfade the schematic
+    // into the velocity diagram rather than shrinking it to a point.
+    const contact = radius * (Math.cbrt(p.a / 56) + Math.cbrt(q.a / 56));
+    const sep = initial + (contact - initial) * amount - 0.16 * meet;
     const positions = [(-sep * p.beta) / (p.beta + q.beta), (sep * q.beta) / (p.beta + q.beta)];
-    const radius = 0.36 * (1 - 0.96 * meet);
+    c.save();
+    c.globalAlpha = 1 - smoothstep(t, impact - 0.025, impact + 0.052);
     const balls = [];
     for (const [k, body] of [p, q].entries()) {
       const x = positions[k],
@@ -251,6 +266,7 @@ export function createScope(canvas, redraw, pick) {
     }
     balls.sort((a, b) => b.z - a.z);
     for (const b of balls) bead(c, b.color, b.x, b.y, b.r);
+    c.restore();
   }
   function flash(f) {
     if (f <= 0) return;
@@ -281,7 +297,7 @@ export function createScope(canvas, redraw, pick) {
       const dim = selected >= 0 ? p.index !== selected : filter && p.group !== filter;
       c.globalAlpha = dim ? 0.1 : 1;
       const chosen = p.index === selected;
-      const width = chosen ? 3.2 : p.a >= 2 ? 2.45 : 1.4;
+      const width = chosen ? 2.5 : p.a >= 2 ? 1.8 : 1.15;
       const color = p.color;
       c.save();
       c.globalCompositeOperation = 'source-over';
@@ -289,14 +305,14 @@ export function createScope(canvas, redraw, pick) {
       gradient.addColorStop(0, color + '30');
       gradient.addColorStop(0.6, color + 'bc');
       gradient.addColorStop(1, color);
-      line(focus, pt, color + '0d', width * 7);
-      line(focus, pt, color + '29', width * 3);
+      line(focus, pt, color + '0b', width * 6);
+      line(focus, pt, color + '20', width * 3);
       line(focus, pt, gradient, width);
       line(focus, pt, '#ffffff45', 0.5);
-      const size = (chosen ? 7 : p.a >= 2 ? 5 : 3) * (small ? 0.78 : 1);
-      glow(pt, size * 5, color, 0.62);
+      const size = (chosen ? 4.5 : p.a >= 2 ? 3.3 : 2.1) * (small ? 0.85 : 1);
+      glow(pt, size * 4, color, chosen ? 0.65 : 0.38);
       dot(pt, size, color);
-      dot(pt, size * 0.56, '#ffffff');
+      dot(pt, size * 0.42, '#ffffff');
       c.restore();
       if (chosen) dot(pt, 11, color, false);
       if (!filter || p.group === filter) points.push(pt);
@@ -328,8 +344,8 @@ export function createScope(canvas, redraw, pick) {
       if (p.angle === null || p.kinetic <= 0) continue;
       const pt = { x: x(p.angle), y: y(Math.log10(p.kinetic)), p };
       c.globalAlpha = filter && filter !== p.group ? 0.12 : selected >= 0 && p.index !== selected ? 0.34 : 1;
-      const r = p.a >= 2 ? 6 : 4;
-      glow(pt, r * 3, p.color, 0.3);
+      const r = p.a >= 2 ? 4.2 : 2.8;
+      glow(pt, r * 3, p.color, 0.22);
       dot(pt, r, p.color);
       if (selected === p.index) dot(pt, r + 4, 'white', false);
       if (!filter || filter === p.group) points.push(pt);
@@ -427,7 +443,36 @@ export function createScope(canvas, redraw, pick) {
     line(focus, on(a, R), '#ffda92', 1.3, ink);
     ink.restore();
     text('Beam →', focus.x + R - 24, focus.y + 13, '#80ebce', 'center', true);
-    text(p.angle.toFixed(2) + '°', focus.x, focus.y + unit * 0.42, '#ffcf79', 'center', true);
+    // Keep the physical protractor at true scale. Only the keyed inset
+    // enlarges small forward angles, using round 1/2/5 scale steps.
+    if (p.angle > 0 && p.angle < 3 && unit > 84) {
+      const exponent = Math.floor(Math.log10(25 / p.angle));
+      const base = 10 ** exponent;
+      const gain = base * ([5, 2, 1].find((n) => n * base * p.angle <= 25) ?? 1);
+      const x = focus.x,
+        y = focus.y - unit * 0.42,
+        length = Math.min(128, unit * 0.84);
+      const start = { x: x - length / 2, y };
+      ink.save();
+      line(start, { x: x + length / 2, y }, '#78efcb', 1.5, ink);
+      line(
+        start,
+        { x: start.x + length * Math.cos(a * gain), y: y - length * Math.sin(a * gain) },
+        '#ffcf79',
+        2,
+        ink,
+      );
+      text('Angle ×' + gain, x, y + 14, '#ffcf79');
+      ink.restore();
+    }
+    text(
+      (p.angle > 0 && p.angle < 1 ? String(+p.angle.toPrecision(3)) : p.angle.toFixed(2)) + '°',
+      focus.x,
+      focus.y + unit * 0.42,
+      '#ffcf79',
+      'center',
+      true,
+    );
     text('from beam', focus.x, focus.y + unit * 0.42 + 17);
   }
   function draw(result, progress, selected, filter) {
@@ -469,12 +514,14 @@ export function createScope(canvas, redraw, pick) {
     }
     const f = clamp((progress - impact) / (1 - impact), 0, 1);
     guides(f);
-    if (progress < impact) incoming(result, progress);
-    else if (mode === 'polar' && selected >= 0) {
+    if (progress < impact + 0.052) incoming(result, progress);
+    if (progress >= impact && mode === 'polar' && selected >= 0) {
       rays(angularPlane(result.products, selected), f, selected, filter);
       protractor(result.products[selected]);
-    } else rays(result.products, f, selected, filter);
-    flash(still.matches ? 0 : Math.max(0, 1 - Math.abs(progress - impact) * (progress < impact ? 28 : 7)));
+    } else if (progress >= impact) rays(result.products, f, selected, filter);
+    flash(
+      still.matches ? 0 : 0.72 * Math.max(0, 1 - Math.abs(progress - impact) * (progress < impact ? 28 : 9)),
+    );
     if (mode !== 'polar' && (f > 0.25 || selected >= 0)) callouts(selected);
     if (progress > impact && selected >= 0 && mode === 'side' && unit > 65) {
       const pt = project(1.0, 0, 0);

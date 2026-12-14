@@ -144,7 +144,12 @@ vertex is proportional to its speed. The distance illustrates the motion
 the products would have if they continued freely. It gives no range in
 aluminum. A particle heading toward the camera can project close to the
 vertex even at high speed. Rotate the view or check the numerical values
-before comparing speeds. Labels and marker sizes serve as visual guides.
+before comparing speeds. Color identifies the outgoing particle family. We draw
+larger dots for nuclear fragments and emphasize the selected product.
+Glow and line thickness carry no energy, dose or physical size scale.
+**Fixed 3D** holds the camera during playback. **Orbit** rotates the view.
+In **Angle**, the protractor preserves the measured angle. For small
+forward angles a separate inset enlarges the angle by the factor shown.
 The URL parameter `t` is a fraction of playback. The
 [vertex](../lab/?mode=events&run=Fe56-1&event=1&frame=lab&view=side&t=0.28)
 occurs at `t=0.28`. The final view at `t=1` shows the full expansion.
@@ -184,7 +189,7 @@ has 299.43 MeV and an angle of 108.58°. The CM observer travels along
 the beam faster than the neutron’s forward velocity component. The neutron
 therefore moves backward along the beam axis in that frame.
 
-The viewer opens in CM. Switch frames in a 3D view to see the intermediate
+The viewer opens in the laboratory frame with aluminum-27 at rest. Switch frames in a 3D view to see the intermediate
 observers. We vary the observer speed along the beam, applying a Lorentz
 transformation to each recorded four-momentum at each step. This changes
 the viewpoint in velocity space. No additional force acts on the neutron.
@@ -235,7 +240,7 @@ residual is 0.095 MeV/c in the lab.
 
 Save [reactions.json](../reactions.json) next to this Python script. It uses
 the histogram for the complete iron run and the product list for the eighth
-saved event. The viewer numbers examples from 1 to 128, while the file uses
+saved event. The original gallery numbers examples from 1 to 128, while the file uses
 IDs 0 through 127. Histogram keys in JSON are strings, so we convert them to
 integers before comparing or multiplying them.
 

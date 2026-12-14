@@ -35,6 +35,9 @@ export function geometry() {
   camera.value = params.get('view') || (model.offset > 1 ? 'side' : 'beam');
   if (!camera.value) camera.value = 'orbit';
   let magnify = params.get('scale') !== 'true';
+  let hold = params.get('framing') === 'hold';
+  const hasDiagram = () =>
+    model.offset < 1 && model.projectile.participants.a + model.target.participants.a > 0;
   let observer = params.get('frame') === 'cm' ? 'cm' : 'lab',
     path = motion(model, observer),
     selected = -1,
@@ -85,6 +88,8 @@ export function geometry() {
     if (location.protocol === 'file:') return;
     const url = new URL(location.href);
     url.searchParams.delete('play');
+    if (hold) url.searchParams.set('framing', 'hold');
+    else url.searchParams.delete('framing');
     for (const [k, v] of Object.entries({
       p: model.projectile.key,
       target: model.target.key,
@@ -172,8 +177,8 @@ export function geometry() {
           : 'Edges just brush. Geometry gives no scattering angle.',
       ];
     if (!count) return [title, 'The narrow overlap misses every sampled nucleon center.'];
-    if (u >= 0.4) return ['First contact', 'Gold marks nucleons that could break away.'];
-    if (u > 0.25)
+    if (u >= (hold ? 1 : 0.4)) return ['First contact', 'Gold marks nucleons that could break away.'];
+    if (u > (hold ? 0.625 : 0.25))
       return [
         title,
         p.participants.a +
@@ -219,7 +224,7 @@ export function geometry() {
       'aria-valuetext',
       model.b.toFixed(2) + ' femtometers, ' + b.toFixed(2) + ' times the sum of radii',
     );
-    const illustrate = count > 0 && b < 1;
+    const illustrate = hasDiagram() && !hold;
     const fraction = illustrate ? Math.min(1, time() / 0.4) : time();
     const split = illustrate ? Math.max(0, (time() - 0.45) / 0.55) : 0;
     const instant = fraction === 1 ? end : begin + (end - begin) * fraction;
@@ -239,11 +244,11 @@ export function geometry() {
       r.style.setProperty('--progress', (100 * r.valueAsNumber) / Number(r.max) + '%');
     $('counts').hidden = $('nucleonKey').hidden = path.curved;
     $('chargeKey').hidden = $('scaleToggle').hidden = $('scale').hidden = !path.curved;
-    $('scaleToggle').textContent = magnify ? 'True scale' : 'Magnify';
+    $('scaleToggle').textContent = magnify ? 'Actual bend' : 'Magnify';
     $('space').ariaLabel = path.curved
       ? 'Coulomb deflection. Drag to rotate, scroll to zoom.'
       : 'Nuclear geometry. Drag to rotate, scroll to zoom. Shift-drag to pan. Select a nucleon to follow it.';
-    $('counts').textContent = count + '/' + (p.a + q.a) + ' aligned';
+    $('counts').textContent = count + '/' + (p.a + q.a) + ' in overlap';
     const [title, hint] = describe(b, count, p, q, split);
     $('phase').textContent = title;
     $('hint').textContent =
@@ -310,8 +315,19 @@ export function geometry() {
     save();
   };
   $('limits').onclick = () => {
-    $('scale').textContent = magnify ? 'Use true scale' : 'Magnify deflection';
+    $('scale').textContent = magnify ? 'Show actual bend' : 'Magnify deflection';
+    $('holdFraming').hidden = !hasDiagram();
+    $('holdFraming').textContent = hold ? 'Show separation' : 'Hold at contact';
     modal('explain', 'Display settings');
+  };
+  $('holdFraming').onclick = () => {
+    // Keep the same instant on the approach. A diagram has no physical
+    // time, so returning from one shows the last modeled instant.
+    clock.value = hold ? time() * 400 : Math.min(1, time() / 0.4) * 1000;
+    hold = !hold;
+    dialog.close();
+    save();
+    request();
   };
   $('scaleToggle').onclick = $('scale').onclick = () => {
     magnify = !magnify;
@@ -334,7 +350,7 @@ export function geometry() {
         ? 'Ionization frees electrons before iron strikes a nucleus.'
         : u < 0.58
           ? '38 direct products include magnesium-25 and eight neutrons.'
-          : 'Only selected tracks appear. The count includes later generations and short tracks.';
+          : '3D shows the iron and 331 secondaries. This total includes short tracks too.';
   }
   function pauseWall() {
     cancelAnimationFrame(wallTick);

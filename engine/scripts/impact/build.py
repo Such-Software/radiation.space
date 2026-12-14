@@ -37,6 +37,7 @@ def generate(source, gallery, writer):
     key = run['projectile']+'-'+format(run['gevPerN'],'g')
     nominal = 1.2 * (math.cbrt(run['events'][0]['incoming']['baryon'])+3)
     bins = [dict(n=0, **{k:Counter() for k in METRICS}) for _ in range(15)]
+    groups = [[] for _ in bins]
     offsets = []
     overflow = 0
     for i,event in enumerate(run['events']):
@@ -57,17 +58,28 @@ def generate(source, gallery, writer):
         if group >= len(bins):
             overflow += 1
             continue
+        groups[group].append((b, event))
         bucket = bins[group]
         bucket['n'] += 1
         for k,v in zip(METRICS,values):
             bucket[k][v] += 1
+    # Publish every sparse case, plus one example for any gap in the gallery.
+    replays = []
+    for i, group in enumerate(groups):
+        if len(group) >= 30:
+            if any(e['id'] < len(offsets) for _, e in group):
+                continue
+            group = [min(group, key=lambda pair: abs(pair[0]/nominal - (i+0.5)/10))]
+        for b, event in group:
+            if event['id'] >= len(offsets):
+                replays.append(dict(event, bFm=b))
     for bucket in bins:
         for k in METRICS:
             hist = bucket[k]
             bucket[k] = [hist[n] for n in range(max(hist, default=-1)+1)]
     print(key, len(offsets), 'gallery matches;', [b['n'] for b in bins], 'overflow', overflow)
     return dict(key=key, seed=run['seed'], nominalFm=nominal, n=SIZE, overflow=overflow,
-                audit=run['audit'], galleryFm=offsets, bins=bins)
+                audit=run['audit'], galleryFm=offsets, bins=bins, replays=replays)
 
 
 def main():

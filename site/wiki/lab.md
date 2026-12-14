@@ -49,12 +49,16 @@ Iron approaches at 87.6% of light speed. Switch to **CM**, the center-of-momentu
 frame. Both nuclei now move, and their momenta cancel. Their lengths along the
 beam change. The transverse overlap still contains 20 nucleons.
 
+Select **Display settings** and **Hold at contact** to keep the same framing
+through first contact. **Show separation** restores the diagram of the
+projected overlap.
+
 The clock counts down to first contact in yoctoseconds (1 ys = 10⁻²⁴ s).
 For a miss, zero marks the closest approach along the original straight paths.
 In the [near miss](../lab/?b=1.15), electric repulsion turns the iron
 through an estimated 0.071° in Lab and 0.266° in CM. Dashed lines mark the incoming directions.
 The luminous trails show the bend with a common magnification applied to each
-nucleus’s sideways displacement. Select **Display settings** and **Use true scale**
+nucleus’s sideways displacement. Select **Display settings** and **Show actual bend**
 to [compare the same pass without magnification](../lab/?b=1.15&scale=true&view=side&t=1). The [methods page](lab-methods.md) derives
 the angles and contact times and describes the approximations near tangency.
 

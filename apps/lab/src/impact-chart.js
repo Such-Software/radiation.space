@@ -93,6 +93,7 @@ export function drawImpact(canvas, bins, index, metric) {
     dot(keyX, 12, false);
     label('Median', w - 2, 12, 'right', ink);
   }
+  if (keyX > c.measureText(metric).width + 365) label('Share in column', keyX - 224, 12, 'right');
   if (keyX > c.measureText(metric).width + 225) {
     [0.01, 0.1, 0.5].forEach((share, j) => {
       const cx = keyX - 210 + 67 * j;

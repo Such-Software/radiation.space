@@ -76,6 +76,11 @@ try {
       if (shot) await page.screenshot({ path: path.join(out, width + '-' + name + '.png'), scale: 'css' });
     };
     const click = (id) => page.click('#' + id);
+    const openDeflection = async () => {
+      if (width >= 390) return click('toAim');
+      await page.click('#studio .lab-menu');
+      await page.click('#labNav [data-offset="1.15"]');
+    };
     const close = () => page.keyboard.press('Escape');
     const range = (id, v) =>
       page.evaluate(
@@ -107,6 +112,20 @@ try {
     await page.locator('#bMap').press('End');
     await audit('rare', true);
     assert.ok(await page.locator('#bCount.sparse').isVisible());
+    await page.selectOption('#bMetric', 'neutrons');
+    await click('bDetails');
+    await audit('thin', true);
+    assert.equal(await page.locator('#bRows tr').count(), 3);
+    await click('bBrowse');
+    await click('bLater');
+    await audit('products-thin', true);
+    assert.match(await page.innerText('#bProducts'), /Manganese-55/);
+    await click('bAngle');
+    await page.waitForSelector('#headline:not(:empty)');
+    assert.equal(await page.innerText('#headline'), 'Manganese-55');
+    await audit('mn-angle', true);
+    await page.goto(server.url + 'lab/?mode=impact&run=Fe56-1');
+    await page.waitForSelector('#bRange:not(:empty)');
     await range('bSlider', 1.15);
     await click('bGeometry');
     await page.waitForSelector('#scaleToggle');
@@ -123,7 +142,7 @@ try {
     await page.click('.reportOffset');
     await page.waitForSelector('#bRange:not(:empty)');
     assert.equal(await page.inputValue('#bMetric'), 'photons');
-    assert.match(await page.innerText('#bExample'), /Play #1 · 4.15/);
+    assert.match(await page.innerText('#bExample'), /Nearest replay · 4.15/);
     await click('bBack');
     await page.waitForSelector('#headline');
     assert.equal(await page.innerText('#headline'), '52 products');
@@ -147,7 +166,7 @@ try {
     await click('serial');
     await click('most');
     await click('openEvent');
-    await click('toAim');
+    await openDeflection();
     await page.waitForSelector('#scaleToggle');
     await click('eventsLink');
     await page.waitForSelector('#headline:not(:empty)');
@@ -231,7 +250,7 @@ try {
     await page.click('#studio .lab-menu');
     await audit('experiments', true);
     await close();
-    await click('toAim');
+    await openDeflection();
     await page.waitForFunction(() => document.getElementById('phase').textContent === 'Near miss');
     assert.equal(await page.inputValue('#view'), 'side');
     assert.equal(new URL(page.url()).searchParams.get('p'), 'He4');
@@ -274,6 +293,14 @@ try {
     await range('clock', 1000);
     await audit('breakup', true);
     assert.match(await page.innerText('#hint'), /77 spectators/);
+    await click('limits');
+    await audit('settings');
+    await click('holdFraming');
+    await audit('held');
+    assert.equal(await page.innerText('#phase'), 'First contact');
+    await click('limits');
+    await click('holdFraming');
+    assert.equal(await page.inputValue('#clock'), '400');
     await click('cm');
     await audit('frames');
     await click('resume');

@@ -14,7 +14,6 @@ export function atlas(run, current, open) {
       i,
       count: e.products.length,
       a: leading.baryon,
-      leading: leading.species,
       neutrons: e.products.filter((p) => p.species === 'neutron').length,
     };
   });
@@ -71,7 +70,10 @@ export function atlas(run, current, open) {
   function choose(i) {
     current = i;
     range.value = i + 1;
-    range.style.setProperty('--progress', (i / (rows.length - 1)) * 100 + '%');
+    range.style.setProperty('--progress', (i / Math.max(1, rows.length - 1)) * 100 + '%');
+    range.setAttribute('aria-valuetext', 'Event ' + (run.events[i].id + 1));
+    document.querySelector('#replayLabel').textContent =
+      'Replay ' + (i + 1) + ' of ' + rows.length + ' · event order';
     const d = rows[i];
     const largest = reaction(run.events[i]).products.find((p) => p.a === d.a);
     document.querySelector('#atlasValue').textContent =
@@ -85,7 +87,7 @@ export function atlas(run, current, open) {
       ' (A = ' +
       d.a +
       ')';
-    document.querySelector('#openEvent').textContent = 'Open event ' + (i + 1);
+    document.querySelector('#openEvent').textContent = 'Open event ' + (run.events[i].id + 1);
     draw();
   }
   canvas.onclick = (e) => {
@@ -94,6 +96,16 @@ export function atlas(run, current, open) {
     const nearest = rows.reduce((a, b) => (distance(a) <= distance(b) ? a : b));
     if (distance(nearest) < 26) choose(nearest.i);
   };
+  const gallery = rows.length === run.reactions && run.events.every((e, i) => e.id === i);
+  const sample = gallery
+    ? 'First ' + rows.length + ' reactions.'
+    : rows.length === 1
+      ? 'One replay in this offset interval.'
+      : rows.length + ' replays in this offset interval.';
+  modal.querySelector('section p').textContent =
+    sample + ' Points can overlap. Slide through events in recording order.';
+  range.hidden = modal.querySelector('.eTabs').hidden = rows.length === 1;
+  range.setAttribute('aria-label', 'Browse replays');
   range.max = rows.length;
   range.oninput = () => choose(range.valueAsNumber - 1);
   document.querySelector('#fewest').onclick = () => choose(fewest.i);
@@ -102,7 +114,7 @@ export function atlas(run, current, open) {
     modal.close();
     open(current);
   };
-  document.querySelector('#atlasTitle').textContent = beamName(run) + ' · ' + run.gevPerN + ' GeV/n';
+  document.querySelector('#atlasTitle').textContent = beamName(run) + ' on Al-27 · ' + run.gevPerN + ' GeV/n';
   modal.onclose = () => observer.disconnect();
   modal.showModal();
   modal.scrollTop = 0;
