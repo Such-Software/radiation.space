@@ -1,4 +1,4 @@
-"""Record one Geant4 collision per scene for offline event displays. See GEANT4.md."""
+"""Record one Geant4 collision per scene and projectile for offline event displays. See GEANT4.md."""
 import argparse
 from collections import defaultdict
 from importlib.metadata import version
@@ -12,9 +12,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from spacerad.g4.shell import _import_g4
 
 PRESETS = {
-    "wall": dict(seed=457, energy=56000, cut_mm=0.1, duration=4.0),
-    "atmosphere": dict(seed=452, energy=80000, cut_mm=10000, duration=137000.0),
+    "wall": dict(energy=56000, cut_mm=0.1, duration=4.0),
+    "atmosphere": dict(energy=80000, cut_mm=10000, duration=137000.0),
 }
+DEFAULTS = {"wall": "Fe56", "atmosphere": "proton"}
+SEEDS = {
+    "wall": {"Fe56": 457, "alpha": 482, "proton": 558, "gamma": 502},
+    "atmosphere": {"proton": 452, "alpha": 474, "Fe56": 473, "gamma": 475},
+}
+
+
+def filename(scene, projectile):
+    if projectile == DEFAULTS[scene]:
+        return f"{scene}.json"
+    return f"{scene}-{projectile}.json"
 
 
 def atmosphere(height):
@@ -31,7 +42,7 @@ def atmosphere(height):
     raise ValueError("Outside atmospheric model")
 
 
-def run(scene, seed, energy, cut_mm, duration):
+def run(scene, seed, energy, cut_mm, duration, projectile):
     g = _import_g4()
     wall = scene == "wall"
     tracks, impacts = {}, []
@@ -69,10 +80,10 @@ def run(scene, seed, energy, cut_mm, duration):
 
     class Source(g.G4VUserPrimaryGeneratorAction):
         def GeneratePrimaries(self, event):
-            if wall:
+            if projectile == "Fe56":
                 particle = g.G4IonTable.GetIonTable().GetIon(26, 56, 0.0)
             else:
-                particle = g.G4ParticleTable.GetParticleTable().FindParticle("proton")
+                particle = g.G4ParticleTable.GetParticleTable().FindParticle(projectile)
             gun = g.G4ParticleGun(1)
             gun.SetParticleDefinition(particle)
             gun.SetParticleCharge(particle.GetPDGCharge())
@@ -101,7 +112,7 @@ def run(scene, seed, energy, cut_mm, duration):
             p = point(post)
             if key == 1:
                 proc = post.GetProcessDefinedStep().GetProcessName()
-                if "inelastic" in proc.lower():
+                if "inelastic" in proc.lower() or proc == "conv":
                     impacts.append((proc, p))
             tracks[key]["points"].append(p)
 
@@ -167,7 +178,7 @@ def simplify(points, vertices, tolerance):
 
 def export(scene, records, impacts, geant_version):
     if not impacts:
-        raise ValueError("No inelastic interaction in the selected primary history")
+        raise ValueError("No primary inelastic interaction or photon conversion in the replay window")
     settings = PRESETS[scene]
     wall = scene == "wall"
     duration = settings["duration"]
@@ -189,15 +200,21 @@ def export(scene, records, impacts, geant_version):
                 continue
         elif record["energyMeV"] < 15 or "nu_" in record["species"]:
             continue
-        # A short-lived parent may fail a display cut. Preserve complete lineages.
+        # Keep ancestors below the display cut. A resonance can decay instantly
+        # in Geant4. Preserve its identity without inventing a flight path.
         while record["id"] not in selected:
-            selected[record["id"]] = {**record, "points": path}
-            parent = record["parent"]
-            if not parent:
+            track = {**record, "points": path}
+            selected[track["id"]] = track
+            while track["parent"]:
+                record = records[track["parent"]]
+                path = clip(record["points"], duration)
+                if len(path) >= 2:
+                    vertices[track["parent"]].add(tuple(track["points"][0][1:]))
+                    break
+                track.setdefault("via", []).append({k: record[k] for k in ("id", "species", "process")})
+                track["parent"] = record["parent"]
+            else:
                 break
-            vertices[parent].add(tuple(path[0][1:]))
-            record = records[parent]
-            path = clip(record["points"], duration)
 
     tracks = sorted(selected.values(), key=lambda t: t["id"])
     for t in tracks:
@@ -211,7 +228,7 @@ def export(scene, records, impacts, geant_version):
                  durationNs=duration, impactNs=time, impact=position, impactProcess=process,
                  bounds=[list(map(min, coordinates)), list(map(max, coordinates))],
                  provenance=dict(engine=geant_version, binding=version("geant4_pybind"),
-                                 physics="FTFP_BERT", seed=settings["seed"],
+                                 physics="FTFP_BERT", seed=SEEDS[scene][tracks[0]["species"]],
                                  rangeCutMm=settings["cut_mm"], simulatedTracks=len(records),
                                  interpolationToleranceM=tolerance, retainedAncestors=True),
                  tracks=tracks)
@@ -229,12 +246,18 @@ def export(scene, records, impacts, geant_version):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("scene", choices=PRESETS)
+    parser.add_argument("--projectile", choices=("Fe56", "alpha", "proton", "gamma"),
+                        help="Geant4 primary name, default Fe56 for wall and proton for atmosphere")
     parser.add_argument("--out", type=Path,
                         default=Path(__file__).resolve().parents[2] / "site" / "static" / "events")
     args = parser.parse_args()
-    event = export(args.scene, *run(args.scene, **PRESETS[args.scene]))
+    projectile = args.projectile or DEFAULTS[args.scene]
+    records = run(args.scene, projectile=projectile, seed=SEEDS[args.scene][projectile], **PRESETS[args.scene])
+    event = export(args.scene, *records)
+    if event["primary"]["species"] != projectile:
+        raise ValueError("Recorded particle differs from requested projectile")
     args.out.mkdir(exist_ok=True, parents=True)
-    target = args.out / f"{args.scene}.json"
+    target = args.out / filename(args.scene, projectile)
     target.write_text(json.dumps(event, separators=(",", ":"), allow_nan=False) + "\n")
     print(f'{target}  {len(event["tracks"])} tracks, {target.stat().st_size} bytes')
 

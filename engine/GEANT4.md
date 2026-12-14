@@ -1,6 +1,6 @@
 # Geant4 in spacerad: shielding and dose
 
-> Status: draft · Updated 2026-11-15 · Applies to: engine
+> Status: draft · Updated 2026-12-13 · Applies to: engine
 
 There are two ways to get numbers for the inside of a spacecraft:
 
@@ -158,18 +158,21 @@ recorded when the matrices were built and need a Geant4 installation to repeat:
 
 ## Single-event replays
 
-The two histories in `site/static/events` each follow one primary and its descendants.
-The seeds were selected to illustrate fragmentation and an air shower that reaches sea
-level. The wall is a teaching model of an aluminum spacecraft panel. The Station has
-layers, equipment and shielding along different lines of sight. Neither replay estimates
+Each of the eight histories in `site/static/events` follows one primary and its descendants.
+We selected examples with visible collisions, including fragmentation and an air shower
+that reaches sea level. The wall is a teaching model of an aluminum spacecraft panel. The Station has
+layers, equipment and shielding along different lines of sight. No single event estimates
 the frequency of a collision, a particle spectrum or a crew dose.
 
 From `engine/`, with the data environment above and `geant4_pybind==0.1.3` (Geant4 11.4.1),
 run each scene in a fresh process.
 
 ```sh
-python scripts/build_cascade_events.py wall
-python scripts/build_cascade_events.py atmosphere
+for scene in wall atmosphere; do
+    for particle in Fe56 proton alpha gamma; do
+        python scripts/build_cascade_events.py "$scene" --projectile "$particle"
+    done
+done
 python -m pytest -q tests/test_cascade_events.py
 ```
 
@@ -179,7 +182,12 @@ The two direct runs use vertical incidence and zero applied field. Seeds reprodu
 events locally with the same binary and data. Physics and random sampling may change
 across Geant4 releases.
 
-| | Aluminum wall | Atmosphere |
+Omit `--projectile` to replay the two original examples used for the films. They keep
+their original filenames and track IDs. Each target has its own fixed total kinetic
+energy. For example, 56 GeV corresponds to 1 GeV per nucleon for iron-56 and 14 GeV
+per nucleon for helium-4. The gamma ray carries the full energy in a single photon.
+
+| Original example | Aluminum wall | Atmosphere |
 | --- | --- | --- |
 | Seed | 457 | 452 |
 | Primary kinetic energy | Iron-56, 56 GeV total (1 GeV per nucleon) | Proton, 80 GeV |
@@ -191,6 +199,19 @@ across Geant4 releases.
 | Display filter | At least 1 mm net displacement | At least 15 MeV kinetic energy at birth, neutrinos omitted |
 | Recorded paths in the display | 332 of 2,592 | 1,641 of 50,540 |
 | Maximum interpolation error at saved simulation steps, before rounding | 10 µm | 20 cm |
+
+Additional examples use the same geometry, physics, time window and cuts as the original
+event for each target. The collision column gives the first nuclear inelastic interaction
+or the gamma ray's conversion to an electron-positron pair.
+
+| File | Seed | Collision | Displayed / simulated tracks |
+| --- | --- | --- | --- |
+| `wall-proton.json` | 558 | 0.993 ns | 49 / 335 |
+| `wall-alpha.json` | 482 | 0.999 ns | 172 / 733 |
+| `wall-gamma.json` | 502 | 0.968 ns | 11 / 30 |
+| `atmosphere-Fe56.json` | 473 | 54.919 µs | 525 / 17,595 |
+| `atmosphere-alpha.json` | 474 | 68.121 µs | 1,113 / 33,965 |
+| `atmosphere-gamma.json` | 475 | 45.674 µs | 2,194 / 67,299 |
 
 Air density follows the lower-atmosphere lapse rates and hydrostatic equations in the
 [U.S. Standard Atmosphere, 1976](https://ntrs.nasa.gov/citations/19770009539). Each
@@ -207,10 +228,13 @@ outside the playback window.
 - Positions are in meters, with positive Y up. The wall midplane or sea level is Y = 0.
   `bounds` encloses the recorded positions, not the world volume.
 - All clocks use nanoseconds since launch. `impactNs`, `impact` and `impactProcess`
-  identify the primary's first inelastic collision. The primary can already have produced
-  secondary electrons before that collision.
+  identify the primary's first inelastic collision or pair conversion. Charged projectiles
+  can knock electrons loose before the marked collision.
 - `tracks` are sorted by Geant4 track ID. IDs are sparse and do not indicate birth order.
-  Track 1 has parent 0. Other tracks refer to their parent by ID. `species` and
+  Track 1 has parent 0. Other tracks refer to their nearest displayed ancestor by ID.
+  A resonance can decay at its birth vertex with zero elapsed simulation time. Such
+  intermediates appear in the child's optional `via` list, closest parent first, so
+  the viewer can recover the lineage without drawing a fictitious track. `species` and
   `process` are the Geant4 particle and creator process names. `energyMeV` is initial
   kinetic energy for the whole particle.
 - Each point holds `[tNs, x, y, z]`. Interpolate in time between adjacent samples and

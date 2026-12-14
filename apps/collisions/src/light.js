@@ -3,7 +3,8 @@ import { family, colors, examples } from './tracks.js';
 
 // Screen-space ribbons with a soft halo. Each instance is one step in the transport
 // history. All temporal state is derived from the clock, even on a backward seek.
-export function ribbons(event, scale, uniforms) {
+export const lead = 0.13;
+export function ribbons(event, scale, uniforms, guided) {
   const g = new T.InstancedBufferGeometry();
   const quad = new T.PlaneGeometry(2, 2);
   g.index = quad.index;
@@ -11,16 +12,21 @@ export function ribbons(event, scale, uniforms) {
   const a = [],
     b = [],
     ink = [],
-    groups = [];
-  for (const track of event.tracks) {
-    const trace = examples[event.id].includes(track.id);
-    const pts = track.points;
+    groups = [],
+    ids = [];
+  for (const [index, track] of event.tracks.entries()) {
+    const trace = guided && examples[event.id].includes(track.id);
+    // The offscreen approach is an illustration before the recorded clock starts.
+    const pts = track.parent
+      ? track.points
+      : [[-lead * event.durationNs, 0, track.points[0][2] + 0.83 / scale, 0], ...track.points];
     const col = new T.Color(colors[family(track.species)]).convertLinearToSRGB();
     const power = track.parent === 0 ? 2.4 : Math.min(1.3, 0.54 + Math.log10(1 + track.energyMeV) * 0.18);
     for (let i = 1; i < pts.length; i++) {
       const [t, x, y, z] = pts[i - 1],
         [end, X, Y, Z] = pts[i];
       if (end <= t || (x === X && y === Y && z === Z)) continue;
+      ids.push(index);
       groups.push((trace ? 100 : 0) + Object.keys(colors).indexOf(family(track.species)));
       a.push(x * scale, y * scale, z * scale, t / event.durationNs);
       b.push(X * scale, Y * scale, Z * scale, end / event.durationNs);
@@ -29,6 +35,7 @@ export function ribbons(event, scale, uniforms) {
   }
   for (const [name, list] of Object.entries({ a, b, ink }))
     g.setAttribute(name, new T.InstancedBufferAttribute(new Float32Array(list), 4));
+  g.setAttribute('trackId', new T.InstancedBufferAttribute(new Float32Array(ids), 1));
   g.setAttribute('groupId', new T.InstancedBufferAttribute(new Float32Array(groups), 1));
   g.instanceCount = a.length / 4;
   const material = new T.ShaderMaterial({
@@ -41,7 +48,7 @@ export function ribbons(event, scale, uniforms) {
     forceSinglePass: true,
     vertexShader: `
  attribute vec4 a,b,ink;
- attribute float groupId; uniform float clock,spread,focus; uniform bool shower;
+ attribute float groupId,trackId; uniform float selected; uniform float clock,spread,focus; uniform bool shower;
  uniform vec2 size;
  varying vec4 tint;
  varying vec4 shape;
@@ -50,13 +57,14 @@ export function ribbons(event, scale, uniforms) {
  vec4 p=projectionMatrix*modelViewMatrix*vec4(a.xyz*stretch,1.);
  float f=clamp((clock-a.w)/max(1.e-10,b.w-a.w),0.,1.);
  vec4 q=projectionMatrix*modelViewMatrix*vec4(mix(a.xyz,b.xyz,f)*stretch,1.);
- if(clock<a.w || p.w<.01 || q.w<.01){gl_Position=vec4(2.,2.,2.,1.);return;}
+ if((a.w<0. && clock>.1) || clock<a.w || p.w<.01 || q.w<.01){gl_Position=vec4(2.,2.,2.,1.);return;}
  vec2 d=(q.xy/q.w-p.xy/p.w)*.5*size;
  float len=length(d);
  vec2 axis=len<.001?vec2(1.,0.):d/len;
  float w=ink.a*clamp(size.y/820.,.78,2.);
  bool picked=focus==-2.?groupId>=100.:abs(mod(groupId,100.)-focus)<.1;
  bool muted=focus!=-1. && !picked && ink.a<2.;
+ if(selected>=0.){picked=trackId==selected;muted=!picked;}
  bool dense=shower && ink.a<2. && !picked;
  if(dense)w*=.78;
  if(picked)w*=1.6;
@@ -69,9 +77,10 @@ export function ribbons(event, scale, uniforms) {
  shape=vec4((u*len+offset)/w,crossY,len,lead);
  shape.yz/=w;
  tint=vec4(ink.rgb, (.22+.48*exp(-3.*max(clock-b.w,0.)))*min(1.,len/w+.03));
+ if(a.w<0.)tint.a*=1.-smoothstep(0.,.1,clock);
  if(ink.a>2. || picked)tint.a*=1.8;
  if(dense)tint.a*=.42;
- if(muted)tint.a*=focus==-2.?.013:.04;
+ if(muted)tint.a*=selected>=0.?.18:focus==-2.?.013:.04;
  shape.w*=muted?.01:(dense?.58:1.);
  }
  `,

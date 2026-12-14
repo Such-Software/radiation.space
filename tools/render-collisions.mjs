@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const out = path.join(os.homedir(), 'Build/radiation.space/films/collisions');
+const out = process.env.COLLISION_OUTPUT || path.join(os.homedir(), 'Build/radiation.space/films/collisions');
 const fps = 30,
   seconds = 14;
 const { revision } = JSON.parse(readFileSync('dist/version.json'));
@@ -22,6 +22,7 @@ try {
     if (msg.type() === 'error') errors.push(msg.text());
   });
   for (const name of ['wall', 'atmosphere', 'wall-branch', 'atmosphere-branch']) {
+    if (process.argv.length > 2 && !process.argv.slice(2).includes(name)) continue;
     await page.goto(site.url + 'collisions/?film&scene=' + name.replace('-branch', '&branch'));
     await page.evaluate(() => window.replay.ready);
     const file = path.join(out, name + '.mp4');

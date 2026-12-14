@@ -1,7 +1,7 @@
 ---
 title: Follow a cosmic ray
 nav: Cosmic ray collisions
-summary: Step through two simulated collisions, from an iron nucleus striking aluminum to a shower of particles in the air.
+summary: Compare four incoming particles in air and aluminum. Follow a single track, rewind a collision or watch an entire shower.
 status: stable
 updated: 2026-12-13
 ---
@@ -9,17 +9,38 @@ updated: 2026-12-13
 ## One particle goes in. What comes out?
 
 [Open the replay](../collisions/) or [download the standalone viewer](../download/radiation-space-collisions.html).
-Play moves the camera with the incoming particle. Drag the timeline or scroll in either direction to see
-where each track begins. Drag the scene to look around. The gold tick marks the first collision in which
-the incoming nucleus breaks up or makes new particles.
 
-A bright point marks a moving particle. It leaves a trail so you can follow its path back to its parent.
-Select the **i** button to see the color key or highlight one family. Colors identify particles. Light,
-line widths, stars and the view of Earth are illustrations.
+Choose **ISS wall** or **Atmosphere**. Pick Iron-56, Proton, Helium-4 or Gamma ray to
+start a replay. If you prefer reduced motion, press **Play** when ready.
+Each bright point follows one particle. The trail shows where it has been.
+
+- **Follow a track.** While paused, hover to see its name and kinetic energy at birth.
+  An arrow leads from the parent to its child. Tap to pause and pin the readout. Tap empty space to clear it. Open **Legend** to highlight one family.
+- **Rewind a collision.** Drag the timeline in either direction. The gold tick marks a
+  nuclear collision or a photon turning into an electron and a positron.
+- **Look closer.** Drag to orbit. Scroll or pinch to zoom. The air view widens the shower
+  three times horizontally, or twelve times in the pair close-up. Clear **width** to see
+  the same scale on all axes.
+
+## Change the incoming particle
+
+Try a [gamma ray hitting the wall](../collisions/?scene=wall&particle=gamma). One photon
+disappears near the front face of the metal. An electron and a positron start there,
+almost side by side. Zoom in and use the legend to pick them out.
+
+Now try [a helium nucleus in air](../collisions/?scene=atmosphere&particle=alpha).
+Three negative muons reach sea level in the displayed tracks. Switch to a gamma ray.
+In that replay no displayed track reaches the ground before the clock stops.
+
+The incoming particle carries 56 gigaelectronvolts (GeV) of kinetic energy at the wall
+or 80 GeV in air. The mass of the particle changes what that means for its speed.
+At the wall the proton has the full 56 GeV to itself. Divide the same energy among
+the two protons and two neutrons in helium-4 and you get 14 GeV each. Iron-56 has just
+1 GeV per proton or neutron on average.
 
 ## A wall between you and space
 
-Choose **ISS wall**. A bare iron nucleus arrives with 56 gigaelectronvolts (GeV) of kinetic energy.
+Choose **ISS wall** and **Iron-56**. A bare iron nucleus arrives with 56 GeV of kinetic energy.
 Its flight starts 30 cm above the middle of a 2 cm aluminum sheet. Imagine sitting on the other side.
 
 - At **1.10 ns**, the iron starts to enter the metal. A nanosecond is a billionth of a second.
@@ -37,7 +58,7 @@ The real Station has different amounts of [shielding](shielding.md) in different
 
 ## Light turns into matter
 
-Choose **Atmosphere**, then **Trace pair production**. On a phone, look under **i**.
+Choose **Atmosphere** and **Proton**, then **Trace pair production** in **Legend**.
 The clock now reads microseconds (µs), each a millionth of a second.
 
 - A proton starts 40 km up. At **47.95 µs**, it strikes an air nucleus at an altitude of 25.6 km.
@@ -48,21 +69,30 @@ The clock now reads microseconds (µs), each a millionth of a second.
 - At **77.49 µs**, the positron meets an electron. They annihilate. Follow the two new photons
   flying on from that point. The positron was moving when it met the electron.
 
-Choose **Atmosphere** again and highlight **Muons**. Two positive muons make it all the way to sea
-level. Their landing points are 3.62 km apart. The replay widens the shower three times horizontally
-and the pair close-up twelve times. Clear **width** to see the same scale on all axes.
+Highlight **Muons**. Two positive muons make it all the way to sea level. Their landing points
+are 3.62 km apart.
 
 ## What the replay keeps
 
-We recorded two individual events with Geant4 11.4.1 [@geant4_2016], using the
+We recorded eight individual events with Geant4 11.4.1 [@geant4_2016], using the
 [FTFP_BERT physics list](https://geant4.web.cern.ch/documentation/pipelines/master/plg_html/PhysicsListGuide/reference_PL/FTFP_BERT.html).
 The air column has 80 horizontal layers following the
 [U.S. Standard Atmosphere](https://ntrs.nasa.gov/citations/19770009539).
-The spacecraft example uses a flat aluminum slab with air below it.
+The spacecraft simulation uses a flat aluminum slab with air below it. The cabin interior,
+Earth, trail colors, glow and the approach before the clock reaches zero are illustrations.
 
 For clarity, the wall replay keeps tracks with at least 1 mm of net displacement.
 The air replay keeps particles starting with at least 15 MeV of kinetic energy and omits neutrinos.
-Both keep ancestors of selected particles. The viewer connects saved positions between steps.
-The [wall event](../events/wall.json) and [air event](../events/atmosphere.json) include the
-times, coordinates, parent IDs and simulation settings. The two examples illustrate possible outcomes.
-The site's [shielding calculations](shielding.md) use separate simulations averaged over many particles.
+Both keep the ancestry of selected particles. The viewer connects saved positions between steps.
+
+### Download the tracks
+
+Each JSON file includes the times, positions, parent IDs and simulation settings.
+
+| Target           | Iron-56                                | Proton                               | Helium-4                                  | Gamma ray                                 |
+| ---------------- | -------------------------------------- | ------------------------------------ | ----------------------------------------- | ----------------------------------------- |
+| Aluminum, 56 GeV | [Iron](../events/wall.json)            | [Proton](../events/wall-proton.json) | [Helium](../events/wall-alpha.json)       | [Photon](../events/wall-gamma.json)       |
+| Air, 80 GeV      | [Iron](../events/atmosphere-Fe56.json) | [Proton](../events/atmosphere.json)  | [Helium](../events/atmosphere-alpha.json) | [Photon](../events/atmosphere-gamma.json) |
+
+We selected examples to show what can happen. The site's [shielding calculations](shielding.md)
+average over many particles to estimate the effects of different wall thicknesses.

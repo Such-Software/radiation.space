@@ -342,7 +342,6 @@ small {
   display: none;
 }
 @media (max-width: 900px) {
-  #home span,
   #key {
     display: none;
   }
@@ -394,8 +393,7 @@ small {
     top: 21%;
     max-width: 27vw;
   }
-  #key,
-  #home span {
+  #key {
     display: none;
   }
   #transport {
@@ -480,4 +478,55 @@ small {
 }
 main[inert] {
   visibility: hidden;
+}
+#info {
+  gap: 9px;
+  padding: 0 15px;
+}
+#beam {
+  pointer-events: auto;
+  cursor: pointer;
+  min-height: 48px;
+  max-width: 100%;
+  background: var(--glass);
+  border: 1px solid var(--rim);
+  border-radius: 14px;
+  padding: 0 10px;
+  letter-spacing: normal;
+  font: 500 16px var(--font-sans);
+}
+#story[data-track] {
+  color: #fff;
+  border-left: 3px solid var(--track-color);
+  padding-left: 10px;
+}
+@media (max-width: 640px) {
+  #info {
+    padding: 0;
+  }
+}
+@media (max-height: 540px) {
+  #intro {
+    top: 66px;
+  }
+}
+@media (max-width: 640px) {
+  #info span {
+    display: inline;
+    font-size: 14px;
+  }
+  #info svg {
+    display: none;
+  }
+  #info {
+    padding: 0 5px;
+  }
+  nav button {
+    padding: 0 8px;
+  }
+}
+@media (max-width: 365px) {
+  nav button {
+    padding: 0 3px;
+  }
 }

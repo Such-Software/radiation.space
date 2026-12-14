@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.build_cascade_events import atmosphere, clip, simplify
+from scripts.build_cascade_events import DEFAULTS, PRESETS, SEEDS, atmosphere, clip, filename, simplify
 
 
 def test_air_column():
@@ -25,18 +25,25 @@ def test_clip_and_simplify():
 
 
 @pytest.mark.parametrize("scene", ["wall", "atmosphere"])
-def test_recorded_event(repo_dir, scene):
-    path = Path(repo_dir) / "site" / "static" / "events" / f"{scene}.json"
+@pytest.mark.parametrize("projectile", ["proton", "alpha", "Fe56", "gamma"])
+def test_recorded_event(repo_dir, scene, projectile):
+    path = Path(repo_dir) / "site" / "static" / "events" / filename(scene, projectile)
     e = json.loads(path.read_text())
     assert e["schema"] == 1 and e["id"] == scene
     assert e["provenance"]["simulatedTracks"] >= len(e["tracks"])
     primary = e["tracks"][0]
     assert primary["id"] == 1 and primary["parent"] == 0 and primary["process"] == "primary"
-    assert primary["species"] == e["primary"]["species"]
-    assert primary["energyMeV"] == e["primary"]["energyMeV"]
+    assert primary["species"] == e["primary"]["species"] == projectile
+    assert e["provenance"]["seed"] == SEEDS[scene][projectile]
+    assert e["durationNs"] == PRESETS[scene]["duration"]
+    assert primary["energyMeV"] == e["primary"]["energyMeV"] == PRESETS[scene]["energy"]
     assert primary["points"][-1] == [e["impactNs"], *e["impact"]]
     assert 0 < e["impactNs"] < e["durationNs"]
-    assert "inelastic" in e["impactProcess"].lower()
+    if projectile == "gamma":
+        assert e["impactProcess"] == "conv"
+        assert {t["species"] for t in e["tracks"] if t["parent"] == 1} == {"e-", "e+"}
+    else:
+        assert "inelastic" in e["impactProcess"].lower()
     lo, hi = e["bounds"]
     seen = {}
     for track in e["tracks"]:
@@ -54,7 +61,14 @@ def test_recorded_event(repo_dir, scene):
     if scene == "wall":
         half = e["wall"]["thicknessM"] / 2
         assert abs(e["impact"][1]) < half
-        assert any(t["species"] == "neutron" and t["points"][-1][2] < -half for t in e["tracks"])
+        assert any(t["points"][-1][2] < -half for t in e["tracks"])
+        if projectile == DEFAULTS[scene]:
+            # Spoken count in the Block 4 pickup. Distinct tracks entering cabin air.
+            assert sum(any(a[2] >= -half > b[2] for a, b in zip(p, p[1:])) for p in seen.values()) == 49
     else:
         assert 0 < e["impact"][1] < e["atmosphere"]["topM"]
-        assert any(t["species"] in ("mu+", "mu-") and t["points"][-1][2] == 0 for t in e["tracks"])
+        if projectile == DEFAULTS[scene]:
+            muons = [t["points"][-1][1:] for t in e["tracks"]
+                     if t["species"] in ("mu+", "mu-") and t["points"][-1][2] == 0]
+            assert len(muons) == 2
+            assert math.dist(*muons) == pytest.approx(3623, abs=1)

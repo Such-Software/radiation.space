@@ -1,6 +1,6 @@
 # Workflows
 
-> Status: stable · Updated 2026-11-22 · Applies to: the whole repository
+> Status: stable · Updated 2026-12-13 · Applies to: the whole repository
 
 The common tasks, step by step. Commands run from the repository root.
 
@@ -298,18 +298,41 @@ Publishing the built site to a host is outside this repository.
 
 ## Cosmic ray replays
 
-Open `/collisions/` from More in the 3D explorer. Play moves the camera, scroll or
-drag the timeline to seek, and drag the scene to take over the camera. Open the
-information button to select a family or trace one branch. The atmospheric view
-expands horizontal distances by three, or twelve in the pair close-up. Clear
-the width checkbox for equal spatial scales. The one-file edition is
-`dist/download/radiation-space-collisions.html`, with a procedural horizon.
+Open `/collisions/` from More in the 3D explorer. Choose **ISS wall** or
+**Atmosphere**, then Iron-56, Proton, Helium-4 or Gamma ray. Changing the projectile
+starts its recorded event unless reduced motion is enabled. Direct links can specify both values, for example
+`/collisions/?scene=wall&particle=gamma` or `/collisions/?scene=atmosphere&particle=alpha`.
+The particle keys match Geant4 names (`Fe56`, `proton`, `alpha`, `gamma`).
 
-[Geant4 event generation](../engine/GEANT4.md) documents the selection, geometry
-and units. Both files include ancestors. An event is an example of one possible
-outcome. The cabin count is the number of distinct recorded tracks that cross
-the lower face of the slab by the displayed time. The screen trails retain
-previous positions. The background Earth and the glow are illustrative.
+- Drag the timeline to seek. Drag the scene to orbit, Shift-drag to pan, and
+  scroll or pinch to zoom. Reset view restores the camera.
+- Hover while paused to read the particle name and kinetic energy at birth. Tap a track to
+  pause and pin the readout. Tap empty space to clear it.
+- Open **Legend** to highlight a family. The original iron-on-aluminum and
+  proton-in-air events also have guided traces. The air view expands horizontal
+  distances by three, or twelve in the pair close-up. Clear the width checkbox for
+  equal spatial scales.
+
+The [replay guide](../site/wiki/collisions.md) links the eight individual histories.
+[Geant4 event generation](../engine/GEANT4.md) documents their seeds, geometry,
+display cuts, units and how to regenerate them. Each particle starts with the same
+total energy for a given target, 56 GeV at the wall or 80 GeV in air. The cabin
+count includes each track once when it first crosses the lower face of the slab.
+A track born in cabin air increases the total but need never cross the slab.
+The approach before time zero, the Blender cabin, Earth and the glow illustrate
+the scene. Only the simulated aluminum sheet and surrounding media affect the wall
+event. The standalone build is `dist/download/radiation-space-collisions.html`.
+
+The cutaway and the Block 4 studio shots share the Blender scene in
+`such-graphics`. To refresh the web model from that checkout, run these commands
+from the root of this repository. The replay adds its own transparent roof
+and draws the tracks over the cabin to keep every path visible.
+
+```sh
+out="$HOME/Build/such-graphics/cabin"
+blender -b --python-exit-code 1 -P "$HOME/src/such-graphics/campaigns/motion/cabin.py" -- "$out" --export "$out/rs-cabin.glb"
+cp "$out/rs-cabin.glb" apps/collisions/assets/cabin.glb
+```
 
 With the same browser setup as the other films, run the following after building.
 
@@ -320,8 +343,11 @@ node tools/render-collisions.mjs
 
 The first runs the interaction and layout checks on six device profiles. The
 second writes four silent 1080p clips at 30 fps to
-`~/Build/radiation.space/films/collisions/`. The wide clips play the full event
-linearly over fourteen seconds, then hold one second. The two branch clips start
+`~/Build/radiation.space/films/collisions/`. The wide clips include an approach
+before the clock starts. The fraction of recorded time at video second t is
+`1.13 * min(1, t / 14) - 0.13`, with negative values for the approach and a
+one-second hold at the end. Set `COLLISION_OUTPUT` to use another output folder
+and pass clip names such as `wall wall-branch` to render a subset. The two branch clips start
 4.2 percent of the timeline before impact. The air close-up ends at 68 percent
 of the timeline to frame pair production and annihilation. The data files in
 `site/static/events/` are also the inputs to the Barns & Neutrons development

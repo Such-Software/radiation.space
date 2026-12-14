@@ -17,7 +17,7 @@
     </section>
     <main inert>
       <canvas
-        aria-label="Three-dimensional particle tracks. Drag to orbit, scroll through time, pinch to zoom."
+        aria-label="Three-dimensional particle tracks. Drag to orbit, scroll or pinch to zoom. Tap a track to identify it."
         tabindex="0"
       ></canvas>
       <header>
@@ -26,22 +26,26 @@
           ><svg viewBox="0 0 32 32">
             <circle cx="16" cy="16" r="9" />
             <ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-35 16 16)" /></svg
-          ><span>radiation.space</span></a
-        >
+        ></a>
         <!--/online-->
         <nav aria-label="Collision target">
           <button id="wall" aria-pressed="true">ISS wall</button
           ><button id="atmosphere" aria-pressed="false">Atmosphere</button>
         </nav>
-        <button id="info" aria-label="About this simulation" title="About this simulation">
+        <button
+          id="info"
+          aria-label="Track legend and simulation details"
+          title="Track legend and simulation details"
+        >
           <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 16v-5m0-3v-.2" />
-          </svg>
+            <path stroke="#b297ff" d="M2 6h14" />
+            <path stroke="#84f1ce" d="M2 12h20" />
+            <path stroke="#ffd27a" d="M2 18h10" /></svg
+          ><span>Legend</span>
         </button>
       </header>
       <section id="intro">
-        <div id="beam"></div>
+        <select aria-label="Incoming particle" id="beam"></select>
         <h1></h1>
         <p id="story" aria-live="polite"></p>
       </section>
@@ -76,16 +80,16 @@
           <svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19" /></svg>
         </button>
       </form>
-      <h2 id="about">Cosmic ray collisions</h2>
+      <h2 id="about">Track legend</h2>
       <p id="model"></p>
       <p id="details"></p>
-      <p>Choose a particle family.</p>
-      <p>Scroll through time. Drag to orbit, shift-drag to pan.</p>
+      <p>Geant4 replay · fixed seed.</p>
+      <p>Tap a track to identify it. Scroll to zoom. Shift-drag to pan.</p>
       <!--online-->
       <a id="guide" href="{{root}}wiki/collisions.html">Read the guide ↗</a>
       <!--/online-->
       <div id="colors"></div>
-      <small>Geant4 · radiation.space {{version}} ({{revision}})</small>
+      <small>radiation.space {{version}} ({{revision}})</small>
     </dialog>
     <script src="{{js}}"></script>
   </body>

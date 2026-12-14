@@ -25,7 +25,7 @@ function layout() {
   const dialog = document.querySelector('dialog');
   const modal = dialog.open;
   const root = modal ? dialog : document.querySelector('main');
-  const actions = [...root.querySelectorAll('button,a,label,input[type=range]')].filter(visible);
+  const actions = [...root.querySelectorAll('button,a,label,select,input[type=range]')].filter(visible);
   const touches = (a, b, gap = 0) =>
     a.right + gap > b.left && b.right + gap > a.left && a.bottom + gap > b.top && b.bottom + gap > a.top;
   for (const [i, n] of actions.entries()) {
@@ -33,16 +33,23 @@ function layout() {
     if (r.width < 48 || r.height < 48) problems.push('small ' + n.outerHTML.slice(0, 45));
     for (const m of actions.slice(i + 1))
       if (touches(r, box(m), 7.9)) problems.push('gap ' + [n.id || n.textContent, m.id || m.textContent]);
-    if (!modal && touches(r, box(document.querySelector('#intro')))) problems.push('covers intro ' + n.id);
+    if (!modal && !n.closest('#intro') && touches(r, box(document.querySelector('#intro'))))
+      problems.push('covers intro ' + n.id);
   }
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const sizes = new Set();
   let words = 0,
     runs = 0;
+  if (!modal) {
+    const beam = document.querySelector('#beam');
+    words += beam.selectedOptions[0].textContent.split(/\s+/).length;
+    runs++;
+    sizes.add(parseFloat(getComputedStyle(beam).fontSize));
+  }
   while (walker.nextNode()) {
     const node = walker.currentNode;
     const n = node.parentElement;
-    if (!node.textContent.trim() || !visible(n)) continue;
+    if (n.tagName === 'OPTION' || !node.textContent.trim() || !visible(n)) continue;
     const r = box(n);
     const size = parseFloat(getComputedStyle(n).fontSize);
     sizes.add(size);
@@ -79,7 +86,7 @@ try {
       deviceScaleFactor,
       hasTouch: deviceScaleFactor === 3,
     });
-    page.setDefaultTimeout(4000);
+    page.setDefaultTimeout(15000);
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
@@ -94,7 +101,19 @@ try {
       await page.click('#' + id);
       await test(id);
       await page.screenshot({ path: path.join(out, width + '-' + id + '.png'), scale: 'css' });
+      if (width === 1280 && id === 'wall') {
+        await page.mouse.move(width * 0.547, height * 0.27);
+        assert.match(await page.textContent('#story'), /Iron-56/);
+        await page.mouse.down();
+        await page.mouse.up();
+        await page.mouse.move(300, 350);
+        assert.match(await page.textContent('#story'), /Iron-56/);
+        await page.mouse.click(300, 350);
+        assert.doesNotMatch(await page.textContent('#story'), /Iron-56/);
+        await page.click('#wall');
+      }
       await page.click('#play');
+      assert.equal(await page.textContent('#clock'), 'Approach');
       await page.waitForFunction(() => +document.querySelector('input[type=range]').value > 25);
       await page.click('#play');
       await test('paused');
@@ -107,11 +126,11 @@ try {
       await page.focus('canvas');
       await page.mouse.move(width / 2, height / 2);
       const before = await page.inputValue('input[type=range]');
+      const image = await page.screenshot({ scale: 'css' });
       await page.mouse.wheel(0, 240);
-      await page.waitForFunction(
-        (u) => +document.querySelector('input[type=range]').value > u,
-        Number(before),
-      );
+      await page.waitForTimeout(150);
+      assert.equal(await page.inputValue('input[type=range]'), before);
+      assert.ok(!image.equals(await page.screenshot({ scale: 'css' })));
       const rewind = await page.locator('#clock').textContent();
       await page.keyboard.press('ArrowLeft');
       assert.notEqual(await page.locator('#clock').textContent(), rewind);
@@ -126,6 +145,14 @@ try {
       await test('guided');
       assert.match(await page.locator('#story').textContent(), id === 'wall' ? /magnesium/ : /annihilates/);
       await page.screenshot({ path: path.join(out, width + '-' + id + '-guided.png'), scale: 'css' });
+      for (const species of ['gamma', 'alpha', id === 'wall' ? 'proton' : 'Fe56']) {
+        await page.selectOption('#beam', species);
+        await page.locator('input[type=range]').press('End');
+        assert.equal(new URL(page.url()).searchParams.get('particle'), species);
+        assert.equal(await page.locator('.trace').count(), 0);
+        await test(id + ' ' + species);
+        if (species === 'gamma') assert.doesNotMatch(await page.textContent('#story'), /muons/);
+      }
     }
     await page.click('#info');
     await page.click('#guide');
