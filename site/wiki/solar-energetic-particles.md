@@ -1,40 +1,48 @@
 ---
 title: Solar energetic particles
-summary: Protons and ions accelerated by solar flares and coronal-mass-ejection shocks, modeled from measured reference events.
+summary: Measurements of eight solar particle events provide proton and ion spectra for calculations of peak flux, event-average flux and fluence.
 status: draft
 updated: 2026-12-13
 ---
 
-> **Why does the proton stream curve?** [Follow the storm](../?watch=storm). A proton carries a positive electric charge. The magnetic field guides it along a spiral as it travels away from the Sun.
+Solar flares and shocks driven by coronal mass ejections can accelerate protons
+and heavier nuclei to hundreds of MeV per nucleon. The particles travel along
+the interplanetary magnetic field. A well-connected observer can see the first
+increase within tens of minutes. Particle production can continue for days.
 
-## Definition
+## The 28 October 2003 event
 
-Solar energetic particles (SEP) are protons and heavier ions accelerated to tens to hundreds of
-MeV by solar flares and by shocks driven by coronal mass ejections. They propagate along the
-interplanetary magnetic field; a magnetically well-connected observer sees onset within tens of
-minutes. Events last hours to days and are sporadic. During large events the proton flux above
-10 MeV rises by up to five orders of magnitude, which makes SEPs the design driver for spacecraft
-shielding and crew storm shelters. The model does not forecast events; it evaluates measured
-reference events at their peak or integrated over their duration.
+In the [proton spectrum](../explorer/?sp=protons), select **Interplanetary** at
+1 AU with no shielding. Under **Solar events**, select **GLE65 28 Oct 2003**.
+In **Compare energy ranges**, read the **SEP** column for 10–30 MeV.
+Changing **Spectrum** gives three different quantities.
 
-## Model
+| Setting             |              Result | Interpretation                                  |
+| ------------------- | ------------------: | ----------------------------------------------- |
+| Event fluence       |    1.30 × 10¹⁰ cm⁻² | Number per unit area accumulated over the event |
+| Event average, 48 h | 7.52 × 10⁴ cm⁻² s⁻¹ | Fluence divided by 172,800 seconds              |
+| Peak flux           | 3.19 × 10⁵ cm⁻² s⁻¹ | Estimated rate near maximum intensity           |
 
-{{model: sep}}
+The 48-hour interval is an input to the calculation. Doubling it halves the
+average and leaves the fluence unchanged. In fluence mode the explorer excludes
+the event from the rate total because the units differ. The [storm sequence](../?watch=storm)
+illustrates propagation. Its moving particles do not reconstruct the observed
+time history of this event.
 
-**Proton spectra.** Seven ground-level events from 1989 to 2006 are represented by Band functions
-fitted to the event-integrated fluence in rigidity, following Tylka & Dietrich
-[@tylka_dietrich_2009] [@band_1993], with parameters tabulated by Hu & Semones
-[@hu_semones_2022] in the form of Raukunen et al. [@raukunen_2018]. Separate prompt and
-shock-associated fits are summed.
+## Reference observations
 
-**August 1972.** Tabulated integral fluences [@jiggens_2014], with the exponential of King
-[@king_1974] above 100 MeV.
+Seven events produced ground-level enhancements (GLEs), increases in secondary
+particles detected by ground-based instruments. We sum prompt and shock-associated
+Band fits to integral proton fluence as a function of [rigidity](geomagnetic-shielding.md)
+[@tylka_dietrich_2009] [@band_1993] [@hu_semones_2022] [@raukunen_2018].
+For August 1972 we interpolate tabulated fluences [@jiggens_2014] and use
+King’s exponential above 100 MeV [@king_1974]. We differentiate the integral
+curve numerically to obtain the energy spectrum.
 
-**The flares.** The table gives the flare NOAA associates with each reference event
-[@swpc_sep_list]. Classes are the GOES X-ray classes NOAA reported at the time, and sites are as
-seen from Earth [@ngdc_goes_xrs_flares]. August 1972 predates the GOES flare reports: its site and
-time are from the Hα reports [@ngdc_halpha_flares], and it has no class. The spectra describe
-whole events, which shocks driven by coronal mass ejections can feed for days after the flare.
+The table lists the associated [solar flares](solar-flares.md) as reported by NOAA
+[@swpc_sep_list] [@ngdc_goes_xrs_flares]. The times refer to the flare maximum.
+The September 1989 position comes from the proton event list. For August 1972
+we use Hα observations [@ngdc_halpha_flares], which predate the GOES reports.
 
 | Event              | Class | Site   | Max. (UTC) |
 | ------------------ | ----- | ------ | ---------- |
@@ -47,38 +55,40 @@ whole events, which shocks driven by coronal mass ejections can feed for days af
 | GLE70, 13 Dec 2006 | X3.4  | S06W23 | 02:40      |
 | 4 Aug 1972         | none  | N14E08 | 06:40 (Hα) |
 
-The 29 September 1989 flare was at the west limb; NOAA's X-ray report gives no position, and the
-site is the one in the proton event list.
+## Rate normalization
 
-**Peak flux.** The fluence spectrum is scaled to the observed peak flux above 10 MeV
-[@caltech_sampex_top30_sep], or for August 1972 to the value in the ECSS standard
-[@ecss_e_st_10_04c].
+We scale the fluence spectrum to match the recorded peak proton intensity above
+10 MeV [@caltech_sampex_top30_sep] [@ecss_e_st_10_04c]. For GLE65 that intensity
+was 29,500 cm⁻² s⁻¹ sr⁻¹. Multiplying by 4π gives the all-direction normalization
+under an isotropic assumption. The example above covers only part of that energy
+range. Neither 1989 event has a peak in our table. The explorer defaults to an
+event average for those cases.
 
-**Measured spectra.** In place of a reference event the model also takes a spectrum measured at
-one moment, as the integral intensity of protons above each energy at 1 AU: either a Band
-function of the same form, or a table of points interpolated in log-log, continued above the last
-point by an exponential in energy, the form of King [@king_1974]. Below the lowest point of a
-table there is no flux. The intensity scales inward like the peak flux and is held outside 1 AU.
+The [space weather calculation](live-space-weather.md) can instead use a proton
+spectrum measured at one time. We accept a Band fit or a table of integral
+intensities, interpolate tabulated values in log space and extend the upper
+tail exponentially [@king_1974]. Below the first tabulated energy the model
+contributes zero. In both modes we infer heavier ions from mean gradual-event
+abundances at equal energy per nucleon [@reames_2014]. This can underestimate
+iron in impulsive events.
 
-**Heavy ions.** Mean gradual-event abundances relative to oxygen [@reames_2014], applied to the
-proton spectrum at equal energy per nucleon.
+Inside 1 AU we scale fluence and average flux as r⁻² [@ecss_e_st_10_04c].
+Peak and measured rates scale as r⁻²·⁷ [@lario_2006]. We hold all four at their
+1 AU values farther out.
 
-**Radial scaling.** Inside 1 AU, fluence scales as r⁻² [@ecss_e_st_10_04c] and peak flux as
-r⁻²·⁷ [@lario_2006]. Beyond 1 AU both are held at the 1 AU value, a conservative choice.
+## Limits of the reconstruction
 
-## Assumptions and limitations
+{{model: sep}}
 
-- In the source copy of the Hu & Semones table the exponents of R₀ lost their minus signs in text
-  extraction. The values used reproduce the GOES fluences above 10 and 30 MeV for the same events
-  to within a factor of 0.7 to 1.4 ([validation](validation.md)).
-- Peak spectra reuse the fluence spectral shape; measured peak spectra are usually harder.
-- A measured spectrum describes protons only. Heavier ions keep the gradual-event abundances,
-  which underestimate iron in impulsive, iron-rich events [@reames_2014].
-- Below 10 MeV the fits are extrapolated; there is no flux below 1 MeV.
-- No time profiles and no electrons. The 3D explorer animates events with an illustrative profile;
-  the probe reports peak or fluence spectra.
-- Reference events are individual cases. Mission fluence probabilities require a statistical
-  model ([limits](limits.md)).
+Text extraction of the Hu and Semones table dropped minus signs in the exponents
+of R₀. We checked the adopted values against GOES fluences above 10 and 30 MeV.
+The modeled-to-measured ratios ranged from 0.7 to 1.4 [in those comparisons](validation.md).
+
+The calculation spans 1 MeV to 20 GeV for protons. The fits below 10 MeV are
+extrapolations. The peak estimate inherits the shape of the integrated spectrum,
+although measured peaks often contain a larger fraction of high-energy protons.
+We omit solar electrons. An individual event cannot establish a
+[mission exposure probability](limits.md).
 
 ## Sources
 

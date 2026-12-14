@@ -1,47 +1,64 @@
 ---
 title: Geomagnetic shielding
-summary: Cutoff rigidity, penumbral transmission, Earth shadow and magnetopause.
+summary: We estimate how Earth’s magnetic field and the fraction of sky blocked by Earth change the incident spectrum along an orbit.
 status: draft
 updated: 2026-12-13
 ---
 
-> **Does location matter at the same altitude?** [Look around Earth](../?v=2&f=earth&l=cosmic&c=14re_200_12). Press and hold near the equator, then near a pole. The **cutoff** tells you how much energy an incoming proton needs to get through in this simplified model.
+A charged particle’s **rigidity** is its momentum times the speed of light divided
+by the magnitude of its charge. We express rigidity in gigavolts (GV). At a given
+location, the magnetic field deflects low-rigidity particles most strongly.
+The **cutoff rigidity** marks the midpoint of the transition from exclusion to
+transmission in our model.
 
-## Definition
+## Orbit inclination at constant altitude
 
-The geomagnetic field deflects incident charged particles according to their rigidity
-(momentum per unit charge, GV). At each location a cutoff rigidity separates excluded from
-admitted particles. The vertical cutoff reaches about 15 GV near the magnetic equator, admitting
-only protons above about 14 GeV, and falls to zero at high magnetic latitude, where field lines
-are open. An orbit at 51.6° inclination therefore alternates between strongly shielded and nearly
-unshielded segments. The Earth also occults about one third of the sky at 400 km altitude.
+In the [proton spectrum](../explorer/?sp=protons), keep a circular orbit at 400 km,
+φ = 600 MV, Kp = 2 and no wall or solar event. Under **Compare energy ranges**
+set the bin edges to `100, 1000`. Read only the **GCR** column to exclude trapped
+and atmospheric protons.
 
-{{figure: engine/validation/fig_maps_500km.png | Vertical cutoff rigidity at 500 km (left) and trapped-proton flux above 10 MeV at 500 km (right), showing the South Atlantic Anomaly.}}
+| Inclination | Galactic protons, 100–1,000 MeV (cm⁻² s⁻¹) |
+| ----------- | -----------------------------------------: |
+| 28.5°       |                                2.83 × 10⁻⁸ |
+| 51.6°       |                                     0.0503 |
+| 98°         |                                      0.265 |
 
-## Model
+The orbit at 98° spends part of every revolution at high magnetic latitude, where
+low-rigidity particles can reach the spacecraft. At 28.5° the calculated flux
+in this interval depends on the small tail of the transmission function.
+The very small value is sensitive to the assumed shape of that tail.
+
+{{figure: engine/validation/fig_maps_500km.png | Vertical cutoff rigidity (left) and trapped-proton flux above 10 MeV (right), both at 500 km. The South Atlantic Anomaly is prominent in the trapped population.}}
+
+## Transmission calculation
+
+We use the McIlwain L parameter to locate a magnetic field shell. In a dipole,
+L is the distance in Earth radii at which the field line crosses the magnetic
+equator. For the orbit tables we obtain L from the International Geomagnetic
+Reference Field. The vertical Størmer cutoff at Kp = 0 is R_c = 14.5 / L² GV
+[@smart_shea_2009] [@baldini_2014].
+
+For L ≥ 1, we increase the effective magnetic latitude by 0.75° per unit of the
+planetary activity index Kp. This moves a given cutoff toward the equator.
+The source reports an upper bound on the shift [@shea_smart_2015].
+By default we set the cutoff to zero for L > 5 [@ecss_e_st_10_04c].
+
+Around the cutoff, adjacent trajectories can have different access to the
+atmosphere. We approximate this region, the **penumbra**, by a transmission
+fraction 1 / [1 + (R_c / R)ˢ]. We use s = 12 for nuclei and 6 for electrons
+and positrons [@cumani_2019]. We remove the solid angle covered by Earth plus
+100 km of atmosphere, then average over the orbit. At 400 km about 65% of the sky
+remains visible.
+
+## Spatial resolution
+
+The [3D access view](../?v=2&f=earth&l=cosmic&c=14re_200_12) uses a dipole
+estimate, 14.5 cos⁴λ / r² GV, with magnetic latitude λ and geocentric distance r
+in Earth radii. The magnetopause follows Shue et al. [@shue_1997].
+The vertical cutoff omits the east–west asymmetry of individual trajectories.
 
 {{model: cutoff}}
-
-- **Cutoff.** Størmer approximation R_c = 14.5 GV / L², with McIlwain L from the International
-  Geomagnetic Reference Field [@smart_shea_2009] [@baldini_2014].
-- **Geomagnetic activity.** The cutoff latitude shifts equatorward by 0.75° per unit Kp. The
-  source gives this as an upper bound, cutoffs moving "as much as approximately three quarters
-  of a degree" per Kp step [@shea_smart_2015]; the model uses it as the shift.
-- **Open field lines.** No shielding above L = 5, following ECSS [@ecss_e_st_10_04c]; optional.
-- **Penumbra.** Transmission 1 / (1 + (R/R_c)⁻¹²), with exponent 6 for electrons and positrons
-  [@cumani_2019].
-- **Earth shadow.** The solid angle of the Earth and a 100 km atmosphere is removed.
-- **Magnetopause.** Shue et al. [@shue_1997], as a function of solar-wind dynamic pressure and
-  the north-south interplanetary field component.
-
-## Assumptions and limitations
-
-- The Størmer formula gives the vertical cutoff in a dipole-like field; compared with
-  trajectory-traced grids it is accurate to 10 to 20 %.
-- The directional (east-west) dependence of the cutoff is neglected; the vertical value is used
-  for all directions.
-- The Kp shift is an empirical rule from a workshop abstract.
-- The 3D explorer renders cosmic-ray access with a pure dipole, R_c = 14.5 cos⁴λ / r² GV.
 
 ## Sources
 

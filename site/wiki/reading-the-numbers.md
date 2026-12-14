@@ -6,38 +6,51 @@ status: draft
 updated: 2026-12-13
 ---
 
-> **What changes as you move across a graph?** [Open the proton spectrum](../explorer/). Moving right means more energy per proton. Moving up means more particles per unit area, time and energy. A tall peak can come from many relatively slow particles.
+In the [proton spectrum](../explorer/?sp=H), the horizontal axis gives kinetic energy
+and the vertical axis gives differential flux. A point on a curve is a density in energy.
+To count the arrivals in an energy interval we integrate over its width. The apparent
+area under a curve on logarithmic axes can be misleading.
 
 ## Energy
 
-The graph shows photon energy or, for particles with mass, kinetic energy. A megaelectronvolt
-(MeV) is one million electronvolts. For nuclei with two or more protons, the graph shows
-energy **per nucleon** (MeV/n). Each proton or neutron counts as one nucleon. At 100 MeV/n,
-an iron-56 nucleus carries 5,600 MeV of kinetic energy.
+We report photon energy for light and kinetic energy for particles with mass. One
+megaelectronvolt (MeV) is one million electronvolts. The [iron spectrum](../explorer/?sp=Fe)
+uses MeV per nucleon (MeV/n). Each proton or neutron counts as one nucleon. Multiplying
+by the mass number converts the horizontal coordinate to kinetic energy per nucleus.
+At 100 MeV/n, iron-56 carries 56 × 100 = 5,600 MeV, or 5.6 GeV.
+
 Spectra are evaluated on a grid of 601 points from 10⁻⁷ to 10⁵ MeV, 50 per decade.
 
 ## Flux
 
-Unless labeled otherwise, fluxes are omnidirectional: particles cm⁻² s⁻¹ arriving from all
-unobstructed directions.
+We integrate directional intensity over the unobstructed arrival directions to obtain
+**omnidirectional flux**. For an isotropic field in free space, each direction contributes
+equally and the full sky subtends 4π steradians (sr). Multiplying intensity by 4π then
+gives omnidirectional flux. The [GOES proton channels](live-space-weather.md) retain a
+per-steradian unit, so this distinction matters when comparing the two.
 
-- Differential flux: cm⁻² s⁻¹ MeV⁻¹ (per MeV/n for nuclei).
-- Binned flux: cm⁻² s⁻¹, the differential flux integrated over the bin.
-- For an isotropic population in free space, omnidirectional flux equals 4π times the intensity
-  in cm⁻² s⁻¹ sr⁻¹ MeV⁻¹.
+| Quantity                        | What we integrate                                                     | Proton units   |
+| ------------------------------- | --------------------------------------------------------------------- | -------------- |
+| Differential flux               | Directions at one energy                                              | cm⁻² s⁻¹ MeV⁻¹ |
+| Binned flux                     | Differential flux between two energies                                | cm⁻² s⁻¹       |
+| Integral flux above a threshold | Differential flux from the threshold to the upper end of the spectrum | cm⁻² s⁻¹       |
 
-Two corrections are applied:
+For a nucleus plotted per nucleon, the differential unit contains (MeV/n)⁻¹. To isolate
+10 to 100 MeV protons, subtract the integral above 100 MeV from the integral above
+10 MeV using the same source, place and time interval.
+
+Near Earth we account for the direction of the radiation in two ways.
 
 - **Earth shadow.** Near Earth, the solid angle of the planet and a 100 km atmosphere is removed.
 - **Eclipse.** Solar and flare photons are treated as a beam; their value is the on-axis flux,
   zero while the spacecraft is in Earth's shadow.
 
-Earth-orbit results are time averages over the orbit.
+Selecting an orbit averages over the path. A [point probe](quick-start.md) samples one location.
 
 ## From flux to dose
 
-**Flux** describes how many particles arrive per unit area per second. **Fluence** adds up
-those arrivals over an interval. A short, intense burst and a long, weak one can deliver
+**Fluence** is flux integrated over time. For example, a constant flux of 2 cm⁻² s⁻¹
+for 5 minutes gives a fluence of 2 × 300 = 600 cm⁻². A short, intense burst and a long, weak one can deliver
 the same fluence. Their [absorbed doses](dose.md) can still differ because different
 particles and energies deposit different amounts of energy in the same material.
 
@@ -62,7 +75,7 @@ admits cosmic rays at lower latitudes.
 **AP8/AE8 MIN and MAX.** Solar-minimum and solar-maximum versions of the trapped-belt models. At
 solar maximum the heated upper atmosphere depletes the inner proton belt.
 
-**Event modes.** Solar particle events are evaluated in three modes:
+**Event modes.** The [solar particle presets](solar-energetic-particles.md) support three time conventions.
 
 | Mode    | Definition                            | Units          |
 | ------- | ------------------------------------- | -------------- |

@@ -1,12 +1,12 @@
 ---
-title: Follow a cosmic ray
+title: Particle transport in air and aluminum
 nav: Cosmic ray collisions
 summary: Compare four incoming particles in air and aluminum. Follow a single track, rewind a collision or watch an entire shower.
 status: stable
 updated: 2026-12-13
 ---
 
-## One particle goes in. What comes out?
+## Event selection and playback
 
 [Open the replay](../collisions/) or [download the standalone viewer](../download/radiation-space-collisions.html).
 
@@ -29,16 +29,16 @@ Choose the name to pause for an explanation. From there, choose a particle to fo
   the same scale on all axes. Moving the camera keeps your framing during playback.
   The curved arrow restores the automatic camera.
 
-## Change the incoming particle
+## Pair production in aluminum
 
-Try a [gamma ray hitting the wall](../collisions/?scene=wall&particle=gamma). One photon
+Select the [gamma-ray event](../collisions/?scene=wall&particle=gamma). One photon
 disappears near the front face of the metal. An electron and a positron start there,
 almost side by side. This is **pair production**. Near a nucleus, the photon's energy
 supplies the mass and motion of the pair. The nucleus recoils. The two tracks can
 look like one at this scale. Choose **Pair production** for a diagram with the tracks
-spread apart, then follow each real track separately.
+spread apart, then follow each simulated track separately.
 
-### Where did the photon’s energy go?
+### Energy balance
 
 The incoming gamma ray carries **56,000 MeV**. In this replay, the electron leaves with
 45,827.416 MeV of kinetic energy and the positron with 10,171.562 MeV. Subtract both
@@ -50,9 +50,9 @@ The nearby nucleus takes up momentum and a little energy as it recoils. That put
 [threshold for pair production](https://www-pub.iaea.org/MTCD/Publications/PDF/Pub1617web-1294055.pdf#page=69)
 slightly above the pair’s rest energy. Below threshold, a photon cannot make this pair.
 
-### What reaches sea level?
+## Comparison at fixed kinetic energy
 
-Now try [a helium nucleus in air](../collisions/?scene=atmosphere&particle=alpha).
+Select [helium-4 in air](../collisions/?scene=atmosphere&particle=alpha).
 Three negative muons reach sea level in the displayed tracks. Switch to a gamma ray.
 In that replay no displayed track reaches the ground before the clock stops.
 
@@ -62,11 +62,11 @@ At the wall the proton has the full 56 GeV to itself. Divide the same energy amo
 the two protons and two neutrons in helium-4 and you get 14 GeV each. Iron-56 has just
 1 GeV per proton or neutron on average.
 
-## A wall between you and space
+## Iron fragmentation in aluminum
 
 Choose **ISS wall** and **Iron-56**. A bare iron nucleus arrives with 56 GeV of kinetic energy.
 That works out to about 262,684,000 meters per second, or 87.6% of light speed.
-Its flight starts 30 cm above the middle of a 2 cm aluminum sheet. Imagine sitting on the other side.
+Its flight starts 30 cm above the middle of a 2 cm aluminum sheet.
 
 - At **1.10 ns**, the iron starts to enter the metal. A nanosecond is a billionth of a second.
   The iron nucleus **ionizes** aluminum atoms, ejecting electrons before the first nuclear reaction.
@@ -81,13 +81,21 @@ Those 49 crossings belong to one particular collision. A particle crossing the w
 Even if it reaches you, the [dose](dose.md) depends on how much energy it leaves behind.
 The real Station has different amounts of [shielding](shielding.md) in different directions.
 
-### What if the iron had just grazed the aluminum nucleus?
+### Reaction products and geometry
+
+We count 354 secondary tracks before the nuclear reaction and 38 direct products
+at the reaction vertex. These include 13 protons, eight neutrons, three negative
+pions, five photons, two deuterons, two tritons, three alpha particles,
+nitrogen-15 and magnesium-25. The fragments and free nucleons carry 83 units
+of baryon number. Including the negative pions, the net charge is +39 in
+units of the proton charge. Subtracting the incoming iron (56, +26) gives
+the target (27, +13), aluminum-27.
 
 [Look down the beam](../lab/?view=beam) and move the iron off center. The
 [nuclear collision lab](lab.md) lets you change the overlap and count the protons
 and neutrons in its path. The replay above shows one separate Geant4 simulation.
 
-## From a proton to a pion to antimatter
+## Pion production and decay in air
 
 Choose **Atmosphere** and **Proton**, then **Trace pair production** in **Legend**.
 The clock now reads microseconds (µs), each a millionth of a second.
@@ -110,7 +118,7 @@ are 3.62 km apart.
 [Follow the positron](../collisions/?scene=atmosphere&particle=proton&track=5901)
 to see the whole chain. The photon numbers distinguish different tracks of the same kind.
 
-## Where did all the other particles go?
+## Secondary counts and displayed tracks
 
 The first reaction produces 12 pions, two kaons, two protons, a neutron and three alpha particles. Their interactions and decays feed the shower.
 By 137 µs the simulation has created **48,678** new particles. The counter keeps counting
@@ -126,7 +134,7 @@ The model handles some energy loss continuously, so the count does not include e
 electron displaced from an atom. We identified each target nucleus by adding up the
 charge and baryon number of the immediate products and subtracting the incoming particle.
 
-## What the replay keeps
+## Transport settings and rendering
 
 We recorded eight individual events with Geant4 11.4.1 [@geant4_2016], using the
 [FTFP_BERT physics list](https://geant4.web.cern.ch/documentation/pipelines/master/plg_html/PhysicsListGuide/reference_PL/FTFP_BERT.html).

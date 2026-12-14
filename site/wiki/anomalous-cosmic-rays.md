@@ -1,50 +1,65 @@
 ---
 title: Anomalous cosmic rays
-summary: Interstellar pickup ions accelerated in the outer heliosphere; near solar minimum they dominate He, N, O and Ne at a few MeV/n.
+summary: The low-energy oxygen excess at 1 AU provides a test of the solar-cycle dependence of anomalous cosmic rays.
 status: draft
 updated: 2026-12-13
 ---
 
-> **What happens when a neutral atom loses an electron?** It becomes a positive ion. The [solar wind](plasma.md) can carry it away from the Sun. Some of these ions gain energy far from the Sun and return as cosmic rays.
+Neutral atoms from interstellar space can enter the heliosphere without magnetic
+deflection. Solar radiation and charge exchange convert some into ions. The
+[solar wind](plasma.md) carries these newly charged particles outward. Some gain
+energy in the outer heliosphere and diffuse back toward the Sun. Their contribution
+to the low-energy nuclear spectrum is called anomalous cosmic radiation (ACR).
 
-## Definition
+## Oxygen at 1 AU
 
-Interstellar neutral atoms enter the heliosphere unaffected by its magnetic field, are ionized by
-solar radiation and charge exchange, are picked up by the solar wind, and are accelerated in the
-outer heliosphere to a few to a few tens of MeV/n. They diffuse inward as anomalous cosmic rays
-(ACR), named for the low-energy excess they produce in the cosmic-ray spectrum. ACRs are mostly
-singly charged, so at equal energy their rigidity is far higher than that of fully stripped
-nuclei and they penetrate deeper into the geomagnetic field. Their intensity is strongly
-anticorrelated with solar activity.
+In the [oxygen spectrum](../explorer/?sp=oxygen), select **Interplanetary** and
+**1 AU / L1**. Leave the wall and solar events off. In **Advanced settings**,
+choose 480 MV and then 900 MV for the modulation potential φ. Read the first
+row under **Compare energy ranges**, from 1 to 10 MeV per nucleon (MeV/n).
 
-## Model
+| φ      | Anomalous oxygen (cm⁻² s⁻¹) | Galactic oxygen (cm⁻² s⁻¹) |
+| ------ | --------------------------: | -------------------------: |
+| 480 MV |                 2.28 × 10⁻³ |                7.91 × 10⁻⁶ |
+| 900 MV |                 3.51 × 10⁻⁵ |                2.08 × 10⁻⁶ |
+
+We obtained a 65-fold decrease in the anomalous component over this interval.
+The [galactic component](galactic-cosmic-rays.md) decreased by a factor of 3.8.
+The low-energy excess therefore depends strongly on the assumed solar conditions.
+
+## Fit and extrapolation
+
+We subtracted the modeled galactic contribution from HELIOS oxygen observations
+in the 9–13 and 13–28 MeV/n bands during 1975–1977 [@marquardt_2018]. At 1 AU
+the fitted differential intensity is
+
+**j(E) = 3.452 × 10⁻⁵ / [1 + (E / 6)³·⁵⁹⁴]**,
+
+with E in MeV/n and j in cm⁻² s⁻¹ sr⁻¹ (MeV/n)⁻¹. The model evaluates the fit
+from 1 to 100 MeV/n. Most of the example interval falls below the observations,
+where the assumed flattening of the spectrum controls the result. Other elements
+use fixed abundance ratios to oxygen at the same energy per nucleon [@reames_1999].
+
+We scale the intensity with the 25th power of a neutron-monitor count-rate ratio
+[@leske_2005] [@usoskin_2017]. The multiplier is the smaller of 1 and
+[2113 / (φ + 1597)]²⁵, with φ in MV. We cap it because the 2009 maximum in
+galactic cosmic rays had no comparable ACR maximum [@leske_2013] [@rankin_2022].
+
+The radial model integrates logarithmic gradients of 0.49, 0.35, 0.13 and 0.04
+per AU across successive intervals bounded by 1, 5, 15 and 90 AU [@rankin_2022].
+Intensity stays constant from 90 AU to the adopted heliopause. At 122 AU we set
+it to zero, following the disappearance observed by Voyager 1 [@stone_2013].
+
+## Charge and access to Earth
+
+Below 20 MeV/n we treat each ion as singly charged. At higher energies we assume
+full stripping [@tylka_1997]. At equal momentum a singly charged oxygen ion has
+eight times the [rigidity](geomagnetic-shielding.md) of a fully stripped one.
+The abrupt change in modeled transmission at 20 MeV/n follows from this choice.
+We treat the [trapped component](radiation-belts.md#trapped-anomalous-cosmic-rays)
+separately.
 
 {{model: acr}}
-
-- **Oxygen at 1 AU.** j(E) = 3.452×10⁻⁵ / (1 + (E / 6 MeV/n)^3.594) cm⁻² s⁻¹ sr⁻¹ (MeV/n)⁻¹,
-  1 to 100 MeV/n, fitted to HELIOS oxygen intensities at 9 to 13 and 13 to 28 MeV/n for 1975 to
-  1977 [@marquardt_2018] after subtraction of the model galactic oxygen at the same modulation
-  ([galactic cosmic rays](galactic-cosmic-rays.md)).
-- **Other elements.** Fixed ratios to oxygen at equal energy per nucleon [@reames_1999].
-- **Solar cycle.** Intensity scales as the neutron-monitor count rate to the 25th power
-  [@leske_2005], with the rate related to φ by [@usoskin_2017], and is capped at the 1975 to 1977
-  level, since the 2009 cosmic-ray maximum did not produce a corresponding ACR maximum
-  [@leske_2013] [@rankin_2022].
-- **Radial dependence.** Gradients of 49 %/AU inside 1 AU, 35 %/AU from 1 to 5 AU, 13 %/AU from
-  5 to 15 AU and 4 %/AU beyond, truncated at 90 AU [@rankin_2022]. Zero beyond the
-  heliopause (122 AU), where Voyager 1 saw the anomalous component disappear [@stone_2013].
-- **Charge state.** Singly charged below 20 MeV/n and fully stripped above [@tylka_1997],
-  which sets the rigidity used for geomagnetic transmission.
-
-The geomagnetically trapped component near L = 2 is described in
-[radiation belts](radiation-belts.md).
-
-## Assumptions and limitations
-
-- Below about 9 MeV/n the spectral flattening is assumed; the fitted data do not extend lower.
-- Constant elemental ratios neglect species-dependent modulation.
-- Expected accuracy is a factor of 2 at solar minimum and 3 near maximum, where the suppression
-  is several hundredfold and poorly constrained.
 
 ## Sources
 

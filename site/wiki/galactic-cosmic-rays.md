@@ -1,23 +1,65 @@
 ---
 title: Galactic cosmic rays
-summary: Galactic nuclei (Z = 1 to 28) and electrons, modulated by the solar wind; the dominant penetrating radiation in interplanetary space.
+summary: Solar modulation of protons, electrons and nuclei from hydrogen through nickel. We compare two proton energy intervals at Earth’s distance from the Sun.
 status: draft
 updated: 2026-12-13
 ---
 
-> **How can a particle from beyond the solar system reach us?** Some cosmic rays carry enough energy to penetrate far into our solar system. [Follow one through a spacecraft wall](../collisions/?scene=wall&moment=impact) and see what comes out.
+Galactic cosmic rays (GCR) arrive from outside the solar system. Most of the nuclei
+are protons, roughly one in ten is helium, and about one in a hundred is heavier.
+The spectrum changes as the particles travel through the magnetic field carried
+by the [solar wind](plasma.md). This effect, **solar modulation**, is strongest
+for particles with relatively little momentum per unit charge.
 
-## Definition
+## Modulation at 1 AU
 
-Galactic cosmic rays (GCR) are nuclei and electrons accelerated outside the solar system. About
-90 % are protons, most of the remainder helium, and about 1 % heavier nuclei up to iron and
-nickel. The flux is nearly isotropic. Outward convection of the solar wind and its magnetic field
-excludes the lowest-rigidity particles from the inner heliosphere; the effect is strongest at
-solar maximum, so the intensity near Earth is anticorrelated with solar activity and increases
-with heliocentric distance. The spectrum peaks at a few hundred MeV/n. Shielding attenuates GCR
-only weakly and converts part of the flux into secondary particles.
+We held the distance fixed at one astronomical unit (AU), the mean Earth–Sun distance.
+In the [proton spectrum](../explorer/?sp=protons), select **Interplanetary** and
+**1 AU / L1**. Leave the shielding and solar events off. Under **Advanced settings**,
+change the modulation potential φ from 480 to 900 megavolts (MV).
+Under **Compare energy ranges**, enter `100, 1000, 10000` for the bin edges.
+The GCR column gives the integral flux from all directions in cm⁻² s⁻¹.
 
-## Model
+| Proton kinetic energy | 480 MV | 900 MV |
+| --------------------- | -----: | -----: |
+| 100 to 1,000 MeV      |   1.57 |  0.535 |
+| 1,000 to 10,000 MeV   |   2.02 |   1.20 |
+
+The lower interval lost 66% of its flux in this calculation. The upper interval
+lost 41%. A single scaling factor applied to the whole spectrum would miss this
+difference.
+
+## Boundary spectra and transport
+
+We start with the local interstellar proton spectrum of Vos and Potgieter
+[@vos_potgieter_2015]. This is the spectrum used to calibrate the neutron-monitor
+series of Usoskin et al. [@usoskin_2017]. Electrons use a separate fit
+[@potgieter_nndanganeni_2013].
+
+For helium through nickel we use the Badhwar–O’Neill 2014 boundary spectra
+[@oneill_2015] above 346 MeV per nucleon (MeV/n). Below that energy we scale the
+proton spectrum to join each nuclear spectrum continuously. Voyager 1 measured
+similar hydrogen and helium spectral shapes from 3 to 346 MeV/n and a hydrogen
+to helium ratio of 12.2 ± 0.9 [@cummings_2016]. The model gives 11.4. Extending
+that shape to heavier nuclei is an assumption.
+
+The force-field approximation [@gleeson_axford_1968] [@usoskin_2005] evaluates
+the boundary spectrum at a higher energy, then multiplies by the ratio of the
+squared particle momenta at the two energies. The shift in MeV/n is φZ/A, where
+Z counts protons and A counts all nucleons. At 600 MV the shift is 600 MeV for
+a proton and 300 MeV/n for helium-4.
+
+When we infer φ from a date, we interpolate monthly values from February 1951 to
+December 2025 and hold the last value beyond the table. The spectrum explorer
+uses the value selected on the slider.
+
+We decrease φ linearly to one quarter of its 1 AU value at about 28.8 AU.
+The slope reproduces a measured 2.7% per AU gradient for 1.7 GV protons
+[@de_simone_2011]. A second linear segment takes φ to zero at the assumed
+heliopause, 122 AU [@stone_2013]. In Earth orbit we also apply
+[geomagnetic transmission](geomagnetic-shielding.md).
+
+## Comparison with observations
 
 {{model: gcr_protons}}
 
@@ -25,36 +67,12 @@ only weakly and converts part of the flux into secondary particles.
 
 {{model: gcr_radial}}
 
-1. **Local interstellar spectra.** Protons use the spectrum of Vos & Potgieter
-   [@vos_potgieter_2015], against which the monthly modulation potential of Usoskin et al.
-   [@usoskin_2017] was calibrated. Nuclei from helium to nickel use the Badhwar-O'Neill 2014
-   boundary spectra [@oneill_2015] above 346 MeV/n. Below, where those spectra are not
-   constrained, nuclei take the proton spectral shape, scaled to meet them at 346 MeV/n: beyond
-   the heliopause Voyager 1 measured hydrogen and helium with the same energy dependence from 3
-   to 346 MeV/n and H/He = 12.2 ± 0.9 [@cummings_2016], and the match gives 11.4. The same shape
-   for heavier nuclei is an assumption. Electrons use the spectrum of Potgieter & Nndanganeni
-   [@potgieter_nndanganeni_2013].
-2. **Solar modulation.** The force-field approximation [@gleeson_axford_1968], in the form of
-   Usoskin et al. [@usoskin_2005], shifts each spectrum in energy by the modulation potential φ
-   scaled by the charge-to-mass ratio. For a given date φ comes from the monthly series of
-   Usoskin et al. [@usoskin_2017], which the model carries from February 1951 to December 2025,
-   interpolated between months. After the newest month its value is held, and the model reports
-   how old it is.
-3. **Radial dependence.** φ decreases linearly with distance, at a rate that reproduces the
-   2.7 %/AU gradient of 1.7 GV protons measured by PAMELA and Ulysses [@de_simone_2011], and
-   reaches zero at the heliopause, taken as 122 AU [@stone_2013].
-
-Near Earth the spectra are then attenuated by [geomagnetic shielding](geomagnetic-shielding.md).
-
-## Assumptions and limitations
-
-- The force field is a one-parameter approximation to the transport equation; it is least
-  accurate below about 100 MeV/n.
-- Charge-sign-dependent drifts, which reverse each solar cycle, are not represented; the
-  electron spectrum is the least reliable component.
-- The radial model is an engineering approximation, adequate from 0.3 to 5 AU and coarse beyond.
-- With φ from neutron monitors, protons at 1 to 3 GV are 12 to 35 % above AMS-02
-  ([validation](validation.md)).
+A single potential cannot resolve charge-dependent drift or changes in the
+magnetic field during a solar cycle. The approximation is least reliable below
+about 100 MeV/n and for electrons. Beyond 5 AU we use the radial prescription
+only as a broad estimate. The [validation results](validation.md) compare the
+spectra with observations. A separate [iron event in aluminum](../collisions/?scene=wall&moment=impact)
+illustrates how a penetrating nucleus produces secondary particles.
 
 ## Sources
 

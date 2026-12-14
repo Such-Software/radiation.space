@@ -1,70 +1,84 @@
 ---
 title: Radiation belts
 nav: The radiation belts
-summary: Geomagnetically trapped protons and electrons (AP8/AE8) and trapped anomalous cosmic rays.
+summary: Trapped proton and electron spectra depend on altitude, inclination and the magnetic field used to calculate the orbit average.
 status: draft
 updated: 2026-12-13
 ---
 
-> **Where do charged particles get trapped?** [Open the belts](../?v=2&l=belts&c=21re_200_12). Press and hold at different distances from Earth. Look for the change from trapped protons in the inner belt to electrons farther out.
+Charged particles can remain in Earth’s magnetic field for many revolutions.
+They spiral around field lines, bounce between mirror points and drift around
+Earth. Protons drift westward and electrons eastward. The inner belt contains
+protons with energies up to hundreds of MeV. Electrons of several MeV populate
+the outer belt, centered near four to five Earth radii.
 
-## Definition
+## Altitude dependence
 
-Charged particles in the geomagnetic field gyrate about field lines, bounce between mirror points
-and drift azimuthally, protons westward and electrons eastward, with trapping lifetimes of months
-to years. The inner belt, at about 1.2 to 2.5 Earth radii, contains protons up to hundreds of MeV.
-The outer belt, centered near 4 to 5 Earth radii, contains electrons up to several MeV and varies
-with geomagnetic activity. The offset of the dipole places the field minimum over the South
-Atlantic, where the inner belt reaches its lowest altitude (South Atlantic Anomaly); in low Earth
-orbit nearly all trapped-proton dose accrues on passes through it. Positions are given by the
-McIlwain parameter L and by B/B₀, the field strength relative to its minimum on the field line.
+We compared two circular orbits at 51.6° inclination with the **AP8/AE8 MIN**
+tables and no shielding. In the [proton spectrum](../explorer/?sp=protons),
+select **Compare energy ranges**, enter `10, 100` for the bin edges and read
+the **Trapped (AP8/AE8)** column. Repeat for [electrons](../explorer/?sp=electrons)
+with edges `1, 2`. The table gives orbit means in cm⁻² s⁻¹.
 
-## Model
+| Altitude | Protons, 10–100 MeV | Electrons, 1–2 MeV |
+| -------- | ------------------: | -----------------: |
+| 400 km   |                11.7 |                239 |
+| 1,400 km |               1,510 |             13,400 |
+
+At 400 km most of the trapped-proton exposure occurs over the South Atlantic,
+where the field is weak and the inner belt reaches its lowest altitude.
+The [belt map](../?v=2&l=belts&c=21re_200_12) shows this localized exposure.
+The orbit average conceals it.
+
+## Construction of the orbit tables
 
 {{model: trapped}}
 
-- **Models.** NASA AP8 for protons, 0.1 to 400 MeV [@sawyer_vette_1976], and AE8 for electrons,
-  0.04 to 7 MeV [@vette_1991], solar-minimum and solar-maximum versions. Through IRBEM the
-  differential electron flux begins at 0.05 MeV. Both are evaluated with the IRBEM library
-  [@irbem] through SpacePy [@spacepy].
-- **Field epoch.** The models were built with 1960s field models; combined with the current field
-  they produce an unrealistic increase of low-altitude flux [@heynderickx_1996]. They are
-  evaluated on their native epochs, as prescribed by ECSS [@ecss_e_st_10_04c], with the map
-  shifted 0.3° per year westward to follow the drift of the anomaly [@armstrong_colborn_2000].
-- **Flight-data factor, off by default.** A compilation of flux, dose and activation data from
-  five missions put measured proton fluxes above 15 MeV at twice AP8 below 2000 km
-  [@armstrong_colborn_2000]. The model applied that factor until December 2026. Inside the
-  Space Station it made the trapped-proton dose 1.6 to 1.7 times what the DOSTEL telescopes
-  measure in the South Atlantic Anomaly; AP8 as it is comes out 14 to 19 % low
-  [@berger_2020], or 11 to 15 % high with the shielding of the telescopes' own location
-  [@rios_2017]. On two Shuttle flights at 28.5° and about 600 km, AP8 as it is gives the
-  measured dose within 10 % at the most shielded dosimeter and twice the measured dose at the
-  least shielded one, and the factor is worse at both [@wilson_2002] [@kim_cucinotta_2006]. The factor remains an option in the spectrum explorer
-  and the Python engine. AP8 in low orbit is good to about a factor of 2, and these comparisons
-  give no reason to raise it.
-- **Browser implementation.** Orbit averages for a grid of orbits are precomputed with IRBEM
-  ([precomputed tables](data.md)).
+We index the flux by magnetic shell L and by B/B₀, the ratio of local field
+strength to the minimum on that field line. We evaluate the NASA AP8 proton
+model (0.1–400 MeV) [@sawyer_vette_1976] and AE8 electron model (0.04–7 MeV)
+[@vette_1991] with IRBEM [@irbem] through SpacePy [@spacepy].
+The differential electron tables begin at 0.05 MeV. The browser loads
+[precomputed orbit averages](data.md) for solar minimum and maximum.
 
-### Trapped anomalous cosmic rays
+Combining these historical flux maps with a modern field can produce a
+spurious increase in low-altitude flux [@heynderickx_1996]. We use each
+map’s original field epoch [@ecss_e_st_10_04c] and shift the anomaly westward
+by 0.3° per year [@armstrong_colborn_2000]. The [3D display](visual-encoding.md)
+uses a tilted, offset dipole. Its broader anomaly affects where the display
+places the particles.
+
+## Flight-data correction
+
+Armstrong and Colborn [@armstrong_colborn_2000] reported about twice the AP8
+proton flux above 15 MeV below 2,000 km. The explorer offers this correction in
+**Advanced settings**. We leave it off by default.
+
+With representative ISS shielding, uncorrected AP8 underestimates the
+trapped-proton contribution measured by DOSTEL by 14–19% [@berger_2020].
+Doubling the flux gives 1.6–1.7 times the measurement. Using the shielding
+at the telescopes’ location [@rios_2017] puts the uncorrected calculation
+11–15% high. Two Shuttle flights near 600 km also favored the uncorrected
+model [@wilson_2002] [@kim_cucinotta_2006]. These comparisons depend on
+the [detector and material distribution](dose.md#comparison-with-measurements).
+
+AP8 orbit means have roughly a factor-of-two uncertainty [@crememc_ap8_accuracy].
+Below 15 MeV in low orbit the comparison is poorly constrained
+[@heynderickx_1999]. We neglect the strong directional dependence there.
+AE8 cannot resolve storm-time changes of an order of magnitude in the outer
+belt. The Python engine can accept AE9/AP9 spectra [@afrl_irene].
+
+## Trapped anomalous cosmic rays
+
+[Anomalous cosmic rays](anomalous-cosmic-rays.md) can lose their remaining
+electrons in the upper atmosphere and become trapped near L = 2
+[@cummings_1993] [@selesnick_1995]. We represent nitrogen, oxygen and neon
+from 8 to 100 MeV/n with a Gaussian profile in L of standard deviation 0.12.
+The oxygen intensity at the center is 100 times the interplanetary reference
+[@leske_1999]. We apply the same solar-cycle scaling [@selesnick_2000]
+and taper the contribution to zero between 600 and 300 km.
 
 {{model: trapped_acr}}
-
-[Anomalous cosmic rays](anomalous-cosmic-rays.md) stripped of their remaining electrons in the
-upper atmosphere are trapped in a narrow shell near L = 2 [@cummings_1993] [@selesnick_1995],
-with intensity about 100 times the interplanetary value [@leske_1999] and the same solar-cycle
-dependence [@selesnick_2000].
-
-## Assumptions and limitations
-
-- AP8 and AE8 are static averages from the 1960s and 1970s with no storm dependence; the outer
-  belt can differ from them by an order of magnitude on a given day.
-- Below 15 MeV in low Earth orbit, AP8 is uncorrected and unvalidated [@heynderickx_1999].
-- AP8 orbit averages are generally considered accurate to a factor of 2 [@crememc_ap8_accuracy].
-- Low-altitude trapped protons are strongly anisotropic; the model treats them as isotropic.
-- The 3D explorer places belt tracers in a tilted, offset dipole rather than the full field, which
-  widens the anomaly in low orbit; live readouts are rescaled so that their daily mean matches
-  the orbit average ([visual encoding](visual-encoding.md)).
-- The Python engine accepts AE9/AP9 spectra [@afrl_irene] in place of AP8/AE8.
 
 ## Sources
 

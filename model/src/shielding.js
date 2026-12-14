@@ -11,8 +11,8 @@
  *
  * Limits:
  *   - Incidence is isotropic on a sphere; directed sources such as sunlight are treated the same.
- *   - Nuclei without their own matrix (all but He, C, O, Ne, Mg, Si, Fe) use the nearest heavier
- *     simulated ion, with fragment charges shifted by the charge difference.
+ *   - For nuclei without their own matrix, shieldRep selects the next heavier ion through
+ *     silicon, then silicon through calcium and iron through nickel. Fragment charges shift by ΔZ.
  *   - The packed matrices keep every output category and quantize values in steps of 0.06 dex.
  *     Incident protons and helium keep the simulation's 10 output bins per decade; the other
  *     incident species are merged to 5. The Python fold is the reference; the parity tests hold
@@ -147,7 +147,7 @@ export function shield(res, t, SH) {
   flags.push(
     'Inside ' +
       t +
-      ' g/cm² Al (Geant4 QBBC matrices, isotropic incidence; the Sun treated as isotropic). Curves keep the name of the outside population that produced them (e.g. "GCR" neutrons are made in the wall by GCR). Nuclei without their own matrix use the nearest heavier simulated ion with shifted fragment charges.',
+      ' g/cm² Al (Geant4 QBBC). We assume isotropic incidence for all sources, including the Sun. Curves identify the original source. For example, GCR neutrons form in the wall when cosmic rays strike it. For ions without a response matrix, we use a representative ion and shift the fragment charges.',
   );
   return { E, data, flags, meta: res.meta, shielded: t };
 }

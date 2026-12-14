@@ -13,8 +13,11 @@ LLC.
 
 ## Corrections
 
-Errors in constants, interpretations of the literature, citations or comparisons can be reported
-through the project repository.
+For a discrepancy in a calculation, include the shared view or exported spectrum, the UTC
+time, location, energy range, shielding, and the expected and observed values with units.
+For a citation error, include the [catalog entry](references.md) and the page, figure or
+table in the original publication. This lets us reproduce the comparison before changing
+the model or the text.
 
 ## Third-party software and data
 
@@ -48,16 +51,18 @@ validation belong to the collaborations that published them and are cited in
 
 ## Privacy
 
-The site consists of static files and sets no cookies.
+The pages and model run in the browser. A separate job retrieves [space weather
+measurements](live-space-weather.md#how-the-data-reach-the-page) and serves them from this
+site. The site sets no cookies.
 
 {{analytics-notice}}
 
-The site keeps a few small items in the browser's own storage, none of which leaves the device:
+We use the browser’s local storage and cache for the following purposes.
 
-- The 3D explorer keeps four entries in local storage: whether this browser has visited, how many
+- The 3D explorer records whether this browser has visited, how many
   times the opening hints were shown, whether the introduction was dismissed, and which
   population cards have been opened.
-- The game keeps two settings in local storage: the assist mode and the reduced-motion choice.
+- The Mars game remembers the assist mode and the reduced-motion choice.
 - To open quickly and to work offline, the pages and their scripts are kept in the browser's
   cache by a service worker, and the measurements already downloaded for the charts are kept in
   cache storage.

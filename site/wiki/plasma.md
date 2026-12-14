@@ -1,47 +1,62 @@
 ---
 title: Plasma
 nav: Plasma: solar wind and GEO
-summary: Solar wind and geostationary hot plasma, at eV to keV energies.
+summary: Low-energy protons, helium nuclei and electrons in the solar wind and a separate hot-plasma case for geostationary orbit.
 status: draft
 updated: 2026-12-13
 ---
 
-> **What blows away from the Sun?** The **solar wind** is a stream of plasma, mostly electrons and protons. [Explore the inner solar system](../?v=2&f=sun&l=inner) and look for the spiral that forms as the Sun rotates.
+The solar wind carries ions and electrons away from the Sun. Its bulk speed is
+typically hundreds of kilometers per second. At the same speed a proton carries
+far more kinetic energy than an electron. We therefore calculate a separate
+energy distribution for each species.
 
-## Definition
+## Proton flux at 1 AU
 
-- **Solar wind:** the outflow of the solar corona at 300 to 800 km/s, consisting of protons, a
-  few percent helium and electrons at about 1 keV per nucleon. It convects the solar magnetic
-  field outward and modulates galactic cosmic rays.
-- **Geostationary plasma:** hot magnetospheric plasma; during substorms electron temperatures
-  reach tens of keV and charge spacecraft surfaces to kilovolts.
+Select **Interplanetary** and **1 AU / L1** in the
+[proton spectrum](../explorer/?sp=protons). With no shielding, open
+**Compare energy ranges**. In the **Solar wind** column the interval from
+0.00001 to 0.1 MeV contains about 4.09 × 10⁸ protons cm⁻² s⁻¹.
 
-These populations do not penetrate shielding and do not contribute to internal dose; they are
-relevant to surface charging, sputtering and unshielded sensors.
+An independent estimate follows from the bulk flow. Multiplying the assumed
+density of 8.7 protons cm⁻³ by 468 km/s gives 4.07 × 10⁸ cm⁻² s⁻¹.
+The small difference comes from integrating the thermal velocity distribution
+and the numerical energy grid. A proton moving at the bulk speed carries about
+1.14 keV. These particles chiefly affect exposed surfaces and sensors.
 
-## Model
+## Solar-wind distribution
+
+We use drifting Maxwellian distributions, which combine a common outward speed
+with random thermal motion. At 1 AU the proton and electron temperatures are
+120,000 and 100,000 K. The helium-to-proton number ratio is 0.047
+[@ecss_e_st_10_04c]. The helium temperature is 1.94 times the proton temperature
+[@wilson_2018]. We have not verified that ratio against the subsequent erratum.
+
+Density falls as r⁻² and electron temperature as r⁻⁰·⁶⁴ with distance r in AU.
+The spectrum explorer applies this component in interplanetary space only.
+At 90 AU we set it to zero to represent the termination shock. Voyager 1 and 2
+crossed the shock at 94 and 84 AU respectively [@stone_2005] [@stone_2008].
+The model omits the slower plasma beyond the shock and the variations between
+fast and slow streams closer to the Sun.
+
+## Geostationary plasma
+
+In the [electron spectrum](../explorer/?sp=electrons), choose **GEO (75°W)**.
+Under **Advanced settings** enable **Add ECSS worst-case GEO hot plasma**.
+This surface-charging case uses two thermal components per species
+[@ecss_e_st_10_04c]. The table gives density and thermal energy kT.
+
+| Species   | Cooler component    | Hotter component     |
+| --------- | ------------------- | -------------------- |
+| Electrons | 0.2 cm⁻³ at 0.4 keV | 1.2 cm⁻³ at 27.5 keV |
+| Protons   | 0.6 cm⁻³ at 0.2 keV | 1.3 cm⁻³ at 28 keV   |
+
+We weight the spectrum by the fraction of the orbit at 5 < L < 10, where
+[L identifies a magnetic shell](geomagnetic-shielding.md). This optional
+case represents extreme conditions. It omits the plasmasphere, ionosphere
+and ring current.
 
 {{model: plasma}}
-
-- **Solar wind.** Mean 1 AU values from ECSS [@ecss_e_st_10_04c]: speed 468 km/s, proton density
-  8.7 cm⁻³, proton temperature 1.2×10⁵ K, electron temperature 1.0×10⁵ K, helium fraction 4.7 %
-  by number; density scales as r⁻² and electron temperature as r⁻⁰·⁶⁴. The helium temperature is
-  1.94 times the proton temperature [@wilson_2018]. Each species is a drifting Maxwellian,
-  present only outside the magnetopause.
-- **Geostationary plasma.** ECSS worst-case bi-Maxwellian: electrons at 0.2 cm⁻³ and 0.4 keV plus
-  1.2 cm⁻³ and 27.5 keV; protons at 0.6 cm⁻³ and 0.2 keV plus 1.3 cm⁻³ and 28 keV. Applied between
-  L = 5 and 10 when selected.
-
-## Assumptions and limitations
-
-- The solar wind is represented by mean values; fast and slow streams and density enhancements of
-  several times the mean are not modeled.
-- The geostationary case is a surface-charging design worst case, not typical conditions.
-- The solar wind is modeled inside the termination shock only, placed at 90 AU; the Voyagers
-  crossed it at 94 and 84 AU [@stone_2005] [@stone_2008]. Beyond it the slowed heliosheath plasma
-  and, past the heliopause, the interstellar plasma are not modeled. Both lie below a few keV.
-- No other magnetospheric plasma is modeled: no plasmasphere, ring current or ionosphere.
-- A later erratum to Wilson et al. has not been checked against the helium temperature ratio.
 
 ## Sources
 

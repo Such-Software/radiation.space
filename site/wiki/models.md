@@ -3,27 +3,37 @@ title: Accuracy of model components
 nav: Summary of models
 summary: Method, independent comparison and expected accuracy of each model component.
 status: draft
-updated: 2026-11-16
+updated: 2026-12-13
 ---
 
 ## Components
 
+We calculate a spectrum for each source population, then combine the spectra at the selected
+location. A [proton spectrum in the ISS orbit](../explorer/?sp=H) can contain both trapped
+protons and galactic cosmic rays. The two curves use different models. Compare them at 10 MeV
+and 1,000 MeV to identify which model dominates each part of the spectrum.
+
 {{models}}
 
-## Interpretation of "Expect"
+## Reading the accuracy estimates
 
-- **Percentage:** agreement with independent measurements over the stated range.
-- **Factor:** the true value may lie that factor above or below the estimate. A factor of 3 spans
-  nearly an order of magnitude.
-- **Assumed:** a value chosen by this project without a supporting measurement.
-- **No entry under "Checked against":** no comparison with data independent of the fit.
+**Checked against** identifies the comparison data. An empty entry means we have no
+independent comparison for that component. A datum used to set a model parameter is a
+_fit anchor_. Reproducing it checks the implementation but gives little evidence about
+predictions elsewhere.
 
-Comparisons are tabulated in [validation](validation.md); methods and sources are given on the
-component pages.
+**Expect** describes the scale of disagreement over the stated range. A percentage refers
+to the comparison with measurements. A factor of three around an estimate of 30 spans 10
+to 90 in the same units. These ranges have no assigned confidence level. **Assumed**
+identifies a value we selected without a supporting measurement.
+
+The [validation results](validation.md) include discrepancies and the conditions of each
+comparison. The [limits](limits.md) cover missing processes and extrapolations.
 
 ## Reference and browser implementations
 
-The models are implemented twice: a Python reference engine, compared with measurements, and a
-JavaScript port that runs in the browser. The port is tested against the reference engine to 5 %
-in free space and 6 % behind a wall. [Precomputed tables](data.md) describes the inputs the
-browser cannot compute.
+We test the JavaScript implementation against the Python engine using identical scenarios.
+For the selected integral fluxes the tolerances are 5 % before shielding and 3 % behind a
+wall. The dose comparisons use 3 %. These tests measure agreement between implementations.
+Both can agree and still miss a detector reading. The [table preparation method](data.md)
+describes the approximations introduced when we pack the data for the browser.

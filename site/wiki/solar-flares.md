@@ -1,51 +1,68 @@
 ---
 title: Solar flares
-summary: Flare photon emission from soft X-rays to gamma-ray lines, parameterized by GOES class.
+summary: We infer thermal X-rays, bremsstrahlung and gamma-ray line intensities from the peak soft X-ray irradiance of a flare.
 status: draft
 updated: 2026-12-13
 ---
 
-> **What gets here first?** [Watch the flare](../?watch=storm). Follow the photons, the packets of light that race ahead of the material particles. Choose **Probe** near Earth to check their travel time.
+The GOES flare class specifies peak irradiance at Earth in the 1–8 Å band,
+equivalent to photon energies of approximately 1.55–12.4 keV. An M1 flare
+delivers 10⁻⁵ W m⁻² in this band and an X1 flare delivers 10⁻⁴ W m⁻².
+The class alone leaves the spectrum outside the band poorly constrained.
 
-## Definition
+## Two flare classes at 1 AU
 
-A flare releases magnetic energy in the solar atmosphere. Plasma heated to 10⁷ K emits soft
-X-rays; accelerated electrons emit hard X-ray bremsstrahlung; accelerated ions excite nuclear
-de-excitation lines and produce neutrons whose capture on hydrogen emits the 2.223 MeV line.
-Flares are classified by their peak 1 to 8 Å flux (GOES class): each letter C, M, X is a factor
-of ten, with X1 equal to 10⁻⁴ W m⁻² at Earth. The GOES class is the single model input.
+Open the [photon spectrum](../explorer/?sp=photons), select **Interplanetary**
+at 1 AU and leave the aluminum wall off. Under **Solar events**, change the
+flare class from M1 to X1. Under **Compare energy ranges** enter
+`0.001, 0.01, 0.1` as the bin edges in MeV. We obtained the following
+photon fluxes in cm⁻² s⁻¹.
 
-## Model
+| Component and integration interval |         M1 |         X1 |
+| ---------------------------------- | ---------: | ---------: |
+| Sun, flare, 1–10 keV               | 4.43 × 10⁶ | 3.71 × 10⁷ |
+| Flare hard X-rays, 10–100 keV      |        106 |        959 |
+
+The thermal photon count increases by a factor of 8.4. The GOES class scales
+the energy received in a different band. The fitted temperature also changes,
+from 18.7 to 24.1 million K.
+
+## Continuum calculation
+
+For the heated plasma we use an isothermal photon spectrum proportional to
+exp(−E/kT) / E. We infer the temperature from the class using the Feldman
+relation [@feldman_1996] [@battaglia_2005] and normalize the energy integral
+over the GOES band. Omitting line emission limits accuracy below 10 keV.
+The [quiet solar disk](photons.md) contributes a separate continuum.
 
 {{model: sun}}
 
+Accelerated electrons emit bremsstrahlung as they decelerate in matter.
+For this hard X-ray component we obtain the flux at 35 keV and the spectral
+index from RHESSI relations [@battaglia_2005]. We constrain the index to
+2.3–6 and use 1.5 below 15 keV. The calculation spans 3 keV to 10 MeV,
+well beyond the approximately 15–100 keV interval of the measurements.
+
 {{model: flare_hxr}}
 
+## Gamma-ray lines
+
+Capture of a neutron by hydrogen produces a 2.223 MeV photon. We estimate
+the line intensity from the flare sample of Shih et al. [@shih_2009]
+using a preprint fit [@mittal_2026]. We estimate the 0.511 MeV annihilation
+line from the capture line [@vestrand_1999]. Seven nuclear de-excitation
+lines share 2.5 times the capture intensity [@share_2025] in approximate
+Solar Maximum Mission proportions [@share_murphy_1995]. Their rounded
+fractions sum to 1.01.
+
+We broaden each line with a Gaussian of standard deviation 0.03 in log energy
+to resolve it on the grid. Compare integrated line intensities rather than
+individual peak heights. For 28 October 2003 the modeled line fluences
+exceeded INTEGRAL observations by factors of 3–6 [@kiener_2006].
+Pion-decay photons are omitted. [Escaping neutrons](solar-neutrons.md)
+use independent measurements.
+
 {{model: flare_lines}}
-
-- **Soft X-rays.** Isothermal continuum E⁻¹ exp(−E/kT), with temperature from the GOES class by
-  the relation of Feldman et al. [@feldman_1996] as given by Battaglia et al. [@battaglia_2005],
-  normalized to the 1 to 8 Å energy flux of the class.
-- **Hard X-rays.** Power law at the flare peak; flux at 35 keV and photon index follow from the
-  class through the RHESSI relations of Battaglia et al. [@battaglia_2005], with the index
-  clamped to the fitted range.
-- **Gamma-ray lines.** The 2.223 MeV line flux follows the soft X-ray flux through a fit to the
-  flares of Shih et al. [@shih_2009], given in a recent preprint [@mittal_2026]. The 0.511 MeV
-  line follows the 2.223 MeV line [@vestrand_1999]. The nuclear de-excitation lines together carry
-  2.5 times the 2.223 MeV flux [@share_2025], divided among seven lines in approximate Solar
-  Maximum Mission proportions [@share_murphy_1995].
-
-## Assumptions and limitations
-
-- The soft X-ray continuum omits line emission: about a factor of 2 below 10 keV.
-- Hard X-rays are measured from about 15 to 100 keV; the power law is extrapolated to 10 MeV.
-- Gamma-ray line fluxes vary by a factor of 3 to 10 between flares of the same class. For 2003
-  October 28 the model exceeds the INTEGRAL fluence by a factor of 3 to 6 [@kiener_2006].
-- The 2.223 MeV relation comes from a preprint that has not been peer reviewed.
-- Lines are given a 3 % width so that the energy grid resolves them; integrated fluxes are
-  preserved.
-- The seven de-excitation fractions sum to 1.01, so these lines are 1 % high in total.
-- Pion-decay gamma rays from the largest flares are not included.
 
 ## Sources
 

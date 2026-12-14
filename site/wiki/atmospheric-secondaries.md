@@ -1,61 +1,67 @@
 ---
 title: Atmospheric secondaries
-summary: Albedo neutrons and photons, and splash and re-entrant protons, electrons and positrons produced by cosmic rays in the upper atmosphere.
+summary: Orbit-averaged neutron, photon and charged-particle spectra from cosmic-ray interactions in Earth’s atmosphere.
 status: draft
 updated: 2026-12-13
 ---
 
-> **Why are there tracks going up?** [Follow a proton into the air](../collisions/?scene=atmosphere&moment=impact). The incoming proton moves down. Some particles made in the collision fly back up. Radiation returning from the atmosphere this way is called **albedo**.
+A [proton shower in air](../collisions/?scene=atmosphere&moment=impact) produces
+tracks in both directions. Upward radiation escaping the atmosphere is called
+**albedo**. Some charged particles return along magnetic field lines. We call
+the outward and returning populations _splash_ and _re-entrant_ secondaries.
 
-## Definition
+A neutron can escape without magnetic deflection. The galactic protons and helium
+nuclei that produced it first had to pass the [geomagnetic cutoff](geomagnetic-shielding.md).
+This gives even the neutron flux a dependence on magnetic latitude.
 
-Cosmic-ray interactions in the upper atmosphere produce secondaries, part of which escape
-upward:
+## Comparison of neutron models
 
-- **Albedo neutrons**, unaffected by the geomagnetic field; their decay in the field supplies
-  protons to the inner radiation belt.
-- **Albedo photons**: atmospheric X-ray and gamma-ray emission and the reflected cosmic X-ray
-  background.
-- **Secondary protons, electrons and positrons** below the local cutoff, observed as upward
-  "splash" and downward "re-entrant" populations.
+In the [neutron spectrum](../explorer/?sp=neutrons), set a circular orbit at
+400 km. Keep φ = 600 MV, Kp = 2 and the spacecraft wall and solar events off.
+Read the 1–10 MeV row in **Compare energy ranges**. In **Advanced settings**,
+change **Albedo neutrons** from the default calibration to the published Kole
+model. We obtained the following orbit means in neutrons cm⁻² s⁻¹.
 
-All scale with the cosmic-ray flux reaching the atmosphere, hence increase with magnetic latitude,
-and decrease with altitude as the solid angle of the atmosphere decreases.
+| Inclination | OGO-6 calibration | Kole et al. |
+| ----------- | ----------------: | ----------: |
+| 28.5°       |            0.0435 |     0.00987 |
+| 51.6°       |             0.110 |      0.0571 |
+| 98°         |             0.184 |       0.160 |
 
-## Model
+The discrepancy is largest in the low-inclination example. The published Kole fit
+changes sharply near 45–50° magnetic latitude. Its treatment of intermediate
+latitudes differs from a calculation that averages neutron production over the
+visible atmosphere.
+
+## Neutron production
+
+We use the spectral shape of Kole et al. [@kole_2015] with a 1/E continuation
+below 8 keV in the default model. To set the intensity we integrate the proton
+and helium spectra above the local cutoff, weighted by neutron yield. The
+high- and low-cutoff OGO-6 measurements constrain the yield exponent
+[@jenkins_1971]. The high-latitude normalization is 0.28 cm⁻² s⁻¹ between
+1 and 10 MeV at a cutoff of 0.3 GV and φ = 839 MV.
+
+We average the yield over the visible disk and apply inverse-square dilution
+from a reference altitude of 100 km [@ecss_e_st_10_04c]. The
+[measurement comparisons](validation.md) include Salyut-6 and a balloon flight.
+The bibliographic record for the Salyut-6 result remains unconfirmed.
 
 {{model: albedo_neutrons}}
 
+## Photons and charged secondaries
+
+For [photons](../explorer/?sp=photons) we use the compilation of Cumani et al.
+[@cumani_2019]. It combines atmospheric emission below 1.85 MeV [@sazonov_2007],
+the reflected X-ray background [@churazov_2008], the 1.85–200 MeV spectrum
+[@mizuno_2004] and the higher-energy measurements of Abdo et al. [@abdo_2009].
+
+The proton, electron and positron spectra use the low-latitude measurements
+of Mizuno et al. [@mizuno_2004]. We weight them by the fraction of the orbit
+below 2,000 km. The same spectral shape and amplitude apply throughout that
+region. This underestimates the flux at cutoffs below about 10 GV.
+
 {{model: albedo_photons}}
-
-**Neutrons.**
-
-- Spectral shape from the atmospheric simulations of Kole, Pearce & Muñoz Salinas [@kole_2015],
-  extended as 1/E below 8 keV.
-- Normalization from a yield integral of the model cosmic-ray protons and helium above the local
-  cutoff, with its single free exponent fixed by the OGO-6 leakage flux between 1 and 10 MeV at
-  high and low cutoff [@jenkins_1971].
-- The yield is averaged over the visible disk and scaled from 100 km by the inverse-square law of
-  the ECSS standard [@ecss_e_st_10_04c].
-
-Kole et al. as published is available as an option; its latitude dependence is close to a step
-at 45 to 50° magnetic latitude, which reproduces equatorial and polar values but not
-intermediate latitudes.
-
-**Photons and charged secondaries.** Formulas compiled by Cumani et al. [@cumani_2019]: Sazonov
-et al. below 1.85 MeV [@sazonov_2007], Churazov et al. for the reflected background
-[@churazov_2008], Mizuno et al. from 1.85 to 200 MeV and for the charged secondaries
-[@mizuno_2004], and Abdo et al. above 200 MeV [@abdo_2009].
-
-## Assumptions and limitations
-
-- Neutrons agree with Salyut-6 and a balloon flight to about 25 % and fall about one third below
-  the OGO-6 total leakage flux ([validation](validation.md)). The bibliographic record of the
-  Salyut-6 paper is unconfirmed.
-- Photons and charged secondaries: about a factor of 2.
-- Charged secondaries use the low-latitude set (cutoff near 10 GV) and underestimate the flux at
-  higher latitudes; the result caveats state this.
-- Charged secondaries are omitted above 2000 km.
 
 ## Sources
 

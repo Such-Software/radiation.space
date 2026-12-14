@@ -2,52 +2,58 @@
 title: Precomputed tables
 summary: Inputs computed offline with IRBEM and Geant4, checked in with recorded hashes.
 status: draft
-updated: 2026-11-16
+updated: 2026-12-13
 ---
 
-## Purpose
+## From calculations to tables
 
-Two model inputs require tools that do not run in a browser:
+In the [spectrum explorer](../explorer/?sp=H), changing the orbit changes the incident
+proton spectrum. Changing the wall then changes which particles reach the interior.
+We compute the expensive parts of both operations in advance.
 
-- **Radiation belts and field geometry:** the AP8 and AE8 models, the reference magnetic field and
-  the McIlwain parameter, through the IRBEM library (Fortran).
-- **Shielding:** Geant4 transport, about 30 minutes of computation per wall thickness.
-
-These are computed once by the Python reference engine and stored as tables; the browser model
-computes everything else.
+| Input             | Calculation                                                                                          | Browser use                                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Orbit averages    | We sample the magnetic field and the AP8 and AE8 trapped-particle models with IRBEM through SpacePy. | The model combines [trapped fluxes](radiation-belts.md) with the other populations for the selected orbit.          |
+| Belt structure    | We tabulate equatorial flux and its variation with field strength for each energy band.              | The [3D view](visual-encoding.md) samples mirror points, where trapped particles reverse direction along the field. |
+| Aluminum response | We transport incident particles through spherical shells with Geant4 and score the interior tracks.  | The browser multiplies each incident spectrum by a [response matrix](shielding.md), including secondary particles.  |
 
 ## Tables
 
 {{data-manifest}}
 
-Each table has a recorded SHA-256; a check fails if a table differs from its record, whether from
-an unrecorded rebuild or a manual edit.
+We check each file against the SHA-256 digest in the manifest. A matching digest identifies
+the exact bytes used for the calculation. A separate [validation](validation.md) compares
+the physical predictions with measurements.
 
-## Consequences for the browser model
+## Sampling limits
 
-- **Orbits** are restricted to a grid of 13 altitudes from 300 to 20 200 km by 5 inclinations,
-  plus geostationary, Molniya and geostationary transfer. The Python engine accepts any orbit.
-- **Wall thickness** is restricted to five values; the dose panel interpolates between them.
-- **Trapped fluxes** on the grid carry an interpolation error of a few percent.
+The orbit table contains 65 circular orbits, combining 13 altitudes from 300 to 20,200 km
+with inclinations of 0°, 28.5°, 51.6°, 65° and 98°. Geostationary, Molniya and geostationary
+transfer orbits bring the total to 68. For example, the Space Station reference orbit uses
+400 km and 51.6°. Its average describes many positions along the path, including passages
+through the South Atlantic Anomaly.
+
+The seven simulated aluminum depths are **0.3, 1, 3, 10, 30, 60 and 100 g/cm²**. The
+spectrum calculation requires a tabulated depth. The dose calculation can interpolate
+between depths and average over [different directions through a habitat](shielding.md#habitats).
+A median depth alone cannot reproduce that average.
 
 ## Regeneration
 
-From the repository root, with the Python engine installed:
+From the repository root, with the Python engine and SpacePy installed, we rebuild the
+orbit and trapped-particle tables and repack the existing Geant4 matrices. Recomputing
+particle transport itself requires `engine/scripts/build_shield_matrices.py` and the
+environment described in `engine/GEANT4.md`.
 
-```
-python engine/scripts/build_orbit_data.py       about 2 minutes; needs SpacePy (IRBEM)
-python engine/scripts/build_trapped_data.py     needs SpacePy (IRBEM)
-python engine/scripts/build_shield_data.py      repacks the Geant4 matrices for the browser
-node tools/data-manifest.mjs --write            records the new hashes
-python engine/scripts/build_parity_fixture.py   refreshes the reference values for the parity tests
+```sh
+python engine/scripts/build_orbit_data.py
+python engine/scripts/build_trapped_data.py
+python engine/scripts/build_shield_data.py
+node tools/data-manifest.mjs --write
+python engine/scripts/build_parity_fixture.py
 npm test
 ```
 
-The Geant4 matrices are rebuilt with `engine/scripts/build_shield_matrices.py`; setup is described
-in the engine's Geant4 notes.
-
-## Reference and browser implementations
-
-The Python engine is the reference and is compared with measurements in
-[validation](validation.md). The browser model is a port, tested against the reference engine on
-integral fluxes and doses to 5 % in free space and 3 % behind a wall.
+For a read-only check, `npm run audit:data` verifies the digests. The
+[implementation comparison](models.md#reference-and-browser-implementations) uses
+`model/test/parity.test.js` to compare browser outputs with the Python reference values.

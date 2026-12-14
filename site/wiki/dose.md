@@ -1,115 +1,165 @@
 ---
 title: Dose
-summary: Absorbed dose and dose equivalent in water and silicon computed from shielded spectra, and the reference doses used for comparison.
+summary: We estimate absorbed dose in water and silicon and dose equivalent in tissue. Comparisons with spacecraft instruments require matching the shielding, target and exposure interval.
 status: draft
 updated: 2026-12-13
 ---
 
-> **Why count energy as well as particles?** [Look inside a spacecraft wall](../collisions/?scene=wall). A particle can cross the wall and miss the crew. **Absorbed dose** is the energy deposited per kilogram. One joule deposited in one kilogram gives one gray.
+A particle count alone cannot determine dose. A track may miss the target,
+cross it with little energy loss or stop inside it. **Absorbed dose** is the
+energy deposited per unit mass. One gray (Gy) is one joule per kilogram.
+In electronics, accumulated ionizing dose in silicon is often expressed in
+rad(Si), with 100 rad equal to 1 Gy.
 
-## Quantities
+For **dose equivalent**, we weight the absorbed dose by a quality factor that
+depends on the density of energy deposition along the track. The unit is
+the sievert (Sv). A detector’s absorbed dose in water and the estimated dose
+equivalent at depth in tissue describe different quantities.
 
-- **Absorbed dose:** energy deposited per unit mass, in gray (Gy). In silicon often given in rad
-  (1 Gy = 100 rad).
-- **Dose equivalent:** absorbed dose weighted by the quality factor Q, a function of linear
-  energy transfer, in sievert (Sv).
-- **Total ionizing dose:** the energy deposited by ionization per unit mass over time. Here the material is silicon. This quantity helps assess cumulative damage to electronics.
+## A controlled comparison in the ISS orbit
+
+We evaluated a circular orbit at 400 km and 51.6° inclination with φ = 600 MV,
+Kp = 2, the solar-minimum AP8/AE8 tables and no solar event. We changed only
+the [shielding geometry](shielding.md#habitats). The integration interval was
+one day.
+
+| Quantity                                      | Uniform 10 g/cm² aluminum | ISS interior distribution |
+| --------------------------------------------- | ------------------------: | ------------------------: |
+| Absorbed dose in water just inside the wall   |                 0.529 mGy |                 0.314 mGy |
+| Crew dose equivalent at an additional 5 g/cm² |                 0.669 mSv |                 0.528 mSv |
+| Absorbed dose in shielded silicon             |            0.0419 rad(Si) |            0.0240 rad(Si) |
+
+To compare the two walls at the current model settings, [follow the ISS](../?v=2&f=iss),
+choose **Probe** and open **Dose & spectra**. Set the duration to **1 day**.
+Change **Wall** between **10 g/cm² Al** and **ISS interior, as built**.
+The **Total dose** on the probe is the crew value. The live calculation can
+use different [space weather inputs](live-space-weather.md#dose-now) from
+the fixed values above.
 
 ## Method
 
+For charged particles we multiply the differential fluence in each energy
+interval by the mass stopping power in water, then integrate over energy.
+Stopping power describes how much energy a particle loses per unit mass
+thickness traversed. We use Geant4 proton tables, the Barkas effective-charge
+scaling for heavier nuclei [@barkas_1963] and ICRU Report 37 collision stopping
+powers for electrons and positrons [@icru_37] [@sternheimer_1984].
+
+The ion stopping power already includes energy transferred to secondary
+electrons. When the wall calculation also tracks these electrons, we subtract
+the estimated transfer above 0.43 MeV from the electron contribution, up to
+the total electron dose.
+
+For each charged-particle contribution we evaluate the ICRP 60 quality factor
+Q(L) [@icrp_60] at the unrestricted linear energy transfer L in water. Here L
+is the energy transferred per unit track length in keV/µm. For example,
+Q is 1 at 5 keV/µm and 13.8 at 50 keV/µm. Equal absorbed doses at those two
+values contribute quite differently to dose equivalent.
+
+For neutrons and photons we use Geant4 estimates of mean dose per unit fluence
+in a water sphere of 15 cm radius. The calculation includes recoils and capture
+photons. Adding this term to the charged-particle point dose combines two target
+geometries. A [direct transport comparison](shielding.md#cross-check) indicates
+the scale of the difference.
+
 {{model: dose_fold}}
-
-Starting from the internal spectra ([shielding](shielding.md)):
-
-- **Charged particles:** point dose, the integral over energy of fluence times stopping power.
-  Behind a wall, the energy ions give to knock-on electrons above 0.43 MeV is taken off the
-  electron dose, because the stopping power already holds it.
-  Proton stopping powers are from Geant4; heavier nuclei use the proton value scaled by the Barkas
-  effective charge [@barkas_1963]; electrons and positrons use the ICRU Report 37 collision
-  stopping power [@icru_37] [@sternheimer_1984].
-- **Quality factor:** Q(L) from ICRP Publication 60 [@icrp_60], evaluated at the linear energy
-  transfer in water.
-- **Neutrons and photons:** mean dose in a water sphere of 15 cm radius per unit fluence,
-  computed with Geant4.
-
-The charged and neutral terms therefore refer to different targets, a point and a body-sized
-sphere; both are reported.
 
 ## Dose panel
 
-The Dose tab of Dose and spectra in the [3D explorer](../) evaluates four targets:
+The [3D explorer](../) evaluates four targets from the same incident spectra.
 
-| Target              | Definition                                                                      |
-| ------------------- | ------------------------------------------------------------------------------- |
-| Extravehicular crew | Dose equivalent at 5 g/cm² depth (blood-forming organs) behind a 0.3 g/cm² suit |
-| Intravehicular crew | As above, behind 1, 3, 10 or 30 g/cm², or the ISS interior distribution         |
-| Silicon, exposed    | Absorbed dose in silicon behind a 0.3 g/cm² lid                                 |
-| Silicon, shielded   | Absorbed dose in silicon behind the selected wall                               |
+| Target              | Material in the calculation            |
+| ------------------- | -------------------------------------- |
+| Crew on a spacewalk | 0.3 g/cm² suit plus 5 g/cm² body depth |
+| Crew inside         | Selected wall plus 5 g/cm² body depth  |
+| Exposed chip        | 0.3 g/cm² lid                          |
+| Shielded chip       | Selected wall                          |
 
-Intermediate thicknesses are interpolated in log thickness. Silicon dose is the water dose times
-the stopping-power ratio: 0.80 for ions, 0.84 for electrons and positrons, 0.90 for photons and
-about 0.05 for neutrons, silicon containing no hydrogen. Each target is shown by particle type,
-integrated over the selected duration, and placed on a logarithmic scale of reference doses.
+We approximate the depth of blood-forming organs by adding 5 g/cm² to each
+shielding path before evaluating the aluminum response. This is a mass-depth
+approximation. We interpolate positive dose contributions logarithmically in
+dose and wall thickness, by species.
+
+For the browser’s silicon estimate we multiply the water contribution by
+0.80 for ions, pions and muons, 0.84 for electrons and positrons, 0.90 for
+photons and 0.05 for neutrons. The neutron factor is an order-of-magnitude
+estimate. Silicon lacks the hydrogen that contributes to neutron energy loss
+in water.
+
+A fixed duration applies the selected rate throughout the interval.
+**Whole event** instead integrates the [solar ion](solar-energetic-particles.md)
+and [solar neutron](solar-neutrons.md) contributions and excludes the steady
+background.
 
 ### Reference doses
+
+The comparison scale includes quantities with different exposure periods
+and target definitions. In particular, effective dose values on the scale
+cannot be substituted directly for the calculated dose equivalent at depth.
 
 {{sources: dose_ladder}}
 
 ## Comparison with measurements
 
-- Behind 10 g/cm² at that cruise's mean φ (577 MV) and 1.2 AU the model gives 29.0 mrad(Si)/day
-  ([validation](validation.md)); the silicon detector of the Radiation Assessment Detector
-  measured 33.2 mrad(Si)/day in cruise to Mars [@zeitlin_2013].
-- The corresponding crew value, 1.1 mSv/day, lies below the measured 1.84 mSv/day for two
-  reasons: it includes 5 g/cm² of body tissue, which takes about a fifth off the model's
-  1.44 mSv/day at the wall for that cruise ([validation](validation.md)), and the model at the
-  detector's depth is itself low, measured over model about 1.3.
-- On the Space Station orbit (400 km, 51.6°), absorbed dose in water behind the ISS interior
-  distribution ([shielding](shielding.md#habitats)) is 0.32 mGy/day with the AP-8 solar-minimum
-  belts and 0.26 mGy/day with the solar-maximum belts. Passive dosimeters at 11 locations in the
-  Columbus module measured 0.195 to 0.36 mGy/day [@berger_2016]. Behind a single 10 g/cm² wall
-  the model gives 0.53 mGy/day: most of the Station's mass lies well beyond 10 g/cm², and trapped
-  protons are strongly attenuated by it. The result depends
-  mainly on the thinnest sectors: closing the distribution at 1 or 5 g/cm² instead of 3 gives
-  0.36 or 0.30 mGy/day at solar minimum.
-- At the epochs of the DOSIS measurements (mid-2010 at 350 km and mid-2012 at 400 km, φ from the
-  monthly table), the Python engine gives 0.27 and 0.32 mGy/day inside the same distribution,
-  both inside the measured ranges (measured over model 0.75 to 1.15). For dose equivalent, the
-  DOSTEL telescopes in Columbus measured up to 0.647 mSv/day at the end of May 2016
-  [@berger_2017], 1.05 times the model's 0.62 mSv/day at the wall. The rows are in
-  [validation](validation.md).
-- With the dose split into cosmic rays and trapped protons, as the DOSTEL telescopes measured
-  it in 2015 and 2019 [@berger_2020], the model's cosmic-ray part is 5 to 9 % high and its
-  trapped part 14 to 19 % low. A factor of 2 on AP-8 protons from flight data
-  [@armstrong_colborn_2000], which the model applied until December 2026, put the trapped part
-  1.6 to 1.7 times above the measurement; it is now an option, off by default. With the
-  ray-traced shielding of the telescopes' own location [@rios_2017] the cosmic-ray part is
-  within 2 % and the trapped part 11 to 15 % high, and on two Shuttle flights at 600 km and
-  28.5° AP-8 as it is gives 0.5 to 1.1 of the measured dose, depending on the dosimeter
-  [@wilson_2002] [@kim_cucinotta_2006].
-- The model mean quality factor on the Station, 1.9 to 2.0, is below the 3.1 to 3.3 the passive
-  dosimeters measured at one location in 2009 and 2010 [@hofstatter_2012]; DOSTEL's 2016 values
-  give about 2.3. Most of this is a difference of definition: a simulated telescope in the
-  model's field, analyzed as DOSTEL is, reads 3.0 for cosmic rays against a measured 3.1 to 3.2,
-  and its dose equivalent agrees with the measurement within 3 % ([validation](validation.md)).
+### Mars cruise
 
-Expected accuracy of the dose estimates is a factor of 2 to 3 ([validation](validation.md)); the
-live dose gives its likely range from the comparisons above ([live space weather](live-space-weather.md#dose-now)).
+At 1.2 AU and the cruise mean φ of 577 MV, the 10 g/cm² wall calculation
+gave 29.0 mrad(Si)/day. The Radiation Assessment Detector measured
+33.2 mrad(Si)/day [@zeitlin_2013]. For dose equivalent, we obtained
+1.44 mSv/day at the wall and 1.1 mSv/day at the additional body depth.
+The measured value was 1.84 mSv/day. Accounting for the extra depth explains
+part of the discrepancy. The measurement still exceeds the wall calculation
+by a factor of about 1.3.
+
+### Columbus module
+
+Passive dosimeters at eleven locations in Columbus recorded 0.195–0.36 mGy/day
+[@berger_2016]. We repeated the calculation for mid-2010 at 350 km and mid-2012
+at 400 km with monthly modulation potentials. The Python results, 0.27 and
+0.32 mGy/day respectively, fell within the measured ranges.
+
+The lower bound of the shielding distribution matters. Moving the thinnest path
+from 3 to 1 g/cm² increased the solar-minimum estimate to 0.36 mGy/day.
+Moving it to 5 g/cm² reduced the result to 0.30 mGy/day. The calculation
+is especially sensitive to [trapped protons](radiation-belts.md).
+
+At the end of May 2016 the DOSTEL telescopes recorded up to 0.647 mSv/day
+[@berger_2017]. The corresponding calculation gave 0.62 mSv/day at the wall.
+In 2015 and 2019 the measured components [@berger_2020] allowed a more
+specific test.
+
+| Shielding used for the calculation      | Galactic component | Trapped-proton component |
+| --------------------------------------- | ------------------ | ------------------------ |
+| Representative ISS interior             | 5–9% high          | 14–19% low               |
+| Ray-traced paths at DOSTEL [@rios_2017] | Within 2%          | 11–15% high              |
+
+The optional flight-data correction [@armstrong_colborn_2000] raised the
+trapped-proton result to 1.6–1.7 times the measurement. We leave it off.
+On two Shuttle flights at about 600 km and 28.5°, uncorrected AP8 gave
+0.5–1.1 times the measured dose depending on dosimeter location
+[@wilson_2002] [@kim_cucinotta_2006].
+
+Detector response also matters. We obtained a mean quality factor of 1.9–2.0
+in the station field. Passive dosimeters at one location measured 3.1–3.3
+in 2009–2010 [@hofstatter_2012]. The 2016 DOSTEL values imply about 2.3.
+A simulated telescope analyzed with DOSTEL’s procedure gave 3.0 for the
+galactic component, compared with 3.1–3.2 measured. Its dose equivalent
+agreed within 3%. These selected comparisons are more precise than the
+general factor-of-two to factor-of-three uncertainty in the
+[validation results](validation.md).
 
 ## Radial dependence of quiet-time dose
 
-Steady solar output (visible light and the 1 keV solar wind) is stopped within the first
-micrometers of a suit or hull. Quiet-time internal dose is therefore due to galactic cosmic rays,
-whose intensity increases slowly with heliocentric distance. In the model, extravehicular dose
-equivalent is about 1.5 mSv/day between 0.1 and 1 AU and about 2.2 mSv/day at 15 AU.
-
-During solar particle events the dependence reverses: inside 1 AU the peak rate scales as r⁻²·⁷,
-so at 0.11 AU the peak of the October 2003 event is about 400 times its 1 AU value. The dose
-panel identifies the applicable regime.
+A suit or hull stops visible sunlight and the low-energy [solar wind](plasma.md)
+near the surface. In quiet interplanetary space [galactic cosmic rays](galactic-cosmic-rays.md)
+supply most of the internal dose. Their intensity increases gradually with
+distance from the Sun. During a large solar event the trend can reverse.
+Inside 1 AU we scale the peak solar-proton flux as r⁻²·⁷ and the event
+fluence as r⁻². The two scalings apply to the solar contribution only.
 
 ## Dose against depth (Python engine)
 
-{{model: dose_shieldose}}
+The Python engine also implements SHIELDOSE-2 [@seltzer_1994] for trapped
+particles and solar protons incident on aluminum slabs and solid spheres.
 
-The Python engine also provides SHIELDOSE-2 [@seltzer_1994] for dose behind aluminum from trapped
-particles and solar protons, as a function of depth in slab and solid-sphere geometries.
+{{model: dose_shieldose}}

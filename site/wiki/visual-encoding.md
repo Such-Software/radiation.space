@@ -6,27 +6,37 @@ status: draft
 updated: 2026-12-13
 ---
 
-> **Does one dot mean one particle?** In the [3D explorer](../), a dot represents a population sample. Use **Probe** for the numbers. In a [collision replay](../collisions/), each trail follows one particular simulated particle.
+In the [radiation belts](../?v=2&l=belts&c=21re_200_12), each moving point samples
+a modeled population. Its path illustrates magnetic confinement. We report flux in
+**Probe** and the legend because the display compresses the intensity range.
+
+In a [recorded collision](../collisions/?scene=wall&moment=impact), each visible track
+instead follows a particular simulated particle. The [replay method](collisions.md)
+describes which tracks appear and which particles enter the counts.
 
 In the [nuclear collision lab](lab.md), every sphere inside a nucleus stands for
 one proton or one neutron. Its position comes from a repeatable geometric model.
 
 ## Encoding rules
 
-Each tracer position is a closed-form function of time and a per-tracer random seed, evaluated
-on the GPU without step-wise simulation.
+For the population layers, a graphics processor computes tracer positions directly from
+time and a random seed assigned to each tracer. We can therefore move the clock without
+integrating the trajectory from its beginning.
 
-- **Density.** Tracer density is proportional to the logarithm of intensity over the upper three
-  decades of each population. The legend gives the quantitative values: omnidirectional fluxes
-  integrated over each energy band.
-- **Speed.** Steady populations move at display speeds, since physical speeds range from
-  400 km/s to c. Event populations (solar particles, flare photons, solar neutrons) move at their
-  physical speeds on the simulation clock: photons arrive 8 minutes after a flare, protons later.
+- **Density.** We map the upper three decades of intensity to tracer density on a
+  logarithmic scale. The legend reports the [flux integrated over each energy band](reading-the-numbers.md#flux).
+  A region with twice as many visible points need not have twice the flux.
+- **Time.** Steady populations use display speeds so that motion remains legible.
+  [Solar event](../?watch=storm) tracers use a simulation clock. Light takes about
+  eight minutes to cross 1 AU. Massive particles travel more slowly, and charged
+  particles can follow a longer path along the magnetic field.
 
 ## Directionality
 
-The models give omnidirectional flux. Most populations have negligible net flow, so motion is
-drawn only where a net flow exists.
+An omnidirectional flux adds arrivals from every direction and does not specify a velocity
+field. We draw bulk motion where the model provides a preferred direction. For trapped
+particles the animation instead shows local bounce and drift. A stationary cosmic-ray
+pattern represents particles arriving from many directions at high speed.
 
 | Population                         | Net flow                                          | How it is drawn                                                                                            |
 | ---------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -57,7 +67,7 @@ drawn only where a net flow exists.
 ## Simplifications
 
 - **Geomagnetic field:** tilted dipole offset by about 570 km from the geocenter, without tail
-  stretching; the offset reproduces the South Atlantic Anomaly.
+  stretching; the offset approximates the location of the South Atlantic Anomaly.
 - **Anomaly width:** the dipole overestimates the low-orbit anomaly, by a factor of 4 to 8 in flux
   on a Space Station orbit. Along-orbit readouts are rescaled so their daily mean equals the
   orbit average computed with the full field; the factor is displayed.

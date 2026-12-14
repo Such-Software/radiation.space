@@ -28,7 +28,9 @@
             <path d="M12 11v6m0-10v1" /></svg
           ><span>Model limits</span>
         </button>
-        <button id="wall" aria-label="Open ISS wall comparison">ISS <span>wall</span> ↗</button>
+        <button id="wall" aria-label="Replay a separate Geant4 event in aluminum">
+          Replay<span> ISS impact</span><svg viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z" /></svg>
+        </button>
       </header>
       <section id="stage">
         <canvas id="field" aria-hidden="true"></canvas>
@@ -43,7 +45,7 @@
       </section>
       <div id="caption">
         <div>
-          <strong id="phase"></strong>
+          <strong id="phase" aria-live="polite"></strong>
           <p id="hint"></p>
         </div>
         <button id="counts" aria-label="Inspect projected participant and spectator counts"></button>
@@ -51,7 +53,19 @@
       <div id="tools">
         <div class="legend"><span>Proton</span><span>Neutron</span></div>
         <div class="views">
-          <button id="view"></button>
+          <div class="seg" aria-label="Reference frame" role="group">
+            <button id="lab" aria-pressed="true">Lab</button
+            ><button id="cm" aria-label="Center of momentum" aria-pressed="false">CM</button>
+          </div>
+          <div class="camera">
+            <svg viewBox="0 0 24 24"><path d="M12 2 2 7v10l10 5 10-5V7zM2 7l10 5 10-5M12 12v10" /></svg
+            ><select id="view" aria-label="Camera angle">
+              <option value="orbit">Oblique</option>
+              <option value="side">Side</option>
+              <option value="beam">Beam</option>
+              <option value="top">Top</option>
+            </select>
+          </div>
           <button id="reset" title="Reset camera" aria-label="Reset camera">
             <svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7" /></svg>
           </button>
@@ -70,8 +84,8 @@
             id="clock"
             min="0"
             max="1000"
-            value="150"
-            aria-label="Time relative to closest approach"
+            value="350"
+            aria-label="Time in the selected frame"
           /><output id="time" for="clock"></output>
         </div>
       </footer>
@@ -100,28 +114,41 @@
           <button id="shuffle">Resample positions</button><button class="primary" id="apply">Apply</button>
         </div>
       </section>
+      <section id="frames">
+        <p>
+          <strong>Lab</strong> places the observer beside the target. The projectile approaches a target
+          initially at rest.
+        </p>
+        <p>
+          <strong>Center of momentum (CM)</strong> moves with the system. The nuclei approach with equal and
+          opposite momenta. A lighter nucleus moves faster.
+        </p>
+        <p>The camera sets your viewing angle. The frame sets the velocities and clock.</p>
+        <button id="resume" class="primary">Continue</button>
+      </section>
       <section id="explain">
         <p>
-          Impact parameter <i>b</i> measures sideways offset in femtometers (10⁻¹⁵ m). At 1.00× the outlines
-          touch.
+          The impact parameter <i>b</i> measures the sideways offset between incoming paths. At 1× the sharp
+          edges just touch in straight flight.
         </p>
         <p>
-          Spheres follow straight paths. Gold markers shrink to expose the cut. Their sizes are illustrative.
-          Real nuclei have diffuse edges and contract along their motion.
+          Gold outlines identify existing protons and neutrons in the projected overlap. We stop at contact.
+          The geometry cannot predict reaction products.
         </p>
+        <button id="why">Compare reference frames</button>
         <button id="more">What happens next?</button>
-        <!--online--><a href="{{root}}wiki/lab.html">Model and sources ↗</a><!--/online-->
+        <!--online--><a href="{{root}}wiki/lab.html">Methods and limits ↗</a><!--/online-->
       </section>
       <section id="next">
         <p>
-          In the <strong>abrasion</strong> model, a grazing encounter strips nucleons from the overlap.
-          Excited remnants may emit more particles as they cool. That stage is called
-          <strong>ablation</strong>.
+          A glancing collision can strip nucleons from the edges (<strong>abrasion</strong>). The excited
+          remnants may emit additional particles as they cool (<strong>ablation</strong>).
         </p>
         <p>
-          This geometry cannot predict fragments or their paths. The clock reads zero at closest approach in
-          the target frame. One yoctosecond (ys) is 10⁻²⁴ seconds.
+          In a near miss we estimate electric repulsion alone. Strong nuclear forces near the surface can
+          change the angle or break up a nucleus.
         </p>
+        <button id="example">See simulated secondaries</button>
       </section>
       <section id="breakdown">
         <p id="note"></p>
@@ -144,18 +171,17 @@
         </div>
       </section>
       <section id="compare">
-        <p>
-          A 2 cm sheet spans about two trillion iron nuclei. Scrub to follow the purple magnesium fragment.
-        </p>
+        <p>Separate Geant4 run · 56 GeV iron on aluminum. Lab settings do not affect this replay.</p>
         <canvas
           id="slice"
           aria-label="Side projection of iron-56 striking aluminum and producing magnesium-25"
         ></canvas>
-        <input id="record" type="range" value="78" aria-label="Time in recorded wall event" />
-        <p>
-          Fixed Geant4 event · 56 GeV iron on aluminum. Selected tracks projected onto a plane. The lab
-          settings do not change this event.
-        </p>
+        <div id="film">
+          <button id="runWall" aria-label="Play or pause wall replay">▶</button
+          ><input id="record" type="range" value="0" max="1000" aria-label="Time in recorded wall event" />
+        </div>
+        <strong id="total"></strong>
+        <p id="eventText"></p>
         <!--online-->
         <a class="primary" href="{{root}}collisions/?scene=wall&amp;track=340">Follow magnesium-25 in 3D ↗</a>
         <!--/online-->

@@ -1,53 +1,55 @@
 ---
 title: Using the explorers
 nav: Using the explorers
-summary: Controls of the 3D explorer and the spectrum explorer, and the self-contained offline copies.
+summary: A reproducible comparison of orbit averages, point samples and energy spectra, with controls and offline files.
 status: draft
 updated: 2026-12-13
 ---
 
-## Try Probe first
+## Orbit average and point sample
 
-[Follow the ISS](../?v=2&f=iss). Choose **Probe**. The marker on the spacecraft shows
-an average over the ISS orbit. Tap nearby space to sample a single location instead.
-Tap again to move the marker. **Dose & spectra** keeps the panel open as you sample.
-**Done** returns to navigation.
+An estimate for the Space Station can describe the entire orbit or a single point along
+it. The difference matters most where the orbit crosses the [South Atlantic Anomaly](radiation-belts.md).
+Here we vary the sampling location while keeping the radiation and shielding settings fixed.
 
-- **Total dose** is the estimated crew dose equivalent over the selected time behind the
-  indicated shielding. Change the duration in **Dose**. Under steady conditions, doubling
-  the duration doubles the dose.
-- **Flux** counts arrivals per square centimeter per second above each energy threshold.
-  Protons above 100 MeV also count toward the 10 MeV total. Adding those two numbers would
-  count the fastest protons twice. The **Spectra** tab has its own shielding control, so you
-  can compare the incident flux outside the ISS with the crew dose inside.
+1. [Follow the ISS](../?v=2&f=iss) and select **Probe**. The spacecraft marker gives
+   the reference orbit average. Record the time and the proton flux above 10 MeV.
+2. Select nearby space to place the marker at one location. Read the same threshold
+   again. Moving the marker changes the local magnetic field and can change the
+   contribution from trapped protons.
+3. Open **Dose & spectra** to retain the panel while sampling. Record the wall setting
+   separately on each tab. **Done** returns to navigation.
 
-In [the solar storm](../?watch=storm), choose **Probe** to pause the action.
-Select the Sun or a loop to identify it. Once the camera pulls back, sample space
-between the Sun and Earth. One astronomical unit (AU) is roughly the Earth–Sun
-distance. Inside 0.3 AU the model is too uncertain for a local flux reading.
+The **Dose** tab integrates the estimated crew dose equivalent over the selected duration.
+Under steady conditions, doubling the duration doubles the dose. The **Spectra** tab
+reports [flux](reading-the-numbers.md#flux) with its own shielding control. The integral
+above 10 MeV already includes protons above 100 MeV. Subtracting the latter isolates
+the intervening energy band.
 
-The storm peak estimates how many particles cross an area per second at the height
-of the reference event. The animation shows how different particles travel. Counting
-dots on the screen will give a different number.
+## Event peak and travel time
+
+During a [simulated solar storm](../?watch=storm), **Probe** pauses the scene.
+Select the Sun or a loop to identify it. After the camera pulls back, compare light
+travel time near Earth with a location halfway to the Sun. One astronomical unit
+(AU) is approximately the Earth–Sun distance. Below 0.3 AU the explorer withholds
+the local flux estimate.
+
+The peak flux describes the maximum of the reference event. The moving markers show
+[particle propagation](visual-encoding.md#encoding-rules). The number visible in a frame
+cannot recover the event's peak intensity. For a measured time series, use the
+[October 2003 replay](live-space-weather.md#the-october-2003-event).
 
 ## 3D explorer
 
-The [3D explorer](../) opens live, at the present in real time with measured
-[space weather](live-space-weather.md), showing every steady population at one band each. A first
-visit starts on the Sun and flies in to Earth's radiation belts; a later visit opens at Earth with
-a short move in. Any click, scroll or key takes over. Until you dismiss it, a line above the
-timeline says how to move around and offers the tour. The guided tour has eleven stops, about two
-minutes in total, and starts with the present: today's space weather and the timeline, then the
-heliosphere, the solar wind and Parker spiral, galactic cosmic rays, Voyager 1, Jovian electrons,
-the radiation belts and the magnetopause, cosmic-ray access and albedo neutrons, a solar particle
-event, and dose and spectra. At each stop the other populations stay in view, dimmed, and the
-stop's own population steps forward. When the tour ends, the display switches are yours again.
+The [3D explorer](../) starts with the clock running in real time. The Now card identifies
+the available [space weather observations](live-space-weather.md). The first visit
+begins at the Sun and moves toward Earth. Click, scroll or press a key to take control.
+The guided tour introduces the timeline, particle layers and dose calculation. At each
+stop the other populations dim so the selected population remains distinguishable.
 
-**Highlights and glow.** While nobody touches anything, one population in view now and then steps
-forward for a few seconds with its name; clicking the name opens its card. Hovering a name in the
-legend does the same on demand. A bloom makes dense particles glow; a device that cannot keep up
-turns it off by itself. Both are switches under Display, and reduced-motion settings stop the
-highlights and the opening flight.
+Under **Display**, Highlights periodically emphasizes one visible population and Glow
+brightens dense regions. A device with low rendering performance can disable glow
+automatically. Reduced motion suppresses the opening flight and idle highlights.
 
 | Action              | Control                                                                                                   |
 | ------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -63,25 +65,26 @@ highlights and the opening flight.
 | Hide panels         | `H`                                                                                                       |
 | Control reference   | `?`                                                                                                       |
 
-**Deep-space probes.** The last button of the top bar lists Voyager 1 and 2, New Horizons and
-Pioneer 10 and 11, on their JPL Horizons trajectories [@jpl_horizons]. In focus, a probe shows its
-distance from the Sun and from Earth, the one-way light time, its speed and its region of the
-heliosphere; Cruise runs the clock at one day per second. Where Voyager crossed the termination
-shock and the heliopause, the measured dates and distances decide the region [@stone_2005]
-[@stone_2008] [@stone_2013] [@stone_2019]; for the other probes the model's 90 and 122 AU do,
-which are not measurements in those directions. The probe icon is schematic and not to scale. The
-Moon is placed by a low-precision lunar series (about 0.3°); its own effect on the radiation is not
-modeled yet.
+### Spacecraft positions and time
 
-**The timeline.** The bar at the bottom holds the clock. "Live" is the present at real time; a
-pause stops the scene and keeps the view live for ten minutes, and play returns to the present.
-Anywhere else the bar says "Recorded" (this site has measurements for that time, and the Now card
-shows them as they were) or "Modeled" (before our record, in a gap of every feed or in the future),
-with "Go live" beside it. The speed menu runs from real time to five days per second. The date
-opens the time panel: the record of protons, X-rays, Kp and the solar wind over 24 h, 7 d, 30 d or
-all of it, with its storms marked; drag along it to set the clock (the right end is live), or
-Replay a storm from the list. Below are the simulated storms and any date from 1800 to 2050. See
-[live space weather](live-space-weather.md#replays).
+The spacecraft menu lists Voyager 1 and 2, New Horizons and Pioneer 10 and 11 on
+JPL Horizons trajectories [@jpl_horizons]. [Voyager 1](../?v=2&f=voyager1) provides
+an example of distance, one-way light time and speed. **Cruise** advances one day
+per second.
+
+For the Voyagers, we assign the heliospheric region using measured crossings of
+the termination shock and heliopause [@stone_2005] [@stone_2008] [@stone_2013]
+[@stone_2019]. For the other probes we assume boundaries at 90 and 122 AU.
+Spacecraft icons are schematic. The lunar position comes from a low-precision
+series (about 0.3°). The radiation calculation omits lunar shielding.
+
+The timeline distinguishes **Live**, **Recorded** and **Modeled** conditions.
+A pause retains live status for ten minutes. Resuming during that interval
+returns to the present. Select the date for measurement tracks, replay controls
+and simulated events. The clock accepts dates from 1800 to 2050. [Archive coverage](live-space-weather.md#replays)
+varies by instrument.
+
+### Layers and sampling
 
 **Layers.** The Layers button at the top right opens Views (presets that set the populations and
 the camera together) and the populations, grouped as Heliosphere, Solar event and Earth. Each
@@ -117,11 +120,11 @@ to geostationary transfer. The magnetopause and the bow shock are drawn on the s
 Sun; the label at the magnetopause's nose gives its distance in Earth radii, with "live" while the
 solar wind measured at L1 sets it.
 
-**Share.** Share opens the choices: Live (the link opens on whatever is happening when it is
-opened) or This moment (the time on the clock, paused), with or without the camera, place and
-layers, then Copy link or Save image. On a phone Share goes straight to the system share sheet,
-with words that carry their time ("Space weather at 18:31 UTC, 22 Nov 2026: quiet."); More ›
-Share options opens the same choices. Links are always on radiation.space.
+**Sharing a comparison.** Select **This moment** to preserve the clock time or
+**Live** to use current conditions when the link opens. Include the camera, place
+and layers when comparing positions. On phones, **More → Share options** opens
+the detailed controls. A saved image records the rendered view. For numerical
+analysis use the spectrum CSV described below.
 
 **On a phone.** The tab bar holds Layers, Places, Probe, Dose and More. Places has the bodies, the
 deep-space probes with their distance in light hours, the reference orbits with Follow, and Fly
@@ -164,11 +167,14 @@ the event lines are read on the right axis, which has its own range and its own 
 because they are in cm⁻² MeV⁻¹, not per second; the left axis keeps the rates. "Peak flux" is
 not offered for the two 1989 events, which have no peak on record.
 
-**Saving.** The download button beside the species tabs saves the chart as an image (title,
-scenario, legend and date) or the spectrum as CSV: every component on the model's energy grid,
-with the unit of each column. "Copy CSV" copies the bin table, or saves it as a file where the
-clipboard is not available. The address keeps the species tab and the lines you hid, so a copied
-link opens the same view.
+### Exporting a spectrum
+
+The download control saves a labeled chart or a CSV of each component on the model's
+energy grid. **Copy CSV** exports the bin table, which contains integrated values
+rather than differential samples. Include the units, species, orbit or distance,
+event mode, solar conditions and wall depth with any comparison. The chart address
+preserves the selected species and hidden curves. For example, the [iron tab](../explorer/?sp=Fe)
+uses energy per nucleon, while the [proton tab](../explorer/?sp=H) uses energy per proton.
 
 ## Try a collision
 

@@ -23,7 +23,7 @@
       "id": "gcr_radial",
       "name": "Cosmic rays against distance from the Sun",
       "page": "galactic-cosmic-rays",
-      "method": "φ falls linearly with distance, calibrated to a 2.7 %/AU proton gradient at 1.7 GV.",
+      "method": "We decrease φ in two linear segments with a change of slope at 28.8 AU. The inner segment uses a 2.7 %/AU proton gradient at 1.7 GV.",
       "checked_against": "",
       "expect": "Fine from 0.3 to 5 AU, coarse beyond.",
       "refs": ["de_simone_2011"]
@@ -158,7 +158,7 @@
       "id": "shielding",
       "name": "Shielding",
       "page": "shielding",
-      "method": "Geant4 11.4.1 with the QBBC physics list: a spherical aluminum shell under isotropic irradiation, 0.3 to 30 g/cm².",
+      "method": "We use Geant4 11.4.1 with the QBBC physics list for a spherical aluminum shell under isotropic irradiation at seven depths from 0.3 to 100 g/cm².",
       "checked_against": "The MSL/RAD cruise dose, and SHIELDOSE-2 for protons.",
       "expect": "See the validation results.",
       "refs": ["geant4_2003", "geant4_2016", "zeitlin_2013"]

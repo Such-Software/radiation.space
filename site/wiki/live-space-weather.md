@@ -1,19 +1,23 @@
 ---
 title: Live space weather
 nav: Live space weather
-summary: The measured conditions the 3D explorer shows, the dose the model gives for them at three places, the famous storms the archive holds from before our record, where all of it comes from and how far to trust it.
+summary: Measurement cadence, historical storm reconstruction and the conversion of GOES proton observations into estimated dose rates.
 status: draft
-updated: 2026-11-22
+updated: 2026-12-13
 ---
 
 ## What the explorer shows
 
-The [3D explorer](../) opens live: the clock at the present, running in real time. The card at
-the top left (the header on a phone) shows the space weather now: NOAA's storm level as a
-sentence, or "Quiet", with the measured value that sets it; the R, S and G scales; protons,
-X-rays, Kp, the solar wind and Bz, each with its last 24 hours; and the model's dose for the ISS
-crew and for deep space. Clicking the card opens the details: NOAA's forecast, charts of the last
-24 hours, what the model uses, and SWPC's messages. `N` opens and closes them.
+The [3D explorer](../) displays measurements from several instruments alongside
+calculated quantities. GOES satellites measure proton intensity and solar X-rays.
+Ground magnetometers supply the observations for Kp, an index of geomagnetic activity.
+We use these and other inputs to estimate [dose rates](#dose-now). No instrument on
+the ISS supplies the dose shown on the card.
+
+The Now card summarizes the NOAA scales for radio blackouts (R), solar radiation
+storms (S) and geomagnetic storms (G). Open the card or press `N` for the 24-hour
+charts, forecasts, model inputs and messages from NOAA's Space Weather Prediction
+Center (SWPC). The sampling interval and maximum age differ by product.
 
 | Quantity                                  | Instrument and place                   | Cadence      | Shown as stale after |
 | ----------------------------------------- | -------------------------------------- | ------------ | -------------------- |
@@ -25,43 +29,34 @@ crew and for deep space. Clicking the card opens the details: NOAA's forecast, c
 | Interplanetary field B and Bz (GSM)       | L1 monitor active at SWPC [@swpc_rtsw] | 1 min        | 30 min               |
 | Alerts, watches and warnings, last 48 h   | SWPC forecasters [@swpc_alerts]        | as issued    | never                |
 
-Proton flux is in pfu, particles cm⁻² s⁻¹ sr⁻¹. A value older than its limit is dimmed and its
-age is given; it is never presented as current.
+One proton flux unit (pfu) is one particle cm⁻² s⁻¹ sr⁻¹ above the specified energy
+threshold. The last factor is per unit solid angle. To compare with [omnidirectional
+flux](reading-the-numbers.md#flux), we must make an assumption about the directions
+of arrival. We show the age of stale readings and dim them.
 
-The headline is measured. NOAA's published scale levels rule; while that product is late, a level
-is computed from the channel it is defined on (protons for S, X-rays for R, Kp for G
-[@swpc_scales]). When levels on two scales are equal the headline names S first, then G, then R.
+For the headline we use NOAA's published levels when current. If the product is late,
+we apply the scale thresholds to the corresponding proton, X-ray or Kp observations
+[@swpc_scales]. For tied severity levels the display gives priority to S, then G, then R.
 
-Three more series are recorded already, though not shown yet, because NOAA keeps them for a week
-at most (the 1-minute Kp for 6 hours) and a day not recorded is lost [@swpc_data]: the GOES
-proton flux in 13 energy channels from 1 to 404 MeV (the spectrum, not only its integrals), the
-GOES ≥2 MeV electron flux at geostationary orbit, and NOAA's 1-minute estimate of Kp for the
-3-hour interval not yet published. The estimate already sets the Kp of [dose now](#dose-now)
-until the interval's value is published; the other two are there for checking the fitted
-spectrum against its 13 channels and for the outer electron belt.
+We also retain the 13 differential GOES proton channels from 1 to 404 MeV, the ≥2 MeV
+electron flux at geostationary orbit and the preliminary one-minute Kp estimate
+[@swpc_data]. The Kp estimate can fill the interval before the three-hour result
+appears. Observations of electrons at geostationary orbit do not update the trapped
+electron model.
 
 ## What the model takes from it
 
-While the explorer is live, the magnetopause follows the measured solar wind: dynamic pressure
-m_p n v² and IMF Bz replace the slider values [@shue_1997] (see
-[geomagnetic shielding](geomagnetic-shielding.md)). The values are those measured at L1, about
-1.5 million km upstream; the wind reaches Earth 40 to 80 minutes later, and no propagation is
-applied. At a time this site recorded, it follows the wind and field recorded then, and its label
-says "recorded"; with no record at that time, and in the future, it takes the defaults. Moving a
-slider by hand overrides the measurement until the page is reloaded.
+We use the solar-wind dynamic pressure (proton mass × density × speed squared) and
+the north–south magnetic field component Bz to calculate the [magnetopause](geomagnetic-shielding.md)
+[@shue_1997]. The upstream monitor at L1 lies about 1.5 million km from Earth. At
+400 km/s the wind needs about 63 minutes to cover that distance. The live display
+uses the observation time without a propagation delay. Imported OMNI measurements
+already include a shift to the bow shock.
 
-The dose on the card is the model's, labeled so, computed on the server from the measured
-conditions with the same code the page runs, never in the browser (see [dose now](#dose-now)): dose equivalent to the organs
-in mSv per day, for the ISS crew inside the station and for deep space near Earth behind
-10 g/cm² of aluminum. The details list each input the model uses, marked measured, published,
-assumed or not modeled yet, with its source. Until the server's dose is available the card says
-"Dose model unavailable". During a solar radiation storm the card adds the storm's own dose rate
-where the model has the event's measured spectrum, and says "Does not include this storm's
-protons yet." where it does not.
-
-"Adjust inputs" in the details sets φ, the belt model, the solar-wind pressure and Bz for the
-3D view and Dose and spectra; each says who set it, with a way back to the default or
-the measurement. The card's dose does not move with them.
+The Now card reports the server calculation. **Adjust inputs** changes the local 3D
+view, Probe and Dose & spectra. The card retains its original values, providing a
+reference for a controlled comparison. For example, changing wind pressure moves
+the magnetopause while leaving the card's estimated dose unchanged.
 
 | Input                   | Taken from                                                               | Measured                         |
 | ----------------------- | ------------------------------------------------------------------------ | -------------------------------- |
@@ -77,31 +72,34 @@ epoch errs high for the ISS.
 
 ## Replays
 
-The clock can be set to any past moment, and where this site recorded the feeds the card shows
-them as they were: the bar under the view says "Recorded", the card's title gives the time, and
-each condition is the value recorded at or just before it. Where a feed has no record at that
-time (an outage, or before the day this site started recording it) the card says so, and never
-shows an older value as if it were current. Each feed's record starts on its own day: the GOES
-channels, Kp and the solar wind were not all recorded from the same date. Before the record and
-in the future the bar says "Modeled" and the card "No measurements for this time".
+The time panel shows proton intensity, X-rays, Kp and solar wind. Hatching marks
+gaps. The **Recorded** label means at least one feed has a sufficiently recent
+observation at the selected UTC time. Each feed has its own coverage. With no usable
+measurements, or for a future date, the label changes to **Modeled**.
 
-The date in the bar opens the time panel. Its four tracks show the protons, the X-rays, Kp and
-the solar wind over a day, a week, a month or the whole record, hatched where there is none, with
-a marker at each storm (S1, G2 or R3 and above: the record keeps every level). Dragging along the
-tracks sets the clock to that moment; the right end is live. Each storm in the list below them has
-a Replay, which starts the clock an hour before it at five minutes a second. Any date, at the
-foot of the panel, takes a time in UTC, typed as 2003-10-29 06:00 (24-hour).
+### The October 2003 event
 
-A replay shows measured values and the magnetopause they set. The 3D view does not draw measured
-solar protons: its solar-storm particles are the model's reference events, started from the
-simulated storms. While a recorded radiation storm is under way the card says so. The server's
-dose on the card is for the present only, so it is not shown for past times.
+[Open 29 October 2003 at 06:15 UTC](../?v=2&t=20031029T0615Z&p=1). At that time the
+imported GOES record gives 29,500 pfu above 10 MeV [@swpc_sep_list]. Compare that
+five-minute measurement with the [event fluence comparison](validation.md#live-solar-particle-spectra).
+The latter sums a sequence of spectra and depends on the start and end times.
+
+To inspect the rise, open the date in the timeline, select the storm and choose
+**Replay**. The clock starts one hour before onset and advances five simulated
+minutes per second. Selecting a time on a chart moves the clock directly.
+Times entered manually use UTC, for example `2003-10-29 06:00`.
+
+We display historical dose estimates where the derived archive contains a valid
+entry. An entry applies until the next calculation, for at most 75 minutes.
+A recorded proton observation can therefore be available while the dose estimate
+is missing. The moving particles in a [simulated solar storm](../?watch=storm)
+illustrate a reference event. They are independent of the measured time series.
 
 ## Dose now
 
-Every five minutes, after recording the measurements, the job runs this site's model for the
-inputs above at three places, with the same code the explorer runs in the page (its spectra,
-its aluminum shells and its dose to organs 5 g/cm² deep):
+Every five minutes the processing job evaluates the [dose model](dose.md#method)
+at three reference locations using the inputs above. The calculation includes
+transport through aluminum and an additional 5 g/cm² of tissue for organ dose equivalent.
 
 | Place                          | Behind                                                                                    |
 | ------------------------------ | ----------------------------------------------------------------------------------------- |
@@ -109,38 +107,57 @@ its aluminum shells and its dose to organs 5 g/cm² deep):
 | Deep space near Earth, at 1 AU | 10 g/cm² of aluminum                                                                      |
 | Geostationary orbit            | 10 g/cm² of aluminum                                                                      |
 
-The first two travel in the summary the page reads first; geostationary orbit is in the full
-result only.
+The first two locations appear in the initial summary. The full result also includes
+geostationary orbit.
 
-Each place has two parts. The **steady environment**, everything but a solar particle event, is
-given per day: absorbed dose in water at the wall, where a dosimeter would sit (mGy/day), and
-dose equivalent to organs 5 g/cm² deeper (mSv/day); it changes over days, as φ and Kp do. The two
-are taken at different depths, so dividing one by the other does not give a quality factor. **During a solar particle event** its protons are given apart:
-the present rate per hour (µSv/h and µGy/h), from the spectrum measured now, and the dose since
-the event began, added up run by run. A rate is never multiplied out to a day, because an event's
-intensity changes by orders of magnitude within hours.
+| Contribution         | Reported quantity                                                                         | Time convention                     |
+| -------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------- |
+| Steady field         | Absorbed dose in water at the wall (mGy/day) and dose equivalent 5 g/cm² deeper (mSv/day) | Daily rates at current conditions   |
+| Solar particle event | Current absorbed dose rate (µGy/h) and dose equivalent rate (µSv/h)                       | Recomputed as the spectrum changes  |
+| Event accumulation   | Dose since the first observation of the event                                             | Integrated over available intervals |
 
-For the inputs of late November 2026 (φ 908 MV, Kp 2, no event) the model gives the ISS crew
-0.29 mGy/day and 0.46 mSv/day, deep space 0.26 mGy/day and 0.86 mSv/day, and geostationary orbit
-1.2 mGy/day and 1.4 mSv/day. Inside the station's Columbus module, at the wall, passive
-dosimeters measured 0.26 to 0.36 mGy/day in 2012 [@berger_2016], and the DOSTEL telescopes up to
-0.647 mSv/day dose equivalent at the end of May 2016 [@berger_2017].
+Dividing the two steady rates would mix different depths and would give an invalid
+quality factor. Multiplying the current storm rate by 24 hours can also mislead because
+the proton intensity can change by orders of magnitude within hours.
 
-**How far to trust it.** Each number comes with a likely range: 0.7 to 2 times the model value
-for dose equivalent and 0.7 to 1.2 times for absorbed dose, rounded outward. The ranges come
-from the comparisons in the [validation results](validation.md), each made where the detector
-sat: the DOSIS and DOSTEL measurements through the station's shielding distribution
-[@berger_2016] [@berger_2017] and the MSL/RAD instrument in cruise to Mars [@zeitlin_2013]. For
-dose equivalent they point both ways (measured over model 1.05 on the ISS, about 1.2 in cruise),
-and passive dosimeters measured a mean quality factor of 3.1 to 3.3 at one Columbus location
-[@hofstatter_2012] against the model's 1.9 to 2.0, so the range is wide on both sides and no
-direction is claimed. The same factors are applied to the organ value 5 g/cm² deeper, on the
-model's own account of what that tissue stops. No
-measurement checks the solar-particle dose from a live spectrum; its range is wider, spanning
-the spectra the measured points allow (the fit, the points joined, and an upper limit above
-500 MeV taken as a point) before the same factors.
+### Reproducible example
 
-**Limits.**
+We evaluated `doseNow` in `services/ingest/physics.mjs` for 22 November 2026 at
+21:00 UTC with φ = 908 MV, Kp = 2, solar-minimum belt maps and no particle event.
+These are fixed test inputs. The rows compare shielding and location at the same
+time. The extra digits identify the calculation.
+
+| Location            | Absorbed dose at the wall (mGy/day) | Dose equivalent at body depth (mSv/day) |
+| ------------------- | ----------------------------------- | --------------------------------------- |
+| ISS interior        | 0.288                               | 0.463                                   |
+| Deep space at 1 AU  | 0.246                               | 0.855                                   |
+| Geostationary orbit | 1.16                                | 1.46                                    |
+
+For context, passive dosimeters inside the Columbus module measured 0.26 to
+0.36 mGy/day in 2012 [@berger_2016]. DOSTEL reported up to 0.647 mSv/day at the end
+of May 2016 [@berger_2017]. The dates and measurement depths differ from the example.
+The [validation method](validation.md#mean-quality-factor-on-the-space-station) accounts
+for detector response.
+
+### Uncertainty
+
+For steady dose equivalent we report 0.7 to 2 times the model result. For absorbed dose
+the range is 0.7 to 1.2 times the result. We round the bounds outward. These are
+empirical ranges based on [detector comparisons](validation.md), including DOSIS and
+DOSTEL [@berger_2016] [@berger_2017] and MSL/RAD in cruise [@zeitlin_2013].
+
+Measured dose equivalent divided by the model estimate was approximately 1.05 in the
+ISS comparison and 1.2 in cruise. The mean quality factor inferred from passive
+dosimeters at one Columbus location was 3.1 to 3.3 [@hofstatter_2012], compared with
+1.9 to 2.0 in the model. We use the same uncertainty factors for the modeled organ
+value even though the measurements refer to detector locations.
+
+We lack a direct dose measurement for a live solar-particle spectrum. To test sensitivity
+to the spectrum we repeat the calculation with the fitted curve, with the measured
+points joined and with the upper limit above 500 MeV treated as a measurement. We
+apply the same uncertainty factors to the range spanned by these calculations.
+
+### Limitations
 
 - GOES measures from geostationary orbit, looking in two directions. Early in an event the flux
   is not the same in every direction, and four pi times the measured intensity is an
@@ -177,19 +194,17 @@ it was measured or assumed, and what it rests on.
 
 ## How the data reach the page
 
-The browser does not contact NOAA. A job on the server that hosts this site fetches each source
-every five minutes, checks and converts it to one documented format, and writes it under
-`/live/` on this site; the page reads the summary from there once a minute while it is visible.
-The job also appends every new value to a dated archive, the record past conditions are replayed
-from, with hourly and daily summaries of it for long spans and fast clocks. Upstream revisions of values already recorded are not applied. An offline copy
-of the explorer has no live data, and its card says so.
+A server job retrieves the NOAA products every five minutes, checks their format and
+writes normalized records under `/live/`. While visible, the page requests a summary
+once a minute. A faster display refresh does not increase an instrument's sampling
+rate. The self-contained offline copy has no live feeds.
 
-The job also writes the dose now, `latest/derived.json` with every input, place, range and flag,
-and a compact copy in the summary that the page reads first. A history row is added each time an
-input changes, and at least hourly, under `/live/derived/`. The job then runs the same model over
-the past, a little each run: the imported storms, any hours it missed, and all of it again when
-the model changes, so the history is always of the model the site runs today, and each day says
-which revision of the model wrote it.
+We append each observation to a dated archive and retain its original value when the
+source later issues a revision. We store calculated products separately. The full
+result is in `/live/latest/derived.json`. Under `/live/derived/` we record changes in
+the inputs and at least one calculation per hour. A background pass processes imported
+storms, fills missed calculation intervals and recomputes earlier results after model
+changes. The recorded model revision identifies the calculation used for each day.
 
 The job keeps an index of what the archive holds, day by day and feed by feed, with hourly and
 daily summaries (minimum, maximum, mean and last value) for long charts and fast replay. It also
@@ -204,7 +219,7 @@ definitive data correct.
 
 ## The storm library
 
-The archive also holds famous storms from before our record began. The same job imports them, a
+We extend the observation record with selected historical events. The same job imports them, a
 little each run, from the public archives that keep the measurements: NOAA's National Centers for
 Environmental Information for GOES [@ncei_goes_sem] [@ncei_goesr_l2], GFZ Potsdam for the
 definitive Kp [@gfz_kp] and NASA's OMNI for the solar wind [@omni_hro]. An imported day has the
@@ -218,7 +233,9 @@ MeV at 06:15 UTC on 29 October 2003, and 844 and 1,490 pfu on 8 and 11 September
 minutes [@swpc_sep_list]. For October 1989 the list gives a rounded 40,000 pfu; GOES-7 recorded
 42,200 in the same five minutes.
 
-Some values are ours, not the archive's, and are labeled as such where they are stored:
+### Reconstruction of historical channels
+
+We label the following derived quantities in the archive.
 
 - **Protons above 500 MeV before GOES-16.** NOAA published no such integral then; it is summed
   from the HEPAD channels above 500 MeV. At quiet times it reads about 0.09 pfu, where GOES-16 and
@@ -244,16 +261,16 @@ Some values are ours, not the archive's, and are labeled as such where they are 
   is one storm, not dozens. G levels are not derived from imported Kp yet (see the storm episodes in the developer
   notes).
 
-Once a storm is imported, the job computes its dose now as if it had been running then: every
-five minutes while the protons were above NOAA's event threshold, about hourly otherwise, with
-the spectrum fitted to that moment's GOES channels, φ of that month, and GFZ's definitive Kp
-[@gfz_kp]. The dose since each event began is counted from the first five minutes the event
-was seen; a stretch of more than 15 minutes without a spectrum to fit is left out of it and
-flagged. Summed up to the flare that began the next ground level enhancement, the spectra fitted
-in October 1989 and October 2003 come within 0.78 to 1.23 times the published event fits the
-model's presets use, which is a check of the live fit itself; summed over NOAA's whole event,
-which runs on through the later enhancements, they are 1.5 to 1.8 times the fit for October 1989
-and 0.92 to 1.46 times for October 2003 (see the [validation results](validation.md)).
+### Historical dose calculation
+
+For an imported storm we fit the GOES proton spectrum at five-minute intervals while
+the proton flux exceeds the event threshold. Outside the event we evaluate the steady
+environment approximately hourly. We use φ for the corresponding month and definitive
+Kp from GFZ [@gfz_kp]. A gap longer than 15 minutes without a usable spectrum interrupts
+the event integral. We flag the missing interval and omit it from the accumulated dose.
+
+The [comparison with published fluences](validation.md#live-solar-particle-spectra)
+shows the sensitivity to the end time chosen for each event.
 
 {{storm-library}}
 

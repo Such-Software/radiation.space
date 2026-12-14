@@ -1,4 +1,4 @@
-// Teaching geometry only. The two sharp spheres travel on straight lines. Color the
+// Teaching geometry only. The overlap test uses straight incoming lines. Color the
 // nucleon centers in the swept volume, as in the geometric limit of abrasion.
 // No nucleon scattering, transmission, excitation, evaporation or fragment yields.
 // https://journals.aps.org/prc/abstract/10.1103/PhysRevC.19.826
@@ -30,6 +30,8 @@ const massU = {
   N14: 14.00307400443,
   Si28: 27.97692653465,
 };
+const restEnergy = (key) => massU[key] * 0.931494104 - nuclei[key].z * 0.000510999;
+const COULOMB = 0.001439965; // alpha * hbar * c in GeV fm
 const C = 299792458 * 1e15; // fm/s
 
 // Mulberry32 with a separate stream per side. Changing the other ion, the
@@ -81,8 +83,8 @@ function side(key, seed, dy, otherRadius) {
  *
  * gevPerN is kinetic energy per projectile nucleon in the target frame. Speed
  * is in fm/s. crossingTime is the time in seconds to travel a fixed distance
- * 2(Rp+Rt), even on a miss. The drawing keeps spherical rest-frame shapes at
- * every energy. This reference interval is not a reaction lifetime.
+ * 2(Rp+Rt), even on a miss. These are rest-frame shapes. motion() gives their
+ * longitudinal contraction for a selected frame. This reference interval is not a reaction lifetime.
  */
 export function encounter(projectileKey, targetKey, offset, gevPerN, seed = 1) {
   for (const key of [projectileKey, targetKey]) {
@@ -98,7 +100,7 @@ export function encounter(projectileKey, targetKey, offset, gevPerN, seed = 1) {
     t = nuclei[targetKey];
   const radii = p.r + t.r;
   const b = offset * radii;
-  const restGeV = massU[projectileKey] * 0.931494104 - p.z * 0.000510999;
+  const restGeV = restEnergy(projectileKey);
   const k = gevPerN / (restGeV / p.a);
   const gamma = 1 + k;
   // Equivalent to sqrt(1 - gamma^-2), without cancellation at low energy.
@@ -121,10 +123,153 @@ export function encounter(projectileKey, targetKey, offset, gevPerN, seed = 1) {
 // Straight-line Coulomb impulse, target initially at rest. Integrate the
 // transverse force k Z1 Z2 b / (b² + v²t²)^(3/2) and divide by the incident
 // momentum. beta p c = K (1 + 1/gamma). Valid only as a small-angle scale.
-// No correction to the drawn paths, no nuclear forces, no recoil iteration.
+// First-order lab estimate. motion() also rotates the outgoing CM momenta.
 export function coulombDegrees({ offset, b, projectile, target, gamma, gevPerN }) {
   if (offset <= 1) return null;
-  const betaPc = gevPerN * 1000 * projectile.a * (1 + 1 / gamma);
-  const angle = (2 * 1.439965 * projectile.z * target.z) / (b * betaPc);
+  const betaPc = gevPerN * projectile.a * (1 + 1 / gamma);
+  const angle = (2 * COULOMB * projectile.z * target.z) / (b * betaPc);
   return (angle * 180) / Math.PI;
+}
+
+// The maximum common X reach lies in the Z=0 plane. At each transverse
+// ordinate the two ellipsoid half-chords add. Their sum is strictly concave,
+// so the sign of its derivative brackets a unique maximum.
+function contactDistance(rp, rt, b, cp, ct) {
+  if (b >= rp + rt) return 0;
+  if (b === 0) return rp * cp + rt * ct;
+  let lo = Math.max(0, b - rp);
+  let hi = Math.min(rt, b);
+  const chord = (radius, y) => Math.sqrt(Math.max(0, (radius - y) * (radius + y)));
+  for (let i = 0; i < 55; i++) {
+    const y = (lo + hi) / 2;
+    if (cp * (b - y) * chord(rt, y) > ct * y * chord(rp, b - y)) lo = y;
+    else hi = y;
+  }
+  const y = (lo + hi) / 2;
+  return cp * chord(rp, b - y) + ct * chord(rt, y);
+}
+
+// Initial signed velocities along X, followed by asymptotic outgoing velocities.
+const incoming = (beta, gamma) => ({ beta, speed: beta * C, gamma, contraction: 1 / gamma });
+
+// To first order the transverse force has profile (1 + (t/w)^2)^(-3/2).
+// Its twice-integrated, normalized displacement is (t + hypot(t,w))/2.
+// Interpolate the incoming/outgoing four-velocities using this displacement
+// in a common affine parameter with scale tau. Eliminating that parameter
+// gives w = tau*sqrt(gamma_in*gamma_out) in observer time. This keeps the
+// two frames related by a Lorentz boost, including simultaneity and recoil.
+// Only the asymptotes describe elastic momenta. This smooth bend omits
+// longitudinal time delay and does not solve the full two-body field problem.
+function trajectory(initial, y, tau, outX = initial.beta, outY = 0, outGamma = initial.gamma) {
+  const dx = outX - initial.beta;
+  const width = tau * Math.sqrt(initial.gamma * outGamma);
+  return (t) => {
+    const h = Math.hypot(t, width);
+    const shift = width === 0 ? 0 : t < 0 ? (width * width) / (2 * (h - t)) : (t + h) / 2;
+    const f = width === 0 ? 0 : shift / h;
+    const contraction = Math.sqrt(
+      (1 - f) / initial.gamma ** 2 + f / outGamma ** 2 + f * (1 - f) * (dx * dx + outY * outY),
+    );
+    return {
+      x: C * (initial.beta * t + dx * shift),
+      y: y + C * outY * shift,
+      z: 0,
+      vx: C * (initial.beta + dx * f),
+      vy: C * outY * f,
+      vz: 0,
+      contraction,
+      gamma: 1 / contraction,
+    };
+  };
+}
+
+/**
+ * 'lab' is the initial target rest frame. 'cm' is a boost along X, with
+ * zero incoming total momentum. Both use the nominal target center at t=0
+ * as their origin. The incoming projectile asymptote has Y=b. Time zero is
+ * closest approach on the undeflected paths. Lengths in fm, times in s.
+ *
+ * at((u - 0.5) * duration) spans three summed radii either side of zero in
+ * unperturbed relative X. The closing rate in one frame is a coordinate
+ * difference, not the speed measured by either ion. Stop overlapping paths
+ * at contactTime. Later samples extrapolate free motion only. For oblique
+ * encounters the first pair of touching points is frame dependent.
+ * angle is the CM deflection in radians. projectileAngle is the asymptotic
+ * deflection in the chosen frame. Both are null outside the miss model.
+ *
+ * CM kinematics from https://pdg.lbl.gov/2020/mobile/reviews/pdf/rpp2020-rev-kinematics-m.pdf
+ * Transverse impulse from https://arxiv.org/pdf/hep-ph/9804348 (sec. 2).
+ * For a miss, ignore screening, excitation, nuclear forces and diffuse edges.
+ * The sharp cutoff at tangency is a convention. Near grazing it cannot
+ * predict whether nuclei interact. No correction to the contact threshold.
+ */
+export function motion(event, frame = 'lab') {
+  if (frame !== 'lab' && frame !== 'cm') throw new RangeError('Frame must be lab or cm');
+  const { projectile: p, target: t, b, beta, gamma, offset } = event;
+  const mp = restEnergy(p.key),
+    mt = restEnergy(t.key);
+  const labEnergy = gamma * mp;
+  const labMomentum = beta * labEnergy; // p c in GeV
+  const cmEnergy = Math.sqrt(mp ** 2 + mt ** 2 + 2 * mt * labEnergy);
+  const boostBeta = labMomentum / (labEnergy + mt);
+  const boostGamma = (labEnergy + mt) / cmEnergy;
+  const pcm = (labMomentum * mt) / cmEnergy;
+  const ep = Math.hypot(mp, pcm),
+    et = Math.hypot(mt, pcm);
+  const cm = frame === 'cm';
+  const projectile = cm ? incoming(pcm / ep, ep / mp) : incoming(beta, gamma);
+  const target = cm ? incoming(-pcm / et, et / mt) : incoming(0, 1);
+  const closing = projectile.speed - target.speed;
+  const duration = (6 * (p.r + t.r)) / closing;
+  const contactTime =
+    offset > 1
+      ? null
+      : offset === 1
+        ? 0
+        : -contactDistance(p.r, t.r, b, projectile.contraction, target.contraction) / closing;
+
+  // First-order transverse impulse is unchanged by a longitudinal boost.
+  // Rotate equal and opposite CM momenta. Boost only their changes to
+  // avoid subtracting two large numbers for the initially resting target.
+  const kick = offset > 1 ? (2 * COULOMB * p.z * t.z) / (b * beta) : 0; // GeV
+  // Decline the approximation above 10% transverse momentum transfer.
+  // This numerical limit is a modeling choice, not a physical boundary.
+  const curved = offset > 1 && kick / pcm <= 0.1;
+  const mode = offset <= 1 ? 'overlap' : curved ? 'coulomb' : 'outside-limit';
+  const angle = curved ? Math.asin(kick / pcm) : null;
+  let projectileAngle = null;
+  let pathP = trajectory(projectile, b, 0),
+    pathT = trajectory(target, 0, 0);
+  if (curved) {
+    const dp = -2 * pcm * Math.sin(angle / 2) ** 2;
+    const dpx = cm ? dp : boostGamma * dp;
+    const dE = cm ? 0 : boostBeta * dpx;
+    const px = (cm ? pcm : labMomentum) + dpx;
+    const tx = (cm ? -pcm : 0) - dpx;
+    const pEnergy = (cm ? ep : labEnergy) + dE;
+    const tEnergy = (cm ? et : mt) - dE;
+    const tau = b / (gamma * beta * C);
+    projectileAngle = Math.atan2(kick, px);
+    pathP = trajectory(projectile, b, tau, px / pEnergy, kick / pEnergy, pEnergy / mp);
+    pathT = trajectory(target, 0, tau, tx / tEnergy, -kick / tEnergy, tEnergy / mt);
+  }
+  return {
+    frame,
+    projectile,
+    target,
+    boostBeta,
+    boostGamma,
+    mode,
+    curved,
+    angle,
+    projectileAngle,
+    contactTime,
+    start: -duration / 2,
+    end: duration / 2,
+    duration,
+    at(t) {
+      if (!Number.isFinite(t)) throw new RangeError('Time must be finite in seconds');
+      return { projectile: pathP(t), target: pathT(t) };
+    },
+  };
 }

@@ -1,4 +1,5 @@
-import { encounter, nuclei, coulombDegrees } from '../../collisions/src/abrasion.js';
+import { encounter, nuclei, motion } from '../../collisions/src/abrasion.js';
+import tally from '../../../site/static/tallies/wall.json';
 import { drawWall } from './wall.js';
 import { createView } from './scene.js';
 const $ = (id) => document.getElementById(id);
@@ -26,7 +27,11 @@ let model = encounter(
   Number(energy.value),
   seed,
 );
-let beam = params.get('view') === 'beam',
+const camera = $('view');
+camera.value = params.get('view') || 'orbit';
+if (!camera.value) camera.value = 'orbit';
+let observer = params.get('frame') === 'cm' ? 'cm' : 'lab',
+  path = motion(model, observer),
   selected = -1,
   only = false,
   running = false,
@@ -48,7 +53,7 @@ function toggle() {
     save();
     return;
   }
-  if (beam) changeView(false);
+  selected = -1;
   if (time() === 1) clock.value = 0;
   running = true;
   elapsed = clock.valueAsNumber;
@@ -67,9 +72,12 @@ function save() {
     energy: model.gevPerN,
     seed,
     t: time(),
-    view: beam ? 'beam' : 'side',
+    view: camera.value,
+    frame: observer,
   }))
     url.searchParams.set(k, v);
+  if (dialog.open && !$('compare').hidden) url.searchParams.set('replay', 'wall');
+  else url.searchParams.delete('replay');
   history.replaceState(null, '', url);
 }
 function pick(i) {
@@ -81,24 +89,107 @@ function pick(i) {
   request();
 }
 const view = createView($('stage'), request, pick);
-function changeView(end) {
-  stop();
-  beam = end;
-  view.reset(end);
-  $('view').textContent = beam ? 'Side view' : 'Beam view';
+function changeView() {
+  view.reset(camera.value);
   save();
   request();
+}
+let explained = false;
+try {
+  explained = localStorage.getItem('lab-frames') === 'seen';
+} catch {}
+function explainFrames() {
+  explained = true;
+  try {
+    localStorage.setItem('lab-frames', 'seen');
+  } catch {}
+  modal('frames', 'Why two frames?');
+}
+for (const key of ['lab', 'cm'])
+  $(key).onclick = () => {
+    if (observer === key) return;
+    observer = key;
+    path = motion(model, key);
+    if (!explained) explainFrames();
+    save();
+    request();
+  };
+$('why').onclick = explainFrames;
+$('resume').onclick = () => dialog.close();
+function describe(b, count, p, q) {
+  const u = time(),
+    done = u === 1;
+  const title = b === 0 ? 'Head-on' : b === 1 ? 'Tangency' : b > 0.72 ? 'Grazing' : 'Abrasion';
+  if (b > 1) {
+    const angle = path.curved ? String(+((path.projectileAngle * 180) / Math.PI).toPrecision(3)) + '°' : null;
+    return [
+      'Near miss',
+      angle
+        ? u < 0.38
+          ? 'Positive nuclei repel. Estimated projectile deflection ≈ ' + angle
+          : u < 0.65
+            ? 'Coulomb repulsion bends both paths. Nuclear forces omitted.'
+            : 'Outgoing bend ≈ ' + angle + ' from electric forces alone.'
+        : 'Deflection exceeds the small-angle model. Paths shown straight.',
+    ];
+  }
+  if (b === 1)
+    return [
+      title,
+      done
+        ? 'Sharp surfaces touch. Real nuclear edges are diffuse.'
+        : 'Edges just brush. Geometry gives no scattering angle.',
+    ];
+  if (!count) return [title, 'The narrow overlap misses every sampled nucleon center.'];
+  if (done)
+    return [
+      'First contact',
+      b === 0
+        ? 'Both nuclei may fragment. Replay shows a separate event.'
+        : b > 0.72
+          ? 'Nuclear forces can deflect or fragment either nucleus.'
+          : 'Edges may break away. Replay shows a separate event.',
+    ];
+  if (u > 0.66)
+    return [
+      title,
+      b === 0
+        ? 'A central impact can break both nuclei apart.'
+        : b > 0.72
+          ? 'Electric and nuclear forces both affect the outgoing angle.'
+          : 'Abrasion can strip nucleons from both nuclear surfaces.',
+    ];
+  if (u > 0.33)
+    return [
+      title,
+      p.participants.a +
+        ' from ' +
+        symbol(p.key) +
+        ' and ' +
+        q.participants.a +
+        ' from ' +
+        symbol(q.key) +
+        ' line up.',
+    ];
+  return [
+    title,
+    b === 0
+      ? 'Centers align. Gold rims mark nucleons in both projections.'
+      : 'Gold rims mark existing nucleons in the projected overlap.',
+  ];
 }
 function symbol(key) {
   return key.replace(/(\d+)/, '-$1');
 }
 function render(now) {
   frame = 0;
+  const begin = 0.7 * path.start,
+    end = path.contactTime ?? 0.7 * path.end;
   if (running) {
     const step = Math.min(80, now - last);
     last = now;
-    // One second on screen represents 10 yoctoseconds in the target frame.
-    elapsed += (step * 1e-26 * 1000) / (1.4 * model.crossingTime);
+    // Normalize the approach duration across energies. The frame clock gives physical time.
+    elapsed += step / (path.curved ? 12 : 8);
     clock.value = Math.round(elapsed);
     if (time() >= 1) {
       stop();
@@ -114,41 +205,25 @@ function render(now) {
     'aria-valuetext',
     model.b.toFixed(2) + ' femtometers, ' + b.toFixed(2) + ' times the sum of radii',
   );
-  const ys = (time() - 0.5) * 1.4 * model.crossingTime * 1e24;
-  $('time').value = (ys > 0 ? '+' : '') + ys.toFixed(1) + ' ys';
-  clock.setAttribute('aria-valuetext', ys.toFixed(1) + ' yoctoseconds from closest approach');
+  const instant = begin + (end - begin) * time();
+  const ys = (instant - (path.contactTime ?? 0)) * 1e24;
+  for (const key of ['lab', 'cm']) $(key).setAttribute('aria-pressed', observer === key);
+  $('time').value = (ys > 0.05 ? '+' : '') + (Math.abs(ys) < 0.05 ? 0 : ys).toFixed(1) + ' ys';
+  clock.setAttribute(
+    'aria-valuetext',
+    ys.toFixed(1) + ' yoctoseconds from ' + (b > 1 ? 'nominal closest approach' : 'contact'),
+  );
   for (const r of [offset, clock])
     r.style.setProperty('--progress', (100 * r.valueAsNumber) / Number(r.max) + '%');
-  $('counts').textContent = count + '/' + (p.a + q.a) + ' in path';
-  $('phase').textContent = beam
-    ? 'Beam view'
-    : b > 1
-      ? 'Near miss'
-      : b === 1
-        ? 'Just touching'
-        : b === 0
-          ? 'Head-on pass'
-          : time() > 0.54 && count
-            ? 'Spectator view'
-            : b > 0.72
-              ? 'Grazing pass'
-              : 'Nuclear abrasion';
+  $('counts').textContent = count + '/' + (p.a + q.a) + ' aligned';
+  const [title, hint] = describe(b, count, p, q);
+  $('phase').textContent = title;
   $('hint').textContent =
     only === 'outside'
-      ? 'Spectators only. Final fragments are unknown.'
+      ? 'Spectators only. Their final fragments are unknown.'
       : only
-        ? 'Only projected participants are visible.'
-        : b >= 1
-          ? b === 1
-            ? 'The model outlines touch without overlapping.'
-            : 'Electric deflection ≈ ' + coulombDegrees(model).toPrecision(2) + '°. Paths drawn straight.'
-          : !count
-            ? 'Overlap contains no sampled centers.'
-            : beam
-              ? 'Gold rings mark centers inside both disks.'
-              : time() > 0.5
-                ? 'Gold dots expose the cut. Debris omitted.'
-                : 'Gold marks the path overlap. Geometry only.';
+        ? 'Only nucleons in the projected overlap are visible.'
+        : hint;
   if (selected >= 0) {
     const side = selected < p.a ? p : q;
     const n = side.nucleons[selected < p.a ? selected : selected - p.a];
@@ -160,15 +235,17 @@ function render(now) {
       (n.participant ? 'Participant' : 'Spectator');
   }
 
-  view.draw(model, time(), selected, only);
+  view.draw(model, path, begin, end, instant, selected, only);
 }
 function changeModel(p, q, e) {
   model = encounter(p, q, offset.valueAsNumber / 100, e, seed);
+  path = motion(model, observer);
   if (!model.projectile.participants.a && !model.target.participants.a) only = false;
   request();
 }
 function modal(id, title) {
   stop();
+  save();
   for (const s of dialog.querySelectorAll('section')) s.hidden = s.id !== id;
   $('heading').textContent = title;
   if (!dialog.open) dialog.showModal();
@@ -197,6 +274,7 @@ $('shuffle').onclick = () => {
   preview();
 };
 $('apply').onclick = () => {
+  if (time() === 1) clock.value = 0;
   seed = pendingSeed;
   selected = -1;
   only = false;
@@ -206,16 +284,57 @@ $('apply').onclick = () => {
 };
 $('limits').onclick = () => modal('explain', 'Model limits');
 $('more').onclick = () => modal('next', 'Beyond geometry');
+let wallTick = 0;
 function wallFrame() {
-  const r = $('record');
-  r.style.setProperty('--progress', r.value + '%');
-  r.setAttribute('aria-valuetext', drawWall($('slice'), r.valueAsNumber / 100).toFixed(3) + ' nanoseconds');
+  const r = $('record'),
+    u = r.valueAsNumber / 1000;
+  r.style.setProperty('--progress', u * 100 + '%');
+  const t = drawWall($('slice'), u);
+  r.setAttribute('aria-valuetext', t.toFixed(3) + ' nanoseconds');
+  $('total').textContent =
+    tally.timesNs.filter((v) => v <= t).length.toLocaleString('en-US') + ' secondaries so far';
+  $('eventText').textContent =
+    t < tally.impactNs
+      ? 'Ionization frees electrons before iron strikes a nucleus.'
+      : u < 0.58
+        ? '38 direct products include magnesium-25 and eight neutrons.'
+        : 'Only selected tracks appear. The count includes later generations and short tracks.';
 }
-$('wall').onclick = () => {
+function pauseWall() {
+  cancelAnimationFrame(wallTick);
+  wallTick = 0;
+  $('runWall').textContent = '▶';
+}
+function playWall() {
+  if (wallTick) return pauseWall();
+  const r = $('record');
+  if (r.valueAsNumber === 1000) r.value = 0;
+  const start = performance.now() - r.valueAsNumber * 10;
+  $('runWall').textContent = 'Ⅱ';
+  function advance(now) {
+    r.value = (now - start) / 10;
+    wallFrame();
+    if (r.valueAsNumber === 1000) pauseWall();
+    else wallTick = requestAnimationFrame(advance);
+  }
+  wallTick = requestAnimationFrame(advance);
+}
+$('wall').onclick = $('example').onclick = () => {
   modal('compare', 'ISS wall model');
+  $('record').value = 0;
+  wallFrame();
+  save();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) playWall();
+};
+dialog.onclose = () => {
+  pauseWall();
+  save();
+};
+$('runWall').onclick = playWall;
+$('record').oninput = () => {
+  pauseWall();
   wallFrame();
 };
-$('record').oninput = wallFrame;
 new ResizeObserver(() => {
   if (dialog.open && !$('compare').hidden) wallFrame();
 }).observe($('slice'));
@@ -254,23 +373,33 @@ for (const [button, group] of [
     dialog.close();
     request();
   };
+let restart = false;
 offset.oninput = () => {
+  restart ||= running;
+  if (restart || time() === 1) clock.value = 0;
+  selected = -1;
   stop();
   only = false;
   changeModel(model.projectile.key, model.target.key, model.gevPerN);
 };
 clock.oninput = () => {
   stop();
-  if (beam) changeView(false);
+  selected = -1;
   request();
 };
-offset.onchange = clock.onchange = save;
+offset.onchange = () => {
+  save();
+  if (restart) toggle();
+  restart = false;
+};
+clock.onchange = save;
 $('play').onclick = toggle;
-$('view').onclick = () => changeView(!beam);
+camera.onchange = changeView;
 $('reset').onclick = () => {
   selected = -1;
   only = false;
-  changeView(false);
+  camera.value = 'orbit';
+  changeView();
 };
 document.addEventListener('keydown', (e) => {
   if (dialog.open || e.target.closest('input,button,a,select')) return;
@@ -283,7 +412,12 @@ document.addEventListener('keydown', (e) => {
   if (e.key === '-') view.zoom(1 / 1.2);
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) stop();
+  if (document.hidden) {
+    stop();
+    pauseWall();
+  }
 });
-changeView(beam);
+stop();
+changeView();
+if (params.get('replay') === 'wall') $('wall').click();
 document.fonts.ready.then(request);

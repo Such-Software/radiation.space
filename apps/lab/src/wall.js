@@ -14,8 +14,14 @@ export function drawWall(canvas, fraction) {
   canvas.width = Math.round(w * ratio);
   canvas.height = Math.round(h * ratio);
   ctx.scale(ratio, ratio);
-  const t = wall.impactNs - 0.11 + 0.37 * fraction;
-  const scale = h / 0.1;
+  // Hold on the first nuclear reaction, then widen the projection as products separate.
+  const late = Math.max(0, (fraction - 0.8) / 0.2);
+  const t =
+    wall.impactNs -
+    0.11 * Math.max(0, 1 - fraction / 0.3) +
+    0.18 * Math.max(0, Math.min(1, (fraction - 0.48) / 0.32)) +
+    (4 - wall.impactNs - 0.18) * late;
+  const scale = h / (0.1 + 1.3 * late);
   const x = (v) => w / 2 + v * scale,
     y = (v) => h * 0.34 - v * scale;
   const top = y(wall.wall.thicknessM / 2),
