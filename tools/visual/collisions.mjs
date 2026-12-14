@@ -99,6 +99,11 @@ try {
     };
     await page.goto(server.url + 'collisions/');
     await page.evaluate(() => document.fonts.ready);
+    const cue = () => page.locator('#play').evaluate((el) => getComputedStyle(el).animationName);
+    assert.equal(await cue(), 'invite-play');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal(await cue(), 'none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     for (const id of ['wall', 'atmosphere']) {
       await page.click('#' + id);
       await test(id);
@@ -116,6 +121,7 @@ try {
       }
       await page.click('#play');
       assert.equal(await page.textContent('#clock'), 'Approach');
+      assert.equal(await cue(), 'none');
       await page.waitForFunction(() => +document.querySelector('input[type=range]').value > 25);
       await page.click('#play');
       await test('paused');

@@ -3,7 +3,7 @@ title: Particle transport in air and aluminum
 nav: Cosmic ray collisions
 summary: Compare four incoming particles in air and aluminum. Follow a single track, rewind a collision or watch an entire shower.
 status: stable
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 ## Event selection and playback
@@ -12,7 +12,9 @@ updated: 2026-12-13
 
 Choose **ISS wall** or **Atmosphere**. Pick Iron-56, Proton, Helium-4 or Gamma ray to
 start a replay. If you prefer reduced motion, press **Play** when ready.
-Each bright point follows one particle. The trail shows where it has been.
+Each bright point follows one particle. We extend the incoming trail to the edge
+of the view to show the arrival direction. The simulation begins at time zero,
+after the illustrated approach.
 
 The colored line connects the name of a process to the spot where it happens.
 Choose the name to pause for an explanation. From there, choose a particle to follow.

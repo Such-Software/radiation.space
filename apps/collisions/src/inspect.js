@@ -64,7 +64,7 @@ export function picker(mesh, camera, uniforms) {
       const start = a.getW(i),
         end = b.getW(i),
         group = groupId.getX(i);
-      if (time < start || (start < 0 && time >= 0)) continue;
+      if (time < start) continue;
       if (uniforms.historyOn?.value) {
         if (role.getX(i) === 0) continue;
       } else if (
@@ -75,10 +75,15 @@ export function picker(mesh, camera, uniforms) {
         continue;
       p.set(a.getX(i) * s, a.getY(i), a.getZ(i) * s, 1);
       q.set(b.getX(i) * s, b.getY(i), b.getZ(i) * s, 1);
-      if (time < end) q.lerp(p, (end - time) / (end - start));
+      if (start < 0) {
+        const entry = mesh.material.uniforms.entry.value;
+        if (entry.x <= entry.y) continue;
+        p.y = entry.x;
+        q.y = entry.y;
+      } else if (time < end) q.lerp(p, (end - time) / (end - start));
       p.applyMatrix4(matrix);
       q.applyMatrix4(matrix);
-      if (p.w < 0.01 || q.w < 0.01) continue;
+      if (p.w < 0.005 || q.w < 0.005) continue;
       const dx = ((q.x / q.w - p.x / p.w) * w) / 2,
         dy = ((p.y / p.w - q.y / q.w) * h) / 2;
       const rx = x - ((1 + p.x / p.w) * w) / 2,

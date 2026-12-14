@@ -938,6 +938,26 @@ main[inert] {
   display: block;
 }
 @media (prefers-reduced-motion: no-preference) {
+  #play.invite {
+    animation: invite-play 1.6s ease-out 2s 3;
+  }
+  @keyframes invite-play {
+    0% {
+      box-shadow:
+        0 0 0 0 #76f0cd99,
+        0 0 0 0 #76f0cd00;
+    }
+    32% {
+      box-shadow:
+        0 0 0 6px #76f0cd42,
+        0 0 22px 2px #76f0cd55;
+    }
+    100% {
+      box-shadow:
+        0 0 0 15px #76f0cd00,
+        0 0 0 0 #76f0cd00;
+    }
+  }
   #pairSketch .incoming {
     animation: beam 3s linear infinite;
   }

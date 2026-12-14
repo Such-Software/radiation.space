@@ -7,11 +7,15 @@ updated: 2026-12-14
 ---
 
 [Replay iron event 88](../lab/?mode=events&run=Fe56-1&event=88&view=side&t=1).
-The incoming iron nucleus has a sideways offset of **0.49 fm** relative to
-the aluminum center. The reaction releases **31 free neutrons**.
-In [event 8](../lab/?mode=events&run=Fe56-1&event=8&view=side&t=1), the offset
-is **7.12 fm** and the reaction releases **none**. Both iron nuclei carry
-56 GeV of kinetic energy.
+For this nearly head-on encounter, Geant4 sampled an impact parameter of
+**0.49 fm**. The reaction released **31 free neutrons**.
+In [event 8](../lab/?mode=events&run=Fe56-1&event=8&view=side&t=1),
+Geant4 sampled **7.12 fm**, a grazing encounter. The reaction released **no
+free neutrons**. Both incident iron nuclei carried 56 GeV of kinetic energy.
+
+We recorded the two transverse coordinates from the accepted simulation
+attempt and calculated the offset from them. The neutron count played no
+part in that calculation.
 
 Choose **Offset** in the reaction viewer to compare each example with other
 reactions at similar offsets.

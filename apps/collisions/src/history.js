@@ -51,7 +51,20 @@ export function chainClock(event, path) {
   };
 }
 
+// Before t=0 the entry is illustrative. Match the slope of the first saved
+// step at the join, keeping the leader and the luminous head in lockstep.
+export const lead = 0.13;
+export function entryHeight(event, u) {
+  const [start, next] = event.tracks[0].points;
+  const f = Math.min(1, Math.max(0, -u / lead));
+  // A reciprocal approach starts beyond even the widest camera view.
+  const distance = event.id === 'atmosphere' ? 18000 : 0.52;
+  const slope = ((start[2] - next[2]) * lead * event.durationNs) / (next[0] - start[0]);
+  return start[2] + f * (slope + (distance * f) / Math.max(0.01, 1 - f));
+}
+
 export function samplePath(event, path, u) {
+  if (u < 0 && path[0] === 0) return [0, entryHeight(event, u), 0];
   const time = u * event.durationNs;
   let index = path[0];
   for (const next of path) if (event.tracks[next].points[0][0] <= time) index = next;

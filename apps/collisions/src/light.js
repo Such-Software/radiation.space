@@ -1,9 +1,10 @@
 import * as T from 'three';
+import { entryHeight, lead } from './history.js';
 import { family, colors, examples } from './tracks.js';
 
 // Screen-space ribbons with a soft halo. Each instance is one step in the transport
 // history. All temporal state is derived from the clock, even on a backward seek.
-export const lead = 0.13;
+
 export function ribbons(event, scale, uniforms, guided) {
   const g = new T.InstancedBufferGeometry();
   const quad = new T.PlaneGeometry(2, 2);
@@ -19,7 +20,7 @@ export function ribbons(event, scale, uniforms, guided) {
     // The offscreen approach is an illustration before the recorded clock starts.
     const pts = track.parent
       ? track.points
-      : [[-lead * event.durationNs, 0, track.points[0][2] + 0.83 / scale, 0], ...track.points];
+      : [[-lead * event.durationNs, 0, entryHeight(event, -lead), 0], ...track.points];
     const col = new T.Color(colors[family(track.species)]).convertLinearToSRGB();
     const power = track.parent === 0 ? 2.4 : Math.min(1.3, 0.54 + Math.log10(1 + track.energyMeV) * 0.18);
     for (let i = 1; i < pts.length; i++) {
@@ -40,8 +41,15 @@ export function ribbons(event, scale, uniforms, guided) {
   g.setAttribute('trackId', new T.InstancedBufferAttribute(new Float32Array(ids), 1));
   g.setAttribute('groupId', new T.InstancedBufferAttribute(new Float32Array(groups), 1));
   g.instanceCount = a.length / 4;
+  // The first segment is a visual continuation upstream. Its far end
+  // follows the camera clipping plane, never a fixed point in the scene.
+  const entry = new T.Vector2(12, entryHeight(event, 0) * scale);
   const material = new T.ShaderMaterial({
-    uniforms,
+    uniforms: {
+      ...uniforms,
+      entry: { value: entry },
+      firstStep: { value: event.tracks[0].points[1][0] / event.durationNs },
+    },
     transparent: true,
     depthTest: false,
     depthWrite: false,
@@ -50,17 +58,25 @@ export function ribbons(event, scale, uniforms, guided) {
     forceSinglePass: true,
     vertexShader: `
  attribute vec4 a,b,ink;
- attribute float groupId,trackId,role; uniform bool historyOn; uniform float selected; uniform float clock,spread,focus; uniform bool shower;
- uniform vec2 size;
+ attribute float groupId,trackId,role; uniform bool historyOn; uniform float firstStep,selected; uniform float clock,spread,focus; uniform bool shower;
+ uniform vec2 size,entry;
  varying vec4 tint;
  varying vec4 shape;
  void main(){
  vec3 stretch=vec3(spread,1.,spread);
- vec4 p=projectionMatrix*modelViewMatrix*vec4(a.xyz*stretch,1.);
+ bool upstream=a.w<0.;
+ vec4 p=projectionMatrix*modelViewMatrix*vec4(upstream?vec3(0.,entry.x,0.):a.xyz*stretch,1.);
  float f=clamp((clock-a.w)/max(1.e-10,b.w-a.w),0.,1.);
- vec4 q=projectionMatrix*modelViewMatrix*vec4(mix(a.xyz,b.xyz,f)*stretch,1.);
- if((a.w<0. && clock>.1) || clock<a.w || p.w<.01 || q.w<.01){gl_Position=vec4(2.,2.,2.,1.);return;}
+ vec4 q=projectionMatrix*modelViewMatrix*vec4(upstream?vec3(0.,entry.y,0.):mix(a.xyz,b.xyz,f)*stretch,1.);
+ if(clock<a.w || p.w<.005 || q.w<.005 || (upstream && entry.x<=entry.y)){gl_Position=vec4(2.,2.,2.,1.);return;}
  vec2 d=(q.xy/q.w-p.xy/p.w)*.5*size;
+ // Interpolate in screen space so the halo stays round even when the
+ // upstream endpoint is at the near plane. Limit offscreen pixel lengths.
+ if(upstream){
+  d*=min(1.,(length(size)+length(q.xy/q.w*size))/max(length(d),.001));
+  p=q;
+  p.xy-=2.*d/size*q.w;
+ }
  float len=length(d);
  vec2 axis=len<.001?vec2(1.,0.):d/len;
  float w=ink.a*clamp(size.y/820.,.78,2.);
@@ -83,8 +99,7 @@ export function ribbons(event, scale, uniforms, guided) {
  gl_Position.xy+=2.*(axis*offset+vec2(-axis.y,axis.x)*crossY)/size*gl_Position.w;
  shape=vec4((u*len+offset)/w,crossY,len,lead);
  shape.yz/=w;
- tint=vec4(ink.rgb, (.22+.48*exp(-3.*max(clock-b.w,0.)))*min(1.,len/w+.03));
- if(a.w<0.)tint.a*=1.-smoothstep(0.,.1,clock);
+ tint=vec4(ink.rgb, (.22+.48*exp(-3.*max(clock-(upstream?firstStep:b.w),0.)))*min(1.,len/w+.03));
  if(ink.a>2. || picked)tint.a*=1.8;
  if(dense)tint.a*=.42;
  if(muted)tint.a*=selected>=0.?.18:focus==-2.?.013:.04;
@@ -92,7 +107,6 @@ export function ribbons(event, scale, uniforms, guided) {
  if(historyOn){
   tint.a=(role==0.?.0008:(role==1.?1.05:role*.85))*min(1.,len/w+.015);
   if(role==1.)tint.rgb=mix(tint.rgb,vec3(1.),.23);
-  if(a.w<0.)tint.a*=1.-smoothstep(0.,.1,clock);
   shape.w*=role;
  }
  }
@@ -109,6 +123,13 @@ export function ribbons(event, scale, uniforms, guided) {
  }`,
   });
   const mesh = new T.Mesh(g, material);
+  mesh.onBeforeRender = (_renderer, _scene, camera) => {
+    // Depth along the incident +Y half-line is affine in world height.
+    const m = camera.matrixWorldInverse.elements;
+    const limit = m[6] > 0 ? Math.max(0.006, camera.near * 1.1) : camera.far * 0.99;
+    const top = m[6] === 0 ? camera.far : (-limit - m[14]) / m[6];
+    entry.set(Math.min(camera.far, top), entryHeight(event, uniforms.clock.value) * scale);
+  };
   mesh.frustumCulled = false;
   mesh.renderOrder = 4;
   mesh.setLineage = (roles) => {

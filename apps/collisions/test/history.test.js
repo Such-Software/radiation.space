@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { indexEvent, lineage, chainClock, samplePath } from '../src/history.js';
+import { indexEvent, lineage, chainClock, samplePath, lead } from '../src/history.js';
 import air from '../../../site/static/events/atmosphere.json' with { type: 'json' };
 import { started } from '../src/tracks.js';
 test('positron ancestry is a path, with lower intensity on the sibling and the two annihilation photons', () => {
@@ -52,3 +52,26 @@ for (const [id, target, total] of [
     assert.equal(started(t.timesNs, e.impactNs - 1e-6), id === 'wall' ? 354 : 0);
   });
 }
+
+test('illustrated approach joins each recorded primary without a position or speed jump', () => {
+  for (const file of [
+    'wall',
+    'wall-alpha',
+    'wall-gamma',
+    'wall-proton',
+    'atmosphere',
+    'atmosphere-alpha',
+    'atmosphere-gamma',
+    'atmosphere-Fe56',
+  ]) {
+    const event = JSON.parse(
+      readFileSync(new URL('../../../site/static/events/' + file + '.json', import.meta.url)),
+    );
+    const y = (u) => samplePath(event, [0], u)[1];
+    assert.ok(y(-lead) > (event.id === 'wall' ? 7 : 7 * 40000));
+    assert.equal(y(0), event.tracks[0].points[0][2]);
+    const step = 1e-7;
+    const ratio = (y(-step) - y(0)) / (y(0) - y(step));
+    assert.ok(Math.abs(ratio - 1) < 0.0001, file);
+  }
+});

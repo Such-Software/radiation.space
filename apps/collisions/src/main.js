@@ -10,13 +10,13 @@ import airAlpha from '../../../site/static/events/atmosphere-alpha.json';
 import airGamma from '../../../site/static/events/atmosphere-gamma.json';
 import airTally from '../../../site/static/tallies/atmosphere.json';
 import wallTally from '../../../site/static/tallies/wall.json';
-import { indexEvent, lineage, chainClock, samplePath } from './history.js';
+import { indexEvent, lineage, chainClock, lead, samplePath } from './history.js';
 import { picker, describe, projectiles, particleName, birthEnergy } from './inspect.js';
 import { lessons } from './lessons.js';
 import { callout } from './callout.js';
 import { cabinModel, roofFrame } from './cabin.js';
 import { family, counts, colors, entries, started } from './tracks.js';
-import { lead, ribbons, flare } from './light.js';
+import { ribbons, flare } from './light.js';
 import { backdrop, slab } from './environment.js';
 
 const $ = (s) => document.querySelector(s);
@@ -45,7 +45,7 @@ function createRenderer() {
 const camera = new T.PerspectiveCamera(38, 1, 0.003, 40);
 const orbit = new OrbitControls(camera, canvas);
 orbit.minDistance = 0.15;
-orbit.maxDistance = 7;
+orbit.maxDistance = 14;
 orbit.zoomSpeed = 0.9;
 orbit.screenSpacePanning = true;
 orbit.touches.TWO = T.TOUCH.DOLLY_PAN;
@@ -238,6 +238,11 @@ let event,
   request;
 let directed = false;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function wideDistance() {
+  if (air) return camera.aspect < 0.8 ? 3.08 : 2.42;
+  // Include the cabin floor and leave headroom for the incoming ion.
+  return T.MathUtils.clamp(6.8 / camera.aspect, 6.5, 8.45);
+}
 function direct(u) {
   // Move in close to the first collision, then widen as the secondary tracks fan out.
   const at = event.impactNs / event.durationNs;
@@ -245,14 +250,18 @@ function direct(u) {
   const y = air ? 0.5 : -0.17;
   const approach = T.MathUtils.smoothstep(u, 0, at);
   const release = T.MathUtils.smoothstep(u, at, at + 0.35);
-  const start = air ? 0.83 : 0.18;
+  const start = air ? 0.83 : -0.29;
   const aim = T.MathUtils.lerp(T.MathUtils.lerp(start, hit, approach), y, release);
-  const distance = T.MathUtils.lerp(T.MathUtils.lerp(1.6, air ? 0.96 : 0.7, approach), 2.22, release);
-  const angle = (air ? -0.32 : 0.46) + (u - 0.54) * (air ? 0.78 : 1.36);
+  const distance = T.MathUtils.lerp(
+    T.MathUtils.lerp(wideDistance(), air ? 0.96 : 1.55, approach),
+    air ? wideDistance() : 3.15,
+    release,
+  );
+  const angle = air ? -0.32 + u * 0.78 : 0.08 + u * 0.83;
   orbit.target.set(0, aim, 0);
   camera.position.set(
     distance * Math.sin(angle),
-    aim + distance * (air ? 0.054 : 0.21 + 0.16 * Math.cos(u * 5)),
+    aim + distance * (air ? 0.054 : 0.07 + 0.24 * Math.sin(u * Math.PI)),
     distance * Math.cos(angle),
   );
   camera.lookAt(orbit.target);
@@ -265,6 +274,7 @@ const icons = {
 };
 function playback(on) {
   playing = on;
+  if (on) play.classList.remove('invite');
   play.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + icons[on ? 'pause' : 'play'] + '"/></svg>';
   play.setAttribute('aria-label', on ? 'Pause replay' : 'Play replay');
   last = performance.now();
@@ -344,6 +354,7 @@ function manual(u) {
     directed = false;
     drawTree();
   } else clearTrack();
+  play.classList.remove('invite');
   u = Math.max(0, u);
   playback(false);
   poster = false;
@@ -381,12 +392,11 @@ function reset() {
     }
   } else clearTrack();
   directed = false;
-  const portrait = innerWidth / innerHeight < 0.8;
-  const d = portrait ? 2.59 : air ? 2.16 : 2.18,
-    y = air ? 0.5 : -0.17;
+  const d = wideDistance(),
+    y = air ? 0.5 : -0.29;
   orbit.target.set(0, y, 0);
-  const az = air ? -0.32 : 0.46;
-  camera.position.set(d * Math.sin(az), y + (air ? 0.12 : 0.56), d * Math.cos(az));
+  const az = air ? -0.32 : 0.08;
+  camera.position.set(d * Math.sin(az), y + (air ? 0.12 : d * 0.07), d * Math.cos(az));
   orbit.update();
   schedule();
 }
@@ -657,6 +667,7 @@ if (!film && linked !== undefined) {
 render();
 $('main').inert = false;
 $('#startup').remove();
+if (!film && !pinned && !still) play.classList.add('invite');
 const ready = (async () => {
   cabin = await cabinModel();
   cabin.position.y = -0.18;
