@@ -11,6 +11,9 @@
     <!-- radiation.space {{version}} ({{revision}}) -->
     <main>
       <header>
+        <button class="lab-menu" aria-label="Choose experiment" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24"><path d="M3 5h18m-18 7h18M3 19h18" /></svg>
+        </button>
         <!--online-->
         <a href="{{root}}" aria-label="Back to radiation.space" id="home"
           ><svg viewBox="0 0 32 32">
@@ -29,7 +32,7 @@
           ><span>Display settings</span>
         </button>
         <button id="wall" aria-label="Replay a separate Geant4 event in aluminum">
-          Replay<span> ISS impact</span><svg viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z" /></svg>
+          ISS replay<svg viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z" /></svg>
         </button>
       </header>
       <section id="stage">
@@ -48,10 +51,12 @@
           <strong id="phase" aria-live="polite"></strong>
           <p id="hint"></p>
         </div>
-        <button id="counts" aria-label="Inspect projected participant and spectator counts"></button>
+        <button id="scaleToggle" hidden></button
+        ><button id="counts" aria-label="Inspect projected participant and spectator counts"></button>
       </div>
       <div id="tools">
-        <div class="legend"><span>Proton</span><span>Neutron</span></div>
+        <div class="legend" id="chargeKey" hidden>+ Nuclear centers</div>
+        <div class="legend" id="nucleonKey"><span>Proton</span><span>Neutron</span></div>
         <div class="views">
           <div class="seg" aria-label="Reference frame" role="group">
             <button id="lab" aria-pressed="true">Lab</button
@@ -131,10 +136,10 @@
           Impact parameter measures sideways offset. After contact we separate the marked nucleons in a
           diagram. Fast nuclei shorten along their path.
         </p>
-        <p>Dashed lines show straight flight. We magnify sideways shifts.</p>
+        <p>For near misses, + marks each nuclear center. Dashes show undeflected paths.</p>
         <button id="scale"></button>
         <button id="why">Compare reference frames</button>
-        <button id="more">What happens next?</button>
+        <button id="more">What can break apart?</button>
         <!--online--><a href="{{root}}wiki/lab.html">Methods and limits ↗</a><!--/online-->
       </section>
       <section id="next">
@@ -146,7 +151,7 @@
           In a near miss we estimate electric repulsion alone. Strong nuclear forces near the surface can
           change the angle or break up a nucleus.
         </p>
-        <button id="example">See simulated secondaries</button>
+        <button id="example">Replay the ISS wall event</button>
       </section>
       <section id="breakdown">
         <p id="note"></p>
@@ -187,6 +192,9 @@
     </dialog>
     <div id="studio" hidden role="main" aria-label="Geant4 reaction viewer">
       <div class="eHead">
+        <button class="lab-menu" aria-label="Choose experiment" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24"><path d="M3 5h18m-18 7h18M3 19h18" /></svg>
+        </button>
         <!--online--><a class="eLogo" href="{{root}}" aria-label="Return to radiation.space"
           ><svg viewBox="0 0 32 32">
             <circle cx="16" cy="16" r="9" />
@@ -194,7 +202,7 @@
         ><!--/online-->
         <b class="eBrand">Collision lab</b>
         <select id="beamChoice" aria-label="Projectile and kinetic energy per nucleon"></select>
-        <a href="?mode=geometry" id="toAim" aria-label="Explore impact geometry">Geometry</a>
+        <a href="?mode=geometry&amp;b=1.15" data-offset="1.15" id="toAim">Deflection</a>
         <button id="how" aria-label="How to read the reaction display">?</button>
       </div>
       <div class="eField">
@@ -288,6 +296,23 @@
         <!--online--><a href="{{root}}wiki/reactions.html">Methods ↗</a><!--/online-->
         <button id="export">Export JSON</button>
       </div>
+    </dialog>
+    <dialog id="labNav" aria-labelledby="navTitle">
+      <form method="dialog"><button aria-label="Close navigation">×</button></form>
+      <h2 id="navTitle">Collision lab</h2>
+      <nav>
+        <a id="navEvents">Reactions <small>Geant4 events</small></a>
+        <a data-offset="1.15">Deflection only <small>Near miss</small></a>
+        <a data-offset="0.8">Grazing contact <small>Edge overlap</small></a>
+        <a data-offset="0.6">Abrasion <small>Partial overlap</small></a>
+        <a data-offset="0">Head-on <small>Central impact</small></a>
+        <a id="navWall">Replay ISS impact <small>Wall section</small></a>
+        <!--online-->
+        <a href="{{root}}wiki/reactions.html">Reaction methods</a>
+        <a href="{{root}}wiki/lab-methods.html">Geometry methods</a>
+        <a href="{{root}}">Return to radiation.space</a>
+        <!--/online-->
+      </nav>
     </dialog>
     <script src="{{js}}"></script>
   </body>

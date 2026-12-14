@@ -122,7 +122,8 @@ Call the magnitude of either incoming CM momentum times c **P′**.
 We rotate the two equal and opposite momenta through an angle θ with
 sin θ = Q/P′. We then transform the outgoing momenta back to Lab, including
 the aluminum’s recoil. This preserves total energy and momentum between the
-incoming and outgoing states. The dashed reference paths retain the original offset. To display a
+incoming and outgoing states. In the [near miss](../lab/?mode=geometry&b=1.15&view=side&play=1), each plus sign tracks a nuclear center.
+The marker size is arbitrary. The dashed reference paths retain the original offset. To display a
 small deflection we multiply each transverse displacement from its reference path
 by the same labeled factor. This changes the apparent slope. The reported angle
 and speeds always use the original calculation. The animation spreads the turn smoothly across

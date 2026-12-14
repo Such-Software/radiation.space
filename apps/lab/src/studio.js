@@ -1,3 +1,4 @@
+import { bindNavigation, updateLinks } from './navigation.js';
 import { atlas } from './atlas.js';
 import data from '../../../site/static/reactions.json';
 import { reaction, atBoost } from '../../collisions/src/reactions.js';
@@ -13,7 +14,7 @@ export function studio(params) {
     seek = $('seek'),
     play = $('playEvent');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  for (const r of data.runs) choice.add(new Option(beamName(r) + ' · ' + r.gevPerN + ' GeV/n', runKey(r)));
+  for (const r of data.runs) choice.add(new Option(beamName(r) + ' ' + r.gevPerN + ' GeV/n', runKey(r)));
   const runFrom = (id) => data.runs.find((r) => runKey(r) === id) || data.runs[0];
   let run = runFrom(params.get('run')),
     index = Math.floor(clamp(+params.get('event') - 1, run.events.length - 1));
@@ -56,8 +57,9 @@ export function studio(params) {
   }
   $('follow').onclick = follow;
 
+  bindNavigation(stop);
+  $('navEvents').hidden = true;
   function save() {
-    if (location.protocol === 'file:') return;
     const url = new URL(location.href);
     url.search = new URLSearchParams({
       mode: 'events',
@@ -69,7 +71,8 @@ export function studio(params) {
     });
     if (selected >= 0) url.searchParams.set('product', selected + 1);
     if (filter) url.searchParams.set('family', filter);
-    history.replaceState(null, '', url);
+    updateLinks({ p: run.projectile, target: 'Al27', energy: run.gevPerN, frame }, url.searchParams);
+    if (location.protocol !== 'file:') history.replaceState(null, '', url);
   }
   function stop() {
     running = false;
@@ -164,10 +167,10 @@ export function studio(params) {
       }
       save();
     };
-  function view() {
+  function view(chooseProduct = false) {
     flight = null;
     observer = Number(frame === 'cm');
-    if (angle.value === 'polar' && selected < 0) {
+    if (chooseProduct && angle.value === 'polar' && selected < 0) {
       selected = result.products.findIndex((p) => !filter || p.group === filter);
       filter = '';
       t = 1;
@@ -180,7 +183,7 @@ export function studio(params) {
     scope.reset(angle.value, t);
     save();
   }
-  angle.onchange = view;
+  angle.onchange = () => view(true);
   $('recenter').onclick = () => {
     selected = -1;
     filter = '';

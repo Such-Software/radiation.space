@@ -106,6 +106,25 @@ try {
         !document.querySelector('.moving'),
     );
     await audit('boost', true);
+    await click('serial');
+    await click('most');
+    await click('openEvent');
+    await click('toAim');
+    await page.waitForSelector('#scaleToggle');
+    await click('eventsLink');
+    await page.waitForSelector('#headline:not(:empty)');
+    assert.equal(await page.innerText('#headline'), '78 products');
+    await click('how');
+    await page
+      .getByRole('button', { name: /Follow neutron/ })
+      .last()
+      .click();
+    await click('observerCM');
+    await page.waitForFunction(
+      () =>
+        document.querySelector('#story').textContent.includes('299 MeV') &&
+        !document.querySelector('.moving'),
+    );
     await page.selectOption('#angle', 'plot');
     await audit('scatter', true);
     const openReport = () => click(width <= 760 ? 'inspectSmall' : 'analyze');
@@ -156,7 +175,27 @@ try {
     await page.selectOption('#beamChoice', 'He4-1');
     await range('seek', 1000);
     await audit('helium');
+    const bookmark = new URL(page.url()).search;
+    await page.click('#studio .lab-menu');
+    await audit('experiments', true);
+    await close();
     await click('toAim');
+    await page.waitForFunction(() => document.getElementById('phase').textContent === 'Near miss');
+    assert.equal(await page.inputValue('#view'), 'side');
+    assert.equal(new URL(page.url()).searchParams.get('p'), 'He4');
+    assert.equal(new URL(page.url()).searchParams.get('frame'), new URLSearchParams(bookmark).get('frame'));
+    await range('clock', 1000);
+    await audit('deflection', true);
+    await click('scaleToggle');
+    await page.click('header .lab-menu');
+    await audit('switch', true);
+    await page.click('#labNav [data-offset="0.8"]');
+    await page.waitForFunction(() => document.getElementById('phase').textContent.length > 0);
+    assert.equal(await page.inputValue('#offset'), '80');
+    await click('eventsLink');
+    await page.waitForSelector('#scope');
+    assert.equal(new URL(page.url()).search, bookmark);
+    await page.goto(server.url + 'lab/?mode=geometry&b=0.6');
     await page.waitForFunction(() => document.getElementById('counts').textContent.includes('20/83'));
     assert.ok(await page.isHidden('#fallback'));
     await audit('start', true);
@@ -172,7 +211,7 @@ try {
     await page.waitForFunction(() => document.getElementById('counts').textContent.includes('70/83'));
     await range('offset', 115);
     await audit('miss', true);
-    assert.match(await page.innerText('#counts'), /^0\//);
+    assert.ok(await page.isHidden('#counts'));
     await click('play');
     await range('offset', 80);
     await page.waitForFunction(() => document.querySelector('#clock').valueAsNumber > 0);
@@ -227,7 +266,8 @@ try {
     await page.waitForTimeout(240);
     await click('play');
     assert.ok(Number(await page.inputValue('#clock')) > 500);
-    await click('wall');
+    await page.click('header .lab-menu');
+    await click('navWall');
     await audit('wall', true);
     await range('record', 400);
     assert.match(await page.innerText('#total'), /392/);

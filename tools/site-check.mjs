@@ -31,6 +31,8 @@ if (!fs.existsSync(path.join(OUT, 'index.html'))) {
 const analytics = loadAnalytics(ROOT);
 const policy = contentSecurityPolicy(analytics);
 const errors = [];
+const anchors = new Map();
+const fragments = [];
 const files = walk(OUT, '.', () => true).map((f) => f.replace(/^\.\//, ''));
 const RESOURCE =
   /<(script|link|img|iframe|source|video|audio|embed|object)\b[^>]*?\b(src|href|data)=["']([^"']+)["'][^>]*>/gi;
@@ -95,9 +97,23 @@ for (const rel of files.filter((f) => f.endsWith('.html'))) {
       else local(rel, url);
     }
   }
+  anchors.set(rel, new Set(Array.from(markup.matchAll(/\sid=["']([^"']+)["']/gi), (m) => m[1])));
   for (const m of markup.matchAll(/<a\b[^>]*?\bhref=["']([^"']+)["']/gi)) {
     const url = m[1];
-    if (!/^(https?:|mailto:|#|data:)/.test(url)) local(rel, url);
+    if (/^(https?:|mailto:|data:)/.test(url)) continue;
+    const target = local(rel, url);
+    const hash = url.indexOf('#');
+    if (hash >= 0 && hash < url.length - 1 && target.endsWith('.html'))
+      fragments.push({ rel, target, url, id: url.slice(hash + 1) });
+  }
+}
+// Resolve section links after indexing the destination pages, including same-page jumps.
+for (const { rel, target, url, id } of fragments) {
+  try {
+    if (!anchors.get(target)?.has(decodeURIComponent(id)))
+      errors.push(`${rel}: "${url}" has no matching section in ${target}`);
+  } catch {
+    errors.push(`${rel}: malformed fragment in "${url}"`);
   }
 }
 for (const rel of files.filter((f) => f.endsWith('.css'))) {
@@ -126,7 +142,7 @@ else {
 
 function local(from, url) {
   const clean = url.split('#')[0].split('?')[0];
-  if (!clean) return;
+  if (!clean) return from;
   let target = path.normalize(path.join(path.dirname(from), clean));
   if (
     clean.endsWith('/') ||
@@ -135,6 +151,7 @@ function local(from, url) {
     target = path.join(target, 'index.html');
   if (!fs.existsSync(path.join(OUT, target)))
     errors.push(`${from}: "${url}" points at ${target}, which is not in the built site`);
+  return target;
 }
 
 if (errors.length) {
@@ -147,6 +164,6 @@ const crossOrigin = analytics
   ? `one cross-origin resource (analytics at ${analytics.origin})`
   : 'no cross-origin resources';
 console.log(
-  `site-check: ${files.length} files, ${(bytes / 1e6).toFixed(1)} MB, ${crossOrigin}, all local links resolve, ` +
+  `site-check: ${files.length} files, ${(bytes / 1e6).toFixed(1)} MB, ${crossOrigin}, all local links resolve (including ${fragments.length} section links), ` +
     `${engines} app page${engines === 1 ? '' : 's'} with the engine`,
 );

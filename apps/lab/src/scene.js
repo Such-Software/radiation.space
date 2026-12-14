@@ -239,7 +239,8 @@ export function createView(stage, redraw, onPick) {
     });
     const squash = bodies.map((a) => T.MathUtils.lerp(a.contraction, 1, spread));
     const centers = origins.map((o) => project(...o));
-    const radii = [p.r * unit, q.r * unit];
+    const marker = T.MathUtils.clamp(Math.min(w, h) * 0.04, 10, 30);
+    const radii = path.curved ? [marker, marker] : [p.r * unit, q.r * unit];
     const tint = ['#7bf4d6', '#acbcff'];
     const showDots = !gl;
     const angle = Math.atan2(-axis.y, axis.x);
@@ -301,6 +302,19 @@ export function createView(stage, redraw, onPick) {
           }
         }
       }
+      if (path.curved) {
+        // A fixed-size charge symbol marks the trajectory, not a nuclear radius.
+        const fill = bg.createRadialGradient(c.x, c.y, 0, c.x, c.y, radius);
+        fill.addColorStop(0, '#0c2034');
+        fill.addColorStop(0.7, color + '42');
+        fill.addColorStop(1, color + 'be');
+        circle(bg, c, radius + 5, null, color + '66', 1);
+        circle(bg, c, radius, fill, color, 2);
+        const d = radius * 0.45;
+        line(bg, { x: c.x - d, y: c.y }, { x: c.x + d, y: c.y }, '#fff', 2);
+        line(bg, { x: c.x, y: c.y - d }, { x: c.x, y: c.y + d }, '#fff', 2);
+        continue;
+      }
       if (split > 0) continue;
       bg.save();
       bg.translate(c.x, c.y);
@@ -313,7 +327,7 @@ export function createView(stage, redraw, onPick) {
       }
       bg.restore();
     }
-    if (beam && !split) {
+    if (beam && !split && !path.curved) {
       bg.save();
       circle(bg, centers[0], radii[0]);
       bg.clip();
@@ -345,6 +359,7 @@ export function createView(stage, redraw, onPick) {
       count = 0;
     points = [];
     for (const [k, side] of [p, q].entries()) {
+      if (path.curved) continue;
       const [x, y] = origins[k];
       for (const a of side.nucleons) {
         const id = idx++;
@@ -451,16 +466,21 @@ export function createView(stage, redraw, onPick) {
       const title = split
         ? side.key + '  ·  ' + side.spectators.a + ' spectators'
         : (small ? side.key : side.name) +
+          (path.curved ? '  +' + side.z + 'e' : '') +
           '  ' +
           (speed ? speed.toPrecision(3) + 'c' : 'at rest') +
           (h > 310 && !path.curved && !only ? '  ·  ' + side.participants.a + '/' + side.a : '');
       const width = ink.measureText(title).width;
       const sign = k ? 1 : -1;
-      const x = T.MathUtils.clamp(c.x, width / 2 + 12, w - width / 2 - 12);
-      const dy = radii[k] * Math.hypot(Math.cos(angle), Math.sin(angle) * factors[k]);
+      const nearTop = path.curved && h <= 240 && !k && c.y < radii[k] + 58;
+      const anchor = nearTop ? c.x + (c.x < w / 2 ? 1 : -1) * (width / 2 + radii[k] + 12) : c.x;
+      const x = T.MathUtils.clamp(anchor, width / 2 + 12, w - width / 2 - 12);
+      const dy = path.curved
+        ? radii[k]
+        : radii[k] * Math.hypot(Math.cos(angle), Math.sin(angle) * factors[k]);
       const y = T.MathUtils.clamp(
         c.y + sign * (dy + 24),
-        (split || path.curved) && h > 240 ? 51 : font + 2,
+        path.curved ? (h > 240 ? 51 : 41) : split && h > 240 ? 51 : font + 2,
         h - font - 2 - (beam && !split ? 27 : 0),
       );
       if (Math.abs(c.y - y) > dy + 14) line(ink, { x: c.x, y: c.y + sign * dy }, { x, y }, tint[k] + 'aa');

@@ -1372,3 +1372,68 @@ dialog strong {
     padding: 0 6px;
   }
 }
+.lab-menu,
+#studio .lab-menu {
+  color: var(--mint);
+  padding: 0;
+  flex: 0 0 48px;
+}
+.lab-menu svg {
+  width: 24px;
+  height: 24px;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+#labNav nav {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+#labNav a {
+  justify-content: space-between;
+  padding: 6px 12px;
+}
+#labNav small {
+  color: #b8cde1;
+  text-align: right;
+  font-size: 14px;
+}
+#scaleToggle {
+  color: var(--gold);
+  white-space: nowrap;
+  padding: 0 10px;
+}
+#chargeKey {
+  color: var(--mint);
+}
+#studio #toAim {
+  color: var(--gold);
+}
+@media (max-width: 950px) {
+  header #home {
+    display: none;
+  }
+}
+@media (max-width: 550px) {
+  header #wall {
+    display: none;
+  }
+  #studio #toAim,
+  #scaleToggle {
+    font-size: 14px;
+    padding: 0 6px;
+  }
+}
+@media (max-width: 374px) {
+  #studio .eHead {
+    gap: 8px;
+  }
+  #studio #beamChoice {
+    appearance: none;
+    text-align: center;
+    padding: 0;
+  }
+  #labNav {
+    padding: 12px;
+  }
+}

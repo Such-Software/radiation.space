@@ -190,7 +190,12 @@ In **Analyze**, **Yields** summarizes all 128 reactions for the beam setting.
 **Balance** and **Products** describe the selected event. The [reaction methods](reactions.md)
 include a worked example and the data download.
 
-[Geometry](../lab/?mode=geometry&view=beam) looks down the incoming beam.
+Select [Deflection](../lab/?mode=geometry&b=1.15&view=side&play=1) to see the two positive nuclei repel.
+The dashed lines show where they would go without that force. Select **True scale** to remove the magnification.
+**Reactions** returns to the event you left.
+
+For contact, open the upper-left menu and choose [Grazing contact](../lab/?mode=geometry&view=beam&b=0.8), **Abrasion** or **Head-on**.
+These views look down the incoming beam.
 Change the impact parameter to vary the [projected overlap](lab.md). To follow
 particles through material after a reaction, use [Cosmic ray collisions](../collisions/)
 and its [transport guide](collisions.md).

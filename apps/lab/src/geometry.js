@@ -1,3 +1,4 @@
+import { bindNavigation, updateLinks } from './navigation.js';
 import { encounter, nuclei, motion } from '../../collisions/src/abrasion.js';
 import tally from '../../../site/static/tallies/wall.json';
 import { drawWall } from './wall.js';
@@ -18,7 +19,9 @@ export function geometry() {
   energy.value = String(numeric('energy', 1));
   if (!energy.value) energy.value = '1';
   offset.value = numeric('b', 0.6) * 100;
-  clock.value = numeric('t', 0.15) * 1000;
+  const playPass = params.get('play') === '1';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  clock.value = numeric('t', playPass ? (reduced ? 1 : 0) : 0.15) * 1000;
   let seed = numeric('seed', 457) >>> 0,
     pendingSeed = seed;
   let model = encounter(
@@ -29,7 +32,7 @@ export function geometry() {
     seed,
   );
   const camera = $('view');
-  camera.value = params.get('view') || 'orbit';
+  camera.value = params.get('view') || (model.offset > 1 ? 'side' : 'beam');
   if (!camera.value) camera.value = 'orbit';
   let magnify = params.get('scale') !== 'true';
   let observer = params.get('frame') === 'cm' ? 'cm' : 'lab',
@@ -64,9 +67,23 @@ export function geometry() {
     $('play').querySelector('path').setAttribute('d', 'M5 3h5v18H5zM14 3h5v18h-5z');
     request();
   }
+  bindNavigation(() => {
+    stop();
+    save();
+  });
+  $('navWall').onclick = (e) => {
+    e.preventDefault();
+    $('labNav').close();
+    $('wall').click();
+  };
   function save() {
+    updateLinks(
+      { p: model.projectile.key, target: model.target.key, energy: model.gevPerN, frame: observer, seed },
+      params.get('from'),
+    );
     if (location.protocol === 'file:') return;
     const url = new URL(location.href);
+    url.searchParams.delete('play');
     for (const [k, v] of Object.entries({
       p: model.projectile.key,
       target: model.target.key,
@@ -139,10 +156,10 @@ export function geometry() {
         'Near miss',
         angle
           ? u < 0.38
-            ? 'Positive nuclei repel. Estimated projectile deflection ≈ ' + angle
+            ? 'Coulomb repulsion bends the projectile by ≈ ' + angle
             : u < 0.65
               ? 'Repulsion pushes both nuclei off course.'
-              : 'Projectile deflection ≈ ' + angle + ' (electric only).'
+              : 'Coulomb deflection ≈ ' + angle + ' (projectile).'
           : 'Deflection exceeds the small-angle model. Paths shown straight.',
       ];
     }
@@ -195,7 +212,7 @@ export function geometry() {
     const { projectile: p, target: q, offset: b } = model;
     const count = p.participants.a + q.participants.a;
     $('setup').querySelector('span').textContent =
-      symbol(p.key) + ' → ' + symbol(q.key) + ' · ' + model.gevPerN + ' GeV/n';
+      (symbol(p.key) + ' → ' + symbol(q.key)).replaceAll('-', '‑') + ' · ' + model.gevPerN + ' GeV/n';
     $('distance').value = 'b=' + model.b.toFixed(2) + ' fm (' + b.toFixed(2) + '×)';
     offset.setAttribute(
       'aria-valuetext',
@@ -219,6 +236,12 @@ export function geometry() {
     clock.style.setProperty('--contact', illustrate ? '40%' : '-10%');
     for (const r of [offset, clock])
       r.style.setProperty('--progress', (100 * r.valueAsNumber) / Number(r.max) + '%');
+    $('counts').hidden = $('nucleonKey').hidden = path.curved;
+    $('chargeKey').hidden = $('scaleToggle').hidden = $('scale').hidden = !path.curved;
+    $('scaleToggle').textContent = magnify ? 'True scale' : 'Magnify';
+    $('space').ariaLabel = path.curved
+      ? 'Coulomb deflection. Drag to rotate, scroll to zoom.'
+      : 'Nuclear geometry. Drag to rotate, scroll to zoom. Shift-drag to pan. Select a nucleon to follow it.';
     $('counts').textContent = count + '/' + (p.a + q.a) + ' aligned';
     const [title, hint] = describe(b, count, p, q, split);
     $('phase').textContent = title;
@@ -290,7 +313,7 @@ export function geometry() {
     $('scale').textContent = magnify ? 'Use true scale' : 'Magnify deflection';
     modal('explain', 'Display settings');
   };
-  $('scale').onclick = () => {
+  $('scaleToggle').onclick = $('scale').onclick = () => {
     magnify = !magnify;
     dialog.close();
     request();
@@ -341,6 +364,10 @@ export function geometry() {
   };
   dialog.onclose = () => {
     pauseWall();
+    if (params.get('replay') === 'wall' && params.get('return') === 'events' && !$('compare').hidden) {
+      location.replace($('eventsLink').href);
+      return;
+    }
     save();
   };
   $('runWall').onclick = playWall;
@@ -411,11 +438,11 @@ export function geometry() {
   $('reset').onclick = () => {
     selected = -1;
     only = false;
-    camera.value = 'orbit';
+    camera.value = path.curved ? 'side' : 'beam';
     changeView();
   };
   document.addEventListener('keydown', (e) => {
-    if (dialog.open || e.target.closest('input,button,a,select')) return;
+    if (document.querySelector('dialog[open]') || e.target.closest('input,button,a,select')) return;
     if (e.code === 'Space') {
       e.preventDefault();
       toggle();
@@ -433,5 +460,6 @@ export function geometry() {
   stop();
   changeView();
   if (params.get('replay') === 'wall') $('wall').click();
+  else if (playPass && !reduced) toggle();
   document.fonts.ready.then(request);
 }
