@@ -91,9 +91,14 @@ of baryon number. Including the negative pions, the net charge is +39 in
 units of the proton charge. Subtracting the incoming iron (56, +26) gives
 the target (27, +13), aluminum-27.
 
-[Look down the beam](../lab/?view=beam) and move the iron off center. The
+[Look down the beam](../lab/?mode=geometry&view=beam) and move the iron off center. The
 [nuclear collision lab](lab.md) lets you change the overlap and count the protons
 and neutrons in its path. The replay above shows one separate Geant4 simulation.
+
+For a comparison across many primary collisions, [inspect the reaction sample](../lab/?mode=events).
+The [sampling method and data](reactions.md) count products at the first inelastic
+interaction. Compare those counts with the 38 direct products above. The 49 wall
+crossings depend on subsequent transport through the material.
 
 ## Pion production and decay in air
 

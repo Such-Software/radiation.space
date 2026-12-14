@@ -176,13 +176,24 @@ event mode, solar conditions and wall depth with any comparison. The chart addre
 preserves the selected species and hidden curves. For example, the [iron tab](../explorer/?sp=Fe)
 uses energy per nucleon, while the [proton tab](../explorer/?sp=H) uses energy per proton.
 
-## Try a collision
+## Nuclear collision lab
 
-In **More**, choose [Nuclear collision lab](../lab/) to line up two nuclei.
-[Look down the beam](../lab/?view=beam) to see how much of the target lies in the way.
-The [lab guide](lab.md) explains the counts. Choose
-[Cosmic ray collisions](../collisions/) to follow particles through aluminum or air
-in a [recorded simulation](collisions.md).
+The [collision lab](../lab/) opens in **Reactions**. The arrows step through
+128 reactions for the selected beam. Choose **Event** to browse the sample by product count. [Pause at the reaction](../lab/?mode=events&run=Fe56-1&event=1&frame=lab&view=side&t=0.28)
+or [inspect the outgoing particles](../lab/?mode=events&run=Fe56-1&event=1&frame=lab&view=side&t=1).
+The parameter `t` measures progress through the animation from 0 to 1.
+The reaction occurs at 0.28. At a fixed point in the expansion,
+distance from the vertex in three dimensions represents speed. Rotate the view
+to check for motion toward the camera.
+
+In **Analyze**, **Yields** summarizes all 128 reactions for the beam setting.
+**Balance** and **Products** describe the selected event. The [reaction methods](reactions.md)
+include a worked example and the data download.
+
+[Geometry](../lab/?mode=geometry&view=beam) looks down the incoming beam.
+Change the impact parameter to vary the [projected overlap](lab.md). To follow
+particles through material after a reaction, use [Cosmic ray collisions](../collisions/)
+and its [transport guide](collisions.md).
 
 ## Offline copies
 

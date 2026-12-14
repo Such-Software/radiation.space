@@ -287,7 +287,7 @@ apps.push(
     outDir: 'lab',
     title: 'Nuclear collision lab · radiation.space',
     description:
-      'Aim one nucleus at another. Compare a head-on pass and a near miss, then count the protons and neutrons in the overlap.',
+      'Follow the products of a simulated nuclear reaction, compare beam energies and explore nuclear overlap.',
   }),
 );
 apps.push(

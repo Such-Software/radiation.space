@@ -97,7 +97,12 @@ test("every storm replay link opens the 3D explorer at the moment it names, in t
 
 test('the lab guide links to its interactive views and downloads the one-file copy', () => {
   const guide = pages['wiki/lab.html'];
-  for (const href of ['../lab/', '../lab/?view=beam', '../lab/?b=1.15']) {
+  for (const href of [
+    '../lab/?mode=geometry',
+    '../lab/?mode=events',
+    '../lab/?view=beam',
+    '../lab/?b=1.15',
+  ]) {
     assert.ok(guide.includes(`<a href="${href}">`), href);
   }
   assert.ok(guide.includes('<a href="../download/radiation-space-lab.html" download>'));

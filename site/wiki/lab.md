@@ -1,12 +1,13 @@
 ---
 title: Nuclear overlap in iron–aluminum collisions
 nav: Nuclear collision lab
-summary: We vary the offset of a 56 GeV iron beam and count the nucleons in its path. A separate Geant4 event illustrates what an actual reaction model adds.
+summary: We vary the offset of a 56 GeV iron beam, count the nucleons in its path and compare the geometry with independent Geant4 reactions.
 status: stable
 updated: 2026-12-13
 ---
 
-[Open the collision lab](../lab/) or [download the standalone lab](../download/radiation-space-lab.html).
+[Open the geometry experiment](../lab/?mode=geometry), [inspect simulated reactions](../lab/?mode=events)
+or [download the standalone lab](../download/radiation-space-lab.html).
 
 An iron-56 nucleus contains 26 protons and 30 neutrons. The aluminum-27 target
 contributes another 13 protons and 14 neutrons. We begin with **83 nucleons**
@@ -80,6 +81,15 @@ Real nuclei have diffuse edges. Nucleons inside the overlap can escape interacti
 The count alone gives neither a yield of secondary particles nor a scattering angle
 for a nuclear collision. See the [Geant4 abrasion and ablation model](https://geant4.web.cern.ch/documentation/dev/prm_html/PhysicsReferenceManual/hadronic/AbrasionAblation/index.html)
 for an example of the additional reaction physics.
+
+## Repeated reactions at the same beam energy
+
+In [the reaction sample](../lab/?mode=events), compare two iron-56 events at
+1 GeV per nucleon. Count the free neutrons, then compare the masses of the
+outgoing nuclei. We can hold the beam and target fixed and still obtain
+different products. The [reaction methods](reactions.md) show how to check
+each event against the initial charge and baryon number and how to calculate
+an average over the sample. The geometry slider does not select these events.
 
 ## Comparison with a transport calculation
 

@@ -18,7 +18,7 @@
             <ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-35 16 16)" /></svg
         ></a>
         <!--/online-->
-        <h1>Collision lab</h1>
+        <a id="eventsLink" href="?mode=events">Reactions</a>
         <button id="setup" aria-label="Choose nuclei and kinetic energy">
           <span></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
         </button>
@@ -184,6 +184,110 @@
         <a class="primary" href="{{root}}collisions/?scene=wall&amp;track=340">Follow magnesium-25 in 3D ↗</a>
         <!--/online-->
       </section>
+    </dialog>
+    <div id="studio" hidden role="main" aria-label="Geant4 reaction viewer">
+      <div class="eHead">
+        <!--online--><a class="eLogo" href="{{root}}" aria-label="Return to radiation.space"
+          ><svg viewBox="0 0 32 32">
+            <circle cx="16" cy="16" r="9" />
+            <ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-35 16 16)" /></svg></a
+        ><!--/online-->
+        <b class="eBrand">Collision lab</b>
+        <select id="beamChoice" aria-label="Projectile and kinetic energy per nucleon"></select>
+        <a href="?mode=geometry" id="toAim" aria-label="Explore impact geometry">Geometry</a>
+        <button id="how" aria-label="How to read the reaction display">?</button>
+      </div>
+      <div class="eField">
+        <canvas id="sky" aria-hidden="true"></canvas>
+        <canvas
+          id="scope"
+          tabindex="0"
+          aria-label="Reaction in three dimensions. Drag to orbit, shift-drag to pan and scroll to zoom. Select a product for its energy and angle."
+        ></canvas>
+        <canvas id="notes" aria-hidden="true"></canvas>
+      </div>
+      <div class="eStory">
+        <div id="tag"></div>
+        <h1 id="headline"></h1>
+        <p id="story"></p>
+        <p id="intro"></p>
+        <div id="species" aria-label="Isolate a particle family"></div>
+        <div id="comparison">
+          <div>Lab<strong id="labReading"></strong></div>
+          <div>CM<strong id="cmReading"></strong></div>
+          <p id="effect"></p>
+        </div>
+        <div class="eActions">
+          <button id="analyze">Analyze</button
+          ><button id="follow" title="Switch to iron event 1 and compare the same neutron in Lab and CM">
+            Follow neutron
+          </button>
+        </div>
+      </div>
+      <div class="eDeck">
+        <div class="eGroup" role="group" aria-label="Reference frame">
+          <button id="observerLab">Lab</button
+          ><button id="observerCM" aria-label="Center of momentum">CM</button>
+        </div>
+        <select id="angle" aria-label="Camera or chart">
+          <option value="orbit">Orbit</option>
+          <option value="side">Side</option>
+          <option value="beam">Beam</option>
+          <option value="polar">Angle</option>
+          <option value="plot">Energy</option>
+        </select>
+        <button id="recenter" aria-label="Reset camera and filters">
+          <svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7" /></svg>
+        </button>
+        <div class="ePager">
+          <button id="prior" aria-label="Previous event">‹</button
+          ><button id="serial" aria-label="Browse all reactions"></button
+          ><button id="nextEvent" aria-label="Next event">›</button>
+        </div>
+        <button id="inspectSmall" aria-label="Analyze reactions">Analyze</button>
+      </div>
+      <div class="eTime">
+        <button id="playEvent" aria-label="Play event">
+          <svg viewBox="0 0 24 24"><path /></svg>
+        </button>
+        <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Reaction animation" />
+        <button id="vertex" title="Jump to reaction" aria-label="Jump to nuclear reaction">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2v5m0 10v5M2 12h5m10 0h5M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3" />
+            <circle cx="12" cy="12" r="2" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <dialog id="atlas" aria-labelledby="atlasTitle">
+      <form method="dialog"><button aria-label="Close event browser">×</button></form>
+      <h2 id="atlasTitle">Reaction sample</h2>
+      <section>
+        <p>
+          Each point represents a reaction. Select one to inspect the largest outgoing particle by baryon
+          number.
+        </p>
+        <canvas aria-label="Product count versus largest baryon number"></canvas>
+        <strong id="atlasValue"></strong>
+        <input id="browse" type="range" min="1" max="128" aria-label="Event number" />
+        <div class="eTabs">
+          <button id="fewest">Fewest products</button><button id="most">Most products</button>
+        </div>
+        <button id="openEvent" class="primary">Open event</button>
+      </section>
+    </dialog>
+    <dialog id="analysis" aria-labelledby="reportTitle">
+      <form method="dialog"><button aria-label="Close report">×</button></form>
+      <h2 id="reportTitle">Reaction analysis</h2>
+      <div class="eTabs">
+        <button id="yields">Yields</button><button id="balance">Balance</button
+        ><button id="products">Products</button>
+      </div>
+      <section id="report"></section>
+      <div class="eLinks">
+        <!--online--><a href="{{root}}wiki/reactions.html">Methods ↗</a><!--/online-->
+        <button id="export">Export JSON</button>
+      </div>
     </dialog>
     <script src="{{js}}"></script>
   </body>

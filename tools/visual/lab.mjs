@@ -11,7 +11,7 @@ const server = await serveSite('dist');
 const errors = [];
 function layout() {
   const dialog = document.querySelector('dialog[open]');
-  const root = dialog || document.querySelector('main');
+  const root = dialog || document.querySelector('main:not([hidden]),#studio:not([hidden])');
   const problems = [];
   const nodes = [...root.querySelectorAll('button,a,select,input')].filter((n) => n.offsetWidth);
   for (const [i, n] of nodes.entries()) {
@@ -34,7 +34,13 @@ function layout() {
         problems.push('gap ' + n.id + ' ' + m.id);
     }
   }
-  const words = root.innerText.trim().split(/\s+/).length;
+  // A closed native select shows just the current option. Chromium also
+  // returns the hidden choices in innerText.
+  let visible = root.innerText;
+  for (const sel of root.querySelectorAll('select')) {
+    if (sel.offsetWidth) visible = visible.replace(sel.innerText, sel.selectedOptions[0].label);
+  }
+  const words = visible.trim().split(/\s+/).length;
   if (words > (dialog ? 60 : 40)) problems.push('word budget ' + words);
   if (root.scrollWidth > root.clientWidth + 1) problems.push('horizontal scroll');
   return problems;
@@ -61,7 +67,11 @@ try {
     });
     const audit = async (name, shot = false) => {
       await page.waitForTimeout(100);
-      for (const message of await page.evaluate(layout)) errors.push([width, name, message].join(' '));
+      for (const message of await page.evaluate(layout)) {
+        errors.push([width, name, message].join(' '));
+        console.error(errors.at(-1));
+      }
+
       if (shot) await page.screenshot({ path: path.join(out, width + '-' + name + '.png'), scale: 'css' });
     };
     const click = (id) => page.click('#' + id);
@@ -76,7 +86,77 @@ try {
         },
         [id, v],
       );
-    await page.goto(server.url + 'lab/');
+    await page.goto(server.url + 'lab/?mode=events&t=1');
+    await page.waitForSelector('#headline');
+    assert.equal(await page.innerText('#headline'), '52 products');
+    await audit('velocity', true);
+    await click('how');
+    await audit('reading');
+    await page
+      .getByRole('button', { name: /Follow neutron/ })
+      .last()
+      .click();
+    await page.waitForTimeout(720);
+    await audit('neutron', true);
+    assert.match(await page.innerText('#story'), /562 MeV/);
+    await click('observerCM');
+    await page.waitForFunction(
+      () =>
+        document.querySelector('#story').textContent.includes('299 MeV') &&
+        !document.querySelector('.moving'),
+    );
+    await audit('boost', true);
+    await page.selectOption('#angle', 'plot');
+    await audit('scatter', true);
+    const openReport = () => click(width <= 760 ? 'inspectSmall' : 'analyze');
+    await openReport();
+    await audit('particle', true);
+    assert.match(await page.innerText('#report'), /108.58°/);
+    await click('yields');
+    await audit('yields', true);
+    await page.selectOption('#report select', 'neutrons');
+    assert.match(await page.innerText('#report'), /10.14/);
+    await audit('neutrons');
+    await click('balance');
+    await audit('balance', true);
+    await click('products');
+    await audit('products-table');
+    await page.locator('.product').nth(1).click();
+    await audit('pion');
+    await click('serial');
+    await audit('atlas', true);
+    await click('most');
+    assert.match(await page.innerText('#atlasValue'), /78 products/);
+    await click('fewest');
+    assert.match(await page.innerText('#atlasValue'), /6 products/);
+    await range('browse', 8);
+    await click('openEvent');
+    await audit('event8');
+    assert.equal(await page.innerText('#headline'), '9 products');
+    await click('prior');
+    await click('nextEvent');
+    await click('recenter');
+    await range('seek', 90);
+    await page.waitForTimeout(700);
+    await audit('incoming', true);
+    await click('vertex');
+    await audit('vertex', true);
+    await click('playEvent');
+    await page.waitForTimeout(220);
+    await click('playEvent');
+    assert.ok(Number(await page.inputValue('#seek')) > 280);
+    await page.selectOption('#beamChoice', 'C12-0.2');
+    await range('seek', 1000);
+    await audit('carbon');
+    if (await page.isVisible('#species')) {
+      await page.locator('#species button').first().click();
+      await audit('filter');
+      await page.locator('#species button').first().click();
+    }
+    await page.selectOption('#beamChoice', 'He4-1');
+    await range('seek', 1000);
+    await audit('helium');
+    await click('toAim');
     await page.waitForFunction(() => document.getElementById('counts').textContent.includes('20/83'));
     assert.ok(await page.isHidden('#fallback'));
     await audit('start', true);

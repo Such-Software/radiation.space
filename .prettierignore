@@ -25,3 +25,6 @@ engine/
 # Playback tracks from engine/scripts/build_cascade_events.py
 site/static/events/
 site/static/tallies/
+
+# Conditional Geant4 vertices from engine/scripts/build_reactions.py
+site/static/reactions.json

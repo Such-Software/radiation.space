@@ -289,3 +289,89 @@ Count entries less than or equal to the clock for a cumulative total. The
 parallel `familyIndices` array indexes `families` from zero. Each family gives
 its complete, in-window and displayed counts as `total`, `window` and `displayed`.
 Later births are included only in complete totals.
+
+## Conditional nuclear reactions for the lab
+
+From `engine/`, with the Geant4 data environment loaded, regenerate the six
+ensembles with one command.
+
+```sh
+python -B scripts/build_reactions.py
+```
+
+The output is `site/static/reactions.json`. To check reproducibility, repeat
+the command with `--out /tmp/reactions-repeat.json` and use `cmp` against the
+committed copy. The shipped run used Geant4 11.4.1, geant4_pybind 0.1.3 and
+a separate serial process for each seed. Different Geant4 versions, data
+libraries or random engines can change the events.
+
+### What is sampled
+
+The question is conditional. **Given an inelastic reaction of this ion with
+aluminum at this energy, what products does Geant4 emit at the vertex?**
+Each primary starts in bulk `G4_Al` along +X. A box extending 30 m forward and
+1 m on either side of each transverse axis provides ample path for a reaction.
+The target is a stationary aluminum-27 nucleus with the mass from Geant4's ion
+table. Its charge and baryon number are checked against the recorded products.
+
+The process list starts from [FTFP_BERT](https://geant4.web.cern.ch/documentation/dev/plg_html/PhysicsListGuide/reference_PL/FTFP_BERT.html#inelastic-models).
+For these low-energy-per-nucleon ion collisions the guide specifies the Binary
+Light Ion Cascade. The generator uses a 0.1 mm default range cut and activates
+only transportation and the projectile's inelastic process, `ionInelastic` for
+iron and carbon or `alphaInelastic` for helium. This removes energy loss and
+elastic deflections before the vertex. Each primary must undergo that inelastic
+process on its first step at the requested energy and direction. A failure stops
+the build. No primary is silently discarded or replaced.
+
+The stepping action records the direct output tracks before the stacking action
+stops them. Their momenta include the consequences of the internal nuclear
+model and de-excitation. There is no subsequent transport, decay or interaction
+of those tracks. A neutral pion counts once, even if it would later decay into
+two photons. If Geant4 continues the original track the code includes its
+post-step state once. All 768 shipped reactions terminated the original track.
+
+These samples have no recorded impact parameter. The geometric overlap slider,
+its random seed and the separate wall replay do not select a reaction. No wall
+thickness, interaction probability, dose or secondary flux can be inferred
+from the fraction of sampled primaries that reacted.
+
+### Populations and retained examples
+
+Each run contains 128 reactions. All 128 in generation order (IDs 0–127)
+are stored in full. The histograms summarize the same records. No product
+count, angle, residual or other event property enters the selection.
+
+| Ion | GeV/n | Seed | Mean products | Mean free neutrons |
+| --- | ---: | ---: | ---: | ---: |
+| Iron-56 | 1 | 15831 | 30.10 | 10.14 |
+| Carbon-12 | 1 | 15832 | 16.69 | 4.84 |
+| Helium-4 | 1 | 15833 | 13.76 | 4.18 |
+| Iron-56 | 0.2 | 15834 | 23.56 | 8.46 |
+| Carbon-12 | 0.2 | 15835 | 13.35 | 4.12 |
+| Helium-4 | 0.2 | 15836 | 11.28 | 3.40 |
+
+The schema-1 `runs` array contains one `summary` per run. Each histogram maps
+a per-event count to the number of events with that count. `multiplicity`
+includes every direct product. `protons` and `neutrons` count free particles,
+`photons` counts gamma tracks, and `fragments` counts all nuclei with baryon
+number at least two, including deuterons and alpha particles. The categories
+do not exhaust the total because mesons and other particles can be present.
+These are finite Monte Carlo samples, with no estimate of model uncertainty.
+
+### Conservation checks
+
+Each event carries `incoming`, `target` and `products` in the initial target
+rest frame. `massMeV` is rest energy, `kineticMeV` applies to the whole particle,
+and `pMeV` is [px, py, pz] in MeV/c. The exporter uses the dynamic mass of each
+track, including excitation where present. It checks the mass shell and sums
+integer particle charge and baryon number. Electric charge includes charged
+mesons. A charge or baryon mismatch fails generation.
+
+For each conserved quantity, `residual` gives incoming plus target minus the
+sum over products. Energy sums include rest energy. The energy check also
+subtracts `depositMeV`, the local deposit from that step. A deposit carries
+no recorded momentum vector. The generator leaves all output four-vectors
+unchanged. The run's `audit` gives the largest absolute energy residual and
+largest momentum residual magnitude among **all** reactions. Across these
+six runs, both integer balances were exact. The largest energy discrepancy
+was 0.121 MeV and the largest momentum discrepancy was 0.0947 MeV/c.

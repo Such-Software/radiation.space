@@ -303,6 +303,21 @@ environment as the [replay checks](#cosmic-ray-replays). The lab and its offline
 use the same sampled geometry. The URL records the species, kinetic energy per nucleon,
 offset as a fraction of summed radii, seed, clock fraction, observer frame and camera preset.
 
+The default `/lab/` route replays reactions. To embed a worked example in a lesson,
+link to `/lab/?mode=events&run=Fe56-1&event=1&product=1&frame=lab&view=polar&t=1`.
+Run keys pair a projectile with kinetic energy in GeV/n. Event and product ordinals
+start at 1. The standalone copy supports the same query string. Select **CM**
+and verify that neutron 1 crosses 90°. Use **Event** to compare the extremes,
+then check **Analyze** against [the event generator](../engine/GEANT4.md).
+
+For reuse in another viewer, read schema 1 from `site/static/reactions.json` and
+pass a single entry from `run.events` to `reaction(event, 'cm')` in
+`apps/collisions/src/reactions.js`. The module has no DOM, rendering or package
+dependencies. Keep the run key, seed, zero-based event ID, original product order,
+generator provenance and residuals with any extracted example. A product index is
+local to one event. Its direction and speed describe the vertex only. The sketch
+of the approach and the projected overlap are separate from Geant4.
+
 Open `/lab/?view=beam`. Check the projected count at zero offset, then move past 1.00×.
 Switch frames, verify that the projected count is unchanged and play to first contact.
 Choose **Replay ISS impact** and follow magnesium-25 into the recorded history. The calculated
