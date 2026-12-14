@@ -2,8 +2,10 @@
 title: Solar flares
 summary: Flare photon emission from soft X-rays to gamma-ray lines, parameterized by GOES class.
 status: draft
-updated: 2026-11-16
+updated: 2026-12-13
 ---
+
+> **What gets here first?** [Watch the flare](../?watch=storm). Follow the photons, the packets of light that race ahead of the material particles. Choose **Probe** near Earth to check their travel time.
 
 ## Definition
 

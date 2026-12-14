@@ -38,9 +38,9 @@ export function createTitleArt(canvas) {
     const tt = still ? 0 : (now - t0) / 1000;
     drawStars(ctx, stars, box.w, box.h, { dx: -tt * 2 });
     const portrait = box.h > box.w;
-    const R = portrait ? box.w * 0.62 : Math.min(box.h * 0.48, box.w * 0.3);
-    const cx = portrait ? box.w * 0.55 : box.w * 0.68,
-      cy = portrait ? box.h * 0.72 : box.h * 0.52;
+    const R = portrait ? Math.min(box.w * 0.43, box.h * 0.23) : Math.min(box.h * 0.48, box.w * 0.3);
+    const cx = portrait ? box.w * 0.5 : box.w * 0.68,
+      cy = portrait ? box.h * 0.745 : box.h * 0.52;
     const s = R / 1.66;
     const P = (x, y) => [cx + x * s, cy - y * s];
     const path = (pts) => {
@@ -91,11 +91,12 @@ export function createTitleArt(canvas) {
       ctx.beginPath();
       ctx.arc(X, Y, r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = rgba(C.ink2, 0.75);
-      ctx.font = `12px ${C.sans}`;
-      ctx.textAlign = 'left';
+      ctx.fillStyle = C.ink;
+      ctx.font = `14px ${C.sans}`;
+      const left = X + r + 7 + ctx.measureText(label).width > box.w - 10;
+      ctx.textAlign = left ? 'right' : 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(label, X + r + 7, Y);
+      ctx.fillText(label, X + (left ? -1 : 1) * (r + 7), Y);
     };
     dot(e, '#7fb2ff', 4.5, 'Earth');
     dot(m, '#e08a5f', 4, 'Mars');

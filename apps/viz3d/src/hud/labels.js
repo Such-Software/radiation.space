@@ -55,6 +55,7 @@ export function installLabels(app) {
     'tabbar',
     'card',
     'coach',
+    'probe-mode',
     'probemenu',
     // the popovers (closed ones fail the visibility and opacity check below)
     'speedmenu',

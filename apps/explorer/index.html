@@ -19,8 +19,8 @@
         <!--/online-->
         <h1>Spectrum explorer</h1>
         <p class="sub">
-          Particle and photon spectra from low Earth orbit to interstellar space, outside or inside a
-          spacecraft. Methods and references are in the wiki.
+          Read the graph from left to right for more energy. Higher lines mean more particles at that energy.
+          Both scales go up by powers of ten.
         </p>
       </header>
 
@@ -32,13 +32,23 @@
         <div class="tiles" id="tiles"></div>
         <div class="flags" id="flags"></div>
 
-        <section class="card">
+        <section class="card" id="spectrum">
           <div class="cardhead">
             <h2 id="chart-title">Differential spectrum</h2>
             <div class="chart-tools">
               <div class="tabs" role="tablist" aria-label="Species" id="tabs"></div>
+              <select id="particle" aria-label="Choose a particle"></select>
               <div id="chart-menu"></div>
             </div>
+          </div>
+          <p id="particle-note"></p>
+          <div id="guide" hidden>
+            <div class="reading">
+              <strong id="source-name"></strong>
+              <span id="source-share"></span>
+            </div>
+            <div class="meter" aria-hidden="true"></div>
+            <div id="source-note"></div>
           </div>
           <div id="chart"></div>
         </section>

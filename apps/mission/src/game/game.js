@@ -8,6 +8,7 @@
  */
 import { setting } from '../settings.js';
 import { show } from '../show.js';
+import { flightNotes } from '../ui/flight-notes.js';
 import { Run } from '../sim/run.js';
 import { alertNote } from '../sim/storms.js';
 import { tcmStart, tcmStep, tcmAssist, tcmMiss } from '../sim/tcm.js';
@@ -167,13 +168,20 @@ export function play(plan, o) {
   };
   syncAssist();
 
+  const locationNow = () => (inShelter(cabin.me) ? 'shelter' : 'hab');
   function setPaused(p) {
     if (ended) return;
     paused = p;
     $('pausemenu').hidden = !p;
     input.enabled = !p;
-    if (p) $('pm-resume').focus();
-    else {
+    if (p) {
+      hud.update(run, plan, { location: locationNow(), frozen: scene !== 'cruise' && scene !== 'launch' });
+      $('pm-dose').innerHTML = flightNotes(run, locationNow());
+      $('pm-dose').parentElement.open = false;
+      $('pm-dose').querySelector('strong').after(document.querySelector('.hud .dbar').cloneNode(true));
+      $('pausemenu').scrollTop = 0;
+      $('pm-resume').focus();
+    } else {
       last = performance.now();
       stage.focus({ preventScroll: true });
     }
@@ -244,7 +252,7 @@ export function play(plan, o) {
       if (firstStorm) {
         firstStorm = false;
         hud.coach(
-          'Storm alert. Grab water panels from the rack and press them against the shelter’s brightest walls: the thinnest let in the most.',
+          'Carry water from the rack to the brightest wall. It lets in the most storm protons.',
           9000,
         );
       } else if (st.full && firstFull) {
@@ -413,7 +421,7 @@ export function play(plan, o) {
         scene = 'cruise';
         if (mapBig) toggleMap();
         hud.coach(
-          'Float to a glowing station and stay a moment to do science. Push off the walls to fly fast.',
+          'Float to a glowing station to collect science. The faint gray dots are cosmic rays.',
           6000,
         );
       }
@@ -502,7 +510,7 @@ export function play(plan, o) {
     if (key !== clearKey) {
       clearKey = key;
       const z = parseFloat(getComputedStyle($('ticker')).zoom) || 1;
-      clearBottom = box.w < 700 ? 138 : Math.round(56 * z);
+      clearBottom = box.w < 700 ? 138 : Math.round(78 * z);
     }
     return clearBottom;
   }
@@ -540,6 +548,7 @@ export function play(plan, o) {
       time,
       still: opt.reduced,
       big: mapBig,
+      launch: scene === 'launch',
     });
   }
 
@@ -563,6 +572,7 @@ export function play(plan, o) {
       if (hudT > 0.1) {
         hudT = 0;
         hud.update(run, plan, {
+          location: locationNow(),
           frozen: scene === 'tcm' || scene === 'aero' || scene === 'arrive' || scene === 'done',
         });
       }
@@ -597,12 +607,10 @@ export function play(plan, o) {
   $('coach').hidden = true;
   $('ticker').innerHTML = '';
   if (!mapBig) toggleMap();
-  overlay(
-    `<h3>Trans-Mars injection</h3><p>${dateText(plan.depMs)}. Burn of ${show(plan.dv, 'km/s', 'trajectory')} from a 400 km orbit. ${plan.days} days to Mars.</p>`,
-    2.6,
-  );
+  // The launch map itself explains the transfer. Keep the route unobstructed.
+  hideOverlay();
   hud.narrate(`Launch on ${dateText(plan.depMs)}. ${plan.days} days to Mars.`);
-  hud.update(run, plan);
+  hud.update(run, plan, { location: locationNow() });
   stage.focus({ preventScroll: true });
   raf = requestAnimationFrame(frame);
 

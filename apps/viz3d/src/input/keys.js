@@ -51,6 +51,8 @@ export function installKeys(app) {
     // Space and Enter belong to the control that has the focus: without this, Space on a focused
     // button pressed the button and toggled the clock as well.
     if ((e.code === 'Space' || e.key === 'Enter') && pressable(e.target)) return;
+    if (e.key.toLowerCase() === 'p' && !e.repeat) return rs.actions.probe();
+    if (e.key === 'Escape' && app.sampling.enabled()) return app.cancelProbe();
     if (app.storm?.active && e.code !== 'Space' && e.key !== 'Tab' && e.key !== 'Shift') {
       if (e.key === 'Escape') return app.storm.skip();
       if (e.key.length === 1) app.interruptFlight();
@@ -72,7 +74,6 @@ export function installKeys(app) {
       else if (st.focus !== 'free') app.freeView();
       return;
     }
-    if (e.key.toLowerCase() === 'p' && !e.repeat) return rs.actions.probe();
     if (app.tour && e.key === 'ArrowRight') {
       app.tourStep(app.tour.i + 1);
       return;

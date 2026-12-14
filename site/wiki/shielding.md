@@ -2,8 +2,10 @@
 title: Shielding
 summary: Transport of external spectra through a spherical aluminum shell by precomputed Geant4 response matrices.
 status: draft
-updated: 2026-11-16
+updated: 2026-12-13
 ---
+
+> **Can a wall make more particles?** [Watch iron break apart in aluminum](../collisions/?scene=wall&moment=impact). These new particles are **secondaries**. A shield can stop some particles and create others in the same collision.
 
 ## Definition
 

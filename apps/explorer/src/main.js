@@ -2,7 +2,7 @@ import * as SR from '../../../model/index.js';
 import ORBITS from '../../../data/orbit_data.json' with { type: 'json' };
 import { createEngine } from '../../shared/engine/client.js';
 import { SHIELD_THICKNESSES, shellLabel } from '../../shared/shield-grid.js';
-import { createChart, exportName, dashFor } from '../../shared/chart/index.js';
+import { createChart, exportName, dashFor, plain } from '../../shared/chart/index.js';
 import { fmt } from '../../shared/format.js';
 import { colorOf, dashOf } from '../../shared/palette.js';
 import { saveText } from '../../shared/save.js';
@@ -22,6 +22,7 @@ import {
   readView,
   writeView,
 } from './spectrum.js';
+import { particles, sources, leadingSource } from './guide.js';
 import { summarize } from './summary.js';
 
 /* global __VERSION__, __REVISION__ */
@@ -92,16 +93,19 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
   $('inc').value = 51.6;
   Object.entries(SR.EVENTS).forEach(([k, e]) => $('sep').add(new Option(e.label, k)));
   SHIELD_THICKNESSES.forEach((t) => $('shield').add(new Option(shellLabel(t), t)));
+  function chooseParticle(k) {
+    st.tab = k;
+    syncAddress();
+    render();
+  }
+  $('particle').onchange = (e) => chooseParticle(e.target.value);
   TABS.forEach(([k, l]) => {
     const b = document.createElement('button');
     b.textContent = l;
     b.setAttribute('role', 'tab');
     b.dataset.k = k;
-    b.onclick = () => {
-      st.tab = k;
-      syncAddress();
-      render();
-    };
+    b.onclick = () => chooseParticle(k);
+    $('particle').add(new Option(l, k));
     $('tabs').appendChild(b);
   });
 
@@ -158,11 +162,13 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
     const n = ++asked;
     const fluence = fluenceMode();
     busy(true);
+    const shield = st.shield;
     engine
       .call('spectrum', { sc: scenario(), shield: st.shield, eventComps: EVENT_COMPS, fluenceMode: fluence })
       .then(
         (r) => {
           if (!r) return; // replaced by a newer scenario before it ran
+          resultShield = shield;
           res = r.res;
           dose = r.dose;
           resFluence = fluence;
@@ -202,6 +208,7 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
     $('sepmode-hint').textContent = noPeak
       ? `No peak flux is on record for ${SR.EVENTS[st.sep].label}: the event average or the fluence.`
       : '';
+    $('particle').value = st.tab;
     [...$('tabs').children].forEach((b) => b.setAttribute('aria-selected', b.dataset.k === st.tab));
 
     // meta line
@@ -312,9 +319,14 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
       csvLabel: 'Download spectrum (CSV)',
       mount: $('chart-menu'),
     },
-    onHover: (hit) => markRow((hoverX = hit ? hit.x : null)),
+    onHover: (hit) => {
+      markRow((hoverX = hit ? hit.x : null));
+      drawGuide();
+    },
+    onZoom: () => drawGuide(),
     onToggle: (hidden) => {
       hiddenBy.set(st.tab, hidden);
+      drawGuide();
       syncAddress();
       dimColumns();
     },
@@ -322,19 +334,59 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
   let chartTab = null;
   let hoverX = null;
 
+  let resultShield = 0;
+  let plotted = null;
+  function drawGuide() {
+    if (!plotted) return;
+    const guide = $('guide');
+    guide.hidden = !plotted.series.length || Boolean(failed);
+    if (guide.hidden) return;
+    const x = hoverX ?? (chartTab === 'gamma' ? 0.1 : 10);
+    const lead = leadingSource(plotted, chart.hidden, x, chart.view?.x);
+    const [name, note] = lead
+      ? sources[lead.id]
+      : ['No source in view', 'Show a source in the legend or reset the zoom.'];
+    $('source-name').textContent = name;
+    $('source-note').textContent = note;
+    guide.style.setProperty('--source', lead ? colorOf(lead.id) : 'transparent');
+    guide.style.setProperty('--share', lead?.share ?? 0);
+    let reading = '';
+    if (lead) {
+      const pct = lead.share > 0.99 && lead.share < 1 ? '>99' : Math.round(100 * lead.share);
+      const unit = lead.unit === 'rate' ? 'rate' : 'event total';
+      const energy = plain(Number(lead.x.toPrecision(3)));
+      reading = `${pct}% of shown ${unit} at ${energy} ${energyUnit(chartTab)}`;
+    }
+    $('source-share').textContent = reading;
+  }
+
   function drawChart() {
     const sp = st.tab;
     const fluence = resFluence;
     const spec = chartSpec(res, sp, { fluence, edges: parseEdges(edgesFor(sp)) });
-    $('chart-title').textContent =
-      tabLabel(sp) + (sp === 'gamma' ? ' (X/γ, ≥ 1 keV; sunlight is in the table)' : '');
+    $('chart-title').textContent = tabLabel(sp);
+    const compare =
+      sp === 'H' && spec.series.some((s) => s.id === 'trapped') && spec.series.some((s) => s.id === 'gcr');
+    const hint = !spec.series.length
+      ? sp === 'pi' && !resultShield
+        ? 'Try adding aluminum to see collisions make pions.'
+        : ''
+      : resultShield
+        ? 'Colors trace each source outside the wall, even for particles born inside it.'
+        : compare
+          ? 'Trace the graph from 10 to 1,000 MeV. Which source takes over?'
+          : 'Trace the graph to follow the strongest source.';
+    $('particle-note').textContent = [particles[sp], hint].filter(Boolean).join(' ');
     // a new species starts from its own hidden series and the app's view; a recompute keeps both
     if (sp !== chartTab) {
       chartTab = sp;
+      hoverX = null;
       chart.setHidden(hiddenBy.get(sp) ?? new Set());
       chart.setView(null);
     }
     const meta = $('meta').textContent;
+    plotted = spec;
+    drawGuide();
     chart.update({
       ...spec,
       title: tabLabel(sp) + ', differential spectrum',

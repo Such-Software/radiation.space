@@ -6,6 +6,21 @@ status: draft
 updated: 2026-12-13
 ---
 
+## Try Probe first
+
+[Follow the ISS](../?v=2&f=iss). Choose **Probe**. The marker on the spacecraft shows
+an average over the ISS orbit. Tap nearby space to sample a single location instead.
+Tap again to move the marker. **Done** returns to navigation.
+
+In [the solar storm](../?watch=storm), choose **Probe** to pause the action.
+Select the Sun or a loop to identify it. Once the camera pulls back, sample space
+between the Sun and Earth. One astronomical unit (AU) is roughly the Earth–Sun
+distance. Inside 0.3 AU the model is too uncertain for a local flux reading.
+
+The storm peak estimates how many particles cross an area per second at the height
+of the reference event. The animation shows how different particles travel. Counting
+dots on the screen will give a different number.
+
 ## 3D explorer
 
 The [3D explorer](../) opens live, at the present in real time with measured
@@ -30,7 +45,7 @@ highlights and the opening flight.
 | Orbit, zoom, pan    | Drag; scroll or pinch; right-drag                                                                         |
 | Fly to a body       | Click a planet, its label or the top bar; keys `0` to `9`                                                 |
 | Approach            | Double-click                                                                                              |
-| Dose at a point     | Choose **More → Probe a point** or press `P`, then click to place a pin                                   |
+| Dose at a point     | Choose **Probe** or press `P`, then tap a location                                                        |
 | Set the probe orbit | Near Earth, click an orbit ring                                                                           |
 | Follow a spacecraft | Double-click its ring, or `F`; `Esc` stops                                                                |
 | Simulation clock    | The timeline: play or pause (`Space`), the speed menu (`,` and `.`), Go live (`L`), the date (time panel) |
@@ -65,8 +80,8 @@ energy band is a toggle. On first activation a card describes the population and
 to it. Display, folded at the bottom, holds the scene options. The row at the bottom left names
 the populations shown; "Legend" opens their bands and fluxes.
 
-**Dose and spectra.** One panel on the right, opened from the top right, with `D`, by a pin or by
-a click on an orbit ring. Its head names the place: an Earth orbit (with the seven reference orbits
+**Dose and spectra.** Choose **Dose & spectra** on a Probe reading to inspect that location.
+You can also open the panel with `D`. Its head names the place: an Earth orbit (with the seven reference orbits
 to choose from and Follow), a pinned point, or the focused body. The Dose tab gives the dose to a
 person and to a silicon chip, unshielded and behind a spacecraft wall, by particle type, against a
 scale of reference doses; on the Space Station orbit it sets the model beside the DOSIS

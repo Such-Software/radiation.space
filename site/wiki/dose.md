@@ -2,8 +2,10 @@
 title: Dose
 summary: Absorbed dose and dose equivalent in water and silicon computed from shielded spectra, and the reference doses used for comparison.
 status: draft
-updated: 2026-11-22
+updated: 2026-12-13
 ---
+
+> **Why count energy as well as particles?** [Look inside a spacecraft wall](../collisions/?scene=wall). A particle can cross the wall and miss the crew. **Absorbed dose** depends on the energy left in a material and how much material received it.
 
 ## Quantities
 

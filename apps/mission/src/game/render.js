@@ -330,13 +330,13 @@ export function createCabinRenderer(C) {
       const inside = Math.hypot(p.x - RING.x, p.y - RING.y) < RING.ri;
       const k = inside ? (stormOn ? 0.25 : 0.7) : 1;
       if (p.kind === 'gcr') {
-        ctx.strokeStyle = rgba(C.ink2, 0.55 * k);
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = rgba(C.ink2, 0.78 * k);
+        ctx.lineWidth = Math.max(1.6, 1.4 / v.s);
       } else {
         ctx.strokeStyle = rgba(C.warn, 0.75 * k);
         ctx.lineWidth = 2;
       }
-      const L = s.still ? 0.004 : 0.02;
+      const L = s.still ? 0.011 : 0.02;
       ctx.beginPath();
       ctx.moveTo(p.x, p.y);
       ctx.lineTo(p.x - p.vx * L, p.y - p.vy * L);
@@ -403,7 +403,7 @@ export function createCabinRenderer(C) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const fs = Math.max(11, Math.min(26, 9.5 * v.s));
+    const fs = Math.max(13, Math.min(26, 9.5 * v.s));
     ctx.font = `500 ${fs}px ${C.mono}`;
     for (let k = 0; k < 8; k++) {
       const a = sectorAngle(k);
@@ -413,22 +413,26 @@ export function createCabinRenderer(C) {
       ctx.fillStyle = shares && thin > 0.8 ? C.warn : d >= plan.guideline ? C.ink2 : C.muted;
       ctx.fillText(String(d), p.x, p.y);
     }
-    ctx.font = `${Math.max(11, fs - 1)}px ${C.sans}`;
+    ctx.font = `${Math.max(12, fs - 1)}px ${C.sans}`;
     for (const st of STATIONS) {
       const task = cabin.tasks.find((x) => x.station.id === st.id);
       const p = v.toScreen(st.x, st.y);
       const off = 30 * v.s + 12;
-      ctx.fillStyle = task ? C.accInk : rgba(C.muted, 0.8);
-      ctx.fillText(task ? `${st.name} +${task.value}` : st.name, p.x, p.y + (v.rot ? -off : off));
+      ctx.fillStyle = task ? C.accInk : C.ink2;
+      const label = task ? `${st.name} +${task.value}` : st.name;
+      const margin = ctx.measureText(label).width / 2 + 6;
+      ctx.fillText(label, Math.max(margin, Math.min(box.w - margin, p.x)), p.y + (v.rot ? -off : off));
     }
     {
       // the shelter's name, quietly, when nobody needs it
       const p = v.toScreen(RING.x, RING.y);
-      ctx.fillStyle = rgba(stormOn ? C.warn : C.muted, stormOn ? 0.9 : 0.7);
-      ctx.font = `500 ${Math.max(10, fs - 2)}px ${C.sans}`;
-      if (!cabin.crew.some((c) => Math.hypot(c.x - RING.x, c.y - RING.y) < 26))
-        ctx.fillText('SHELTER', p.x, p.y);
-      ctx.font = `${Math.max(11, fs - 1)}px ${C.sans}`;
+      ctx.fillStyle = stormOn ? C.warn : C.ink2;
+      ctx.font = `500 ${Math.max(12, fs - 2)}px ${C.sans}`;
+      if (![cabin.me, ...cabin.crew].some((c) => Math.hypot(c.x - RING.x, c.y - RING.y) < 65) && v.s >= 0.4) {
+        ctx.fillText('SHELTER', p.x, p.y - fs * 0.58);
+        ctx.fillText('g/cm²', p.x, p.y + fs * 0.58);
+      }
+      ctx.font = `${Math.max(12, fs - 1)}px ${C.sans}`;
     }
     {
       const p = v.toScreen(RACK.x, RACK.y);

@@ -50,7 +50,7 @@ kbd {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 48px;
   padding: 8px 16px;
   border-radius: 8px;
   border: 1px solid var(--line);
@@ -100,7 +100,7 @@ canvas:focus-visible,
   border-radius: 10px;
 }
 .btn.sm {
-  min-height: 32px;
+  min-height: 48px;
   padding: 4px 10px;
   font-size: 13px;
 }
@@ -111,6 +111,7 @@ canvas:focus-visible,
   background: none;
   border: 0;
   padding: 4px 2px;
+  min-height: 48px;
   color: var(--acc-ink);
   cursor: pointer;
   text-decoration: underline;
@@ -122,7 +123,7 @@ canvas:focus-visible,
   gap: 6px;
   color: var(--ink2);
   cursor: pointer;
-  min-height: 32px;
+  min-height: 48px;
 }
 .check input {
   width: 17px;
@@ -168,7 +169,7 @@ canvas:focus-visible,
   border-bottom-color: rgba(125, 123, 117, 0.5);
 }
 .gtag {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -212,7 +213,8 @@ canvas:focus-visible,
 .sitelinks a {
   color: var(--ink2);
   text-decoration: none;
-  padding: 6px 0;
+  padding: 12px 0;
+  min-height: 48px;
 }
 .sitelinks a:hover {
   color: var(--ink);
@@ -285,7 +287,8 @@ canvas:focus-visible,
 }
 .wx .chips {
   display: inline-flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 6px 12px;
 }
 .sc {
   font: 500 12px var(--font-mono);
@@ -368,7 +371,7 @@ canvas:focus-visible,
 .cycle {
   display: block;
   width: 100%;
-  height: 66px;
+  height: 72px;
   margin-bottom: 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -420,8 +423,8 @@ canvas:focus-visible,
   color: var(--ink2);
 }
 .card .ph {
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--ink2);
+  font-size: 14px;
 }
 .card.live {
   border-color: rgba(255, 207, 122, 0.45);
@@ -435,7 +438,7 @@ canvas:focus-visible,
   position: absolute;
   top: 9px;
   right: 10px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--warn);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -556,7 +559,7 @@ canvas:focus-visible,
 }
 .dose .rate {
   color: var(--ink2);
-  font-size: 12px;
+  font-size: 14px;
 }
 .hud.frozen .dose {
   opacity: 0.45;
@@ -1229,5 +1232,165 @@ body[data-screen='plan'] .foot {
   .mapwrap.big {
     width: min(1120px, calc(100vw - 28px));
     height: min(1120px, calc(100vh - 280px), calc(100vw - 28px));
+  }
+}
+
+/* The selected route and the last choice stay beside the controls they describe. */
+.choice-note,
+.cycle-key {
+  font-size: 16px;
+  color: var(--ink2);
+  margin: 8px 0;
+}
+.choice-note strong {
+  color: var(--acc-ink);
+}
+.choice-note .delta {
+  color: var(--ink);
+}
+.wall-dose {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 7px;
+  background: #222c39;
+  border-radius: 2px;
+}
+.wall-dose i {
+  display: block;
+  height: 100%;
+  background: #538ecd;
+  border-radius: inherit;
+}
+.card[aria-checked='true'] .wall-dose i {
+  background: var(--acc-ink);
+}
+.card .num {
+  font-size: 14px;
+}
+.card {
+  min-width: 0;
+}
+.plan-head {
+  flex-wrap: wrap;
+}
+#transits {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#transits .card:only-child {
+  grid-column: 1 / -1;
+}
+.flight-notes {
+  color: var(--ink2);
+  font-size: 16px;
+}
+.flight-notes summary {
+  min-height: 48px;
+  padding: 12px;
+  cursor: pointer;
+  color: var(--acc-ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.flight-notes strong {
+  color: var(--ink);
+}
+.flight-notes p {
+  margin: 8px 0 0;
+}
+#pm-dose {
+  margin-top: 12px;
+}
+.flight-key {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 8px;
+  margin-block: 8px;
+}
+.flight-key span:nth-child(3) {
+  color: var(--warn);
+}
+.pausemenu {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-items: safe center;
+  touch-action: pan-y;
+}
+#game:has(.pausemenu:not([hidden])) {
+  touch-action: pan-y;
+}
+@media (max-width: 880px) {
+  .cards.walls {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 570px) {
+  .cards.walls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #transits {
+    grid-template-columns: 1fr;
+  }
+  #transits .card {
+    flex-flow: row wrap;
+    align-items: center;
+    column-gap: 12px;
+  }
+  #transits .ph {
+    flex: 1 0 100%;
+  }
+  .dose {
+    grid-template-columns: auto 1fr;
+    gap: 2px 10px;
+  }
+  .dose .rate {
+    grid-column: 1/-1;
+    font-size: 14px;
+  }
+  .stormbar {
+    top: 112px;
+    max-width: 98%;
+    white-space: normal;
+  }
+  .stormbar .meter {
+    display: none;
+  }
+  .banner {
+    top: 164px;
+  }
+}
+@media (max-width: 360px) {
+  .card {
+    padding: 8px;
+  }
+  .card .badge {
+    position: static;
+  }
+}
+.hud .btn.sm {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+@media (max-width: 960px) and (min-width: 761px) {
+  .dose {
+    grid-template-columns: auto minmax(80px, 140px) auto;
+  }
+}
+
+#pm-dose .dbar {
+  margin: 14px 0;
+}
+@media (max-height: 530px) and (min-width: 761px) {
+  .title-in {
+    padding-top: 72px;
+  }
+  .coach {
+    bottom: 10px;
+    max-width: calc(100vw - 440px);
+  }
+  .mapwrap:not(.big) {
+    width: 136px;
+    height: 136px;
   }
 }

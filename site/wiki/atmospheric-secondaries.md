@@ -2,8 +2,10 @@
 title: Atmospheric secondaries
 summary: Albedo neutrons and photons, and splash and re-entrant protons, electrons and positrons produced by cosmic rays in the upper atmosphere.
 status: draft
-updated: 2026-11-16
+updated: 2026-12-13
 ---
+
+> **Why are there tracks going up?** [Follow a proton into the air](../collisions/?scene=atmosphere&moment=impact). The incoming proton moves down. Some particles made in the collision fly back up. Radiation returning from the atmosphere this way is called **albedo**.
 
 ## Definition
 

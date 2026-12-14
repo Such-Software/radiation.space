@@ -3,6 +3,7 @@
  * illustration the event clock is held at onset. After release both the
  * particles and the readout use the same elapsed simulation seconds.
  */
+import { stormLabels } from './storm-labels.js';
 import { R_SUN_AU } from '../astro.js';
 import { ease, logMix } from '../scene/motion.js';
 import { rsApp } from '../now/rsapp.js';
@@ -31,13 +32,15 @@ const captions = [
   [0, 'Watch the active region on the Sun.'],
   [APPROACH, 'Before some flares, hot loops flicker in extreme ultraviolet light.'],
   [ONSET, 'The flare releases a burst of light.'],
-  [10.4, 'Photons race ahead at the speed of light.'],
-  [14.3, 'Neutrons fly straight. Many decay along the way.'],
-  [19.3, 'Charged protons follow the Sun’s spiral magnetic field.'],
+  [10.4, 'The violet dots are photons. They reach Earth in about eight minutes.'],
+  [14.3, 'Neutrons carry no charge. They fly straight through magnetic fields.'],
+  [19.3, 'The orange protons are charged. See how the Sun’s magnetic field bends their path?'],
 ];
 export function installStorm(app) {
   const { st, $ } = app;
   const { camera, canvas } = app.three;
+  const mark = stormLabels(app);
+  let stage = 0;
   const panel = $('storm-guide');
   const play = $('storm-play');
   let active = false,
@@ -51,6 +54,7 @@ export function installStorm(app) {
   const overview = () => app.flyTo('sun', { instant: true, dist: wide(), az: endAz, el: -54 });
   function stop() {
     if (!active) return;
+    app.cancelProbe({ play: false });
     active = false;
     flash = 0;
     panel.hidden = true;
@@ -87,11 +91,13 @@ export function installStorm(app) {
     update(0);
   }
   function update(dt) {
+    if (st.playing && app.sampling.enabled()) app.cancelProbe({ play: false });
     if (st.playing) elapsed = Math.min(END, elapsed + dt);
     const sample = stormSample(elapsed);
     st.ms = st.event.t0 + sample.tau * 1000;
     flash = sample.flash;
     const index = captions.findLastIndex(([start]) => elapsed >= start);
+    stage = index;
     const sec = Math.floor(sample.tau);
     const tag =
       elapsed < ONSET
@@ -134,6 +140,9 @@ export function installStorm(app) {
     },
     get flash() {
       return flash;
+    },
+    label({ tau, lonSrc }) {
+      if (active) mark(stage, tau, lonSrc);
     },
     start,
     stop,

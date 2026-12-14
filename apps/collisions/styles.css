@@ -697,3 +697,252 @@ main[inert] {
     font-size: 12px;
   }
 }
+
+/* The same signal color links a named interaction to its position in space. */
+#intro {
+  top: max(82px, 11vh);
+  max-width: none;
+}
+#cue {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: clamp(285px, 30vw, 480px);
+  padding: 12px 18px 16px;
+  border-left: 3px solid var(--signal);
+  border-radius: 0 12px 12px 0;
+  background: linear-gradient(105deg, #030b18f5, #040b19b5);
+  text-shadow: 0 2px 6px #020611;
+  pointer-events: none;
+}
+#cue h1 {
+  margin: 0;
+  font-size: clamp(26px, 2.4vw, 44px);
+}
+#explain {
+  pointer-events: auto;
+  min-height: 48px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  text-align: left;
+  color: var(--signal);
+  gap: 12px;
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: inherit;
+}
+#explain svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+#explain:hover {
+  color: white;
+}
+#story {
+  font-size: clamp(19px, 1.52vw, 26px);
+  line-height: 1.28;
+  max-width: 34ch;
+  text-wrap: pretty;
+}
+#leader {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  stroke: var(--signal);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 1px 3px #040e19);
+}
+#leader > path {
+  opacity: 0.83;
+}
+#leader circle {
+  stroke-dasharray: 24 7.416;
+  transform: rotate(10deg);
+}
+#leader g path {
+  stroke-width: 2.5;
+}
+#reaction {
+  padding: 16px 4px;
+  background: #03101e;
+  color: var(--mint);
+  text-align: center;
+  border-radius: 14px;
+  font: 600 26px/1.25 var(--font-sans);
+}
+#lesson h2 {
+  margin: 0 54px 20px 0;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+}
+#follow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#follow button {
+  margin: 0;
+  padding: 0 16px;
+  border-color: var(--ink);
+  color: var(--ink);
+  flex: 1;
+}
+#follow button:hover {
+  background: #233448;
+}
+.inspecting :is(#cue, #leader) {
+  display: none;
+}
+@media (min-width: 641px) and (max-width: 1000px) {
+  #cue {
+    width: 36vw;
+    padding: 6px 10px 10px;
+  }
+  #cue h1 {
+    font-size: 23px;
+  }
+  #story {
+    font-size: 18px;
+  }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  #intro {
+    top: 69px;
+    background: none;
+  }
+  #cue {
+    width: calc(100% - 28px);
+    padding: 0 12px 10px;
+  }
+  #cue h1 {
+    font-size: 25px;
+  }
+  #story {
+    font-size: 18px;
+  }
+}
+@media (max-height: 540px) {
+  #intro {
+    top: 63px;
+  }
+  #cue {
+    padding: 0 9px 9px;
+    width: 37vw;
+  }
+  #cue h1 {
+    font-size: 22px;
+  }
+  #story {
+    font-size: 17px;
+  }
+}
+#stats {
+  font-size: 16px;
+}
+@media (max-width: 640px) {
+  #stats {
+    font-size: 14px;
+  }
+  #cue h1,
+  #story {
+    font-size: 20px;
+  }
+}
+@media (max-width: 365px) {
+  #stats {
+    flex-wrap: wrap;
+  }
+  #count {
+    font-size: 14px;
+  }
+  #cue h1,
+  #story {
+    font-size: 18px;
+  }
+}
+#pairSketch {
+  position: relative;
+  background: #030a14;
+  border-radius: 14px;
+  padding: 6px;
+}
+#pairSketch svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+#pairSketch span {
+  position: absolute;
+  left: 8%;
+  top: 21%;
+  font-weight: 600;
+  color: #c8fff0;
+}
+#pairSketch span:nth-of-type(2) {
+  top: 24%;
+  left: 62%;
+  color: #9ad0ff;
+}
+#pairSketch span:nth-of-type(3) {
+  top: 46%;
+  left: 62%;
+  color: #ffd27a;
+}
+#pairSketch small {
+  text-align: center;
+  display: block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #pairSketch .incoming {
+    animation: beam 3s linear infinite;
+  }
+  #pairSketch .outgoing {
+    animation: split 3s linear infinite;
+  }
+  .electron {
+    --rise: -31px;
+  }
+  .positron {
+    --rise: 31px;
+  }
+  @keyframes beam {
+    0% {
+      transform: translateX(0);
+    }
+    38% {
+      transform: translateX(114px);
+      opacity: 1;
+    }
+    39%,
+    100% {
+      transform: translateX(114px);
+      opacity: 0;
+    }
+  }
+  @keyframes split {
+    0%,
+    37.99% {
+      opacity: 0;
+    }
+    38% {
+      opacity: 1;
+      transform: translate(0, 0);
+    }
+    59% {
+      transform: translate(55px, var(--rise));
+    }
+    91% {
+      transform: translate(151px, var(--rise));
+      opacity: 1;
+    }
+    100% {
+      transform: translate(151px, var(--rise));
+      opacity: 0;
+    }
+  }
+}

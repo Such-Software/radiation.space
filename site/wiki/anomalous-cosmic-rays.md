@@ -2,8 +2,10 @@
 title: Anomalous cosmic rays
 summary: Interstellar pickup ions accelerated in the outer heliosphere; near solar minimum they dominate He, N, O and Ne at a few MeV/n.
 status: draft
-updated: 2026-11-18
+updated: 2026-12-13
 ---
+
+> **What happens when a neutral atom loses an electron?** The atom now has an electric charge. The [solar wind](plasma.md) can carry it away from the Sun. Some of these ions gain energy far from the Sun and return as cosmic rays.
 
 ## Definition
 

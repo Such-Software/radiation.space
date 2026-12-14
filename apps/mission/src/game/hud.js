@@ -86,19 +86,19 @@ export function createHud() {
   }
 
   /** Refresh the bar: run, plan, the scene. */
-  function update(run, plan, { frozen = false } = {}) {
+  function update(run, plan, { frozen = false, location = 'hab' } = {}) {
     $('h-day').textContent = `Day ${Math.min(plan.days, Math.floor(run.day))} of ${plan.days}`;
     $('h-date').textContent = dateText(run.t);
     const c = run.crewDose();
-    $('h-dose').innerHTML = `Crew ${show(c.mSv, 'mSv', 'model')}`;
-    const bar = document.querySelector('.dbar');
+    $('h-dose').innerHTML = `Crew max ${show(c.mSv, 'mSv', 'model', { about: false })}`;
+    const bar = document.querySelector('.hud .dbar');
     const scale = Math.max(CAREER_MSV * 1.1, c.mSv * 1.05);
     bar.querySelector('.g').style.width = `${(100 * c.gcr) / scale}%`;
     bar.querySelector('.s').style.width = `${(100 * c.storm) / scale}%`;
     bar.querySelector('.lim').style.left = `${(100 * CAREER_MSV) / scale}%`;
     $('h-rate').innerHTML = frozen
       ? 'dose frozen'
-      : `${show(run.rateNow('hab'), 'mSv/day', 'model', { about: false })}`;
+      : `${location === 'shelter' ? 'Shelter' : 'Cabin'} · cosmic rays ${show(run.rateNow(location), 'mSv/day', 'model', { about: false })}`;
     document.querySelector('.hud').classList.toggle('frozen', !!frozen);
 
     const act = run.active();
@@ -115,9 +115,9 @@ export function createHud() {
         `${Math.max(0, Math.min(100, (Math.log10(Math.max(1, f)) / 5) * 100))}%`;
       const rising = run.t < st.maxMs;
       $('sb-what').innerHTML =
-        f < 10
+        run.t < st.onsetMs
           ? 'Protons on the way'
-          : `${show(f < 100 ? Math.round(f) : fmt2(f), 'pfu', 'model', { about: false })} &gt;10 MeV, ${rising ? 'rising' : 'falling'}`;
+          : `${show(f < 100 ? Math.round(f) : fmt2(f), 'pfu', 'model', { about: false })} protons &gt;10 MeV, ${rising ? 'rising' : 'falling'}`;
     }
   }
 

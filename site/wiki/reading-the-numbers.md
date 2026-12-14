@@ -3,8 +3,10 @@ title: Units and conventions
 nav: Units and conventions
 summary: Units, flux definitions, environmental parameters and component keys used throughout the models.
 status: draft
-updated: 2026-11-22
+updated: 2026-12-13
 ---
+
+> **What changes as you move across a graph?** [Open the proton spectrum](../explorer/). Moving right means more energy per proton. Moving up means more particles per unit area, time and energy. A tall peak can come from many relatively slow particles.
 
 ## Energy
 

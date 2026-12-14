@@ -236,6 +236,7 @@ export class Probe {
   }
   setOrbit(k) {
     if (!ORBIT_BY_KEY[k]) return;
+    this.gen++;
     this.orbit = k;
     this.dirty = true;
     this.prof = null;
@@ -498,10 +499,17 @@ export class Probe {
     this.result = out;
     const evOn = ev.on && !!sc.sep;
     const sepNow = !evOn && !!measured;
-    const tag = evOn ? ' · event peak' : sepNow ? ' · solar particle event, measured' : '';
+    const tag = evOn
+      ? sc.sepMode === 'average'
+        ? ' · event average'
+        : ' · event peak'
+      : sepNow
+        ? ' · solar particle event, measured'
+        : '';
     if (this.onResult)
       this.onResult(out, label + tag, out.raw.flags, {
         on: evOn,
+        average: sc.sepMode === 'average',
         measured: sepNow ? { since: measured.since } : null,
         label: evOn ? SR.EVENTS[ev.key].label : '',
         rid: out.rid,

@@ -133,6 +133,7 @@ summary:focus-visible {
 }
 
 main {
+  overflow-wrap: anywhere;
   min-width: 0;
   max-width: 780px;
 }
@@ -244,7 +245,7 @@ td code {
 }
 
 .cite {
-  white-space: nowrap;
+  white-space: normal;
 }
 .own {
   color: var(--muted);
@@ -252,7 +253,7 @@ td code {
 }
 dl.model {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: 8px 16px;
   margin: 0 0 22px;
   padding: 14px 16px;

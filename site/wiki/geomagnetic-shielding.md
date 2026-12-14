@@ -2,8 +2,10 @@
 title: Geomagnetic shielding
 summary: Cutoff rigidity, penumbral transmission, Earth shadow and magnetopause.
 status: draft
-updated: 2026-11-16
+updated: 2026-12-13
 ---
+
+> **Does location matter at the same altitude?** [Look around Earth](../?v=2&f=earth&l=cosmic&c=14re_200_12). Press and hold near the equator, then near a pole. The **cutoff** tells you how much energy an incoming proton needs to get through in this simplified model.
 
 ## Definition
 

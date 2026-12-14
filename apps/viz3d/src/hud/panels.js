@@ -114,11 +114,15 @@ export function installPanels(app) {
   // Shielding the place calls for: the station's as-built distribution on the ISS orbit, otherwise 10 g/cm2 Al
   const placeWall = (p) => (p.loc === 'earth' && p.orbit === ISS ? SR.ISS_INTERIOR.id : 10);
   probe.onResult = (out, where, flags, evi) => {
+    app.sampling?.result(evi);
     dose.defaultWall(placeWall(probe));
     dose.update(out, where, flags, { ...evi, place: probe.loc === 'earth' ? probe.orbit : null });
   };
   dose.onStartEvent = () => app.simulateEvent();
-  probe.onFail = (text) => dose.fail(text);
+  probe.onFail = (text) => {
+    app.sampling?.fail();
+    dose.fail(text);
+  };
   dose.reconcile = ({ wall }) => {
     const inputs = rs.last('inputs') || { origin: {} };
     const s = rs.live && rs.live.summary;

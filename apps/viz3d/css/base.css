@@ -937,7 +937,7 @@ kbd {
 }
 
 /* Full canvas during the guided storm. Keep focus and pointer input on the camera. */
-body.storm-view > :not(#c, #storm-guide, #toast) {
+body.storm-view > :not(#c, #storm-guide, #toast, #probe-mode, #sample-line, #sample-marker) {
   visibility: hidden !important;
 }
 #storm-guide {
@@ -1020,23 +1020,6 @@ body.storm-view #labels [data-object='earth'] {
 }
 #c.probing {
   cursor: crosshair;
-}
-#probe-mode:not([hidden]) {
-  position: fixed;
-  z-index: 24;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(var(--dock-top, 100px) + 12px);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 16px;
-  border-radius: 14px;
-  padding: 6px 8px 6px 14px;
-  width: max-content;
-  max-width: 94vw;
 }
 #probe-cancel,
 #dr-probe {

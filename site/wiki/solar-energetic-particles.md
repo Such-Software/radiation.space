@@ -2,8 +2,10 @@
 title: Solar energetic particles
 summary: Protons and ions accelerated by solar flares and coronal-mass-ejection shocks, modeled from measured reference events.
 status: draft
-updated: 2026-11-22
+updated: 2026-12-13
 ---
+
+> **Why does the proton stream curve?** [Follow the storm](../?watch=storm). A proton carries a positive electric charge. The magnetic field guides it along a spiral as it travels away from the Sun.
 
 ## Definition
 

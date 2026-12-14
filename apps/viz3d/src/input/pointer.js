@@ -3,7 +3,8 @@
  * A drag, a pinch and the first touch taking over a flight never drop a pin.
  */
 import * as THREE from 'three';
-import { R_E_AU } from '../astro.js';
+import { installSampling, orbitSample, earthSample, spaceSample, lightTime } from '../hud/sampling.js';
+import { R_E_AU, R_SUN_AU } from '../astro.js';
 import { showTipAt, hideTip, fmt } from '../ui.js';
 import { rsApp } from '../now/rsapp.js';
 import { expose } from '../app.js';
@@ -20,25 +21,47 @@ const READOUT_HOLD_MS = 4000;
 export function installPointer(app) {
   const { st, $ } = app;
   const { camera, canvas } = app.three;
-  const mode = $('probe-mode');
-  function cancelProbe() {
-    mode.hidden = true;
-    canvas.classList.remove('probing');
-  }
+  let frame;
+  const sampling = (app.sampling = installSampling(app));
+  const cancelProbe = sampling.cancel;
   function probePoint() {
-    if (!mode.hidden) return cancelProbe();
-    app.interruptFlight();
+    if (sampling.enabled()) return cancelProbe();
+    if (!app.storm.active) app.interruptFlight();
     app.coach.hide();
+    app.closeCard();
     app.drawer.close();
     app.setLeft(false);
-    mode.hidden = false;
-    canvas.classList.add('probing');
+    sampling.open();
+    if (frame?.craft && st.follow) sampleOrbit(st.follow);
     canvas.focus({ preventScroll: true });
     hideTip();
   }
-  rsApp().actions.probe = probePoint;
-  $('probe-cancel').onclick = cancelProbe;
-  $('dr-probe').onclick = probePoint;
+  const rs = rsApp();
+  rs.actions.probe = probePoint;
+  rs.on('panels', ({ left, right }) => {
+    if (left || right) cancelProbe();
+  });
+  rs.on('sheet', () => cancelProbe());
+  $('probe-cancel').onclick = () => cancelProbe();
+  for (const id of ['dr-probe', 'tb-probe', 'tab-probe', 'storm-probe']) $(id).onclick = probePoint;
+  $('labels').addEventListener(
+    'click',
+    (e) => {
+      if (!sampling.enabled()) return;
+      e.stopImmediatePropagation();
+      const label = e.target.closest('.lbl');
+      if (label?.dataset.orbit) sampleOrbit(label.dataset.orbit);
+      else if (label?.dataset.object) sampleBody(label.dataset.object);
+    },
+    true,
+  );
+  $('labels').addEventListener(
+    'dblclick',
+    (e) => {
+      if (sampling.enabled()) e.stopImmediatePropagation();
+    },
+    true,
+  );
   let pointer = null,
     down = null,
     hovered = null,
@@ -76,7 +99,7 @@ export function installPointer(app) {
     hideTip();
     press = setTimeout(() => {
       // Sample once, at the requested point.
-      if (!down || down.drag || hovered || app.flight) return;
+      if (!down || down.drag || hovered || app.flight || sampling.enabled() || !pointer) return;
       const here = nearEarth() ? spaceReadout() : null;
       if (!here) return;
       down.long = true;
@@ -88,6 +111,7 @@ export function installPointer(app) {
     if (down && (down.touch || down.long)) e.preventDefault();
   });
   canvas.addEventListener('dblclick', () => {
+    if (sampling.enabled()) return;
     // move closer to the focus (or fly to the body under the cursor)
     if (hovered && hovered.ring) {
       app.follow(hovered.key);
@@ -108,7 +132,7 @@ export function installPointer(app) {
       const until = held;
       setTimeout(() => held === until && hideTip(), READOUT_HOLD_MS);
     } else if (down && !down.drag) {
-      if (!mode.hidden) dropPin(e.clientX, e.clientY);
+      if (sampling.enabled()) sampleAt(e.clientX, e.clientY);
       else if (hovered) activate(hovered);
       else {
         clearPin();
@@ -137,20 +161,28 @@ export function installPointer(app) {
     pinNdc = new THREE.Vector2(),
     pinPlane = new THREE.Plane(),
     pinHit = new THREE.Vector3();
-  function dropPin(px, py) {
-    if (app.flight) return;
+  function setRay(px, py) {
     pinNdc.set((px / canvas.clientWidth) * 2 - 1, -(py / canvas.clientHeight) * 2 + 1);
     pinRay.setFromCamera(pinNdc, camera);
+  }
+  function dropPin(px, py) {
+    if (app.flight && !app.storm.active) return;
+    setRay(px, py);
     const camDist = camera.position.length();
     let pin = null;
     if (st.focus === 'earth' && camDist < 150 * R_E_AU * app.prevSE) {
       app.earth.root.updateMatrixWorld(true);
       const c = app.earth.root.getWorldPosition(new THREE.Vector3());
-      pinPlane.setFromNormalAndCoplanarPoint(camera.position.clone().sub(c).normalize(), c);
+      // In chase view use the spacecraft's depth so a point beside it is local.
+      pinPlane.setFromNormalAndCoplanarPoint(
+        camera.position.clone().normalize(),
+        st.follow ? new THREE.Vector3() : c,
+      );
       if (!pinRay.ray.intersectPlane(pinPlane, pinHit)) return;
       const g = app.earth.geo.worldToLocal(pinHit.clone()),
         rg = g.length();
       if (rg < 1.02) {
+        if (sampling.enabled()) return sampleBody('earth', px, py);
         showTipAt(
           '<b>That is the ground</b><br><span class="m">The atmosphere is not modeled. Click in space around Earth to pin a point.</span>',
           px,
@@ -161,21 +193,143 @@ export function installPointer(app) {
       pin = { kind: 'near', g: [g.x, g.y, g.z] };
     } else {
       pinPlane.set(new THREE.Vector3(0, 0, 1), app.origin[2]); // ecliptic: world z = -origin z
-      if (!pinRay.ray.intersectPlane(pinPlane, pinHit)) return;
+      if (!pinRay.ray.intersectPlane(pinPlane, pinHit)) {
+        if (sampling.enabled())
+          sampleInfo(null, 'Edge-on view', 'Tilt the camera to reach the plane of Earth’s orbit.');
+        return;
+      }
       const p = [pinHit.x + app.origin[0], pinHit.y + app.origin[1], pinHit.z + app.origin[2]],
         r = Math.hypot(...p);
+      if (sampling.enabled() && (r < 0.3 || r > 60)) {
+        if (frame.camDist < 0.1 && r < 1.55 * R_SUN_AU)
+          return sampleInfo(
+            () => projectPoint(p),
+            'Solar corona',
+            'Hot plasma traces loops in the Sun’s magnetic field.',
+            'Illustration · no local flux estimate',
+          );
+        clearPin();
+        return sampling.select({ ...spaceSample(r), anchor: () => projectPoint(p) });
+      }
       if (r < 0.05 || r > 60) return;
       pin = { kind: 'helio', p };
     }
-    cancelProbe();
+    setPin(pin);
+    if (sampling.enabled()) {
+      const reading = pin.kind === 'near' ? earthSample(pin.g) : spaceSample(Math.hypot(...pin.p));
+      return sampling.select({ ...reading, anchor: () => pinProjection(pin) });
+    }
+    app.closeCard();
+    app.drawer.open('dose');
+  }
+  function setPin(pin) {
     st.pin = pin;
     app.store.touch('pin');
     app.probe.setPin(pin);
-    placePin();
-    // the numbers about the point: the Dose tab (live-ux 5.5)
-    app.closeCard();
-    app.drawer.open('dose');
     hideTip();
+  }
+  const projectPoint = (p) => app.project(p.map((x, i) => x - app.origin[i]));
+  function sampleInfo(anchor, name, detail, note = '') {
+    clearPin();
+    sampling.select({ name, detail, note, anchor });
+  }
+  function sampleOrbit(key, x, y) {
+    if (st.focus !== 'earth') return;
+    app.selectOrbit(key, { quiet: true });
+    const pts = app.ringProj[key] || [];
+    let index = -1;
+    if (x != null) {
+      let best = Infinity;
+      for (const [i, p] of pts.entries()) {
+        if (!p.ok) continue;
+        const distance = Math.hypot(p.x - x, p.y - y);
+        if (distance < best) {
+          index = i;
+          best = distance;
+        }
+      }
+    }
+    const anchor = () => (index < 0 ? frame.craft : app.ringProj[key]?.[index]);
+    sampling.select({
+      ...orbitSample(key),
+      anchor,
+      gap: index < 0 ? Math.min(160, (frame.craft?.r || 15) + 26) : 38,
+    });
+  }
+  function sampleBody(key, x, y) {
+    const p = frame?.pos[key];
+    if (!p) return;
+    const anchor = () => projectPoint(frame.pos[key]);
+    // Lock a surface reading to the clicked location on a magnified globe,
+    // including a cropped limb whose center is outside the viewport.
+    let surface = anchor;
+    if (x != null && (key === 'sun' || key === 'earth')) {
+      setRay(x, y);
+      const center = new THREE.Vector3(...p).sub(new THREE.Vector3(...app.origin));
+      if (pinRay.ray.intersectSphere(new THREE.Sphere(center, frame.dispR[key]), pinHit)) {
+        if (key === 'earth') {
+          const g = app.earth.geo.worldToLocal(pinHit.clone()).toArray();
+          surface = () => pinProjection({ kind: 'near', g });
+        } else {
+          const direction = pinHit.clone().sub(center).normalize().toArray();
+          surface = () => projectPoint(direction.map((c) => c * frame.dispR.sun));
+        }
+      }
+    }
+    if (key === 'sun')
+      return sampleInfo(
+        surface,
+        'Sun · visible disk',
+        'The flare starts above this surface.',
+        'Illustration · no surface flux estimate',
+      );
+    if (key === 'earth') {
+      clearPin();
+      return sampling.select({
+        earth: true,
+        name: 'Earth',
+        detail: 'Sunlight takes ' + lightTime(Math.hypot(...p)) + ' to get here.',
+        note: 'Ground exposure needs an atmosphere model. Try the ISS orbit.',
+        anchor: surface,
+      });
+    }
+    const obj = frame.pickables.find((c) => c.key === key);
+    const name = obj?.name || app.NAV.find((b) => b.key === key)?.name;
+    if (!name) return;
+    const reading = spaceSample(Math.hypot(...p), name);
+    if (reading.model) setPin({ kind: 'helio', p: [...p] });
+    else clearPin();
+    sampling.select({ ...reading, anchor: () => projectPoint(p) });
+  }
+  function sampleAt(x, y) {
+    if (!frame) return;
+    const { craft, pickables, orbOn, dispR, pos } = frame;
+    if (craft && Math.hypot(craft.x - x, craft.y - y) < craft.r) return sampleOrbit(craft.key);
+    const ring = orbOn && app.pickRing(x, y);
+    if (ring && st.focus === 'earth' && (!st.follow || ring === st.follow)) return sampleOrbit(ring, x, y);
+    setRay(x, y);
+    // At a limb close-up the center of the globe can be entirely off screen.
+    const sphere = new THREE.Sphere();
+    let target = null,
+      closest = Infinity;
+    for (const [key, radius] of Object.entries(dispR)) {
+      if (key === 'moon' && !app.bodies.moon.group.visible) continue;
+      sphere.center.set(...pos[key]).sub(new THREE.Vector3(...app.origin));
+      sphere.radius = radius;
+      if (pinRay.ray.intersectSphere(sphere, pinHit)) {
+        const d = pinHit.distanceTo(camera.position);
+        if (d < closest) {
+          target = key;
+          closest = d;
+        }
+      }
+    }
+    if (!target) {
+      const obj = pickables.find((c) => c.r < 14 && Math.hypot(c.x - x, c.y - y) < 14);
+      target = obj?.key;
+    }
+    if (target) return sampleBody(target, x, y);
+    dropPin(x, y);
   }
   function clearPin() {
     if (!st.pin) return;
@@ -185,17 +339,19 @@ export function installPointer(app) {
     if (st.focus === 'earth') app.probe.setOrbit(st.orbit);
   }
   const pinV = new THREE.Vector3();
+  function pinProjection(pin) {
+    if (pin.kind === 'helio') return projectPoint(pin.p);
+    pinV.set(...pin.g);
+    app.earth.geo.localToWorld(pinV);
+    return app.project([pinV.x, pinV.y, pinV.z]);
+  }
   function placePin() {
     const mk = $('pinmk');
-    if (!st.pin) {
+    if (!st.pin || sampling.enabled()) {
       mk.style.display = 'none';
       return;
     }
-    if (st.pin.kind === 'near') {
-      pinV.set(...st.pin.g);
-      app.earth.geo.localToWorld(pinV);
-    } else pinV.set(st.pin.p[0] - app.origin[0], st.pin.p[1] - app.origin[1], st.pin.p[2] - app.origin[2]);
-    const pr = app.project([pinV.x, pinV.y, pinV.z]);
+    const pr = pinProjection(st.pin);
     mk.style.display = pr.ok ? 'block' : 'none';
     if (pr.ok) mk.style.transform = `translate(${pr.x}px, ${pr.y}px)`;
   }
@@ -240,8 +396,11 @@ export function installPointer(app) {
     );
   }
   /** Frame step 16: the pinned point's marker. */
-  function pin() {
+  function pin(F) {
+    frame = F;
     placePin();
+    sampling.position();
+    app.storm.label(F);
   }
   /** Frame step 17: what is under the pointer, its tip, and the readout in empty space near Earth. */
   function hover(F) {
@@ -274,7 +433,7 @@ export function installPointer(app) {
     const changed = best?.key !== hovered?.key;
     hovered = best;
     canvas.classList.toggle('pick', !!best);
-    if (down || !mode.hidden || performance.now() < held) return;
+    if (down || sampling.enabled() || performance.now() < held) return;
     if (best && (changed || !pointer.still))
       showTipAt(best.ring ? app.ringText(best.key) : best.name, pointer.x, pointer.y);
     else if (!best && changed) hideTip();

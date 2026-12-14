@@ -22,8 +22,8 @@ function layout() {
   const problems = [];
   const box = (n) => n.getBoundingClientRect();
   const visible = (n) => box(n).width > 0;
-  const dialog = document.querySelector('dialog');
-  const modal = dialog.open;
+  const dialog = document.querySelector('dialog[open]');
+  const modal = !!dialog;
   const root = modal ? dialog : document.querySelector('main');
   const actions = [...root.querySelectorAll('button,a,label,select,input[type=range]')].filter(visible);
   const touches = (a, b, gap = 0) =>
@@ -33,6 +33,8 @@ function layout() {
     if (r.width < 48 || r.height < 48) problems.push('small ' + n.outerHTML.slice(0, 45));
     for (const m of actions.slice(i + 1))
       if (touches(r, box(m), 7.9)) problems.push('gap ' + [n.id || n.textContent, m.id || m.textContent]);
+    if (!modal && !n.closest('#cue') && touches(r, box(document.querySelector('#cue')), 7.9))
+      problems.push('covers action ' + n.id);
     if (!modal && !n.closest('#intro') && touches(r, box(document.querySelector('#intro'))))
       problems.push('covers intro ' + n.id);
   }
@@ -176,6 +178,22 @@ try {
       await page.screenshot({ path: path.join(out, width + '-' + id + '-guided.png'), scale: 'css' });
       for (const species of ['gamma', 'alpha', id === 'wall' ? 'proton' : 'Fe56']) {
         await page.selectOption('#beam', species);
+        if (species === 'gamma') {
+          await page.evaluate(() => {
+            const slider = document.querySelector('input[type=range]');
+            slider.value = 4000;
+            slider.dispatchEvent(new Event('input'));
+          });
+          await page.waitForTimeout(300);
+          await test('pair ' + id);
+          assert.equal(await page.textContent('#process'), 'Pair production');
+          await page.click('#explain');
+          await test('explain pair');
+          assert.ok(await page.isVisible('#pairSketch'));
+          await page.click('#follow button');
+          assert.equal(await page.textContent('#tree [aria-pressed=true]'), 'Positron');
+          await page.click('#dismiss');
+        }
         await page.locator('input[type=range]').press('End');
         assert.equal(new URL(page.url()).searchParams.get('particle'), species);
         assert.equal(await page.locator('.trace').count(), 0);

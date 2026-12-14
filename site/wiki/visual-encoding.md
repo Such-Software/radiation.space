@@ -3,8 +3,10 @@ title: Visual encoding
 nav: What the 3D view draws
 summary: Mapping of population intensities to tracer density and motion in the 3D explorer, and the simplifications of the view.
 status: draft
-updated: 2026-11-16
+updated: 2026-12-13
 ---
+
+> **Does one dot mean one particle?** In the [3D explorer](../), a dot represents a population sample. Use **Probe** for the numbers. In a [collision replay](../collisions/), each trail follows one particular simulated particle.
 
 ## Encoding rules
 
@@ -56,8 +58,8 @@ drawn only where a net flow exists.
 - **Anomaly width:** the dipole overestimates the low-orbit anomaly, by a factor of 4 to 8 in flux
   on a Space Station orbit. Along-orbit readouts are rescaled so their daily mean equals the
   orbit average computed with the full field; the factor is displayed.
-- **Event time profiles** are illustrative. The probe reports the measured peak or fluence
-  spectrum of the reference event.
+- **Event time profiles** are illustrative. Probe shows a modeled peak or average based on the reference event.
+  The moving dots illustrate travel, so counting them cannot reproduce that reading.
 - **Planets** follow Keplerian elements valid from 1800 to 2050. Only Earth has a magnetosphere.
 - **Scale:** with "Magnify bodies" enabled, the Sun, planets and Earth system are enlarged to a
   minimum apparent size, and the factor is displayed; at close range the scale is true.

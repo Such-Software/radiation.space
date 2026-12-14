@@ -36,13 +36,13 @@ export function startLive(el, onNow) {
       return;
     }
     const lvl = (k) => (sc && sc[k] != null ? sc[k] : null);
-    const chip = (k) => {
+    const chip = (k, label) => {
       const v = lvl(k);
-      return `<b class="sc l${v == null ? 'x' : Math.min(v, 3)}">${k}${v == null ? '?' : v}</b>`;
+      return `<span>${label} <b class="sc l${v == null ? 'x' : Math.min(v, 3)}">${k}${v == null ? '?' : v}</b></span>`;
     };
     el.innerHTML =
       '<span class="dot on" aria-hidden="true"></span><span class="wxl">Space weather now</span>' +
-      `<span class="chips" title="NOAA space weather scales">${chip('R')}${chip('S')}${chip('G')}</span>` +
+      `<span class="chips" title="NOAA space weather scales">${chip('R', 'Radio blackouts')}${chip('S', 'Radiation storms')}${chip('G', 'Geomagnetic storms')}</span>` +
       (pr
         ? `<span>Protons ≥10 MeV ${show(fmtFlux(pr.ge10), 'pfu', '[ref:swpc_data]')}</span><span class="age">${ago(pr.newest, now)}</span>`
         : '');

@@ -61,6 +61,7 @@ export function installEarthSats(app) {
     if (!app.labelEls[id]) {
       const d = document.createElement('div');
       d.className = 'lbl olbl';
+      d.dataset.orbit = key;
       d.style.setProperty('--oc', ORBIT_CLASSES[ORBIT_BY_KEY[key].cls].css);
       d.innerHTML = `${esc(ORBIT_BY_KEY[key].name)}<span class="cls">${ORBIT_BY_KEY[key].cls}</span>`;
       d.onclick = () => selectOrbit(key);
@@ -206,6 +207,7 @@ export function installEarthSats(app) {
       }
       if (pr.ok && !hid) {
         mkOn = true;
+        F.craft = { ...pr, key: st.orbit, r: app.station.shown ? issPx * 0.52 : 12 };
         const clearance = app.station.shown ? issPx * 0.54 : 0;
         mk.style.transform = `translate(${pr.x}px, ${pr.y + clearance}px)`;
         mk.firstChild.textContent = app.station.shown

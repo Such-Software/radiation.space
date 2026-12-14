@@ -56,7 +56,24 @@
       </section>
       <section id="intro">
         <select aria-label="Incoming particle" id="beam"></select>
-        <h1></h1>
+      </section>
+      <svg id="leader" aria-hidden="true">
+        <path />
+        <g>
+          <circle r="20" />
+          <path d="M-24 0h7M17 0h7M0 -24v7M0 17v7" />
+        </g>
+      </svg>
+      <section id="cue">
+        <h1>
+          <button id="explain" aria-haspopup="dialog">
+            <span id="process"></span
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M7 12h10M12 7v10" />
+            </svg>
+          </button>
+        </h1>
         <p id="story" aria-live="polite"></p>
       </section>
       <label id="stretch"><input id="spread" type="checkbox" /><span>3× width</span></label>
@@ -101,6 +118,34 @@
       <!--/online-->
       <div id="colors"></div>
       <small>radiation.space {{version}} ({{revision}})</small>
+    </dialog>
+    <dialog id="lesson" aria-labelledby="lessonTitle">
+      <form method="dialog">
+        <button aria-label="Close explanation" autofocus>
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </form>
+      <h2 id="lessonTitle"></h2>
+      <div id="reaction"></div>
+      <div id="pairSketch" hidden>
+        <svg
+          viewBox="0 0 300 106"
+          aria-label="A gamma ray ends where electron and positron tracks begin. Angles exaggerated."
+          role="img"
+        >
+          <path stroke="#c8fff0" d="M12 53h114" />
+          <path stroke="#9ad0ff" d="M126 53L181 22H277" />
+          <path stroke="#ffd27a" d="M126 53L181 84H277" />
+          <circle cx="126" cy="53" r="5" fill="white" />
+          <circle cx="12" cy="53" r="4" fill="#c8fff0" class="incoming" />
+          <circle cx="126" cy="53" r="4" fill="#9ad0ff" class="outgoing electron" />
+          <circle cx="126" cy="53" r="4" fill="#ffd27a" class="outgoing positron" />
+        </svg>
+        <span>Gamma ray</span><span>Electron −</span><span>Positron +</span>
+        <small>Angles exaggerated</small>
+      </div>
+      <p id="lessonDetail"></p>
+      <div id="follow"></div>
     </dialog>
     <script src="{{js}}"></script>
   </body>

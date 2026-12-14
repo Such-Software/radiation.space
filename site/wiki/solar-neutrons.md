@@ -2,8 +2,10 @@
 title: Solar-flare neutrons
 summary: Neutrons from flare-accelerated ions, propagated ballistically from the Sun with decay in flight.
 status: draft
-updated: 2026-11-16
+updated: 2026-12-13
 ---
+
+> **Which particles ignore the magnetic spiral?** [Watch the solar storm](../?watch=storm). A neutron carries no electric charge, so it can travel straight across the curved magnetic field lines. Many decay before they get here.
 
 ## Definition
 

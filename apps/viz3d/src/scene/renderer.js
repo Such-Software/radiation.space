@@ -60,6 +60,8 @@ export function installRenderer(app) {
   canvas.addEventListener(
     'pointerdown',
     () => {
+      app.tookOver = false;
+      if (app.sampling.enabled() && app.storm.active) return;
       app.tookOver = !!app.flight || app.storm.active;
       app.interruptFlight();
       app.cancelZoom();

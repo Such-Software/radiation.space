@@ -110,7 +110,7 @@ function renderTitle() {
     (open
       ? `The ${w.id} Mars window is open: depart today, ${dateText(now)}.`
       : `The next Mars window opens ${dateText(Date.parse(w.open))}.`) +
-    ` Solar modulation φ ${show(phi.phi, 'MV', '[ref:usoskin_2017]')}, Usoskin et al. monthly value for ${monthName(phi.month)}, ${phi.ageMonths} month${phi.ageMonths === 1 ? '' : 's'} old.`;
+    ` A more active Sun keeps out more cosmic rays. Solar modulation φ was ${show(phi.phi, 'MV', '[ref:usoskin_2017]')} in ${monthName(phi.month)}.`;
   if (link.result) {
     const r = link.result;
     const where =
@@ -140,6 +140,7 @@ $('opt-calm').onchange = (e) => setReduced(e.target.checked);
 // ------------------------------------------------------------------ plan
 
 let currentPlan = null;
+let previousChoice;
 function openPlan(c) {
   cfg = { ...cfg, ...c };
   show1('plan');
@@ -147,14 +148,16 @@ function openPlan(c) {
   $('launch').focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
-function refreshPlan() {
+function refreshPlan(previous) {
+  previousChoice = previous;
   currentPlan = renderPlan(cfg, {
     now: Date.now(),
     live,
+    previous,
     onChange: (d) => {
       cfg = { ...cfg, ...d, seed: d.mode === 'd' ? cfg.seed : d.mode ? undefined : cfg.seed };
       if (cfg.mode !== 'n' && cfg.mode !== 'd') cfg.seed = undefined;
-      refreshPlan();
+      refreshPlan(currentPlan);
     },
   });
 }
@@ -275,10 +278,10 @@ startLive($('wx'), (n) => {
   if (!$('title').hidden) renderTitle();
 });
 window.addEventListener('resize', () => {
-  if (!$('plan').hidden) refreshPlan();
+  if (!$('title').hidden && opts.reduced) titleArt.redraw(true);
+  if (!$('plan').hidden) refreshPlan(previousChoice);
   if (!$('result').hidden && lastResult) renderResult(lastResult, { root });
 });
 renderTitle();
 show1('title');
 void game;
-void currentPlan;

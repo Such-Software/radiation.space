@@ -2,8 +2,10 @@
 title: Jovian electrons
 summary: Electrons escaping Jupiter's magnetosphere, the dominant interplanetary electron population from about 0.2 to 25 MeV in quiet times.
 status: draft
-updated: 2026-11-16
+updated: 2026-12-13
 ---
+
+> **Can Jupiter send electrons our way?** [Trace the spiral](../?v=2&f=sun&l=jovian&c=8au_200_45). Electrons escaping Jupiter can follow the magnetic field toward the inner solar system.
 
 ## Definition
 

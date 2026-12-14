@@ -35,6 +35,7 @@ export function installHighlights(app) {
       app.flight ||
       app.intro ||
       app.storm.active ||
+      app.sampling.enabled() ||
       app.coach?.open ||
       hlRow ||
       document.hidden

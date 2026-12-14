@@ -69,16 +69,18 @@ export function createMap(C) {
   function draw(ctx, box, s) {
     const { plan } = s;
     const c = prepare(plan);
-    const u = Math.max(1, Math.min(2.2, box.w / 420));
+    const u = Math.max(1, Math.min(2.2, Math.min(box.w, box.h) / 420));
     const dpr = box.dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, box.w, box.h);
     ctx.fillStyle = rgba(C.bg, s.big ? 0.94 : 0.86);
     ctx.fillRect(0, 0, box.w, box.h);
-    const R = Math.min(box.w, box.h) / 2 - (s.big ? 24 : 10);
+    // Keep the route above the caption even on wide, shallow phone screens.
+    const space = s.big ? 42 * u : 0;
+    const R = Math.max(12, Math.min(box.w, box.h - space) / 2 - (s.big ? 16 : 10));
     const scale = R / 1.72;
     const cx = box.w / 2,
-      cy = box.h / 2;
+      cy = (box.h - space) / 2;
     const P = (x, y) => [cx + x * scale, cy - y * scale];
     const line = (pts) => {
       ctx.beginPath();
@@ -184,18 +186,22 @@ export function createMap(C) {
     ctx.beginPath();
     ctx.arc(X, Y, s.big ? 2.6 : 2, 0, TAU);
     ctx.fill();
-    if (!s.big) return;
+    if (!s.big || box.w < 235 || box.h < 190) return;
 
     // Labels only on the big map, each kept inside the box and clear of the others: tried right of
     // its dot, then left, then above and below; the caption shrinks or wraps to the box's width.
     const pad = 8;
     const fs = 12 * u;
-    const capFs = 11 * u;
+    const capFs = 14 * u;
     const capLines = fitLines(
       ctx,
-      storms.length
-        ? 'Solar protons stream out along the magnetic field line'
-        : 'Magnetic field line through the ship',
+      s.launch
+        ? `Leaving Earth · ${plan.days} days to Mars. Follow the dashed blue route.`
+        : storms.some((st) => t > st.onsetMs)
+          ? 'The amber dots are solar protons following the curved magnetic field.'
+          : storms.length
+            ? 'A solar flare has erupted. The amber curve is the magnetic field through your ship.'
+            : 'The solid blue line is the route you’ve flown. The dashes lead to Mars.',
       box.w - 2 * pad,
       capFs,
       C.sans,
@@ -233,11 +239,12 @@ export function createMap(C) {
       ctx.fillText(text, pick[0], pick[1] + fs * 0.1);
     };
     // the dots themselves are kept clear too
-    for (const [x, y, r] of [de, dm, [X, Y, 6]]) taken.push([x - r, y - r, x + r, y + r]);
+    for (const [x, y, r] of [de, dm, [X, Y, 6], [sx, sy, 13]]) taken.push([x - r, y - r, x + r, y + r]);
     label('Your ship', [X, Y, 8], C.accInk, 500);
     label('Earth', de, C.ink2);
     label('Mars', dm, C.ink2);
-    ctx.fillStyle = C.muted;
+    label('Sun', [sx, sy, 15], C.warn);
+    ctx.fillStyle = C.ink2;
     ctx.font = `${capFs}px ${C.sans}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';

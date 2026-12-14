@@ -1,0 +1,215 @@
+/* One instrument, accessible from every viewport and from the storm guide. */
+#tb-probe,
+#tabbar #tab-probe,
+#storm-guide #storm-probe {
+  color: #ffce83;
+}
+#tb-probe {
+  background: #ffba5c13;
+  width: auto;
+  padding: 0 10px;
+  font-weight: 600;
+  font-size: 15px;
+}
+#tb-probe span {
+  display: inline;
+}
+#tb-probe[aria-pressed='true'],
+#tabbar #tab-probe[aria-pressed='true'],
+#storm-guide #storm-probe[aria-pressed='true'] {
+  background: #ffca78;
+  color: #121418;
+  box-shadow: none;
+}
+#tabbar #tab-probe[aria-pressed='true'] svg {
+  color: inherit;
+}
+#tabbar #tab-probe {
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  :root #tabbar #tab-probe span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  :root #tabbar #tab-probe svg {
+    display: none;
+  }
+}
+body.sampling #nowcard,
+body.sampling #spotcap,
+body.sampling #storm-copy,
+body.sampling #scmark {
+  visibility: hidden;
+}
+#probe-mode {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 49;
+  width: min(288px, calc(100vw - 20px));
+  padding: 13px 16px 10px;
+  font-size: 15px;
+  line-height: 1.3;
+  border-radius: 16px;
+  border: 1px solid #ffcc7770;
+  background: #0d111af5;
+  box-shadow: 0 8px 32px #0007;
+  color: #bec7d4;
+}
+#probe-mode [role='status'] > :not(:empty) {
+  display: block;
+  margin-bottom: 4px;
+}
+#sample-kind {
+  color: #ffca78;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+#sample-name {
+  font-size: 19px;
+  color: white;
+}
+#sample-reading {
+  font-size: 18px;
+  color: #8ee5ff;
+  font-variant-numeric: tabular-nums;
+}
+.sample-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.sample-actions .btn {
+  min-height: 44px;
+  padding: 4px 10px;
+  font-size: 15px;
+}
+.sample-actions button[hidden] {
+  display: none;
+}
+#probe-cancel {
+  margin-left: auto;
+  color: #ffce83;
+}
+#sample-line,
+#sample-marker {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 47;
+  transform-origin: left center;
+}
+#sample-line {
+  height: 1px;
+  background: #ffcd86;
+  box-shadow: 0 1px 3px #0b0f15;
+}
+#sample-marker:before,
+#sample-marker:after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+}
+#sample-marker:before {
+  inset: -12px;
+  background: #ffb84218;
+  border: 2px solid #ffd18b;
+  box-shadow:
+    0 0 0 1.5px #080c13c9,
+    0 0 20px #ffbb5259,
+    inset 0 0 0 1px #080c13b3;
+}
+#sample-marker:after {
+  inset: -3px;
+  background: #fff1b8;
+  box-shadow: 0 0 0 1px black;
+}
+@media (max-height: 500px) {
+  #probe-mode {
+    width: min(264px, calc(100vw - 20px));
+    padding: 9px 12px;
+    font-size: 14px;
+  }
+  #probe-mode [role='status'] > :not(:empty) {
+    margin-bottom: 2px;
+  }
+  #sample-name,
+  #sample-reading {
+    font-size: 16px;
+  }
+}
+#probe-mode {
+  pointer-events: none;
+}
+#probe-mode button {
+  pointer-events: auto;
+}
+#sample-delta {
+  color: #ffcf81;
+}
+#storm-tag,
+#storm-line,
+#storm-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+#storm-line {
+  height: 1px;
+  background: var(--tone);
+  box-shadow: 0 1px 2px #000a;
+  transform-origin: left center;
+}
+#storm-tag::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border: 2px solid var(--tone);
+  box-shadow: 0 0 0 1px #0006;
+  border-radius: 50%;
+}
+#storm-name {
+  width: 144px;
+  padding: 6px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--tone);
+  background: #0d111aef;
+  border-radius: 18px;
+  border: 1px solid var(--tone);
+}
+#tb-probe {
+  min-height: 44px;
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  :root #tabbar button {
+    min-height: 44px;
+  }
+}
+@media (min-width: 761px) and (min-height: 501px) {
+  :root #drawer {
+    top: 68px;
+    max-height: calc(100vh - 78px);
+  }
+}
+@media (min-width: 761px) and (max-width: 1100px) and (min-height: 501px) {
+  :root #hud {
+    top: 68px;
+  }
+  :root #drawer {
+    top: 128px;
+    max-height: calc(100vh - 138px);
+  }
+}

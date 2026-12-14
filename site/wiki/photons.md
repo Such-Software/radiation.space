@@ -3,8 +3,10 @@ title: Photons
 nav: Photons: background and Sun
 summary: Cosmic X-ray and gamma-ray background and quiet-Sun continuum.
 status: draft
-updated: 2026-11-16
+updated: 2026-12-13
 ---
+
+> **What can a single photon do?** A gamma ray is a high-energy packet of light. [Watch its track end in aluminum](../collisions/?scene=wall&particle=gamma&moment=impact). Two charged particles start there. This process is called **pair production**.
 
 ## Definition
 

@@ -20,17 +20,32 @@
       <header>
         <span id="storm-clock"></span>
         <div>
+          <button type="button" id="storm-probe" aria-pressed="false">Probe</button>
           <button type="button" id="storm-play">Pause</button>
           <button type="button" id="storm-skip">Skip</button>
         </div>
       </header>
+      <div id="storm-tag" hidden><span id="storm-line"></span><span id="storm-name"></span></div>
       <p id="storm-copy" aria-live="polite"></p>
       <div id="storm-progress"></div>
     </section>
-    <div id="probe-mode" hidden>
-      <span role="status">Choose a point in space</span>
-      <button type="button" class="btn" id="probe-cancel">Cancel</button>
-    </div>
+    <div id="sample-line" hidden></div>
+    <div id="sample-marker" hidden></div>
+    <section id="probe-mode" aria-label="Probe reading" hidden>
+      <div role="status">
+        <span id="sample-kind"></span>
+        <strong id="sample-name"></strong>
+        <span id="sample-detail"></span>
+        <strong id="sample-reading"></strong>
+        <span id="sample-delta"></span>
+        <span id="sample-note"></span>
+      </div>
+      <div class="sample-actions">
+        <button type="button" class="btn" id="sample-open" hidden>Dose &amp; spectra</button>
+        <button type="button" class="btn" id="sample-iss" hidden>Follow ISS</button>
+        <button type="button" class="btn" id="probe-cancel">Done</button>
+      </div>
+    </section>
     <div id="labels"></div>
     <div id="scmark"><span></span></div>
     <div id="pinmk" aria-hidden="true">
@@ -53,6 +68,19 @@
 
     <!-- the top right: the panels, share and everything else (src/now/toolbar.js) -->
     <div id="toolbar" role="toolbar" aria-label="Panels">
+      <button
+        class="tb"
+        id="tb-probe"
+        type="button"
+        aria-pressed="false"
+        data-tip="Sample a point, orbit or planet (P)"
+      >
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+          <path d="M3 10a7 7 0 1 1 14 0a7 7 0 1 1-14 0M10 0v5M10 15v5M0 10h5M15 10h5" />
+          <circle cx="10" cy="10" r="1.8" />
+        </svg>
+        <span>Probe</span>
+      </button>
       <button
         type="button"
         class="tb"
@@ -518,6 +546,13 @@
         </svg>
         <span>Places</span>
       </button>
+      <button type="button" id="tab-probe" aria-pressed="false" data-tab="probe">
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+          <path d="M3 10a7 7 0 1 1 14 0a7 7 0 1 1-14 0M10 0v5M10 15v5M0 10h5M15 10h5" />
+          <circle cx="10" cy="10" r="1.8" />
+        </svg>
+        <span>Probe</span>
+      </button>
       <button type="button" id="tab-dose" data-tab="dose" aria-pressed="false" aria-controls="drawer">
         <svg viewBox="0 0 18 18" width="20" height="20" aria-hidden="true">
           <path d="M2.5 15.5h13" />
@@ -605,8 +640,8 @@
             <td>slower / faster</td>
           </tr>
           <tr>
-            <td><kbd>P</kbd> or More → Probe a point</td>
-            <td>Choose a point for Dose and spectra. Click empty space again to clear the pin.</td>
+            <td><kbd>P</kbd> or Probe</td>
+            <td>Sample a point or an orbit. Select another to compare, or Done to leave Probe.</td>
           </tr>
           <tr>
             <td><kbd>Esc</kbd>, or click the body in focus</td>

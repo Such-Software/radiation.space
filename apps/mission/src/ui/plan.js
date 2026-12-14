@@ -4,6 +4,7 @@
 import { CAREER_MSV, WALLS, TRANSITS, TRANSIT_NAMES, pastWindows, phiSeries } from '../data.js';
 import { planMission, estimate, wallMassT, windowNow } from '../sim/plan.js';
 import { panelsToReach } from '../sim/dose.js';
+import { comparison, wallNote } from './flight-notes.js';
 import { shareWords } from '../sim/score.js';
 import { show } from '../show.js';
 import { dateText } from '../game/hud.js';
@@ -23,7 +24,11 @@ function cards(el, items, current, onPick) {
     .join('');
   el.onclick = (e) => {
     const b = e.target.closest('button.card');
-    if (b) onPick(b.dataset.k);
+    if (b) {
+      const key = b.dataset.k;
+      onPick(key);
+      el.querySelector(`[data-k="${key}"]`)?.focus({ preventScroll: true });
+    }
   };
   el.onkeydown = (e) => {
     const bs = [...el.querySelectorAll('button.card')];
@@ -43,7 +48,7 @@ export function renderPlan(cfg, ctx) {
   const plan = planMission({ ...cfg, now, live: live.summary, liveFresh: live.fresh });
   const nowWin = windowNow(now);
   $('plan-mode').textContent =
-    cfg.mode === 'd' ? `Daily · ${dateText(now)}` : cfg.mode === 'n' ? 'Launch now' : 'A window of cycle 23';
+    cfg.mode === 'd' ? `Daily · ${dateText(now)}` : cfg.mode === 'n' ? 'Launch now' : 'Past launch';
 
   // 1. windows
   const items = [];
@@ -64,12 +69,12 @@ export function renderPlan(cfg, ctx) {
   }
   const shownWins = cfg.mode === 'd' ? pastWindows().filter((w) => w.id === plan.winId) : pastWindows();
   for (const w of shownWins) {
-    const t = w.transits.eco;
+    const t = w.transits[plan.tr];
     items.push({
       key: String(w.id),
       html:
         `<b>${w.id === 1999 ? '1998/99' : w.id}</b><span>${monthYear(t.dep)} to ${monthYear(t.arr)}</span>` +
-        `<span class="ph">${planMission({ mode: 'w', win: w.id, tr: 'eco', wall: 10 }).phase}</span>`,
+        `<span class="ph">${planMission({ mode: 'w', win: w.id, tr: plan.tr, wall: 10 }).phase}</span>`,
     });
   }
   const winKey = plan.mode === 'n' ? 'now' : String(plan.winId);
@@ -89,7 +94,7 @@ export function renderPlan(cfg, ctx) {
       key: k,
       html:
         `<b>${TRANSIT_NAMES[k]}</b><span>${t.days} days</span>` +
-        `<span class="ph">launch ${show(t.dv, 'km/s', 'trajectory', { about: false })} · arrive ${show(t.vinf_arr, 'km/s', 'trajectory', { about: false })} over escape</span>`,
+        `<span class="ph">launch boost ${show(t.dv, 'km/s', 'trajectory', { about: false })} · approach ${show(t.vinf_arr, 'km/s', 'trajectory', { about: false })} relative to Mars</span>`,
     };
   });
   if (cfg.mode === 'd') {
@@ -103,19 +108,30 @@ export function renderPlan(cfg, ctx) {
   } else cards($('transits'), trItems, plan.tr, (k) => onChange({ tr: k }));
 
   // 3. walls
-  const wItems = WALLS.map((w) => {
-    const e = estimate({ ...plan, wall: w }, { wall: w, stormsToo: false });
+  const walls = WALLS.map((wall) => ({ wall, dose: estimate(plan, { wall, stormsToo: false }).gcr }));
+  const peak = Math.max(...walls.map((x) => x.dose));
+  const wItems = walls.map(({ wall: w, dose }) => {
     return {
       key: String(w),
       html:
         `<b>${w}<small> g/cm²</small></b><span>${show(wallMassT(w), 't', 'setting:habitatArea')}</span>` +
-        `<span class="ph">cosmic rays ${show(e.gcr, 'mSv', 'model')}</span>`,
+        `<span class="ph">${show(dose, 'mSv', 'model')}</span><i aria-hidden="true" class="wall-dose"><i style="width:${(100 * dose) / peak}%"></i></i>`,
     };
   });
   cards($('walls'), wItems, String(plan.wall), (k) => onChange({ wall: Number(k) }));
 
   // summary
-  const est = estimate(plan, { stormsToo: false });
+  const dose = walls.find((w) => w.wall === plan.wall).dose;
+  const delta = comparison(plan, ctx.previous, dose);
+  const notes = {
+    window: `The Sun is ${plan.phase}. ${plan.mode === 'd' ? 'Today’s challenge fixes the window and route.' : 'Earth and Mars are in position for the trip.'}`,
+    transit: `Each day in flight adds cosmic-ray dose. ${plan.tr === 'fast' ? 'Your ship reaches Mars faster, with more speed to shed.' : 'A shorter trip can mean a harder arrival.'}`,
+    wall: wallNote(walls, plan.wall),
+  };
+  for (const [key, note] of Object.entries(notes)) {
+    const el = $(key + '-note');
+    el.innerHTML = (delta?.row === key ? `<span class="delta">${delta.text}</span> ` : '') + note;
+  }
   const need = panelsToReach(plan.wall, plan.shelter, plan.guideline);
   const shelterLine =
     need === 0
@@ -125,12 +141,12 @@ export function renderPlan(cfg, ctx) {
         : `Your ${show(plan.panels, 'water panels', 'setting:panels')} cannot bring every wall to NASA’s ${show(plan.guideline, 'g/cm²', '[ref:nasa_std_3001]')} guideline${Number.isFinite(need) ? ` (it takes ${need})` : ''}.`;
   const storms =
     plan.mode === 'n'
-      ? `Storms: unknown, drawn by the launch date at the rate of cycle 23 near today’s φ (the ${plan.analog} window).`
+      ? `Future storms are unknown. The game draws storms using the ${plan.analog} launch window as a guide.`
       : cfg.mode === 'd'
-        ? 'Daily: the window and transit are the day’s, the same for everyone. Storms: hidden until they happen.'
-        : 'Storms: hidden until they happen.';
+        ? 'Everyone gets the same storms today. They stay hidden until they happen.'
+        : 'Solar storms stay hidden until they happen.';
   $('summary').innerHTML =
-    `<p class="big">Cosmic rays on the way: ${show(est.gcr, 'mSv', 'model')}, ${shareWords(est.gcr)}.</p>` +
+    `<p class="big">Cosmic-ray dose · ${show(dose, 'mSv', 'model')}, ${shareWords(dose)}.</p>` +
     `<ul>` +
     `<li>${dateText(plan.depMs)} to ${dateText(plan.arrMs)}, ${plan.days} days. The Sun is ${plan.phase} (φ ${show(Math.round(plan.phiMean), 'MV', '[ref:usoskin_2017]')}).</li>` +
     `<li>${shelterLine}</li>` +
@@ -151,7 +167,7 @@ function drawCycle(canvas, plan, nowWin) {
   const ser = phiSeries();
   const t0 = ser[0].ms,
     t1 = Math.max(Date.parse(nowWin.close), Date.now()) + 200 * 86400000;
-  const pad = 8;
+  const pad = 18;
   const u = Math.max(1, Math.min(2.2, box.w / 1150));
   const X = (ms) => pad + ((ms - t0) / (t1 - t0)) * (box.w - 2 * pad);
   const Y = (phi) => box.h - 16 - ((phi - 300) / (1300 - 300)) * (box.h - 30);
@@ -169,19 +185,21 @@ function drawCycle(canvas, plan, nowWin) {
   ctx.lineTo(X(Date.parse(nowWin.close) + 120 * 86400000), Y(last.phi));
   ctx.stroke();
   ctx.setLineDash([]);
-  ctx.font = `${11 * u}px ${C.sans}`;
+  ctx.font = `${13 * u}px ${C.sans}`;
   ctx.textAlign = 'center';
   const mark = (ms, label, on, col) => {
     ctx.fillStyle = on ? col : rgba(col, 0.45);
     ctx.fillRect(X(ms) - (on ? 1.5 : 0.75), 4, on ? 3 : 1.5, box.h - 20);
-    ctx.fillStyle = on ? C.ink : C.muted;
+    ctx.fillStyle = on ? C.ink : C.ink2;
     // on a narrow strip, only the chosen window and the open one are labeled
     if (on || box.w >= 560 || col === C.warn) ctx.fillText(label, X(ms), box.h - 3);
   };
   for (const w of pastWindows())
-    mark(Date.parse(w.transits.eco.dep), String(w.id), plan.mode !== 'n' && plan.winId === w.id, C.accInk);
+    mark(
+      Date.parse(w.transits[plan.tr].dep),
+      String(w.id),
+      plan.mode !== 'n' && plan.winId === w.id,
+      C.accInk,
+    );
   mark(Date.parse(nowWin.open), String(nowWin.id), plan.mode === 'n', C.warn);
-  ctx.fillStyle = C.muted;
-  ctx.textAlign = 'left';
-  ctx.fillText('φ, monthly: up is a more active Sun, fewer cosmic rays', pad + 2, 14 * u);
 }

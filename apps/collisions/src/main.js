@@ -12,6 +12,8 @@ import airTally from '../../../site/static/tallies/atmosphere.json';
 import wallTally from '../../../site/static/tallies/wall.json';
 import { indexEvent, lineage, chainClock, samplePath } from './history.js';
 import { picker, describe, projectiles, particleName, birthEnergy } from './inspect.js';
+import { lessons } from './lessons.js';
+import { callout } from './callout.js';
 import { cabinModel, roofFrame } from './cabin.js';
 import { family, counts, colors, entries, started } from './tracks.js';
 import { lead, ribbons, flare } from './light.js';
@@ -60,13 +62,15 @@ const uniforms = {
 const earth = new T.Texture();
 const scene = new T.Scene();
 const events = [wall, atmosphere, wallProton, wallAlpha, wallGamma, airIron, airAlpha, airGamma];
+const caption = callout();
+const lesson = $('#lesson');
+let cue, lessonAt;
 const beam = $('#beam'),
   story = $('#story');
 let cabin,
   pick,
   pinned = false,
-  narration = '',
-  groundCount;
+  narration = '';
 function identify(index) {
   if (index === uniforms.selected.value) return;
   uniforms.selected.value = index;
@@ -106,6 +110,7 @@ function clearTrack() {
     seek(progress);
   }
   identify(-1);
+  if (cue && !film) caption.show(cue);
 }
 // Blend from the current shot into a new automatic flight. User input cancels it.
 let transition;
@@ -231,11 +236,7 @@ let event,
   rate = 1,
   last,
   request;
-let directed = false,
-  groundNs,
-  crossings,
-  pairNs,
-  annihilationNs;
+let directed = false;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function direct(u) {
   // Move in close to the first collision, then widen as the secondary tracks fan out.
@@ -280,7 +281,16 @@ function frame(now) {
   if (playing) {
     const elapsed = Math.max(0, Math.min(0.1, (now - last) / 1000)) * rate;
     if (run) run.seconds += elapsed;
-    const next = run ? run.clock.at(run.seconds) : progress + elapsed / playLength;
+    // Give short-lived forks a readable beat. The physical clock still
+    // comes from the saved event, including when scrubbing in reverse.
+    const age = progress - event.impactNs / event.durationNs;
+    const slow =
+      uniforms.focus.value === -2 && air && age >= 0 && age < 0.035
+        ? 0.14
+        : age >= 0 && age < 0.13
+          ? 0.44
+          : 1;
+    const next = run ? run.clock.at(run.seconds) : progress + (elapsed * slow) / playLength;
     last = now;
     seek(next);
     if (run ? run.seconds >= run.clock.duration : next >= 1) playback(false);
@@ -301,53 +311,16 @@ function render() {
   }
   uniforms.azimuth.value = orbit.getAzimuthalAngle();
   renderer.render(scene, camera);
+  if (!film && !pinned)
+    caption.place(event, camera, progress, uniforms.spread.value, uniforms.selected.value >= 0);
 }
 function seek(value) {
   progress = T.MathUtils.clamp(value, -lead, 1);
   uniforms.clock.value = progress;
   const ns = event.durationNs * progress;
-  const photon = event.primary.species === 'gamma';
-  const stage =
-    air && ns >= groundNs
-      ? 3
-      : ns < event.impactNs
-        ? 0
-        : progress < event.impactNs / event.durationNs + 0.12
-          ? 1
-          : 2;
-  let caption = [
-    event === wall
-      ? 'Iron travels at 87.6% of light speed.'
-      : air
-        ? 'The particle descends toward Earth.'
-        : 'The particle approaches the wall.',
-    photon
-      ? 'Light becomes an electron and a positron.'
-      : air
-        ? event === atmosphere
-          ? 'The proton strikes nitrogen-14.'
-          : 'The particle hits an air nucleus.'
-        : 'The particle hits an aluminum nucleus.',
-    'New particles spread toward Earth.',
-    (groundCount === 2 ? 'Two' : groundCount) + ' muons reach the ground.',
-  ][stage];
-  if (uniforms.focus.value === -2) {
-    if (air)
-      caption =
-        ns < event.impactNs
-          ? 'Follow the incoming proton.'
-          : ns < pairNs
-            ? 'A pion decays into two photons.'
-            : ns < annihilationNs
-              ? 'One photon creates an electron and positron.'
-              : 'The positron annihilates. Two photons emerge.';
-    else if (ns >= event.impactNs) caption = 'A proton, neutron, alpha and magnesium fragment separate.';
-  }
-  if (!air && stage === 2 && uniforms.focus.value === -1)
-    caption = started(crossings, ns) + ' tracks enter the cabin.';
-  if (!air && stage === 2 && uniforms.focus.value >= 0) caption = 'Follow the highlighted tracks.';
-  narration = caption;
-  if (uniforms.selected.value < 0 && story.textContent !== caption) story.textContent = caption;
+  cue = lessonAt(ns, uniforms.focus.value === -2);
+  narration = cue.text;
+  if (!film && !pinned && uniforms.selected.value < 0) caption.show(cue);
   const time = progress < 0 ? 'Approach' : formatTime(ns);
   slider.value = Math.round(progress * 10000);
   slider.setAttribute('aria-valuetext', time);
@@ -538,18 +511,11 @@ function load(data) {
     scene.add(slab(event.wall.thicknessM), roofFrame());
     if (cabin) scene.add(cabin);
   }
-  const ground = event.tracks.filter((t) => t.species.startsWith('mu') && t.points.at(-1)[2] === 0);
-  groundCount = ground.length;
-  groundNs = groundCount ? Math.max(...ground.map((t) => t.points.at(-1)[0])) : Infinity;
-  if (!air) crossings = entries(event);
-  else if (guided) {
-    pairNs = event.tracks.find((t) => t.id === 5901).points[0][0];
-    annihilationNs = event.tracks.find((t) => t.id === 5917).points[0][0];
-  }
+  lessonAt = lessons(event, tally, air ? [] : entries(event));
   births = event.tracks.map((t) => t.points[0][0]).sort((a, b) => a - b);
   $('#wall').setAttribute('aria-pressed', String(!air));
   $('#atmosphere').setAttribute('aria-pressed', String(air));
-  $('h1').textContent = air ? 'Air shower' : 'Wall impact';
+
   $('#model').textContent = air ? '40 km of air.' : 'Simplified ISS wall, 2 cm aluminum.';
   $('#details').textContent =
     (species === 'gamma' ? 'Pair production at ' : 'Nuclear collision at ') +
@@ -564,7 +530,7 @@ function load(data) {
     resize();
     reset();
   }
-  seek(air ? 0.82 : 0.74);
+  seek(species === 'gamma' ? event.impactNs / event.durationNs + 0.095 : air ? 0.82 : 0.74);
 }
 $('#wall').onclick = () => load(wall);
 $('#atmosphere').onclick = () => load(atmosphere);
@@ -580,6 +546,32 @@ $('#reset').onclick = () => {
 $('#info').onclick = () => {
   playback(false);
   dialog.showModal();
+};
+$('#explain').onclick = () => {
+  playback(false);
+  clearTrack();
+  $('#lessonTitle').textContent = cue.title;
+  $('#pairSketch').hidden = cue.title !== 'Pair production';
+  $('#reaction').hidden = !cue.symbol || cue.title === 'Pair production';
+  $('#reaction').textContent = cue.symbol ?? '';
+  $('#lessonDetail').textContent = cue.detail;
+  $('#follow').replaceChildren(
+    ...[cue.track, cue.other].filter(Boolean).map((t) => {
+      const button = document.createElement('button');
+      button.style.setProperty('--ink', colors[family(t.species)]);
+      button.textContent =
+        'Follow ' +
+        particleName(t).toLowerCase() +
+        (cue.other?.species === cue.track.species ? ' ' + t.id : '');
+      button.onclick = () => {
+        lesson.close();
+        selectTrack(tree.ids.get(t.id));
+        $('#replayChain').focus();
+      };
+      return button;
+    }),
+  );
+  lesson.showModal();
 };
 $('#speed').onclick = () => {
   rate = rate === 1 ? 0.5 : rate === 0.5 ? 0.25 : rate === 0.25 ? 2 : 1;
@@ -636,11 +628,12 @@ orbit.addEventListener('start', () => {
 orbit.addEventListener('change', schedule);
 window.addEventListener('resize', resize);
 document.addEventListener('keydown', (e) => {
+  if (lesson.open || dialog.open) return;
   if (e.key === 'Escape') {
     clearTrack();
     return;
   }
-  if (e.target === beam || dialog.open || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target === beam || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.code === 'Space' && !e.target.closest('button')) toggle();
   else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
     manual(progress + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 0.05 : 0.002));
@@ -649,6 +642,7 @@ document.addEventListener('keydown', (e) => {
 });
 const initial = query.get('scene') === 'atmosphere' ? atmosphere : wall;
 load(events.find((e) => e.id === initial.id && e.primary.species === query.get('particle')) ?? initial);
+if (!film && query.get('moment') === 'impact') seek(event.impactNs / event.durationNs + 0.045);
 const linked = tree.ids.get(Number(query.get('track')));
 if (!film && linked !== undefined) {
   seek(1);

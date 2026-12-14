@@ -1,27 +1,25 @@
 ---
 title: radiation.space
 nav: Overview
-summary: Estimates of particle and photon fluxes, shielded spectra and dose from interstellar space to low Earth orbit.
+summary: Where does space radiation come from? Follow one particle, sample a whole orbit or try to protect a crew on the way to Mars.
 status: draft
-updated: 2026-11-16
+updated: 2026-12-13
 ---
 
-## Scope
+## Pick a question
 
-radiation.space estimates the energetic particle and photon environment from interstellar space to
-low Earth orbit: galactic and anomalous cosmic rays, solar energetic particles, flare emission,
-Jovian electrons, the trapped radiation belts, and atmospheric secondaries. For a location, an
-epoch and a level of solar activity it returns the differential spectrum of each population, the
-spectrum behind an aluminum wall, and the absorbed dose and dose equivalent in water and silicon.
-
-## Explore
-
-- **[3D explorer](../).** Populations rendered as tracers from the heliopause to low Earth orbit,
-  with dose evaluation at any point.
-- **[Spectrum explorer](../explorer/).** Differential spectra and binned fluxes for any orbit on
-  the precomputed grid or any heliocentric distance, with CSV export.
-- **[Cosmic ray collisions](collisions.md).** Follow an air shower or see what comes through a spacecraft wall.
-- **Wiki.** Methods, parameters, sources and accuracy of each model.
+- **How long does sunlight take to get here?** [Watch a solar storm](../?watch=storm).
+  Choose **Probe** near Earth, then closer to the Sun. Compare the light travel times.
+- **Can one particle make thousands?** [Catch the first collision](../collisions/?scene=atmosphere&moment=impact).
+  The gold ring marks the spot. Open **Nuclear collision** to meet one of the 20 particles born there.
+- **Where does antimatter come from?** [Watch pair production](../collisions/?scene=wall&particle=gamma&moment=impact).
+  Choose **Pair production** and follow the positron, the electron’s positively charged twin.
+- **What reaches the Space Station?** [Follow the ISS](../?v=2&f=iss) and choose **Probe**.
+  Compare the orbit average with a point beside the station.
+- **Which protons come from outside the solar system?** In the [spectrum explorer](../explorer/),
+  compare 10 MeV and 1,000 MeV on the default proton graph. Watch the leading source change.
+- **Would a thicker hull help?** [Plan a Mars flight](../mission/).
+  Change only the wall thickness, then try a different departure date.
 
 ## Accuracy
 
@@ -43,7 +41,7 @@ omitted and the appropriate alternatives.
 
 ## Organization
 
-- **Start here:** [using the explorers](quick-start.md),
+- **Start here:** [using the explorers](quick-start.md), [collision guide](collisions.md),
   [units and conventions](reading-the-numbers.md), [summary of models](models.md).
 - **Populations:** one page per population, with definition, model, assumptions and sources.
 - **Inside a spacecraft:** [shielding](shielding.md) and [dose](dose.md).

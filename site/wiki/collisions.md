@@ -14,6 +14,9 @@ Choose **ISS wall** or **Atmosphere**. Pick Iron-56, Proton, Helium-4 or Gamma r
 start a replay. If you prefer reduced motion, press **Play** when ready.
 Each bright point follows one particle. The trail shows where it has been.
 
+The colored line connects the name of a process to the spot where it happens.
+Choose the name to pause for an explanation. From there, choose a particle to follow.
+
 - **Follow a track.** While paused, hover to see its name and kinetic energy at birth.
   Tap a track or choose **Explore a track** to see its history. The brightest line is the
   selected particle. Its ancestors appear above it in the list, its children indented below.
@@ -30,7 +33,10 @@ Each bright point follows one particle. The trail shows where it has been.
 
 Try a [gamma ray hitting the wall](../collisions/?scene=wall&particle=gamma). One photon
 disappears near the front face of the metal. An electron and a positron start there,
-almost side by side. Zoom in and use the legend to pick them out.
+almost side by side. This is **pair production**. Near a nucleus, the photon's energy
+supplies the mass and motion of the pair. The nucleus recoils. The two tracks can
+look like one at this scale. Choose **Pair production** for a diagram with the tracks
+spread apart, then follow each real track separately.
 
 Now try [a helium nucleus in air](../collisions/?scene=atmosphere&particle=alpha).
 Three negative muons reach sea level in the displayed tracks. Switch to a gamma ray.

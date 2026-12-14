@@ -2,8 +2,10 @@
 title: Galactic cosmic rays
 summary: Galactic nuclei (Z = 1 to 28) and electrons, modulated by the solar wind; the dominant penetrating radiation in interplanetary space.
 status: draft
-updated: 2026-11-22
+updated: 2026-12-13
 ---
+
+> **How can a particle from beyond the solar system reach us?** Some cosmic rays carry enough energy to penetrate far into our solar system. [Follow one through a spacecraft wall](../collisions/?scene=wall&moment=impact) and see what comes out.
 
 ## Definition
 

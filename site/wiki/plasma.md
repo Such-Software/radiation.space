@@ -3,8 +3,10 @@ title: Plasma
 nav: Plasma: solar wind and GEO
 summary: Solar wind and geostationary hot plasma, at eV to keV energies.
 status: draft
-updated: 2026-11-16
+updated: 2026-12-13
 ---
+
+> **What blows away from the Sun?** The **solar wind** is a stream of moving charges. [Explore the inner solar system](../?v=2&f=sun&l=inner) and look for the spiral that forms as the Sun rotates.
 
 ## Definition
 

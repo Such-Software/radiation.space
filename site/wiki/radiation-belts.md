@@ -3,8 +3,10 @@ title: Radiation belts
 nav: The radiation belts
 summary: Geomagnetically trapped protons and electrons (AP8/AE8) and trapped anomalous cosmic rays.
 status: draft
-updated: 2026-11-16
+updated: 2026-12-13
 ---
+
+> **Where do charged particles get trapped?** [Open the belts](../?v=2&l=belts&c=21re_200_12). Press and hold at different distances from Earth. Look for the change from trapped protons in the inner belt to electrons farther out.
 
 ## Definition
 
