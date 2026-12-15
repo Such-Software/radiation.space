@@ -1,6 +1,6 @@
 # Geant4 in spacerad: shielding and dose
 
-> Status: draft · Updated 2026-12-14 · Applies to: engine
+> Status: draft · Updated 2026-12-15 · Applies to: engine
 
 There are two ways to get numbers for the inside of a spacecraft:
 
@@ -430,3 +430,30 @@ plot and count the remainder separately. An event beyond the illustrative
 surface can still interact in the cascade. Each distribution describes accepted
 inelastic reactions only. The attempt number is internal model bookkeeping.
 It cannot be used to infer an incident flux, efficiency or reaction cross section.
+
+## Silicon slab
+
+The [silicon lab](../site/wiki/silicon.md) uses a separate, monoenergetic
+photon experiment. From the repository root with the Geant4 environment
+loaded, regenerate the first interactions, energy deposits and model predictions.
+
+```sh
+python -B engine/scripts/build_silicon.py --out site/static/silicon-slab.json
+node --test apps/silicon/test/*.test.js
+```
+
+For the independent 10 keV check, run the single energy with a separate
+seed. The original control file predates the addition of the model field.
+
+```sh
+python -B -c 'import sys; sys.path.insert(0,"engine/scripts"); import build_silicon as s; s.ENERGIES=(10,); s.main()' --count 1000000 --seed 39901 --out site/static/silicon-check.json
+```
+
+The default seeds and count define the published sample. Check the numbers
+in the methods page when updating it. The browser reads the same records
+in its hosted and offline builds. Retain the JSON sidecar with each shot.
+
+```sh
+node tools/build-site.mjs
+node tools/render-collisions.mjs beam deposits pulse damage power
+```

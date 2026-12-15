@@ -1,3 +1,4 @@
+import { plotDeposits } from './deposits.js';
 import { depths, num } from './models.js';
 import { damage } from '../../particles/src/damage.js';
 const mint = '#88f7d5',
@@ -51,6 +52,8 @@ export function paint(canvas, mode, p, r, u, film) {
   }
   const top = h * 0.18,
     bottom = h * 0.82;
+  if (mode === 'deposits')
+    return plotDeposits(r, u, { w, h, s, pad, W, c, line, label, mint, blue, gold, white, muted });
   if (mode === 'beam') {
     const L = pad + W * 0.15,
       B = W * (0.25 + (0.55 * p.thicknessUm) / 1000),

@@ -20,7 +20,19 @@ function url() {
 function draw() {
   $('time').value = Math.round(u * 1000);
   $('elapsed').textContent =
-    mode === 'pulse' ? (u * r.durationNs).toFixed(1) + ' ns' : Math.round(100 * u) + '%';
+    mode === 'deposits'
+      ? Math.min(20, 1 + Math.floor(u * 20)) + ' / 20'
+      : mode === 'pulse'
+        ? (u * r.durationNs).toFixed(1) + ' ns'
+        : Math.round(100 * u) + '%';
+  if (mode === 'deposits') {
+    const k = Math.min(19, Math.floor(u * 20)),
+      width = p.energyKeV / 20;
+    $('time').setAttribute(
+      'aria-valuetext',
+      k * width + ' to ' + (k + 1) * width + ' keV, ' + r.bins[k] + ' partial deposits',
+    );
+  } else $('time').setAttribute('aria-valuetext', $('elapsed').textContent);
   paint(canvas, mode, p, r, u, film);
 }
 function update() {
@@ -38,7 +50,11 @@ function update() {
       return el;
     }),
   );
-  canvas.setAttribute('aria-label', model.question + ' ' + rows.flat().join(' '));
+  const counts =
+    mode === 'deposits'
+      ? ' Zero ' + r.run.deposit.zero + ', partial ' + r.run.deposit.partial + ', full ' + r.run.deposit.full
+      : '';
+  canvas.setAttribute('aria-label', model.question + ' ' + rows.flat().join(' ') + counts);
   draw();
   url();
 }
@@ -57,7 +73,15 @@ function choose(first = false, transfer) {
   const previous = p;
   mode = $('mode').value;
   model = modes[mode];
+  if (mode === 'deposits' && (!first || !q.has('t'))) u = 0;
+  $('time').setAttribute(
+    'aria-label',
+    mode === 'deposits' ? 'Select deposited energy interval' : 'Playback position',
+  );
+  $('time').step = mode === 'deposits' ? 50 : 1;
+  canvas.style.cursor = mode === 'deposits' ? 'crosshair' : 'default';
   p = transfer ?? inputs(mode, first ? q : new URLSearchParams());
+  if (previous?.energyKeV && p.energyKeV) p.energyKeV = previous.energyKeV;
   if (previous?.thicknessUm && p.thicknessUm) p.thicknessUm = previous.thicknessUm;
   $('controls').replaceChildren();
   $('question').textContent = model.question;
@@ -111,6 +135,16 @@ $('mode').onchange = () => choose();
 $('learn').onclick = () => {
   pause();
   dialog.showModal();
+};
+canvas.onclick = (e) => {
+  if (mode !== 'deposits' || film) return;
+  const pad = Math.max(10, canvas.clientWidth * 0.055);
+  if (e.offsetY < canvas.clientHeight * 0.5) return;
+  const i = Math.floor((20 * (e.offsetX - pad)) / (canvas.clientWidth - 2 * pad));
+  if (i < 0 || i >= 20) return;
+  u = i / 20;
+  pause();
+  draw();
 };
 $('time').oninput = () => {
   u = $('time').valueAsNumber / 1000;

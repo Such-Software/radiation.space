@@ -35,6 +35,67 @@ photon or escaping electron can carry away energy. The display uses 128
 equally weighted paths and can omit rare outcomes. We calculate the
 percentages directly from the exponential law.
 
+## Energy deposited in silicon
+
+[Follow 100 keV photons](../silicon/?mode=deposits&energyKeV=100).
+Of 100,000 incident photons, **1,235 interacted**. Only **172 left all their
+energy** in the silicon. A further 971 events left part of the energy and
+92 interactions left none. A photon can scatter elastically without a
+recorded energy deposit. All 98,765 photons that crossed without interacting
+also appear in the zero bin.
+
+We simulated a narrow beam perpendicular to the center of a 100 mm square,
+300 μm thick silicon slab in vacuum. We used Geant4 11.4.1,
+[Livermore electromagnetic models](https://geant4.web.cern.ch/documentation/dev/prm_html/PhysicsReferenceManual/electromagnetic/index.html)
+and EMLOW 8.8. We enabled fluorescence and Auger emission and let atomic
+relaxation bypass production cuts. We used a 0.1 μm range cut with a 100 eV
+lower bound on conversion to energy cuts. These settings affect which
+secondaries the code transports explicitly. They do not specify a detector
+trigger threshold.
+
+For each photon we identify the first interaction, sum deposited energy over
+the primary and all its descendants, and tally energy carried through any face
+by electrons or photons. We check that deposited and escaping energy add to
+the incident energy within 0.000001 keV. A full deposit requires positive
+deposited energy and no escaping energy. The chart combines 0.1 keV bins
+into 20 equal intervals across the incident energy. Each bar includes its
+lower edge and excludes its upper edge. Its height is proportional to the
+event count. We plot only partial deposits in those bars.
+
+| Photon energy | Interacted | Partial deposit | Full deposit |
+| ------------: | ---------: | --------------: | -----------: |
+|        10 keV |     90,922 |             315 |       90,250 |
+|        20 keV |     26,627 |             708 |       24,750 |
+|        50 keV |      2,992 |           1,073 |        1,549 |
+|       100 keV |      1,235 |             971 |          172 |
+|       200 keV |        866 |             826 |           14 |
+|       500 keV |        580 |             575 |            0 |
+|     1,000 keV |        428 |             428 |            0 |
+
+Each row represents 100,000 incident photons. A zero count for a rare
+outcome does not establish a zero probability. These are simulated energy
+deposits before charge transport, readout noise and electronic thresholds.
+The [run records](../silicon-slab.json) include seeds, first processes,
+escape counts, energy histograms and sampling errors.
+
+### Why the interaction percentages differ
+
+At [10 keV](../silicon/?mode=deposits&energyKeV=10), the simulated fraction
+is 90.922%. Its estimated sampling standard error is 0.091 percentage points,
+using the square root of p(1 − p)/N for observed fraction p and sample size N.
+The [NIST coefficient](https://physics.nist.gov/PhysRefData/XrayMassCoef/ElemTab/z14.html)
+gives 90.642%. We checked the cross sections in Geant4 itself. Summing its
+photoelectric, Compton and Rayleigh coefficients gives 80.109 per centimeter,
+or 90.958% for this thickness. Drawing more photons reduces sampling error.
+It does not remove the difference between the two sets of cross sections.
+
+We repeated the [10 keV run](../silicon-check.json) with an independent seed
+of 39901. Of one million incident photons, 909,801 interacted. The fraction
+was 90.9801%, with a sampling standard error of 0.0286 percentage points.
+That is within one sampling standard error of the Geant4 prediction. The
+repeat tests consistency with the transport model. It cannot establish
+which cross sections better describe a real sensor.
+
 ## Induced charge
 
 Deposit [36 keV halfway through a 300 μm sensor](../silicon/?mode=pulse&depositKeV=36&thicknessUm=300&depthPct=50&t=1).

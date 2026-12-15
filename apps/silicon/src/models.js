@@ -1,3 +1,4 @@
+import { deposits } from './deposits.js';
 import { attenuation, attenuationSources, energies } from '../../particles/src/attenuation.js';
 import { signal, signalSources } from '../../particles/src/signal.js';
 import { damage, damageSources } from '../../particles/src/damage.js';
@@ -6,6 +7,7 @@ const thickness = ['Silicon thickness', 'μm', 300, 50, 1000, 10];
 const pct = (x) => (x === 1 ? '≈100%' : x > 0.99995 ? '>99.995%' : Number((x * 100).toPrecision(4)) + '%');
 export const num = (x) => Number(x.toPrecision(4)).toLocaleString('en-US', { maximumSignificantDigits: 4 });
 export const modes = {
+  deposits,
   beam: {
     question: 'How many photons interact?',
     controls: { energyKeV: ['Photon energy', 'keV', 20, energies], thicknessUm: thickness },

@@ -32,3 +32,7 @@ site/static/reactions.json
 # Offset histograms and per-event counts from engine/scripts/impact/build.py
 site/static/impact.json
 site/static/impact-events.csv
+
+# Geant4 silicon slab tallies from engine/scripts/build_silicon.py
+site/static/silicon-slab.json
+site/static/silicon-check.json

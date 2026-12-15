@@ -76,9 +76,15 @@ try {
         await p.screenshot({ path: out + '/' + width + '-' + name + '.png', scale: 'css', fullPage: true });
     }
 
-    for (const mode of ['beam', 'pulse', 'damage', 'power']) {
+    for (const mode of ['beam', 'pulse', 'damage', 'power', 'deposits']) {
       await p.selectOption('#mode', mode);
       await audit(mode, true);
+      if (mode === 'deposits') {
+        const rect = await p.locator('canvas').boundingBox();
+        await p.mouse.click(rect.x + rect.width * 0.52, rect.y + rect.height * 0.7);
+        assert.equal(await p.innerText('#elapsed'), '11 / 20');
+        await p.locator('#time').press('Home');
+      }
       await p.click('#play');
       await p.waitForTimeout(150);
       await p.click('#play');
@@ -92,11 +98,13 @@ try {
       }
     }
     await p.selectOption('#mode', 'beam');
+    await p.locator('#energyKeV').press('Home');
+    await p.locator('#energyKeV').press('ArrowRight');
     await p.click('#deposit');
     assert.equal(await p.inputValue('#depositKeV'), '20');
     assert.equal(await p.inputValue('#depthPct'), '46');
     if (width === 1280) {
-      for (const mode of ['beam', 'pulse', 'damage', 'power']) {
+      for (const mode of ['beam', 'pulse', 'damage', 'power', 'deposits']) {
         await p.goto(base + 'silicon/?film&mode=' + mode);
         await p.evaluate(() => window.replay.ready);
         const sample = (t) =>
