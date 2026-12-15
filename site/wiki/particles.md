@@ -1,0 +1,90 @@
+---
+title: Particle primer and interaction models
+nav: Particle primer
+summary: We follow a photon through one interaction, change the magnetic field around a charged particle and illustrate one possible defect in silicon.
+status: stable
+updated: 2026-12-14
+---
+
+[Open the particle primer](../particles/) or [download the standalone viewer](../download/radiation-space-particles.html).
+Select a particle, then **Learn** for its properties, model limits and references.
+The [catalog](../particles/catalog.json) uses the same identifiers and family colors as the Hall of Particles for the seven entries they share.
+
+The slider at the bottom gives the fraction of an animation. Equal playback times
+do not imply equal travel times. Colors identify particles. Line width and brightness
+help distinguish paths. Neither measures energy deposition.
+
+## Follow the energy
+
+The three photon experiments start by choosing an interaction. In a detector,
+the probabilities depend on photon energy and material. [NIST XCOM](https://physics.nist.gov/PhysRefData/Xcom/Text/intro.html)
+tabulates photon interaction cross sections. We calculate the energy budget for
+a selected process. We do not sample a process from those cross sections.
+
+### Compton scattering
+
+In the [662 keV example](../particles/?id=gamma&mode=compton&energy=662&angle=60&t=1),
+rotate the outgoing photon using **Photon angle**. At 60° it carries about
+401.76 keV. The recoiling electron receives 260.24 keV of kinetic energy.
+If the scattered photon escapes, its energy cannot contribute to the signal
+from that detector unless it returns.
+
+We use the [free-electron relation](https://geant4.web.cern.ch/documentation/dev/prm_html/PhysicsReferenceManual/electromagnetic/gamma_incident/compton/compton.html)
+with the electron initially at rest. For incident energy E and photon scattering
+angle θ, the outgoing photon energy is E′ = E / [1 + (E / mₑc²)(1 − cos θ)].
+The electron receives E − E′. Momentum conservation gives its direction.
+The two track lengths are illustrative. Binding and initial electron momentum
+can change this result in a material.
+
+### Photoelectric absorption
+
+In the [12 keV X-ray example](../particles/?id=xray&mode=photo&energy=12&t=1), absorption
+ejects an electron from the innermost shell of a silicon atom. We subtract
+the [silicon K edge](https://physics.nist.gov/PhysRefData/XrayMassCoef/ElemTab/z14.html)
+of 1.8389 keV and neglect recoil. That leaves 10.1611 keV of kinetic energy.
+The vacancy can relax through X-ray emission or Auger electron emission.
+We leave that energy unassigned. Below the K edge, other shells remain available.
+The shell drawing and emission angle are schematic. See the
+[Geant4 photoelectric model](https://geant4.web.cern.ch/documentation/dev/prm_html/PhysicsReferenceManual/electromagnetic/gamma_incident/photoelectric/photoelec.html).
+
+### Pair production
+
+In [silicon-28](../particles/?id=gamma&mode=pair&energy=2000&t=1), we assume a
+stationary atom that recoils without internal excitation. The incident photon
+must supply two electron rest energies and enough energy for recoil. The
+[fixed-target threshold](https://pdg.lbl.gov/2024/reviews/rpp2024-rev-kinematics.pdf)
+is 2mₑc²(1 + mₑ/M), about 1022.018 keV for atomic mass M.
+Above threshold we report the combined kinetic energy of both leptons and
+the recoiling atom. The drawing chooses an illustrative opening angle.
+Compare a separate [Geant4 event in aluminum](../collisions/?scene=wall&particle=gamma&moment=impact).
+
+## Magnetic deflection
+
+Compare the [electron](../particles/?id=beta_minus) and [positron](../particles/?id=beta_plus).
+Each starts with momentum 100 MeV/c perpendicular to a uniform magnetic field.
+At fixed momentum, changing the charge sign reverses the bend. The trajectory
+covers 36 cm in vacuum. The [curvature relation](https://indico.cern.ch/event/438866/contributions/1085165/attachments/1257072/1856194/TrackerDesign_ZDrasal.pdf#page=7)
+gives radius in meters as momentum in GeV/c divided by 0.299792458 × |q/e| × |B|
+for B in tesla. Iron uses a narrower field range to keep the arc visible.
+Neutral particles travel straight in this model. A neutron can still interact with a nucleus in matter.
+
+## Displacement in silicon
+
+[Rewind a single displacement](../particles/?id=alpha&count=1&t=0.83) to see
+where the highlighted silicon atom started. We construct a
+[diamond cubic lattice](https://cmp.df.unipi.it/roddaro/SSPnotes/ch01-bravais.html)
+with four nearest neighbors per interior site. The incident alpha particle
+can transfer momentum to a silicon nucleus. The pink ring marks the
+vacated site. The mint atom occupies an interstitial position between sites.
+Together these form a [Frenkel pair](https://indico.cern.ch/event/1068553/contributions/4537999/attachments/2334020/3978045/Silicon-Detector-Basics.pdf#page=22).
+
+For the highlighted collision we choose a recoil direction and use a classical
+elastic encounter with approximate masses in the ratio 4 to 28. The subsequent
+path, final interstitial site, time and bond changes are illustrative. Raising
+the [track count](../particles/?id=alpha&count=512&t=0.46) adds background paths.
+It has no physical fluence scale. Predicting damage would require a material model
+for energy transfer, atomic displacement, recombination and defect evolution.
+
+The primer does not calculate collected charge, detector efficiency, battery
+output or lifetime. **Geant4 replay** opens a separate [saved transport event](collisions.md)
+with its own incident energy, material and track cuts.

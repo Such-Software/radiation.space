@@ -1,0 +1,177 @@
+{
+  "schema": 1,
+  "particles": [
+    {
+      "id": "proton",
+      "name": "Proton",
+      "symbol": "p",
+      "charge": "+1",
+      "color": "#c8544a",
+      "description": "A single proton makes up the nucleus of hydrogen-1.",
+      "interaction": "A fast proton can knock electrons out of atoms as it passes.",
+      "source_refs": ["doe_neutrons", "pdg_passage"]
+    },
+    {
+      "id": "neutron",
+      "name": "Neutron",
+      "symbol": "n",
+      "charge": "0",
+      "color": "#e9ddc2",
+      "description": "A neutron has about the same mass as a proton and no electric charge.",
+      "interaction": "It can strike a hydrogen nucleus and send the proton flying. That proton can ionize other atoms.",
+      "source_refs": ["doe_neutrons", "iarc_neutrons"]
+    },
+    {
+      "id": "beta_minus",
+      "name": "Electron",
+      "symbol": "β⁻",
+      "charge": "−1",
+      "color": "#9ad0ff",
+      "description": "In beta-minus decay, a neutron becomes a proton and releases an electron and an antineutrino.",
+      "interaction": "The electron can free other electrons as it travels through matter.",
+      "source_refs": ["doe_beta", "pdg_passage"]
+    },
+    {
+      "id": "beta_plus",
+      "name": "Positron",
+      "symbol": "β⁺",
+      "charge": "+1",
+      "color": "#ffd27a",
+      "description": "A positron is the electron’s antiparticle. A nucleus can emit one in beta-plus decay.",
+      "interaction": "When a positron meets an electron, the two can annihilate and produce two photons.",
+      "source_refs": ["doe_beta", "geant4_annihilation"]
+    },
+    {
+      "id": "gamma",
+      "name": "Gamma ray",
+      "symbol": "γ",
+      "charge": "0",
+      "color": "#c8fff0",
+      "description": "A gamma ray is a photon. An excited nucleus can release one as it loses energy.",
+      "interaction": "Near a nucleus, a photon with enough energy can turn into an electron and a positron.",
+      "source_refs": ["epa_radiation", "pdg_passage", "nist_xcom_pair"]
+    },
+    {
+      "id": "alpha",
+      "name": "Alpha particle",
+      "symbol": "α",
+      "charge": "+2",
+      "color": "#ffd24a",
+      "description": "Two protons and two neutrons travel together as a helium-4 nucleus.",
+      "interaction": "An alpha particle from radioactive decay can knock many electrons loose along a short path.",
+      "source_refs": ["epa_radiation", "pdg_passage"]
+    },
+    {
+      "id": "neutrino",
+      "name": "Neutrino",
+      "symbol": "ν",
+      "charge": "0",
+      "color": "#cfd6ff",
+      "description": "In beta-plus decay, a neutrino carries away some of the energy alongside the positron.",
+      "interaction": "Neutrinos interact so rarely that most pass straight through a detector.",
+      "source_refs": ["doe_beta", "doe_neutrinos"]
+    },
+    {
+      "id": "Fe56",
+      "name": "Iron-56 nucleus",
+      "symbol": "⁵⁶Fe",
+      "charge": "+26",
+      "color": "#b297ff",
+      "description": "This heavy ion has 26 protons, 30 neutrons and no electrons.",
+      "interaction": "A fast iron nucleus can break into smaller nuclei when it hits an aluminum nucleus.",
+      "source_refs": ["nist_iron", "zeitlin_iron"]
+    },
+    {
+      "id": "xray",
+      "name": "X-ray",
+      "symbol": "X",
+      "charge": "0",
+      "color": "#c8fff0",
+      "description": "X-rays and gamma rays are both photons. An electron dropping into an empty inner shell can produce an X-ray.",
+      "interaction": "An atom can absorb the photon and eject an electron. This is the photoelectric effect.",
+      "source_refs": ["iaea_interactions", "nist_xcom"]
+    },
+    {
+      "id": "muon",
+      "name": "Negative muon",
+      "symbol": "μ⁻",
+      "charge": "−1",
+      "color": "#59edbb",
+      "description": "A muon is a heavier relative of the electron. Its antiparticle has positive charge.",
+      "interaction": "Some muons from air showers reach the ground, ionizing atoms along the way.",
+      "source_refs": ["doe_muons", "pdg_cosmic", "pdg_passage"]
+    },
+    {
+      "id": "pion",
+      "name": "Positive pion",
+      "symbol": "π⁺",
+      "charge": "+1",
+      "color": "#f29bc8",
+      "description": "Cosmic rays striking nuclei in the air can produce positive, negative and neutral pions.",
+      "interaction": "A positive pion usually decays into a positive muon and a muon neutrino.",
+      "source_refs": ["pdg_cosmic", "pdg_pion"]
+    }
+  ],
+  "sources": {
+    "doe_neutrons": {
+      "label": "U.S. Department of Energy, Neutrons",
+      "url": "https://www.energy.gov/science/doe-explainsneutrons"
+    },
+    "pdg_passage": {
+      "label": "Particle Data Group, Passage of Particles Through Matter",
+      "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-passage-particles-matter.pdf"
+    },
+    "iarc_neutrons": {
+      "label": "IARC, Neutrons",
+      "url": "https://www.ncbi.nlm.nih.gov/sites/books/NBK401333/"
+    },
+    "doe_beta": {
+      "label": "U.S. Department of Energy, Beta Decay",
+      "url": "https://www.energy.gov/science/doe-explainsbeta-decay"
+    },
+    "geant4_annihilation": {
+      "label": "Geant4, Positron-Electron Annihilation",
+      "url": "https://geant4.web.cern.ch/documentation/pipelines/master/prm_html/PhysicsReferenceManual/electromagnetic/electron_incident/annil.html"
+    },
+    "epa_radiation": {
+      "label": "U.S. EPA, Radiation Basics",
+      "url": "https://www.epa.gov/radiation/radiation-basics"
+    },
+    "nist_xcom_pair": {
+      "label": "NIST XCOM, Pair Production Thresholds",
+      "url": "https://physics.nist.gov/PhysRefData/Xcom/Text/chap3.html"
+    },
+    "doe_neutrinos": {
+      "label": "U.S. Department of Energy, Neutrinos",
+      "url": "https://www.energy.gov/science/doe-explainsneutrinos"
+    },
+    "nist_iron": {
+      "label": "NIST, Isotopic Compositions for Iron",
+      "url": "https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Fe"
+    },
+    "zeitlin_iron": {
+      "label": "Zeitlin et al., Heavy-Ion Shielding Experiments",
+      "url": "https://iopscience.iop.org/article/10.1088/1367-2630/10/7/075007"
+    },
+    "iaea_interactions": {
+      "label": "IAEA, Radiation Interactions",
+      "url": "https://nucleus.iaea.org/sites/nuclear-instrumentation/Shared%20Documents/Radiation%20Interactions/Radiation%20Interactions%20%20Lecture.pdf"
+    },
+    "nist_xcom": {
+      "label": "NIST XCOM, Photon Cross Sections",
+      "url": "https://physics.nist.gov/PhysRefData/Xcom/Text/intro.html"
+    },
+    "doe_muons": {
+      "label": "U.S. Department of Energy, Muons",
+      "url": "https://www.energy.gov/science/doe-explainsmuons"
+    },
+    "pdg_cosmic": {
+      "label": "Particle Data Group, Cosmic Rays",
+      "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-cosmic-rays.pdf"
+    },
+    "pdg_pion": {
+      "label": "Particle Data Group, Charged Pions",
+      "url": "https://pdg.lbl.gov/2025/listings/rpp2025-list-pi-plus-minus.pdf"
+    }
+  }
+}

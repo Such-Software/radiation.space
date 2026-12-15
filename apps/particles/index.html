@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>{{title}}</title>
+    {{head}}
+    <link rel="stylesheet" href="{{css}}" />
+  </head>
+  <body>
+    <!-- radiation.space {{version}} ({{revision}}) -->
+    <main>
+      <header>
+        <!--online--><a href="{{root}}" aria-label="Return to radiation.space" id="home"
+          ><svg viewBox="0 0 32 32">
+            <circle cx="16" cy="16" r="9" />
+            <ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-35 16 16)" /></svg></a
+        ><!--/online-->
+        <b>Particle primer</b>
+        <select id="particle" aria-label="Choose a particle"></select
+        ><button id="info" aria-haspopup="dialog">Learn</button>
+      </header>
+      <section id="stage">
+        <canvas id="diagram" aria-label="Particle interaction diagram"></canvas>
+        <canvas
+          id="crystal"
+          hidden
+          aria-label="Silicon crystal. Drag to rotate, pinch or scroll to zoom."
+        ></canvas>
+        <div id="stamp"></div>
+        <button id="reset" hidden aria-label="Reset crystal view">↺</button>
+        <p id="caption"></p>
+      </section>
+      <aside>
+        <div class="identity">
+          <div id="glyph" aria-hidden="true"></div>
+          <div>
+            <h1></h1>
+            <span id="charge"></span>
+          </div>
+        </div>
+
+        <select id="experiment" aria-label="Choose an experiment"></select>
+        <div id="knobs"></div>
+        <div id="readings"></div>
+        <!--online--><a id="track">Geant4 replay</a><!--/online-->
+      </aside>
+      <footer>
+        <button id="play" aria-label="Play">
+          <svg viewBox="0 0 24 24"><path d="M6 3v18l15-9z" /></svg>
+        </button>
+        <input type="range" id="clock" min="0" max="1000" aria-label="Playback position" />
+        <output id="percent" for="clock"></output>
+      </footer>
+    </main>
+    <dialog id="infoDialog" aria-labelledby="heading">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2 id="heading"></h2>
+      <div id="body"></div>
+    </dialog>
+    <script src="{{js}}"></script>
+  </body>
+</html>

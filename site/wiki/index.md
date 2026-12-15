@@ -10,6 +10,8 @@ Space radiation includes fast-moving particles and electromagnetic waves. This s
 **ionizing radiation**, which can knock electrons out of atoms. The atom left behind has an electric
 charge. It’s an **ion**.
 
+The [particle primer](../particles/) compares charged particles, photons and neutrons.
+
 A single particle can ionize many atoms along its path. Occasionally it strikes an atomic nucleus
 and starts a shower of new particles. Follow those tracks to see why a spacecraft wall can both
 shield the crew and produce radiation of its own.

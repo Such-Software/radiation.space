@@ -4,6 +4,7 @@
     "pages": [
       "index",
       "quick-start",
+      "particles",
       "collisions",
       "lab",
       "lab-methods",

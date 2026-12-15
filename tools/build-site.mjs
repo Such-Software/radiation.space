@@ -272,6 +272,17 @@ const engine = await (async () => {
 const apps = [];
 apps.push(
   await buildApp({
+    id: 'particles',
+    dir: 'apps/particles',
+    outDir: 'particles',
+    title: 'Particle primer · radiation.space',
+    description:
+      'Compare particles in a magnetic field, follow photon interactions and explore silicon lattice damage.',
+  }),
+);
+emit('particles/catalog.json', read('apps/particles/data/catalog.json'));
+apps.push(
+  await buildApp({
     id: 'collisions',
     dir: 'apps/collisions',
     outDir: 'collisions',
