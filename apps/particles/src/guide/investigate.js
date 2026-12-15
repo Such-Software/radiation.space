@@ -1,7 +1,7 @@
 // Answers are stable variant indices. A guess actually changes the scene.
 // The feedback belongs to that choice, so keep comparisons available.
 export const tasks = {
-  atom: ['Where is most mass concentrated?', 1, 'Protons and neutrons dominate the mass.'],
+  atom: ['Which view shows where electrons are likely to appear?', 2, 'The cloud maps probability.'],
   ion: ['Make an alpha particle.', 1, 'Only the helium-4 nucleus remains.'],
   radiation: ['What can a magnetic field deflect in space?', 2, 'Protons carry electric charge.'],
   photon: ['Which photon has the shortest wavelength?', 2, 'Blue has the most cycles here.'],
@@ -58,10 +58,10 @@ export function anatomy(id, v) {
             : 'Removing both electrons leaves an alpha particle with charge +2.',
       ],
       [
-        'Reading the model',
+        q ? 'Photoionization' : 'Radiative recombination',
         q
-          ? 'Each blue wave packet represents a free electron. It carries one negative charge. The ripples illustrate wave behavior.'
-          : 'The blue spheres mark possible positions of two bound electrons. Remove one and the nucleus still holds two protons and two neutrons.',
+          ? 'Each absorbed photon frees one electron, shown as a blue wave packet. Removing the first takes about 24.6 eV and the second about 54.4 eV.'
+          : 'He⁺ can bind a free electron and release energy as light. An isolated ion can stay charged indefinitely.',
       ],
     ];
   return [
@@ -70,15 +70,15 @@ export function anatomy(id, v) {
       [
         'Two protons identify the element as helium. Two neutrons bring the total to four nucleons.',
         'Almost all the mass sits here. Each proton has positive charge. Neutrons are electrically neutral.',
-        'Each dot represents a possible electron position. Denser regions represent higher probability per unit volume.',
+        'The balls help us count electrons. The cloud shows where repeated measurements would tend to find them.',
       ][v],
     ],
     [
       v === 1 ? 'Why the 4?' : v === 2 ? 'What changes?' : 'The cloud',
       [
-        'The blue spheres show two possible electron positions. Resample to see another pair. We enlarge the nucleus for visibility.',
+        'Blue balls mark example positions. The cloud shows how likely different positions are. We enlarge the nucleus for visibility.',
         'The 4 counts protons and neutrons together. Changing the electrons changes the charge, while the nucleus stays helium-4.',
-        'Sampling again gives another possible arrangement. We approximate the cloud with a spherical 1s orbital. Helium still has only two electrons.',
+        'Each dot samples a spherical 1s model. Even with thousands of dots, helium still has two electrons.',
       ][v],
     ],
   ];

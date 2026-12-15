@@ -1,3 +1,4 @@
+import { ionCharge, cloudCount } from './helium.js';
 import { anatomy, tasks, chargeFor, species, composition } from './investigate.js';
 import { energyBudget, scattering } from './energy.js';
 import { photoemission } from './sodium.js';
@@ -188,24 +189,35 @@ export function startGuide(query) {
     previous,
     poster;
   const model = () => !film && ['atom', 'ion'].includes(item.id);
+  const moving = () => item.id === 'ion' || (item.id === 'atom' && v === 2);
+  const scrub = document.querySelector('.scrub');
+  let lastCharge;
   let testing = false,
     answered = false;
+  function introduction() {
+    if (item.id === 'ion' && v === 2) return 'An ion can regain neutrality.';
+    if (item.id === 'atom' && v === 1) return 'Almost all the mass is here.';
+    return item.body;
+  }
   function question(on) {
     testing = on;
     answered = false;
     $('challenge').textContent = on ? 'Explore' : 'Challenge';
     $('challenge').setAttribute('aria-pressed', String(on));
-    $('definition').textContent = on ? tasks[item.id][0] : item.body;
+    $('definition').textContent = on ? tasks[item.id][0] : introduction();
     $('deeper').hidden = on;
     $('explain').textContent = on ? 'Choose an example.' : item.caption[v];
     delete $('explain').dataset.result;
   }
   function showModel() {
-    const q = chargeFor(item.id, v),
-      counts = composition(item.id, v);
+    const q = item.id === 'ion' ? ionCharge(t, v) : 0;
+    lastCharge = q;
+    const counts = { ...composition(item.id, v), electron: 2 - q };
     const core = item.id === 'atom' && v === 1;
     $('isotope').textContent = core ? '⁴He nucleus' : species[q];
     $('resample').hidden = core || !counts.electron;
+    if (item.id === 'ion') $('resample').hidden = v === 1;
+
     for (const button of $('parts').querySelectorAll('[data-kind]')) {
       const kind = button.dataset.kind;
       button.hidden = core && kind === 'electron';
@@ -235,7 +247,14 @@ export function startGuide(query) {
     bodies = item.draw(ctx, w, h, t, v, viewer.state);
     ctx.restore();
     $('time').value = Math.round(t * 1000);
-    if (item.before && !model()) {
+    if (model() && moving()) {
+      if (item.id === 'ion' && lastCharge !== ionCharge(t, v)) showModel();
+      if (item.id === 'atom') {
+        const n = cloudCount(t);
+        $('isotope').textContent = n.toLocaleString('en-US') + (n === 1 ? ' sample' : ' samples');
+      }
+    }
+    if (item.before && (!model() || (moving() && !viewer.state.focus))) {
       const message = item.before(t, v) || item.caption[v];
       if (!testing && $('explain').textContent !== message) $('explain').textContent = message;
       $('time').setAttribute(
@@ -276,6 +295,10 @@ export function startGuide(query) {
   const viewer = inspect(canvas, draw, (x, y) => {
     // Pick the frontmost projected body. A drag must never change the selection.
     const hit = pick(x, y);
+    if (!hit && moving() && !testing) {
+      play();
+      return;
+    }
     if (hit)
       $('parts')
         .querySelector('[data-kind="' + hit.kind + '"]')
@@ -285,16 +308,30 @@ export function startGuide(query) {
     stop();
     save();
     viewer.state.focus = null;
+    if (model()) {
+      t = 1;
+      poster = true;
+      stop();
+      save();
+    }
     question(!testing);
     if (model()) showModel();
     draw();
   };
   $('resetModel').onclick = () => {
+    stop();
+    poster = true;
+    t = 1;
+    save();
     viewer.reset();
     Object.assign(viewer.state, { sample: 0, focus: null });
     compare(v, false);
   };
   $('resample').onclick = () => {
+    stop();
+    poster = true;
+    t = 1;
+    save();
     viewer.state.sample++;
     viewer.state.focus = null;
     compare(v, false);
@@ -302,6 +339,8 @@ export function startGuide(query) {
   };
   for (const b of $('parts').querySelectorAll('[data-kind]'))
     b.onclick = () => {
+      stop();
+      save();
       const kind = b.dataset.kind;
       const focus = viewer.state.focus === kind ? null : kind;
       viewer.state.focus = focus;
@@ -315,7 +354,7 @@ export function startGuide(query) {
                 'Electrons carry negative charge.',
                 'One bound, one free.',
                 'Both electrons escaped.',
-              ][chargeFor(item.id, v)],
+              ][item.id === 'ion' ? ionCharge(t, v) : 0],
             }[kind]
           : item.caption[v];
       draw();
@@ -342,7 +381,11 @@ export function startGuide(query) {
     } else frame = requestAnimationFrame(tick);
   }
   function play() {
-    if (model()) return;
+    if (model() && !moving()) return;
+    if (model()) {
+      viewer.state.focus = null;
+      showModel();
+    }
     if (testing) question(false);
     if (frame) {
       stop();
@@ -350,6 +393,7 @@ export function startGuide(query) {
       return;
     }
     if (t >= 1 || poster) t = 0;
+    if (model()) draw();
     poster = false;
     previous = performance.now();
     $('run').setAttribute('aria-label', 'Pause');
@@ -359,8 +403,19 @@ export function startGuide(query) {
   function compare(k, animate) {
     v = k;
     if (animate) answered = true;
+    if (!testing && model()) $('definition').textContent = introduction();
     if (model()) {
+      if (animate || !moving()) {
+        poster = true;
+        t = 1;
+      }
+      stop();
       viewer.state.focus = null;
+      scrub.hidden = !moving();
+      if (moving()) {
+        $('modelHead').insertBefore(scrub, $('resample'));
+        $('time').setAttribute('aria-label', item.id === 'atom' ? 'Cloud buildup' : 'Electron transfer');
+      }
       showModel();
       if (animate) save();
     }
@@ -378,6 +433,7 @@ export function startGuide(query) {
           ? ' Arrow keys rotate, Shift and arrows pan, plus and minus zoom, Home resets.'
           : ''),
     );
+    if (animate && model() && moving() && !testing && !reduce.matches) play();
     if (animate && !model()) {
       const hold = !testing && !frame && !poster && !item.position;
       stop();
@@ -399,11 +455,12 @@ export function startGuide(query) {
     viewer.enable(model() || (!film && item.id === 'visible'), model());
     Object.assign(viewer.state, { sample: 0, focus: null });
     $('parts').hidden = $('modelHead').hidden = !model();
-    document.querySelector('.scrub').hidden = model();
+    $('guide').insertBefore(scrub, $('steps'));
+    scrub.hidden = model();
     v = Math.min(item.variants.length - 1, Math.max(0, Math.floor(Number(restore?.get('v')) || 0)));
     poster = !restore?.has('t');
     t = poster ? (item.position?.(v) ?? 0.86) : Math.max(0, Math.min(1, Number(restore.get('t')) || 0));
-    if (model()) {
+    if (model() && (poster || !moving())) {
       t = 1;
       poster = true;
     }
@@ -467,6 +524,10 @@ export function startGuide(query) {
   $('run').onclick = play;
   $('time').oninput = () => {
     if (testing) question(false);
+    if (model()) {
+      viewer.state.focus = null;
+      showModel();
+    }
     t = $('time').valueAsNumber / 1000;
     poster = false;
     stop();

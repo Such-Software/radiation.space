@@ -1,11 +1,10 @@
 // Orthographic helium-4 model. The camera moves around a frozen sample.
 // Nucleon packing and the large size of the nucleus are illustrative.
-import { bead, glow, matterWave, particleColors as colors } from '../material.js';
-import { chargeFor } from './investigate.js';
+import { bead, glow, matterWave, photonPacket, particleColors as colors } from '../material.js';
 
 const tau = Math.PI * 2;
 const count = 6000;
-export const cloudCount = (t) => Math.ceil(t * count);
+export const cloudCount = (t) => Math.round(count * t ** 3);
 
 // A screened 1s approximation, not a correlated two-electron calculation.
 // In units of the density decay length, p(r) ∝ r² exp(-r). Draw the radius
@@ -136,14 +135,16 @@ export function drawAtom(c, w, h, t, v, view = {}) {
   const cx = w / 2 + panX,
     cy = h / 2 + panY;
   const r = Math.min(w, h) * 0.48 * zoom;
-  const project = camera(yaw + 0.72 * (t - 1), pitch + 0.22 * Math.sin(Math.PI * t));
+  const project =
+    v === 2 ? camera(yaw, pitch) : camera(yaw + 0.72 * (t - 1), pitch + 0.22 * Math.sin(Math.PI * t));
   if (v === 1) {
     glow(c, cx, cy, r * 1.03, '#fe9059', '58');
     return cluster(c, cx, cy, r * 0.45, project, focus);
   }
   const { points, markers } = measurements(sample);
   const dots = v === 2;
-  const intensity = dots ? 0.76 * Math.sqrt(t) : 0.42;
+  const fade = dots ? Math.min(1, t / 0.29) : 0;
+  const intensity = dots ? 0.76 * Math.sqrt(t) : 0.28;
   cloud(
     c,
     cx,
@@ -154,40 +155,90 @@ export function drawAtom(c, w, h, t, v, view = {}) {
     dots ? cloudCount(t) : 2400,
     intensity * (focus === 'electron' ? 1.4 : focus ? 0.3 : 1),
   );
-  const bound = dots
-    ? []
-    : markers.map((p) => {
-        const { x, y, z } = project(p);
-        return { x: cx + x * r, y: cy + y * r, z: z * r, r: r * 0.135, kind: 'electron' };
-      });
-  return cluster(c, cx, cy, r * (dots ? 0.075 : 0.213), project, focus, bound);
+  const bound =
+    dots && fade === 1
+      ? []
+      : markers.map((p) => {
+          const { x, y, z } = project(p);
+          return { x: cx + x * r, y: cy + y * r, z: z * r, r: r * 0.135 * (1 - fade), kind: 'electron' };
+        });
+  return cluster(c, cx, cy, r * (0.213 - 0.138 * fade), project, focus, bound);
 }
 
+// Fractions of the playback, shared by the model and its charge readout.
+const first = 0.36,
+  second = 0.64,
+  capture = 0.5;
+export function ionCharge(t, v) {
+  if (v === 2) return t < capture ? 1 : 0;
+  if (t < first) return 0;
+  return v === 1 && t >= second ? 2 : 1;
+}
+
+const clamp = (u) => Math.max(0, Math.min(1, u));
+
 export function drawIon(c, w, h, t, v, view = {}) {
-  const lost = chargeFor('ion', v);
-  if (!lost) return drawAtom(c, w, h, t, 0, view);
   const { yaw = 0, pitch = 0, zoom = 1, panX = 0, panY = 0, sample = 0, focus } = view;
-  const project = camera(yaw + 0.26 * (t - 1), pitch);
-  const r = Math.min(w * 0.33, h * 0.47) * zoom;
-  const cx = w / 2 + panX - w * 0.16 * zoom,
+  const project = camera(yaw, pitch);
+  const r = Math.min(w * 0.31, h * 0.44) * zoom;
+  const cx = w / 2 + panX - w * 0.145 * zoom,
     cy = h / 2 + panY;
-  const bound = [];
-  if (lost === 1) {
-    const { points, markers } = measurements(sample);
-    cloud(c, cx, cy, r, project, points, 1600, focus && focus !== 'electron' ? 0.09 : 0.32);
-    const { x, y, z } = project(markers[0]);
-    bound.push({ x: cx + x * r, y: cy + y * r, z: z * r, r: r * 0.13, kind: 'electron' });
+  const { points, markers } = measurements(sample);
+  const recombine = v === 2;
+  const q = ionCharge(t, v);
+  // The remaining 1s electron is held more tightly without screening.
+  // Ease the change of scale, keeping the same sample and nucleus.
+  const contraction = recombine ? 1 - clamp((t - capture) / 0.09) : clamp((t - first) / 0.09);
+  const shell = r * (1 - 0.15 * contraction);
+  if (q < 2) {
+    const opacity = focus && focus !== 'electron' ? 0.09 : q ? 0.32 : 0.45;
+    cloud(c, cx, cy, shell, project, points, q ? 1400 : 2400, opacity);
   } else glow(c, cx, cy, r, colors.alpha, '55');
-  const bodies = cluster(c, cx, cy, r * (lost === 1 ? 0.21 : 0.32), project, focus, bound);
-  // The ejected packets stay in the picture plane while the core turns.
+  // Align each interaction with its projected electron marker. As in the
+  // photoionization diagram, packet travel is in the picture plane.
+  const sites = [markers[1], markers[0]].map((p, i) => {
+    const { x, y, z } = project(p);
+    const size = i ? shell : r;
+    return { x: cx + x * size, y: cy + y * size, z: z * size, r: r * 0.13, kind: 'electron' };
+  });
+  const bodies = cluster(c, cx, cy, r * 0.215, project, focus, sites.slice(q));
   c.save();
   if (focus && focus !== 'electron') c.globalAlpha *= 0.24;
-  for (let i = 0; i < lost; i++) {
-    const offset = lost === 1 ? -0.21 : i ? 0.49 : -0.49;
-    const x = r * 0.67 * (1 - t) + w * zoom * 0.435 * t;
-    const y = r * offset * (0.55 + 0.45 * t);
-    bodies.push({ x: cx + x, y: cy + y, r: r * 0.28, kind: 'electron' });
-    matterWave(c, cx + x, cy + y, Math.atan2(y, x), r * 0.92, colors.electron, t * tau * 3);
+  const phase = t * tau * 5;
+  for (let i = 0; i < (v === 1 ? 2 : 1); i++) {
+    const site = sites[i];
+    const dt = t - (recombine ? capture : i ? second : first);
+    if (i && t < first) continue;
+    const flash = clamp(1 - Math.abs(dt) / 0.08);
+    if (flash) {
+      c.save();
+      c.globalAlpha *= flash;
+      glow(c, site.x, site.y, r * 0.55, colors.gamma, 'e0');
+      glow(c, site.x, site.y, r * 0.18, '#ffffff', 'ff');
+      c.restore();
+    }
+    if (i < q) {
+      const dx = cx + w * zoom * 0.46 - site.x;
+      const dy = cy + r * (i ? -0.74 : 0.68) - site.y;
+      const u = clamp(Math.abs(dt) / (recombine ? capture : i ? 0.32 : 0.54));
+      const x = site.x + dx * u,
+        y = site.y + dy * u;
+      const angle = Math.atan2(dy, dx) + (recombine ? Math.PI : 0);
+      matterWave(c, x, y, angle, r * 0.86, colors.electron, phase);
+      bodies.push({ x, y, r: r * 0.23, kind: 'electron', free: true });
+    } else {
+      const dx = cx + w * zoom * 0.595 - site.x;
+      const dy = cy - r * (i ? 0.89 : 0.27) - site.y;
+      const angle = Math.atan2(dy, dx) + (recombine ? 0 : Math.PI);
+      // Anchor the leading tip. Keep the crest spacing fixed as a new
+      // photon emerges, and fit the incoming packet inside the canvas.
+      const distance = Math.hypot(dx, dy);
+      const length = r * 0.82;
+      const u = recombine ? clamp(dt / 0.4) : (-dt / (i ? second - first : first)) * (1 - length / distance);
+      const size = recombine ? Math.min(length, u * distance) : length;
+      const cycles = (i ? 6 : 3) * (size / length);
+      photonPacket(c, site.x + u * dx, site.y + u * dy, angle, size, colors.gamma, cycles, phase);
+    }
   }
   c.restore();
   return bodies;

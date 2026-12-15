@@ -1,7 +1,7 @@
 import { solarSurface } from './radiation.js';
 import { withBudget, describeBudget } from './energy.js';
 import { bead, matterWave, photonPacket, particleColors } from '../material.js';
-import { drawAtom, drawIon, cloudCount, heliumTarget } from './helium.js';
+import { drawAtom, drawIon, ionCharge, cloudCount, heliumTarget } from './helium.js';
 // Schematic scenes. No orbit, cross section or elapsed physical time is inferred from a frame.
 const blue = '#89c9ff',
   mint = '#88f7d5',
@@ -22,7 +22,7 @@ export const matter = [
     id: 'atom',
     title: 'Inside an atom',
     short: 'Atoms',
-    body: 'Electrons surround a tiny nucleus.',
+    body: 'Balls show one possibility. Clouds show probability.',
     detail:
       'Protons carry positive charge. Electrons carry equal negative charge. Neutrons have no charge. Almost all the mass sits in the nucleus, enlarged here for clarity. The blue spheres mark two possible electron positions. The cloud approximates the pattern across many measurements using a spherical 1s orbital.',
     refs: [
@@ -34,13 +34,21 @@ export const matter = [
         'https://bohr.physics.berkeley.edu/classes/221/notes/helium.pdf#page=23',
       ],
     ],
-    variants: ['Atom', 'Nucleus', 'Cloud'],
+    variants: ['Balls', 'Nucleus', 'Cloud'],
     caption: [
-      'Two electrons balance two protons.',
+      'Blue balls mark two electrons.',
       'Two protons and two neutrons.',
-      'Dots show possible electron positions.',
+      'Same two electrons, sampled many times.',
     ],
-    before: (t, v) => v === 2 && t < 0.33 && 'Watch a pattern emerge from individual dots.',
+    before: (t, v) =>
+      v === 2 &&
+      (t < 0.12
+        ? 'Start with two electrons.'
+        : t < 0.4
+          ? 'Each dot marks a possible position.'
+          : t < 0.74
+            ? 'Electrons favor the denser regions.'
+            : false),
     reading(t, v) {
       return v === 2 ? cloudCount(t) + ' example positions' : Math.round(t * 100) + '%';
     },
@@ -50,16 +58,30 @@ export const matter = [
     id: 'ion',
     title: 'Helium ions',
     short: 'Ions',
-    body: 'Ions carry a net charge.',
+    body: 'Electron loss raises the charge.',
     detail:
-      'Count bound electrons and subtract that number from the proton count. That gives the charge in units of one proton’s charge. A bare helium-4 nucleus is also called an alpha particle. Each blue wave packet represents one free electron that still carries its negative charge.',
-    refs: [electrons, ['EPA · Alpha particles', 'https://www.epa.gov/radiation/radiation-basics']],
-    variants: ['Lose one', 'Lose both', 'Keep both'],
-    caption: [
-      'One electron lost. Charge +1.',
-      'Bare nucleus. Charge +2.',
-      'Charges balance. Neutral helium.',
+      'Removing helium’s first electron takes about 24.6 eV and the second about 54.4 eV, starting from each ground state. Blue waves represent free electrons. He⁺ can capture one and emit a photon. This is radiative recombination.',
+    refs: [
+      electrons,
+      helium,
+      ['EPA · Alpha particles', 'https://www.epa.gov/radiation/radiation-basics'],
+      [
+        'NASA · Radiative recombination',
+        'https://heasarc.gsfc.nasa.gov/docs/xrayschool-2007/smith_emissionI.pdf#page=23',
+      ],
     ],
+    variants: ['Lose one', 'Lose both', 'Recombine'],
+    caption: [
+      'One electron escapes, leaving He⁺.',
+      'Both escape, leaving an alpha particle.',
+      'Helium captures an electron, emitting light.',
+    ],
+    before(t, v) {
+      const charge = ionCharge(t, v);
+      if (v === 2) return charge === 1 && 'A free electron approaches He⁺.';
+      if (charge === 0) return 'A photon approaches neutral helium.';
+      return v === 1 && charge === 1 && 'A second photon approaches He⁺.';
+    },
     draw: drawIon,
   },
   {

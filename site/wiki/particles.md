@@ -13,9 +13,15 @@ Select **Challenge** and choose an example to test your prediction. **Explore** 
 
 [Rotate helium-4](../particles/?lesson=atom) and tap a particle to highlight others of its kind. The color key also works as a set of buttons. Pinch or scroll to zoom. On a keyboard, use the arrow keys to rotate, Shift and arrows to pan, + and − to zoom, and Home to reset the view.
 
-Select [Cloud](../particles/?lesson=atom&v=2) and **Resample**. The pattern represents many possible electron positions. Each sample uses a spherical 1s approximation, with radial probability proportional to _r_² exp(−*r*/_a_), where _a_ sets the display scale. We omit electron correlations and fade the outer edge. We choose two well-separated markers for visibility and enlarge the nucleus. Its tetrahedral arrangement helps us count the nucleons. The model gives no measured positions or distances. See the [Berkeley notes on helium](https://bohr.physics.berkeley.edu/classes/221/notes/helium.pdf#page=23).
+Select [Cloud](../particles/?lesson=atom&v=2) and press **Play**. We start with two blue balls marking possible positions of helium’s two electrons. As the markers fade, we sample 6,000 positions from the same model. The dense regions show where we are more likely to find an electron. **Resample** draws another set. The atom still has two electrons.
+
+Each sample uses a spherical 1s approximation, with radial probability proportional to _r_² exp(−*r*/_a_), where _a_ sets the display scale. We omit electron correlations and fade the outer edge. We choose two well-separated markers for visibility and enlarge the nucleus. Its tetrahedral arrangement helps us count the nucleons. The model gives no measured positions or distances. See the [Berkeley notes on helium](https://bohr.physics.berkeley.edu/classes/221/notes/helium.pdf#page=23).
 
 Remove [one electron from helium](../particles/?lesson=ion). The nucleus still contains two protons, but only one electron remains to balance their charge. The ion now carries one positive elementary charge. Remove both electrons from helium-4 and the bare nucleus is an alpha particle.
+
+[Recombine](../particles/?lesson=ion&v=2) starts with He⁺ and a free electron. In this example the ion binds the electron and emits a photon. This process is called [radiative recombination](https://heasarc.gsfc.nasa.gov/docs/xrayschool-2007/smith_emissionI.pdf#page=23). An isolated positive ion can remain charged. In a plasma, ionization and recombination can both occur.
+
+The blue wave packet represents a free electron and the mint wave represents light. We draw one possible sequence. The slider controls the order of events. It gives no physical timescale or reaction probability.
 
 ## Follow a photon
 

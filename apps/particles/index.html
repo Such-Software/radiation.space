@@ -35,7 +35,17 @@
         <div id="modelHead" hidden>
           <strong id="isotope"></strong>
           <span id="rotateHint">Drag to rotate</span>
-          <button id="resample" aria-label="Sample new electron positions">Resample</button>
+          <button
+            id="resample"
+            aria-label="Sample new electron positions"
+            title="Resample electron positions"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M20 9a8.5 8.5 0 0 0-16-1m0 7a8.5 8.5 0 0 0 16 1M20 3v6h-6M4 21v-6h6M10 11h.1m4 2h.1"
+              /></svg
+            ><span>Resample</span>
+          </button>
         </div>
         <canvas id="illustration" role="img" aria-describedby="definition explain"></canvas>
       </div>

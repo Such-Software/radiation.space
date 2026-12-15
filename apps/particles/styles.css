@@ -1067,3 +1067,58 @@ body.film #guide[data-lesson] #scene {
     font-size: 17px;
   }
 }
+
+#modelHead {
+  container-type: inline-size;
+}
+#modelHead .scrub {
+  padding: 0;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  max-width: 385px;
+  border: none;
+}
+#modelHead .scrub input {
+  flex: 1;
+  min-width: 48px;
+  width: 0;
+}
+#modelHead #run {
+  background: #163931;
+  color: var(--mint);
+  border-color: #468d80;
+}
+#modelHead:has(.scrub) #rotateHint {
+  display: none;
+}
+#modelHead #isotope {
+  font-variant-numeric: tabular-nums;
+}
+#guide[data-lesson='ion'] #isotope {
+  min-width: 65px;
+  text-align: center;
+}
+#guide[data-lesson='atom'] #modelHead:has(.scrub) #isotope {
+  min-width: 112px;
+  text-align: center;
+  font-size: 16px;
+  color: #9ad0ff;
+}
+@container (max-width:520px) {
+  #resample span {
+    display: none;
+  }
+  #guide #resample {
+    padding: 0;
+  }
+}
+@container (max-width:320px) {
+  #modelHead .scrub {
+    gap: 8px;
+  }
+  #guide[data-lesson='atom'] #modelHead:has(.scrub) #isotope {
+    min-width: 92px;
+    font-size: 14px;
+  }
+}

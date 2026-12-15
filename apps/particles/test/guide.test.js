@@ -74,3 +74,29 @@ test('helium retains both protons and neutrons when electrons escape', () => {
     assert.deepEqual(composition('atom', v), { proton: 2, neutron: 2, electron: 2 });
   }
 });
+
+import { cloudCount, ionCharge } from '../src/guide/helium.js';
+test('ionization and recombination follow the charge changes in both playback directions', () => {
+  for (const [v, charges] of [
+    [0, [0, 1, 1, 1, 1]],
+    [1, [0, 1, 1, 2, 2]],
+    [2, [1, 1, 0, 0, 0]],
+  ]) {
+    const times = [0, 0.36, 0.5, 0.64, 1];
+    assert.deepEqual(
+      times.map((t) => ionCharge(t, v)),
+      charges,
+    );
+    assert.deepEqual(
+      times.reverse().map((t) => ionCharge(t, v)),
+      charges.reverse(),
+    );
+    assert.equal(ionCharge(1, v), chargeFor('ion', v));
+  }
+});
+test('cloud samples accumulate without adding electrons', () => {
+  assert.equal(cloudCount(0), 0);
+  assert.equal(cloudCount(1), 6000);
+  for (let i = 1; i <= 100; i++) assert.ok(cloudCount(i / 100) >= cloudCount((i - 1) / 100));
+  assert.equal(composition('atom', 2).electron, 2);
+});
