@@ -37,6 +37,8 @@ export function signal(energyKeV, thicknessUm, depthFraction) {
   return {
     pairs,
     chargeFc: pairs * elementaryChargeFc,
+    electronNs,
+    holeNs,
     durationNs: Math.max(electronNs, holeNs),
     // Planar weighting field 1/d. Each carrier contributes distance traveled
     // divided by thickness d. Opposite signs and directions make the induced

@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { lessons } from '../src/guide/index.js';
+import { spectrum, spectrumReading } from '../src/guide/radiation.js';
+import { waterReading } from '../src/guide/water.js';
+
+test('lesson links are unique and every comparison has a caption and references', () => {
+  assert.equal(new Set(lessons.map((l) => l.id)).size, lessons.length);
+  for (const l of lessons) {
+    assert.match(l.id, /^[a-z0-9-]+$/);
+    assert.ok(l.title && l.body && l.detail && l.refs.length);
+    for (const [name, url] of l.refs) assert.ok(name && new URL(url).protocol === 'https:');
+    assert.equal(l.caption.length, l.variants.length, l.id);
+    assert.ok(l.caption.every(Boolean));
+  }
+});
+test('spectrum examples preserve photon energy times wavelength', () => {
+  for (const i of spectrum.variants.keys()) {
+    const { energyEv, wavelengthNm } = spectrumReading(spectrum.position(i));
+    assert.ok(Math.abs(energyEv * wavelengthNm - 1239.841984) < 0.001);
+  }
+  assert.equal(spectrumReading(0).energyEv, 0.01);
+  assert.equal(spectrumReading(1).energyEv, 1e7);
+});
+test('the water slider samples seven matched energies without extrapolation', () => {
+  for (const [i, e] of [10, 20, 50, 100, 200, 500, 1000].entries()) {
+    const row = waterReading(i / 6);
+    assert.equal(row.energyMeVPerNucleon, e);
+    assert.ok(row.iron > row.alpha && row.alpha > row.proton && row.proton > 0);
+  }
+  assert.ok(Math.abs(waterReading(0.5).proton - 0.725) < 0.001);
+});

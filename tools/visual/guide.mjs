@@ -1,0 +1,148 @@
+import { launch, serveSite } from './browser.mjs';
+import { lessons } from '../../apps/particles/src/guide/index.js';
+import { mkdirSync } from 'node:fs';
+import { homedir } from 'node:os';
+import assert from 'node:assert/strict';
+const out = homedir() + '/Build/radiation.space/visual/guide';
+mkdirSync(out, { recursive: true });
+const { browser } = await launch(),
+  rev = process.argv[2],
+  server = rev ? null : await serveSite('dist'),
+  base = server?.url ?? 'https://radiation.space/';
+const errors = [];
+try {
+  for (const [width, height, deviceScaleFactor] of [
+    [390, 844, 3],
+    [1280, 720, 2],
+    ...(rev
+      ? []
+      : [
+          [320, 568, 3],
+          [844, 390, 3],
+          [1180, 820, 2],
+          [1512, 982, 2],
+          [1920, 1080, 1],
+        ]),
+  ]) {
+    const p = await browser.newPage({
+      viewport: { width, height },
+      deviceScaleFactor,
+      hasTouch: deviceScaleFactor === 3,
+      reducedMotion: 'reduce',
+    });
+    p.setDefaultTimeout(10000);
+    p.on('pageerror', (e) => errors.push(e.message));
+    p.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text().slice(0, 200));
+    });
+    await p.goto(base + 'particles/');
+    await p.waitForSelector('#guide:not([hidden])');
+    await p.evaluate(() => document.fonts.ready);
+    if (rev)
+      assert.ok(
+        (await p.evaluate(async () => (await (await fetch('/version.json')).json()).revision)).startsWith(
+          rev,
+        ),
+      );
+    async function audit(name, shot = false) {
+      const issues = await p.evaluate(() => {
+        const root = document.querySelector('dialog[open]') ?? document.querySelector('#guide'),
+          bad = [];
+        const buttons = [...root.querySelectorAll('button,input,a')].filter((b) => b.offsetWidth);
+        const rects = buttons.map((b) => b.getBoundingClientRect());
+        buttons.forEach((el, i) => {
+          const a = rects[i];
+          if (
+            a.width < 47.9 ||
+            a.height < 47.9 ||
+            a.left < 0 ||
+            a.right > innerWidth + 0.5 ||
+            el.scrollWidth > el.clientWidth + 1
+          )
+            bad.push('size ' + (el.id || el.innerText));
+          if (
+            rects
+              .slice(i + 1)
+              .some(
+                (b) =>
+                  a.left < b.right + 7.9 &&
+                  b.left < a.right + 7.9 &&
+                  a.top < b.bottom + 7.9 &&
+                  b.top < a.bottom + 7.9,
+              )
+          )
+            bad.push('gap ' + el.id);
+        });
+        if (root.scrollWidth > root.clientWidth + 1) bad.push('overflow');
+        const count = root.innerText.trim().split(/\s+/).length;
+        if (count > (root.tagName === 'DIALOG' ? 60 : 40)) bad.push('words ' + count);
+        return bad;
+      });
+      if (issues.length) errors.push([width, name, ...issues]);
+      if (shot)
+        await p.screenshot({ path: out + '/' + width + '-' + name + '.png', scale: 'css', fullPage: true });
+    }
+    for (const [j, l] of lessons.entries()) {
+      assert.equal(await p.innerText('#lessonTitle'), l.title);
+      for (const [i, variant] of l.variants.entries()) {
+        await p.evaluate((v) => {
+          document.querySelector('#variants').children[v].click();
+          if (document.querySelector('#guide').dataset.lesson === 'spectrum') return;
+          document.querySelector('#time').value = 760;
+          document.querySelector('#time').dispatchEvent(new Event('input'));
+        }, i);
+        assert.equal(await p.innerText('#explain'), l.caption[i]);
+        await audit(l.id + i, i === 0 && [390, 1280].includes(width) && !rev);
+      }
+      if (l.id === 'spectrum' || l.id === 'water') {
+        const slider = p.locator('#time');
+        await slider.press('Home');
+        assert.match(await slider.getAttribute('aria-valuetext'), l.id === 'water' ? /^10 MeV/ : /^0.01 eV/);
+        await slider.press('End');
+        assert.match(await slider.getAttribute('aria-valuetext'), l.id === 'water' ? /^1000 MeV/ : /^10 MeV/);
+      }
+      await p.evaluate(() => document.querySelector('#deeper').click());
+      await audit(l.id + 'Detail');
+      await p.evaluate(() => document.querySelector('#pages button').click());
+      await audit(l.id + 'Sources');
+      assert.equal(await p.locator('#pages a').count(), l.refs.length);
+      await p.keyboard.press('Escape');
+      if (j < lessons.length - 1) await p.evaluate(() => document.querySelector('#next').click());
+    }
+    await p.click('#topics');
+    await audit('chapters', width === 390 || width === 1280);
+    await p.locator('#pages .route').first().click();
+    await audit('matter');
+    await p.locator('#pages a').first().click();
+    assert.equal(await p.innerText('#lessonTitle'), lessons[0].title);
+    await p.click('#next');
+    await p.goBack();
+    assert.equal(await p.innerText('#lessonTitle'), lessons[0].title);
+    await p.click('#labs');
+    await audit('labs', width === 390 || width === 1280);
+    await p.keyboard.press('Escape');
+    await p.click('#run');
+    await p.waitForTimeout(200);
+    await p.click('#run');
+    if (width === 1280) {
+      await p.goto(base + 'particles/?lesson=visible&v=2&film');
+      await p.evaluate(() => window.replay.ready);
+      const sample = (t) =>
+        p.evaluate((f) => {
+          window.replay.draw(f);
+          return document.querySelector('#illustration').toDataURL();
+        }, t);
+      const before = await sample(0.3);
+      assert.notEqual(before, await sample(0.8));
+      assert.equal(before, await sample(0.3));
+      assert.deepEqual(await p.locator('#illustration').boundingBox(), { x: 0, y: 0, width, height });
+    }
+    console.log(width, errors.length, JSON.stringify(errors.filter((e) => e[0] === width)));
+    await p.close();
+  }
+  if (errors.length) console.log(errors.slice(0, 25));
+  assert.equal(errors.length, 0);
+} finally {
+  await browser.close();
+  server?.close();
+}

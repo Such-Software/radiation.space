@@ -36,3 +36,6 @@ site/static/impact-events.csv
 # Geant4 silicon slab tallies from engine/scripts/build_silicon.py
 site/static/silicon-slab.json
 site/static/silicon-check.json
+
+# Geant4 electronic stopping powers from engine/scripts/build_stopping.py
+site/static/water-stopping.json

@@ -1,3 +1,4 @@
+import { glow, bead, silicon, photonPacket } from './material.js';
 import { colors } from '../../collisions/src/tracks.js';
 const mint = colors.Photons,
   blue = colors.Electrons,
@@ -20,6 +21,7 @@ export function drawDiagram(canvas, mode, p, u, v, result) {
     y = h * 0.475;
   const small = w < 520,
     fs = small ? 14 : Math.min(21, Math.max(16, w / 47));
+  const energy = (n) => Number(n.toPrecision(4)) + ' keV';
   const path = (points, color, width = 1, dash = []) => {
     c.beginPath();
     for (const [a, b] of points) c.lineTo(a, b);
@@ -79,6 +81,7 @@ export function drawDiagram(canvas, mode, p, u, v, result) {
       path(points, color + opacity, size);
     if (head) star(...points.at(-1), small ? 24 : 36, color);
   }
+  glow(c, x, y, r * 1.38, '#1a5988', '57');
   // The engraved grid is a reference plane, not individual atoms.
   c.save();
   const step = Math.max(26, r / 7);
@@ -108,7 +111,7 @@ export function drawDiagram(canvas, mode, p, u, v, result) {
   c.restore();
   if (mode === 'field') {
     const origin = [x - r * 0.8, y],
-      scale = Math.min(r * 4.28, (h - 132) * 2.65);
+      scale = Math.min(r * 4.28, (h - 150) * 2.55);
     const pts = (f) =>
       Array.from({ length: 121 }, (_, i) => {
         const [a, b] = result.point((0.36 * f * i) / 120);
@@ -118,6 +121,20 @@ export function drawDiagram(canvas, mode, p, u, v, result) {
     path(pts(1), p.color + '85', 1.4, [3, 6]);
     beam(pts(u), p.color);
     star(...origin, 14, p.color);
+    for (let i = 1; i <= 6; i++) {
+      const k = i / 6,
+        [a, b] = pts(k).at(-1);
+      circle(a, b, 2.6, k <= u ? p.color : '#9bafca66', true);
+    }
+    bead(c, ...pts(u).at(-1), small ? 5 : 9, p.color);
+    if (!small)
+      label(
+        !v.field ? 'B = 0' : v.field > 0 ? '×  Field into screen' : '⊙  Field out of screen',
+        w - 20,
+        44,
+        '#badcff',
+        'right',
+      );
     label('100 MeV/c', origin[0], y + (result.point(0.36)[1] < 0 ? -26 : 26), '#ceebff', 'left');
     const [a, b] = pts(u).at(-1);
     label(p.name, a, b + (result.point(0.36)[1] < 0 ? 25 : -25), p.color, 'left');
@@ -132,18 +149,10 @@ export function drawDiagram(canvas, mode, p, u, v, result) {
     // Place the interaction on the K shell or near the nucleus, never
     // inside the nuclear drawing. Shell radii are schematic.
     const nucleusY = y + len * (mode === 'photo' ? 0.335 : 0.23);
-    if (mode === 'photo' && !f) star(x, y, 24, blue);
-    for (let j = 1; j <= 3; j++) circle(x, nucleusY, len * (0.19 + j * 0.145), '#8aafff40');
-    for (let i = 0; i < 28; i++) {
-      const a = i * 2.4,
-        dist = Math.sqrt(i / 28) * len * 0.168;
-      circle(
-        x + dist * Math.cos(a),
-        nucleusY + dist * Math.sin(a),
-        Math.max(2.4, len * 0.037),
-        i % 2 ? '#f77a67' : '#bbcee5',
-        true,
-      );
+    silicon(c, x, nucleusY, len, u, mode === 'photo');
+    if (mode === 'photo' && !f) {
+      star(x, y, 24, blue);
+      bead(c, x, y, Math.max(3, len * 0.023), blue);
     }
   } else {
     for (let i = 0; i < 360; i += 5) {
@@ -166,7 +175,10 @@ export function drawDiagram(canvas, mode, p, u, v, result) {
       1,
       [4, 6],
     );
-    if (!f) star(x, y, 28, blue);
+    if (!f) {
+      star(x, y, 32, blue);
+      bead(c, x, y, Math.max(5, len * 0.045), blue);
+    }
   }
   if (!valid) {
     path([from, [x - 16, y]], mint + '66', 2, [6, 5]);
@@ -174,7 +186,14 @@ export function drawDiagram(canvas, mode, p, u, v, result) {
     return;
   }
   beam([from, to], mint, u < 0.4);
-  label('Photon', from[0], y + (mode === 'compton' && v.angle > 120 ? 25 : -25), mint, 'left');
+  if (u < 0.4) photonPacket(c, ...to, 0, Math.min(to[0] - from[0], 0.4 * r), mint);
+  label(
+    small ? 'Photon' : 'Photon · ' + energy(v.energy),
+    from[0],
+    y + (mode === 'compton' && v.angle > 120 ? 25 : -25),
+    mint,
+    'left',
+  );
   if (u < 0.4) {
     label(mode === 'compton' ? 'Electron' : 'Silicon', x, y + len * 0.69 + 13, '#dceafa');
     return;
@@ -186,7 +205,9 @@ export function drawDiagram(canvas, mode, p, u, v, result) {
     const end = point(len);
     path([[x, y], end], color + '87', 1, [4, 6]);
     beam([[x, y], point(len * f)], color);
-    label(text, end[0], end[1] + (upper ? -19 : 19), color);
+    if (color === mint) photonPacket(c, ...point(len * f), -a, Math.min(len * f, len * 0.32), mint);
+    else if (f > 0) bead(c, ...point(len * f), small ? 4 : 7, color);
+    label(text, end[0], Math.max(47, Math.min(h - 60, end[1] + (upper ? -22 : 22))), color);
   }
   if (mode === 'compton') {
     c.beginPath();
@@ -194,13 +215,22 @@ export function drawDiagram(canvas, mode, p, u, v, result) {
     c.strokeStyle = '#ffcf79';
     c.lineWidth = 2;
     c.stroke();
-    outgoing(v.angle, mint, 'Scattered photon', true);
-    outgoing(-result.electronAngleDeg, blue, 'Electron', false);
+    if (!small && v.angle > 21) {
+      const a = (-v.angle * Math.PI) / 360;
+      label(v.angle + '°', x + Math.cos(a) * len * 0.55, y + Math.sin(a) * len * 0.55, gold);
+    }
+    outgoing(v.angle, mint, small ? 'Scattered photon' : 'Photon · ' + energy(result.photonKeV), true);
+    outgoing(
+      -result.electronAngleDeg,
+      blue,
+      small ? 'Electron' : 'Electron · ' + energy(result.electronKeV),
+      false,
+    );
   } else if (mode === 'pair') {
     outgoing(34, blue, 'Electron', true);
     outgoing(-34, gold, 'Positron', false);
   } else {
-    outgoing(37, blue, 'Photoelectron', true);
+    outgoing(37, blue, small ? 'Photoelectron' : 'Photoelectron · ' + energy(result.electronKeV), true);
     circle(x, y, 8, gold);
     label('K vacancy', x - len * 0.32, y + 24, gold, 'right');
   }

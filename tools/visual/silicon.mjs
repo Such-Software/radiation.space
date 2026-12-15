@@ -34,7 +34,8 @@ try {
       if (m.type() === 'error') errors.push(m.text().slice(0, 240));
     });
     await p.goto(base + 'particles/');
-    await p.selectOption('#experiment', 'silicon');
+    await p.click('#labs');
+    await p.click('#pages a[href="../silicon/"]');
     await p.waitForSelector('#results:not(:empty)');
     if (rev)
       assert.ok(

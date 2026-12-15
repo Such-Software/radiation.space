@@ -36,6 +36,8 @@ try {
     await p.goto(base);
     await p.locator('[aria-controls=moremenu]:visible').first().click();
     await p.click('#moremenu a[href="particles/"]');
+    await p.click('#labs');
+    await p.click('#pages a[href="?id=gamma&mode=compton"]');
     await p.waitForSelector('#readings:not(:empty)');
     if (rev)
       assert.ok(
@@ -46,7 +48,7 @@ try {
     await p.evaluate(() => document.fonts.ready);
     async function audit(name, shot = false) {
       const faults = await p.evaluate(() => {
-        const root = document.querySelector('dialog[open]') ?? document.querySelector('main'),
+        const root = document.querySelector('dialog[open]') ?? document.querySelector('#lab'),
           bad = [];
         const nodes = [...root.querySelectorAll('button,select,input,a')].filter((el) => el.offsetWidth);
         for (const [i, n] of nodes.entries()) {

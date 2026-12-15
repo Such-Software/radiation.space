@@ -19,6 +19,8 @@ test('a local 36 keV deposit induces one elementary charge per pair on a single 
 test('both carriers induce charge while drifting and each stops at its own electrode', () => {
   const pulse = signal(36, 270, 0.5);
   close(pulse.durationNs, 30);
+  close(pulse.electronNs, 10);
+  close(pulse.holeNs, 30);
   assert.deepEqual(pulse.sample(-1), { electron: 0, hole: 0 });
   assert.deepEqual(pulse.sample(0), { electron: 0, hole: 0 });
   close(pulse.sample(5).electron, 0.25);

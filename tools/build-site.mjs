@@ -12,6 +12,7 @@
  * host, opened from disk, or used as the web root of a mobile app shell. Nothing in it loads a
  * resource from another origin; tools/site-check.mjs enforces that.
  */
+import { lessons } from '../apps/particles/src/guide/index.js';
 import * as esbuild from 'esbuild';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -287,6 +288,26 @@ apps.push(
     title: 'Particle primer · radiation.space',
     description:
       'Compare particles in a magnetic field, follow photon interactions and explore silicon lattice damage.',
+  }),
+);
+emit(
+  'particles/lessons.json',
+  JSON.stringify({
+    schema: 1,
+    lessons: lessons.map(({ id, name, title, body, detail, variants, caption, refs }) => ({
+      id,
+      chapter: name,
+      title,
+      body,
+      detail,
+      variants: variants.map((label, v) => ({
+        label,
+        caption: caption[v],
+        url: '/particles/?lesson=' + id + '&v=' + v,
+        film: 'guide-' + id + '-' + (v + 1),
+      })),
+      sources: refs.map(([label, url]) => ({ label, url })),
+    })),
   }),
 );
 emit('particles/catalog.json', read('apps/particles/data/catalog.json'));

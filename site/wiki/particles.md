@@ -1,16 +1,48 @@
 ---
 title: Particle primer and interaction models
 nav: Particle primer
-summary: We follow a photon through one interaction, change the magnetic field around a charged particle and illustrate one possible defect in silicon.
+summary: Explore atoms, light, ion beams and solar plasma. Compare calculated energy loss with illustrated particle tracks.
 status: stable
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 [Open the particle primer](../particles/) or [download the standalone viewer](../download/radiation-space-particles.html).
-Select a particle, then **Learn** for its properties, model limits and references.
+Use **Chapters** to jump to a topic. Select **Details** for the assumptions and sources behind a drawing. **Labs** opens the experiments.
+
+## Start with matter
+
+Remove [one electron from helium](../particles/?lesson=ion). The nucleus still contains two protons, but only one electron remains to balance their charge. The ion now carries one positive elementary charge. Remove both electrons from helium-4 and the bare nucleus is an alpha particle.
+
+## Follow a photon
+
+Use the [spectrum](../particles/?lesson=spectrum) to compare photon energy and wavelength. Then try three ways matter can absorb light.
+
+- [Infrared](../particles/?lesson=infrared) can excite a molecular vibration.
+- [Visible light](../particles/?lesson=visible) can eject electrons from some surfaces. Switch from red to **More red**, then to **Blue**. The first change adds photons. The second increases the energy of each photon.
+- [Ultraviolet](../particles/?lesson=ultraviolet) can excite hydrogen or ionize it. A single photon needs about 13.6 eV to ionize an isolated hydrogen atom in its ground state.
+
+[X-rays and gamma rays](../particles/?lesson=xray-gamma) overlap in energy. We distinguish atomic emission and braking radiation from nuclear transitions in these examples. In astronomy the labels can also refer to energy bands.
+
+## Compare ion beams
+
+An [accelerator](../particles/?lesson=beams) can deliver a directed beam with a selected energy. A [solid alpha source](../particles/?lesson=alpha-sources) emits particles in many directions with energies set by the decay. Some stop inside the source.
+
+Open [energy loss in water](../particles/?lesson=water). Each point gives the mean kinetic energy a whole projectile transfers to electrons per micrometer at the selected energy. We compare equal kinetic energy per nucleon, so the speeds nearly match. At 100 MeV per nucleon, the proton carries 100 MeV and iron-56 carries 5,600 MeV.
+
+We used [Geant4 Option 4](https://geant4.web.cern.ch/documentation/dev/plg_html/PhysicsListGuide/electromagnetic/Opt4.html) in liquid water at 1 g/cm³. The [calculation record](../water-stopping.json) lists the seven energies and eight reference comparisons. We include all energy transfers in the ionization process, including energy that secondary electrons carry away. Nuclear collisions and radiative losses are excluded. A local dose calculation would also require transport and a specified mass.
+
+Proton and alpha values differ by less than 0.7% from the [NASA beam table](https://doi.org/10.1371/journal.pbio.3000669.t003) at the three energies checked. Iron-56 falls 1.9% below the [100 MeV per nucleon value](https://three.jsc.nasa.gov/articles/NSRLatBNL.pdf#page=5) and 4.7% above [Brookhaven’s 1,000 MeV per nucleon value](https://www.bnl.gov/nsrl/userguide/beam-ion-species-and-energies.php). These differences describe individual comparisons. They do not establish an uncertainty interval.
+
+## From the Sun to Earth
+
+In [solar plasma](../particles/?lesson=plasma), ions and electrons respond collectively to electric and magnetic fields. Follow [magnetic reconnection](../particles/?lesson=acceleration) to see how magnetic energy can heat the plasma and accelerate electrons. Compare [a flare and a shock](../particles/?lesson=sun) to separate the arrival of light from the arrival of particles.
+
+## Reading the illustrations
+
+The [lesson index](../particles/lessons.json) lists each example and its sources.
 The [catalog](../particles/catalog.json) uses the same identifiers and family colors as the Hall of Particles for the seven entries they share.
 
-The slider at the bottom gives the fraction of an animation. Equal playback times
+The spectrum and water sliders select energy. Other lesson sliders show animation progress. Equal playback times
 do not imply equal travel times. Colors identify particles. Line width and brightness
 help distinguish paths. Neither measures energy deposition.
 

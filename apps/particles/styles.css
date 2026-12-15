@@ -405,3 +405,521 @@ body.film :is(header, aside, footer, #reset) {
     }
   }
 }
+
+/* The chapter reader and the precision experiments share one offline bundle. */
+#guide {
+  --breath: clamp(16px, 3.2vw, 68px);
+  --paper: #eaf4ff;
+  grid-template-columns: clamp(322px, 31vw, 585px) minmax(0, 1fr);
+  grid-template-rows: auto 1fr 1fr auto;
+  grid-template-areas: 'head head' 'intro art' 'choices art' 'steps timeline';
+  background: radial-gradient(ellipse at 72% 48%, #102b40 0%, #091726 32%, #050b13 65%, #040a12 82%);
+}
+#guide header {
+  grid-area: head;
+}
+#guide :is(button, a),
+#atlas :is(button, a) {
+  gap: 10px;
+}
+#guide svg,
+#atlas svg {
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  flex: none;
+}
+#guide .guide-home {
+  padding: 0;
+  color: var(--mint);
+  background: none;
+  border: 0;
+}
+#guide .guide-home svg {
+  width: 36px;
+  height: 36px;
+}
+#topics {
+  margin-left: auto;
+}
+#labs,
+#primerLink {
+  color: var(--mint);
+}
+#scene {
+  grid-area: art;
+  position: relative;
+  min-height: 360px;
+  min-width: 0;
+  overflow: hidden;
+}
+.introduction {
+  grid-area: intro;
+  align-self: end;
+  padding: 28px 0 20px;
+}
+#chapter,
+.scrub,
+#steps,
+#variants {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#chapter {
+  color: var(--mint);
+  font: 500 max(0.86em, 14px) var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+#lessonTitle {
+  font-size: clamp(34px, 4vw, 78px);
+  text-wrap: balance;
+  line-height: 1.03;
+  margin: 18px 0 20px;
+  outline: 0;
+}
+#definition {
+  font-size: clamp(18px, 1.46vw, 28px);
+  line-height: 1.5;
+  color: #c5d6e9;
+  text-wrap: pretty;
+}
+.choices {
+  grid-area: choices;
+  padding: 4px 0 18px;
+}
+#variants {
+  align-items: stretch;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#variants button {
+  flex: 1 0 auto;
+  padding: 5px 10px;
+  border-radius: 12px;
+  color: #cbdbed;
+}
+#variants button[aria-pressed='true'] {
+  color: var(--mint);
+  background: #113533;
+  border-color: #59c6a6;
+  box-shadow: inset 0 1px 12px #74f7cc12;
+}
+#explain {
+  margin: 20px 0 12px;
+  padding-left: 14px;
+  border-left: 2px solid #ffd283;
+  color: #ffe4ad;
+  font-weight: 500;
+  line-height: 1.4;
+  min-height: 2.8em;
+}
+#deeper {
+  background: none;
+  border-color: transparent;
+  color: var(--mint);
+  padding: 0 6px;
+}
+#deeper:after {
+  content: '＋';
+  font-size: 1.25em;
+}
+#deeper:hover {
+  border-color: var(--edge);
+}
+#steps {
+  grid-area: steps;
+  justify-content: space-between;
+  gap: 8px;
+  background: linear-gradient(to right, var(--mint) var(--progress), var(--edge) var(--progress)) top left /
+    100% 2px no-repeat;
+  padding: 18px 0;
+}
+#position {
+  color: #b9c8db;
+  white-space: nowrap;
+  font: 500 max(0.85em, 14px) var(--font-mono);
+}
+#prev {
+  font-size: 1.35em;
+  padding: 0;
+}
+#prev:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#next {
+  font-size: max(0.94em, 16px);
+  padding: 0 12px;
+  line-height: 1.2;
+  background: var(--mint);
+  color: #082122;
+  border: none;
+}
+.scrub {
+  grid-area: timeline;
+  padding: 15px 0 15px var(--breath);
+  gap: 18px;
+  border-top: 1px solid var(--edge);
+}
+#run {
+  padding: 0;
+  border-radius: 50%;
+  color: var(--mint);
+}
+#run svg {
+  fill: currentColor;
+  stroke: none;
+}
+#atlas {
+  width: min(94vw, 740px);
+  background: linear-gradient(145deg, #101f30, #07121f);
+  padding: clamp(16px, 2.3vw, 38px);
+}
+#atlas h2 {
+  letter-spacing: -0.025em;
+}
+#pages,
+.routes {
+  display: grid;
+  gap: 10px;
+}
+#pages {
+  clear: both;
+  padding-top: 20px;
+}
+#pages p {
+  line-height: 1.6;
+  margin-bottom: 10px;
+}
+#pages .route {
+  display: flex;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 14px;
+  padding: 12px 14px;
+  min-height: 58px;
+}
+#pages a {
+  padding: 8px 12px;
+}
+#pages .route[aria-current] {
+  border-color: var(--mint);
+  color: var(--mint);
+  background: #113533;
+}
+#pages .ordinal,
+#pages .arrow {
+  font: 500 0.92em var(--font-mono);
+  color: #9cb5cd;
+}
+#pages .arrow {
+  margin-left: auto;
+}
+#pages .moreLink {
+  color: var(--mint);
+}
+#pages svg {
+  color: var(--mint);
+  width: 26px;
+  height: 26px;
+}
+.routes {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.routes :is(button, a) {
+  background: linear-gradient(110deg, #132d3c, #0c1724);
+  min-height: 72px;
+}
+.routes :is(button, a):nth-child(2n) svg {
+  color: #ffce78;
+}
+.routes :is(button, a):nth-child(3n) svg {
+  color: #acbbff;
+}
+@media (max-width: 640px) {
+  .routes {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 880px) {
+  #guide {
+    grid-template-columns: 296px minmax(0, 1fr);
+  }
+  #variants button {
+    font-size: 15px;
+    padding: 5px 6px;
+  }
+  #definition {
+    font-size: 17px;
+  }
+}
+@media (max-width: 740px) {
+  #guide {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'head' 'intro' 'art' 'timeline' 'choices' 'steps';
+    grid-template-rows: auto auto minmax(235px, 1fr) auto auto auto;
+    background: radial-gradient(ellipse at 50% 43%, #112b41, #050b13 61%);
+    padding: 0 12px;
+  }
+  .introduction {
+    padding: 14px 0 0;
+  }
+  #chapter {
+    font-size: 14px;
+  }
+  #lessonTitle {
+    font-size: clamp(26px, 7.1vw, 36px);
+    margin: 7px 0;
+  }
+  #definition {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  #scene {
+    min-height: 235px;
+  }
+  .scrub {
+    padding: 8px 0;
+    border: none;
+  }
+  .choices {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    align-items: center;
+    padding: 0 0 10px;
+  }
+  #explain {
+    margin: 0;
+    min-height: 0;
+    padding-left: 10px;
+  }
+  #deeper {
+    font-size: 15px;
+    padding: 0 3px;
+  }
+  #guide #deeper {
+    gap: 4px;
+  }
+  #steps {
+    padding: 12px 0;
+  }
+  #variants {
+    grid-column: 1/-1;
+  }
+  #lab header {
+    gap: 8px;
+  }
+  #lab header :is(button, select) {
+    padding: 0 7px;
+  }
+  #guide #topics,
+  #guide #labs {
+    gap: 5px;
+    padding: 0 11px;
+  }
+}
+@media (max-width: 380px) {
+  #lab #home {
+    display: none;
+  }
+  #chapter {
+    display: none;
+  }
+  .choices {
+    gap: 8px;
+  }
+  #guide #deeper {
+    font-size: 14px;
+  }
+  #variants button {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+@media (min-width: 741px) and (max-height: 560px) {
+  #guide {
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-columns: clamp(323px, 40vw, 460px) minmax(0, 1fr);
+  }
+  .introduction {
+    padding: 8px 0;
+  }
+  #chapter {
+    display: none;
+  }
+  #lessonTitle {
+    font-size: 27px;
+    margin: 0 0 6px;
+  }
+  #definition {
+    font-size: 16px;
+    line-height: 1.3;
+  }
+  #scene {
+    min-height: 235px;
+  }
+  .choices {
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-content: center;
+    gap: 8px;
+    align-items: center;
+  }
+  #variants {
+    grid-column: 1/-1;
+  }
+  #explain {
+    margin: 0;
+    min-height: 0;
+  }
+  #steps,
+  .scrub {
+    padding-block: 8px;
+  }
+}
+body.film #guide {
+  display: block;
+}
+body.film #guide > :not(#scene) {
+  display: none;
+}
+body.film #scene {
+  height: 100vh;
+  min-height: 0;
+}
+
+.partition {
+  display: flex;
+  height: 8px;
+  border-radius: 5px;
+  overflow: hidden;
+  margin: 12px 0 0;
+  gap: 2px;
+}
+.reading.component {
+  color: var(--part);
+  border: 0;
+}
+.reading.component strong {
+  color: var(--part);
+}
+#lab .reading {
+  gap: 8px;
+}
+#lab .reading strong {
+  white-space: nowrap;
+}
+#lab #particle {
+  max-width: 65vw;
+}
+#lab #experiment {
+  background: linear-gradient(115deg, #122d39, #0c1826);
+  border-color: #305260;
+}
+#lab #experiment option {
+  background: #0a1723;
+}
+#lab #knobs {
+  border-radius: 15px;
+  padding: 12px 14px 2px;
+  background: #0c1623;
+  border: 1px solid #1b3045;
+}
+#lab #track {
+  background: linear-gradient(105deg, #0d2c2d, #11202c);
+}
+@media (max-width: 940px) {
+  #lab .reading {
+    font-size: 15px;
+  }
+}
+@media (max-width: 510px) {
+  #lab #home {
+    display: none;
+  }
+}
+
+#next:after {
+  content: '→';
+}
+#guide #variants button {
+  min-width: 48px;
+}
+#guide #variants:has(button:nth-child(4)) button {
+  flex: 1 1 26%;
+}
+#pages .emblem {
+  position: static;
+  inset: auto;
+  flex: none;
+  width: 72px;
+  height: 48px;
+}
+#pages .route:has(.emblem) {
+  gap: 8px;
+  background: linear-gradient(117deg, #11283b, #0b1521);
+  padding: 8px 14px 8px 4px;
+  min-height: 68px;
+}
+#pages .groups .emblem {
+  width: 96px;
+  height: 64px;
+}
+#pages .groups .route {
+  min-height: 104px;
+}
+#pages .route small {
+  display: block;
+  color: #a5bfd6;
+  font-weight: 400;
+  font-size: max(14px, 0.83em);
+  margin-top: 4px;
+}
+#pages .route:hover,
+#pages .route[aria-current] {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+#pages .route:hover .emblem {
+  filter: brightness(1.2);
+}
+#guide[data-lesson='radiation'] #scene {
+  border-radius: 24px;
+  margin-block: 16px;
+}
+@media (min-width: 741px) {
+  #guide[data-lesson='radiation'] #scene {
+    margin-left: 20px;
+  }
+}
+@media (max-width: 740px) {
+  #guide[data-lesson='radiation'] #scene {
+    margin: 8px 0 0;
+  }
+}
+@media (max-width: 380px) {
+  #pages .emblem {
+    width: 54px;
+    height: 36px;
+  }
+  #pages .groups .emblem {
+    width: 75px;
+    height: 50px;
+  }
+}
+body.film #guide[data-lesson] #scene {
+  margin: 0;
+  border-radius: 0;
+  height: 100vh;
+  min-height: 0;
+}

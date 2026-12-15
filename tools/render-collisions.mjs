@@ -1,5 +1,6 @@
 // Record the same deterministic slow-motion replay as the site, without controls.
 // Requires the visual harness, ffmpeg and an existing site build.
+import { lessons } from '../apps/particles/src/guide/index.js';
 import { launch, serveSite } from './visual/browser.mjs';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -13,6 +14,11 @@ const fps = 30,
 // Primer films are opt-in. The existing collision export list stays the default.
 const silicon = ['beam', 'pulse', 'damage', 'power', 'deposits'];
 const primer = {
+  ...Object.fromEntries(
+    lessons.flatMap((l) =>
+      l.variants.map((_, i) => ['guide-' + l.id + '-' + (i + 1), 'lesson=' + l.id + '&v=' + i]),
+    ),
+  ),
   'silicon-single': 'id=alpha&count=1',
   'silicon-shower': 'id=alpha&count=512',
   compton: 'id=gamma&mode=compton&energy=662&angle=60',
@@ -44,10 +50,10 @@ try {
         : 'collisions/?film&scene=' + name.replace('-branch', '&branch');
     await page.goto(site.url + url);
     await page.evaluate(() => window.replay.ready);
-    if (silicon.includes(name)) {
-      const box = await page.locator('canvas').boundingBox();
+    if (silicon.includes(name) || name.startsWith('guide-')) {
+      const box = await page.locator(name.startsWith('guide-') ? '#illustration' : 'canvas').boundingBox();
       if (!box || box.x !== 0 || box.y !== 0 || box.width !== 1920 || box.height !== 1080)
-        throw new Error('Silicon canvas does not fill the film frame for ' + name);
+        throw new Error('Film canvas does not fill the film frame for ' + name);
     }
     const file = path.join(out, name + '.mp4');
     const child = spawn(

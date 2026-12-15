@@ -9,14 +9,61 @@
   </head>
   <body>
     <!-- radiation.space {{version}} ({{revision}}) -->
-    <main>
+    <main id="guide" hidden>
+      <header>
+        <!--online--><a class="guide-home" href="{{root}}" aria-label="Return to radiation.space"
+          ><svg viewBox="0 0 32 32">
+            <circle cx="16" cy="16" r="9" />
+            <ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-35 16 16)" /></svg></a
+        ><!--/online-->
+        <b>Particle primer</b>
+        <button id="topics" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 5h14M8 12h14M8 19h14M2 5h2M2 12h2M2 19h2" /></svg
+          >Chapters
+        </button>
+        <button id="labs" aria-haspopup="dialog">
+          Labs <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 19 4M5 4h14v14" /></svg>
+        </button>
+      </header>
+      <div class="introduction">
+        <div id="chapter"></div>
+        <h1 id="lessonTitle" tabindex="-1"></h1>
+        <p id="definition"></p>
+      </div>
+      <div id="scene">
+        <canvas id="illustration" role="img" aria-describedby="definition explain"></canvas>
+      </div>
+      <div class="choices">
+        <div id="variants" role="group" aria-label="Compare examples"></div>
+        <p id="explain" aria-live="polite"></p>
+        <button id="deeper" aria-haspopup="dialog">Details</button>
+      </div>
+      <div class="scrub">
+        <button id="run" aria-label="Play"></button>
+        <input type="range" min="0" max="1000" id="time" aria-label="Animation position" />
+      </div>
+      <nav id="steps" aria-label="Lesson navigation">
+        <button id="prev" aria-label="Previous lesson">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
+        </button>
+        <span id="position"></span>
+        <button id="next"></button>
+      </nav>
+    </main>
+    <dialog id="atlas" aria-labelledby="atlasTitle">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2 id="atlasTitle" tabindex="-1"></h2>
+      <div id="pages"></div>
+    </dialog>
+    <main id="lab" hidden>
       <header>
         <!--online--><a href="{{root}}" aria-label="Return to radiation.space" id="home"
           ><svg viewBox="0 0 32 32">
             <circle cx="16" cy="16" r="9" />
             <ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-35 16 16)" /></svg></a
         ><!--/online-->
-        <b>Particle primer</b>
+        <button id="primerLink" aria-haspopup="dialog">Primer</button>
         <select id="particle" aria-label="Choose a particle"></select
         ><button id="info" aria-haspopup="dialog">Learn</button>
       </header>

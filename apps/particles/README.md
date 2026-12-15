@@ -29,3 +29,18 @@ Each primer MP4 has a JSON sidecar. Preserve it with the shot. The film URL
 exposes window.replay.ready, draw(t) for a normalized fraction from 0 to 1,
 and snapshot() for the inputs, results, revision and references. Rebuild that
 revision to repeat a shot. Playback seconds are editorial time.
+
+## Illustrated lessons
+
+The build exports /particles/lessons.json (schema 1). Use stable lesson IDs
+and the variant URLs in the manifest. A URL uses a zero-based v and optional
+normalized t. The film preset uses a one-based suffix, for example
+`node tools/render-collisions.mjs guide-visible-3 guide-acceleration-1`.
+The manifest supplies the exact preset alongside each variant. Lesson IDs
+describe topics, separate from the particle IDs in the Hall catalog.
+
+Regenerate water data with the Geant4 environment described in
+engine/scripts/build_stopping.py and pass `--out site/static/water-stopping.json`.
+The slider selects one computed row at a time. Its position does not represent
+the distance through an absorber. The camera and illustrated tracks never
+supply numerical energy-loss values.
