@@ -1,3 +1,5 @@
+import { probePosition } from '../../particles/src/guide/wafer.js';
+import { spoken, fmtEnergy } from '../../particles/src/sweep.js';
 import { modes, inputs, fullDeposit } from './models.js';
 import { paint } from './paint.js';
 const $ = (id) => document.getElementById(id),
@@ -18,14 +20,28 @@ function url() {
     history.replaceState(null, '', '?' + new URLSearchParams({ mode, ...p, t: u.toFixed(4) }));
 }
 function draw() {
+  if (mode === 'sweep') {
+    r = model.calculate({ ...p, t: u });
+    const rows = model.readings(r);
+    for (const [i, [name, value]] of rows.entries()) {
+      const node = $('results').children[i];
+      if (!node) continue;
+      if (node.firstChild.nodeValue !== name) node.firstChild.nodeValue = name;
+      if (node.lastChild.textContent !== value) node.lastChild.textContent = value;
+    }
+    canvas.setAttribute('aria-label', spoken(r) + '. ' + rows.flat().join(' '));
+  }
   $('time').value = Math.round(u * 1000);
   $('elapsed').textContent =
-    mode === 'deposits'
-      ? Math.min(20, 1 + Math.floor(u * 20)) + ' / 20'
-      : mode === 'pulse'
-        ? (u * r.durationNs).toFixed(1) + ' ns'
-        : Math.round(100 * u) + '%';
-  if (mode === 'deposits') {
+    mode === 'sweep'
+      ? fmtEnergy(r.energyEv)
+      : mode === 'deposits'
+        ? Math.min(20, 1 + Math.floor(u * 20)) + ' / 20'
+        : mode === 'pulse'
+          ? (u * r.durationNs).toFixed(1) + ' ns'
+          : Math.round(100 * u) + '%';
+  if (mode === 'sweep') $('time').setAttribute('aria-valuetext', spoken(r));
+  else if (mode === 'deposits') {
     const k = Math.min(19, Math.floor(u * 20)),
       width = p.energyKeV / 20;
     $('time').setAttribute(
@@ -73,10 +89,16 @@ function choose(first = false, transfer) {
   const previous = p;
   mode = $('mode').value;
   model = modes[mode];
+  $('results').setAttribute('aria-live', mode === 'sweep' ? 'off' : 'polite');
+  if (mode === 'sweep' && (!first || !q.has('t'))) u = 0;
   if (mode === 'deposits' && (!first || !q.has('t'))) u = 0;
   $('time').setAttribute(
     'aria-label',
-    mode === 'deposits' ? 'Select deposited energy interval' : 'Playback position',
+    mode === 'sweep'
+      ? 'Photon energy'
+      : mode === 'deposits'
+        ? 'Select deposited energy interval'
+        : 'Playback position',
   );
   $('time').step = mode === 'deposits' ? 50 : 1;
   canvas.style.cursor = mode === 'deposits' ? 'crosshair' : 'default';
@@ -137,6 +159,12 @@ $('learn').onclick = () => {
   dialog.showModal();
 };
 canvas.onclick = (e) => {
+  if (mode === 'sweep' && !film && e.offsetY >= 0.71 * canvas.clientHeight) {
+    u = probePosition(canvas, e.offsetX);
+    pause();
+    draw();
+    return;
+  }
   if (mode !== 'deposits' || film) return;
   const pad = Math.max(10, canvas.clientWidth * 0.055);
   if (e.offsetY < canvas.clientHeight * 0.5) return;
@@ -154,11 +182,12 @@ $('time').oninput = () => {
 $('play').onclick = () => {
   if (frame) return pause();
   if (u >= 1) u = 0;
-  const start = performance.now() - u * 8000;
+  const duration = mode === 'sweep' ? 22000 : 8000;
+  const start = performance.now() - u * duration;
   $('play').textContent = 'Ⅱ';
   $('play').setAttribute('aria-label', 'Pause');
   function tick(now) {
-    u = Math.max(0, Math.min(1, (now - start) / 8000));
+    u = Math.max(0, Math.min(1, (now - start) / duration));
     draw();
     if (u < 1) frame = requestAnimationFrame(tick);
     else pause();

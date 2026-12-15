@@ -87,12 +87,28 @@ try {
       for (const [i, variant] of l.variants.entries()) {
         await p.evaluate((v) => {
           document.querySelector('#variants').children[v].click();
-          if (document.querySelector('#guide').dataset.lesson === 'spectrum') return;
+          if (['spectrum', 'silicon'].includes(document.querySelector('#guide').dataset.lesson)) return;
           document.querySelector('#time').value = 760;
           document.querySelector('#time').dispatchEvent(new Event('input'));
         }, i);
         assert.equal(await p.innerText('#explain'), l.caption[i]);
         await audit(l.id + i, i === 0 && [390, 1280].includes(width) && !rev);
+      }
+      if (l.id === 'silicon') {
+        const slider = p.locator('#time');
+        await slider.press('Home');
+        assert.match(await slider.getAttribute('aria-valuetext'), /^0.1 eV, Reflect/);
+        await slider.press('End');
+        assert.match(await slider.getAttribute('aria-valuetext'), /^10 MeV, Interact/);
+      }
+      if (l.id === 'visible') {
+        const canvas = p.locator('#illustration'),
+          pixels = () => canvas.evaluate((c) => c.toDataURL());
+        const before = await pixels();
+        await canvas.press('ArrowRight');
+        assert.notEqual(before, await pixels());
+        await canvas.press('Home');
+        assert.equal(before, await pixels());
       }
       if (l.id === 'spectrum' || l.id === 'water') {
         const slider = p.locator('#time');

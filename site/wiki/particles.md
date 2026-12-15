@@ -23,11 +23,21 @@ Use the [spectrum](../particles/?lesson=spectrum) to compare photon energy and w
 
 [X-rays and gamma rays](../particles/?lesson=xray-gamma) overlap in energy. We distinguish atomic emission and braking radiation from nuclear transitions in these examples. In astronomy the labels can also refer to energy bands.
 
+## At a sodium surface
+
+[Rotate the crystal](../particles/?lesson=visible) or open its [unit cell](../particles/?lesson=visible&v=3). At room temperature sodium has a body-centered cubic lattice with [428.8 pm spacing](https://www.nda.ac.jp/cc/mse/laboratories/Abe/abe_p004.html). Eight corner sites each contribute one eighth of an atom to the cell. The center contributes one whole atom. We draw an ideal surface and omit the shared electron density.
+
+For a single photon, the maximum kinetic energy of an escaping electron is the photon energy minus the work function. We use [2.46 eV for sodium](https://openstax.org/books/university-physics-volume-3/pages/6-2-photoelectric-effect). A 660 nm photon supplies 1.88 eV. Three such photons arriving separately still fall short individually. A 440 nm photon supplies 2.82 eV, enough for an electron to escape with up to 0.36 eV. The animation illustrates one possible emission. We omit multiphoton processes and variations in surface condition.
+
+Drag to rotate, pinch or scroll to zoom, and double-click to reset. Use Shift while dragging to pan. The keyboard equivalents are the arrows, plus and minus, Home, and Shift with the arrows.
+
+Now [sweep photon energy across silicon](../particles/?lesson=silicon). Absorbing a photon inside a solid does not require an electron to escape the surface. The [silicon methods](silicon.md) explain the transmission curve.
+
 ## Compare ion beams
 
 An [accelerator](../particles/?lesson=beams) can deliver a directed beam with a selected energy. A [solid alpha source](../particles/?lesson=alpha-sources) emits particles in many directions with energies set by the decay. Some stop inside the source.
 
-Open [energy loss in water](../particles/?lesson=water). Each point gives the mean kinetic energy a whole projectile transfers to electrons per micrometer at the selected energy. We compare equal kinetic energy per nucleon, so the speeds nearly match. At 100 MeV per nucleon, the proton carries 100 MeV and iron-56 carries 5,600 MeV.
+Open [energy loss in water](../particles/?lesson=water). The beamline and ejected electrons illustrate the process. The 1 µm mark shows the unit of path length. We evaluate [stopping power](https://physics.nist.gov/PhysRefData/Star/Text/appendix.html) at one energy without integrating a slowing particle through a finite slab. Each point gives the mean kinetic energy a whole projectile transfers to electrons per micrometer at the selected energy. We compare equal kinetic energy per nucleon, so the speeds nearly match. At 100 MeV per nucleon, the proton carries 100 MeV and iron-56 carries 5,600 MeV.
 
 We used [Geant4 Option 4](https://geant4.web.cern.ch/documentation/dev/plg_html/PhysicsListGuide/electromagnetic/Opt4.html) in liquid water at 1 g/cm³. The [calculation record](../water-stopping.json) lists the seven energies and eight reference comparisons. We include all energy transfers in the ionization process, including energy that secondary electrons carry away. Nuclear collisions and radiative losses are excluded. A local dose calculation would also require transport and a specified mass.
 

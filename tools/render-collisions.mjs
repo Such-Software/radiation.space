@@ -12,7 +12,7 @@ const out = process.env.COLLISION_OUTPUT || path.join(os.homedir(), 'Build/radia
 const fps = 30,
   seconds = 14;
 // Primer films are opt-in. The existing collision export list stays the default.
-const silicon = ['beam', 'pulse', 'damage', 'power', 'deposits'];
+const silicon = ['sweep', 'beam', 'pulse', 'damage', 'power', 'deposits'];
 const primer = {
   ...Object.fromEntries(
     lessons.flatMap((l) =>

@@ -1,3 +1,4 @@
+import { sweepSources, response } from '../../particles/src/sweep.js';
 import { deposits } from './deposits.js';
 import { attenuation, attenuationSources, energies } from '../../particles/src/attenuation.js';
 import { signal, signalSources } from '../../particles/src/signal.js';
@@ -6,8 +7,45 @@ import { power, powerSources } from '../../particles/src/power.js';
 const thickness = ['Silicon thickness', 'μm', 300, 50, 1000, 10];
 const pct = (x) => (x === 1 ? '≈100%' : x > 0.99995 ? '>99.995%' : Number((x * 100).toPrecision(4)) + '%');
 export const num = (x) => Number(x.toPrecision(4)).toLocaleString('en-US', { maximumSignificantDigits: 4 });
+function length(um) {
+  const [scale, unit] =
+    um < 0.001
+      ? [1e6, 'pm']
+      : um < 1
+        ? [1e3, 'nm']
+        : um < 1e3
+          ? [1, 'µm']
+          : um < 1e6
+            ? [0.001, 'mm']
+            : [1e-6, 'm'];
+  return Number((um * scale).toPrecision(3)) + ' ' + unit;
+}
 export const modes = {
   deposits,
+  sweep: {
+    question: 'What crosses the wafer?',
+    controls: { thicknessUm: thickness },
+    calculate: (p) => response(p.t ?? 0, p.thicknessUm),
+    readings: (r) => [
+      ['Vacuum wavelength', length(1.239841984 / r.energyEv)],
+      ['interaction' in r ? 'Mean free path' : 'Absorption length', length(1 / r.alphaPerUm)],
+    ],
+    note: 'Play to sweep. Green shows transmission.',
+    limits:
+      'Bare silicon, normal incidence. After one absorption length, 37% of the internal beam remains. From 1 keV we count scattering too.',
+    sources: sweepSources.map(([, url], i) => ({
+      label: [
+        'Franta optical data',
+        'CXRO scattering',
+        'CXRO optics',
+        'Internal reflections',
+        'NIST attenuation',
+        'Silicon density',
+        'Attenuation law',
+      ][i],
+      url,
+    })),
+  },
   beam: {
     question: 'How many photons interact?',
     controls: { energyKeV: ['Photon energy', 'keV', 20, energies], thicknessUm: thickness },

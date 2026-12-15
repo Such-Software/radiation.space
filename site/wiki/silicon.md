@@ -11,6 +11,29 @@ its own inputs. For example, a photon can scatter and leave with some of its
 energy. To calculate a signal, we need to know how much energy it left behind.
 The [particle primer](particles.md) shows how that energy can be shared.
 
+## Photon energy sweep
+
+[Start at 0.1 eV](../silicon/?mode=sweep&t=0) and press play. We illuminate a bare, plane-parallel silicon wafer at normal incidence. The green curve shows the fraction transmitted as the photon energy changes. Its vertical axis runs from zero to 100%. The horizontal scale expands the optical bands. Tap the curve to select an energy, then vary the thickness.
+
+At 300 µm, roughly half the 0.1 eV infrared photons cross the wafer. Much of the rest reflects. [Visible light](../silicon/?mode=sweep&t=0.30) hardly penetrates the full thickness. At [100 keV](../silicon/?mode=sweep&t=0.84), most photons cross again. The same transparent appearance at opposite ends of the sweep has different physical origins.
+
+### Reflection and absorption
+
+Below 1 keV we use the complex refractive index of silicon. We take the real part n and extinction coefficient k from [Franta’s 25 °C data](https://refractiveindex.info/?shelf=main&book=Si&page=Franta-25C) below 39.7431 eV. Above that boundary we use [Berkeley Lab scattering factors](https://henke.lbl.gov/optical_constants/asf.html). We interpolate within each dataset. A small step near 40 eV comes from the switch.
+
+For wavelength λ in vacuum and thickness d we calculate the single-surface reflectance r and the fraction p surviving a single pass through the bulk.
+
+- r = ((n − 1)² + k²) / ((n + 1)² + k²)
+- p = exp(−4πkd / λ)
+
+The absorption length λ/(4πk) measures how far a single pass travels before the original intensity falls to about 37%. The vacuum wavelength and absorption length can differ by orders of magnitude. We sum repeated passes as intensities. Transmission is (1 − r)²p / (1 − r²p²). The total reflected fraction includes light returning from the back face. The remainder is absorbed. We omit interference fringes, oxide layers, coatings, roughness and diffraction. These assumptions matter for real detectors.
+
+### First interactions
+
+From 1 keV through 10 MeV we use [NIST total attenuation](https://physics.nist.gov/PhysRefData/XrayMassCoef/ElemTab/z14.html). We interpolate logarithmically between adjacent values and preserve the two sides of the 1.8389 keV K edge. At 1 keV, the optical absorption length is about 2.68 µm and the NIST attenuation length is 2.73 µm. These models count different processes. Scattering can remove a photon from the primary beam without absorbing it.
+
+Arrows illustrate representative outcomes. We exaggerate thickness and separate returning paths for clarity. Gold marks absorption or a first interaction, depending on energy. We omit individual internal reflections. Rare outcomes can disappear from the drawing. The percentages come from the equations, independently of the number of arrows.
+
 ## Photon attenuation
 
 Send [20 keV photons](../silicon/?mode=beam&energyKeV=20&thicknessUm=300&t=1)

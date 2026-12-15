@@ -36,7 +36,9 @@ try {
     await p.goto(base + 'particles/');
     await p.click('#labs');
     await p.click('#pages a[href="../silicon/"]');
-    await p.waitForSelector('#results:not(:empty)');
+    await p.waitForSelector('#thicknessUm');
+    assert.equal(await p.inputValue('#mode'), 'sweep');
+    assert.equal(await p.innerText('#elapsed'), '0.1 eV');
     if (rev)
       assert.ok(
         (await p.evaluate(async () => (await (await fetch('/version.json')).json()).revision)).startsWith(
@@ -77,9 +79,18 @@ try {
         await p.screenshot({ path: out + '/' + width + '-' + name + '.png', scale: 'css', fullPage: true });
     }
 
-    for (const mode of ['beam', 'pulse', 'damage', 'power', 'deposits']) {
+    for (const mode of ['sweep', 'beam', 'pulse', 'damage', 'power', 'deposits']) {
       await p.selectOption('#mode', mode);
       await audit(mode, true);
+      if (mode === 'sweep') {
+        assert.match(await p.innerText('#results'), /Absorption length/);
+        await p.locator('#time').press('End');
+        assert.match(await p.innerText('#results'), /Mean free path/);
+        assert.equal(await p.innerText('#elapsed'), '10 MeV');
+        const rect = await p.locator('canvas').boundingBox();
+        await p.mouse.click(rect.x + rect.width * 0.32, rect.y + rect.height * 0.8);
+        assert.ok(Number(await p.inputValue('#time')) > 0 && Number(await p.inputValue('#time')) < 560);
+      }
       if (mode === 'deposits') {
         const rect = await p.locator('canvas').boundingBox();
         await p.mouse.click(rect.x + rect.width * 0.52, rect.y + rect.height * 0.7);
@@ -105,7 +116,7 @@ try {
     assert.equal(await p.inputValue('#depositKeV'), '20');
     assert.equal(await p.inputValue('#depthPct'), '46');
     if (width === 1280) {
-      for (const mode of ['beam', 'pulse', 'damage', 'power', 'deposits']) {
+      for (const mode of ['sweep', 'beam', 'pulse', 'damage', 'power', 'deposits']) {
         await p.goto(base + 'silicon/?film&mode=' + mode);
         await p.evaluate(() => window.replay.ready);
         assert.deepEqual(await p.locator('canvas').boundingBox(), { x: 0, y: 0, width, height });

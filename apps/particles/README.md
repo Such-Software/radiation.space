@@ -44,3 +44,14 @@ engine/scripts/build_stopping.py and pass `--out site/static/water-stopping.json
 The slider selects one computed row at a time. Its position does not represent
 the distance through an absorber. The camera and illustrated tracks never
 supply numerical energy-loss values.
+
+## Silicon sweep and sodium
+
+Rebuild the optical table with `node tools/build-silicon-optics.mjs`. The generator
+verifies the input hashes and accepts two local source paths for offline builds.
+The primer and silicon lab share the same energy mapping, wafer calculation and
+drawing. Preset `sweep` renders the full energy scan. A lab link uses `mode=sweep`,
+`thicknessUm` and normalized `t`. The wafer is bare, with no coating or substrate.
+
+Use `guide-visible-3` for blue light on sodium, `guide-visible-4` for the
+body-centered cubic unit cell and `guide-water-3` for the iron beam.

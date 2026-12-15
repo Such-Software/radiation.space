@@ -1,3 +1,4 @@
+import { sodium } from './sodium.js';
 import { compton, photonSources } from '../photon.js';
 
 const mint = '#88f7d5',
@@ -271,58 +272,6 @@ const vibration = figure(({ w, h, s, label, line, sphere, glow, photon }, t, v) 
   glow(trace[step], s * 12, gold);
 });
 
-const surface = figure(({ c, w, h, s, label, line, sphere, glow, ray, charge, photon }, t, v) => {
-  const blueLight = v === 2,
-    i = blueLight ? 2 : 0,
-    hit = [0.5 * w, 0.63 * h],
-    u = clamp((t - 0.45) / 0.55);
-  const metal = c.createLinearGradient(0, 0.55 * h, 0, 0.89 * h);
-  metal.addColorStop(0, '#425b78');
-  metal.addColorStop(0.53, '#7fa4c5');
-  metal.addColorStop(0.55, '#39546e');
-  metal.addColorStop(1, '#0d1f34');
-  const shape = [
-    [0.05, 0.74],
-    [0.155, 0.55],
-    [0.845, 0.55],
-    [0.95, 0.74],
-    [0.95, 0.89],
-    [0.05, 0.89],
-    [0.05, 0.74],
-  ].map(([x, y]) => [x * w, y * h]);
-  line(shape, metal, 1, true);
-  line(shape, blue + '90', 1.5);
-  line([shape[0], shape[3]], white, 2);
-  for (let row = 0; row < 3; row++) {
-    for (let col = -6; col <= 6; col++) {
-      sphere(
-        [w * (0.5 + col * (0.052 + row * 0.007)), h * (0.562 + 0.064 * row)],
-        (6 + row * 2) * s,
-        '#b9d3ea',
-      );
-    }
-  }
-  label('Sodium · 2.46 eV', 0.5 * w, 0.814 * h);
-  label(photonEnergy[i], w * 0.185, h * 0.1, colors[i]);
-  for (const n of v === 1 ? [-1, 0, 1] : [0]) {
-    const x = n * 0.075 * w;
-    photon(
-      [0.185 * w + x, 0.185 * h],
-      [hit[0] + x, hit[1]],
-      0.16 + 0.84 * clamp(t / 0.45),
-      colors[i],
-      blueLight ? 3 : 2,
-    );
-    if (u) glow([hit[0] + x, hit[1]], 0.26 * h, colors[i], 0.25 + 0.75 * Math.exp(-u * 8));
-  }
-  if (blueLight && u) {
-    const p = between(hit, [0.825 * w, 0.19 * h], u);
-    ray(hit, p, blue);
-    charge(p);
-    label('Electron', 0.81 * w, 0.1 * h, blue);
-  } else charge(hit);
-});
-
 // Hydrogen levels relative to the ground state. Heights are energies, never orbital radii.
 const levels = figure(({ c, w, h, label, line, glow, charge, photon }, t, v) => {
   const energy = [10.2, 15, 4][v],
@@ -536,18 +485,31 @@ export const light = [
     id: 'visible',
     title: 'The photoelectric effect',
     short: 'Visible light',
-    body: 'A visible photon can free an electron from metal if it supplies enough energy to escape.',
+    body: 'Can light free an electron from sodium? Drag to rotate.',
     detail:
-      'An electron needs at least 2.46 eV to leave this sodium surface. That minimum is the work function. A blue photon can leave up to 0.36 eV for motion. Brighter red light delivers more photons, each still below threshold. We consider one photon at a time.',
-    refs: [photoelectric],
-    variants: ['Red', 'More red', 'Blue'],
-    caption: [
-      'One red photon falls short.',
-      'Each red photon still falls short.',
-      'A blue photon can eject an electron.',
+      'The work function is the minimum energy an electron needs to escape. We use 2.46 eV for sodium. Actual surfaces vary. We show possible outcomes of single photons. The spheres mark sites in a room-temperature crystal. Their sizes and the waves are illustrative.',
+    refs: [
+      photoelectric,
+      ['Sodium crystal spacing', 'https://www.nda.ac.jp/cc/mse/laboratories/Abe/abe_p004.html'],
+      [
+        'Sodium coordination',
+        'https://www.winter.group.shef.ac.uk/webelements/sodium/crystal_structure.html',
+      ],
     ],
-    describe: (v) => photonEnergy[v === 2 ? 2 : 0] + ' photon, sodium threshold 2.46 eV',
-    draw: surface,
+    variants: ['Red', 'More red', 'Blue', 'Unit cell'],
+    caption: [
+      'Red photons lack enough energy.',
+      'More photons, same energy per photon.',
+      'Blue light can eject an electron.',
+      'Eight corners surround one central atom.',
+    ],
+    describe: (v) =>
+      v === 3
+        ? 'A body-centered cubic cell with 428.8 picometer edges'
+        : photonEnergy[v === 2 ? 2 : 0] +
+          ' per photon, sodium threshold 2.46 eV. ' +
+          (v === 2 ? 'Maximum electron kinetic energy 0.36 eV.' : 'No electron escapes.'),
+    draw: sodium,
   },
   {
     id: 'ultraviolet',

@@ -1,3 +1,4 @@
+import { drawWafer } from '../../particles/src/guide/wafer.js';
 import { plotDeposits } from './deposits.js';
 import { beam, pulse } from './sensor.js';
 import { damage } from '../../particles/src/damage.js';
@@ -29,6 +30,7 @@ export function paint(canvas, mode, p, r, u, film) {
   c.fillStyle = bg;
   c.fillRect(0, 0, w, h);
 
+  if (mode === 'sweep') return drawWafer(c, w, h, u, r);
   function measure(str, scale = 1) {
     c.font = '600 ' + s * scale + 'px "IBM Plex Sans", sans-serif';
     return c.measureText(str).width;

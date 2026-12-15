@@ -106,7 +106,7 @@ export function emblem(kind) {
         c.stroke();
       }
     }
-  } else if (kind === 'Silicon crystal' || kind === 'Silicon lab') {
+  } else if (kind === 'Silicon crystal' || kind === 'Silicon lab' || kind === 'Silicon sweep') {
     for (let i = 0; i < 4; i++)
       for (let j = 0; j < 3; j++) {
         const x = 15 + i * 19 + j * 4,
@@ -115,7 +115,7 @@ export function emblem(kind) {
         if (j < 2) line(x, y, x + 4, y + 20, blue + '88');
         bead(c, x, y, 4.2, i === 2 && j === 1 ? mint : blue);
       }
-    if (kind === 'Silicon lab') ray(5, 4, 58, 31, gold);
+    if (kind !== 'Silicon crystal') ray(5, 4, 58, 31, gold);
   } else if (kind === 'Collision lab') {
     core(30, 25, 13);
     core(65, 38, 10);

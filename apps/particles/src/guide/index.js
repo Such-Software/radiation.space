@@ -1,3 +1,7 @@
+import { photoemission } from './sodium.js';
+import { wafer, probePosition } from './wafer.js';
+import { response } from '../sweep.js';
+import { inspect } from './view.js';
 import { water, waterReading } from './water.js';
 import { emblem } from './tiles.js';
 import { radiation, spectrum, spectrumReading } from './radiation.js';
@@ -14,7 +18,7 @@ const paths = [
 ];
 export const chapters = [
   ['Matter', [matter[0], matter[1], radiation]],
-  ['Light', [light[0], spectrum, matter[2], ...light.slice(1)]],
+  ['Light', [light[0], spectrum, matter[2], ...light.slice(1), wafer]],
   ['Ion beams', [...ions.slice(0, 4), water, ions[4]]],
   ['Space plasma', plasma],
 ];
@@ -32,6 +36,7 @@ const experiments = [
   ['ISS wall', '../collisions/?scene=wall&particle=Fe56', 2],
   ['Air shower', '../collisions/?scene=atmosphere', 3],
   ['Spectrum explorer', '../explorer/', 3],
+  ['Silicon sweep', '?lesson=silicon', 1],
 ];
 const offline = globalThis.location?.protocol === 'file:';
 const pad = (i) => String(i).padStart(2, '0');
@@ -118,12 +123,14 @@ function detail(item, v) {
       list.append(a);
     }
   });
+  if (item.id === 'silicon' && !offline)
+    addLab(host, ['Change wafer thickness', '../silicon/?mode=sweep&t=' + $('time').value / 1000, 1]);
   const related = {
     atom: 4,
     ion: 3,
     ionization: 1,
     photon: 0,
-    visible: 1,
+    visible: 10,
     ultraviolet: 1,
     'xray-gamma': 5,
     interactions: [1, 0, 2][v],
@@ -138,7 +145,7 @@ function detail(item, v) {
   }[item.id];
   if (related !== undefined) {
     const link = [...experiments[related]];
-    if (['visible', 'ionization', 'ultraviolet'].includes(item.id)) link[0] = 'Try X-rays on silicon';
+    if (['ionization', 'ultraviolet'].includes(item.id)) link[0] = 'Try X-rays on silicon';
     addLab(host, link);
   }
 }
@@ -170,7 +177,7 @@ export function startGuide(query) {
     ctx.setTransform(d, 0, 0, d, 0, 0);
     ctx.clearRect(0, 0, w, h);
     ctx.beginPath();
-    item.draw(ctx, w, h, t, v);
+    item.draw(ctx, w, h, t, v, viewer.state);
     ctx.restore();
     $('time').value = Math.round(t * 1000);
     if (item.id === spectrum.id) {
@@ -180,9 +187,18 @@ export function startGuide(query) {
       $('variants').children[v].setAttribute('aria-pressed', String(selected));
       const message = selected ? item.caption[v] : 'Higher energy means a shorter wavelength.';
       if ($('explain').textContent !== message) $('explain').textContent = message;
+    } else if (item.id === 'silicon') {
+      const description = item.reading(t);
+      $('time').setAttribute('aria-valuetext', description);
+      canvas.setAttribute('aria-label', item.title + '. ' + description);
+      const msg = item.message(t);
+      if ($('explain').textContent !== msg) $('explain').textContent = msg;
+      for (const [i, b] of [...$('variants').children].entries())
+        b.setAttribute('aria-pressed', String(Math.abs(t - item.position(i)) < 1e-6));
     } else if (item.reading) $('time').setAttribute('aria-valuetext', item.reading(t, v));
     else $('time').setAttribute('aria-valuetext', Math.round(t * 100) + '%');
   };
+  const viewer = inspect(canvas, draw);
   function save(push = false) {
     if (offline || film) return;
     const params = new URLSearchParams({ lesson: item.id, v });
@@ -196,7 +212,7 @@ export function startGuide(query) {
     $('run').innerHTML = icon('M6 3v18l15-9z');
   }
   function tick(now) {
-    t = Math.min(1, t + Math.min(100, Math.max(now - previous, 0)) / 9000);
+    t = Math.min(1, t + Math.min(100, Math.max(now - previous, 0)) / (item.duration ?? 9000));
     previous = now;
     draw();
     if (t >= 1) {
@@ -224,7 +240,14 @@ export function startGuide(query) {
     $('explain').textContent = item.caption[v];
     canvas.setAttribute(
       'aria-label',
-      item.title + '. ' + item.variants[v] + '. ' + (item.describe?.(v) ?? ''),
+      item.title +
+        '. ' +
+        item.variants[v] +
+        '. ' +
+        (item.describe?.(v) ?? '') +
+        (item.id === 'visible'
+          ? ' Arrow keys rotate, Shift and arrows pan, plus and minus zoom, Home resets.'
+          : ''),
     );
     if (animate) {
       stop();
@@ -241,6 +264,7 @@ export function startGuide(query) {
     if (index === lessons.length) return labs();
     j = index;
     item = lessons[j];
+    viewer.enable(!film && item.id === 'visible');
     v = Math.min(item.variants.length - 1, Math.max(0, Math.floor(Number(restore?.get('v')) || 0)));
     poster = !restore?.has('t');
     t = poster ? (item.position?.(v) ?? 0.86) : Math.max(0, Math.min(1, Number(restore.get('t')) || 0));
@@ -249,7 +273,7 @@ export function startGuide(query) {
     $('guide').dataset.lesson = item.id;
     $('time').setAttribute(
       'aria-label',
-      item.id === spectrum.id
+      item.id === spectrum.id || item.id === 'silicon'
         ? 'Photon energy'
         : item.id === 'water'
           ? 'Kinetic energy per nucleon'
@@ -279,6 +303,14 @@ export function startGuide(query) {
     }
   }
   canvas.onclick = (e) => {
+    if (item.id === 'silicon' && e.offsetY >= 0.71 * canvas.clientHeight) {
+      t = probePosition(canvas, e.offsetX);
+      poster = false;
+      stop();
+      draw();
+      save();
+      return;
+    }
     if (
       item.id !== spectrum.id ||
       e.offsetY < 0.2 * canvas.clientHeight ||
@@ -350,11 +382,20 @@ export function startGuide(query) {
           schema: 1,
           revision: __REVISION__,
           lesson: item.id,
-          variant: item.variants[v],
+          variant: item.id === 'silicon' ? 'Energy sweep' : item.variants[v],
           fraction: t,
           description: item.body,
           caption: $('explain').textContent,
-          result: item.id === spectrum.id ? spectrumReading(t) : item.id === 'water' ? waterReading(t) : null,
+          result:
+            item.id === 'visible'
+              ? photoemission(v)
+              : item.id === 'silicon'
+                ? response(t)
+                : item.id === spectrum.id
+                  ? spectrumReading(t)
+                  : item.id === 'water'
+                    ? waterReading(t)
+                    : null,
           limits: item.detail,
           sources: item.refs.map(([label, url]) => ({ label, url })),
         };
