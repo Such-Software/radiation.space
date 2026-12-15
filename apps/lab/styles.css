@@ -957,6 +957,15 @@ dialog strong {
   font-size: var(--small);
   padding: 0 11px;
   font-variant-numeric: tabular-nums;
+  position: relative;
+  overflow: hidden;
+}
+#species button::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--swatch) var(--portion), #294355 var(--portion));
 }
 #species button:before,
 .product:before {
@@ -1260,12 +1269,49 @@ dialog strong {
 #comparison div {
   display: flex;
   justify-content: space-between;
-  padding: 9px 0;
+  padding: 9px 0 18px;
   color: #b6cddd;
   border-top: 1px solid var(--rim);
+  background:
+    linear-gradient(#eef8ff, #eef8ff) center bottom / 1px 12px no-repeat,
+    linear-gradient(to right, #ffcf791c 50%, #84f1ce1c 50%) center bottom 3px / 100% 6px no-repeat;
+  position: relative;
+}
+#comparison div::after {
+  content: '';
+  position: absolute;
+  left: clamp(0%, calc(var(--x) - 5px), calc(100% - 10px));
+  bottom: 1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--direction);
+  box-shadow: 0 0 10px var(--direction);
 }
 #comparison strong {
   color: var(--mint);
+}
+.beamAxis {
+  display: flex;
+  justify-content: space-between;
+  color: #c0d4e6;
+  font-size: var(--small);
+}
+#mobileSpecies {
+  display: none;
+}
+@media (min-width: 375px) and (max-width: 760px) and (min-height: 660px) {
+  .eStory {
+    position: relative;
+  }
+  #studio:not(.probing, .moving, .approaching) #mobileSpecies {
+    display: flex;
+    position: absolute;
+    right: 0;
+    top: 8px;
+    font-size: var(--small);
+    width: 136px;
+  }
 }
 #comparison p {
   color: var(--gold);

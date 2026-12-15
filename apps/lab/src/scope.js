@@ -408,6 +408,63 @@ export function createScope(canvas, redraw, pick) {
       points.push({ x: left + width / 2, y: top + height / 2, p, box: { left, top, width, height } });
     }
   }
+  // Before picking one product, fold all azimuths onto the upper half-plane.
+  // Each ray keeps its full speed and its polar angle from the beam.
+  function directions(products, fraction, filter) {
+    const radius = Math.min(w * 0.445, h - 80);
+    const baseline = (h + radius) / 2;
+    camera.left = -w / (2 * radius);
+    camera.right = -camera.left;
+    camera.top = baseline / radius;
+    camera.bottom = (baseline - h) / radius;
+    camera.updateProjectionMatrix();
+    focus = project(0, 0, 0);
+    unit = radius;
+    const active = products.filter((p) => !filter || p.group === filter);
+    const point = (a, r) => ({ x: focus.x + r * Math.cos(a), y: focus.y - r * Math.sin(a) });
+    for (const sign of [-1, 1]) {
+      const forward = sign > 0;
+      const start = forward ? -Math.PI / 2 : -Math.PI;
+      c.beginPath();
+      c.moveTo(focus.x, focus.y);
+      c.arc(focus.x, focus.y, radius, start, start + Math.PI / 2);
+      c.fillStyle = forward ? '#4dddc514' : '#ffb55a10';
+      c.fill();
+      const count = active.filter((p) => p.vx * sign > 0).length;
+      text(
+        count + (forward ? ' forward →' : ' backward'),
+        focus.x + sign * radius * 0.56,
+        baseline + 24,
+        forward ? '#84f1ce' : '#ffcf79',
+        'center',
+        true,
+      );
+    }
+    for (const speed of [0.5, 1]) {
+      c.beginPath();
+      c.arc(focus.x, focus.y, radius * speed, Math.PI, tau);
+      c.strokeStyle = '#9dbcd877';
+      c.stroke();
+    }
+    for (let degrees = 0; degrees <= 180; degrees += 15) {
+      const a = (degrees * Math.PI) / 180;
+      line(focus, point(a, radius), degrees % 90 ? '#a1c6d528' : '#94c6d989');
+      if (degrees % 30 === 0 && degrees !== 0 && degrees !== 180) {
+        const pos = point(a, radius + 18);
+        text(degrees + '°', pos.x, pos.y);
+      }
+    }
+    rays(
+      products.map((p) => ({ ...p, vy: Math.hypot(p.vy, p.vz), vz: 0 })),
+      fraction,
+      -1,
+      filter,
+    );
+    if (fraction === 1) {
+      text('0.5c', focus.x, baseline - radius / 2, '#e1f3ff');
+      text('1c', focus.x, baseline - radius, '#e1f3ff');
+    }
+  }
   // Rotate about the beam so the selected vector lies entirely on the
   // screen. Its angle is now measurable directly, with no foreshortening.
   function angularPlane(products, selected) {
@@ -513,6 +570,10 @@ export function createScope(canvas, redraw, pick) {
       return;
     }
     const f = clamp((progress - impact) / (1 - impact), 0, 1);
+    if (mode === 'polar' && selected < 0 && progress >= impact && h > 170 && w > 270) {
+      directions(result.products, f, filter);
+      return;
+    }
     guides(f);
     if (progress < impact + 0.052) incoming(result, progress);
     if (progress >= impact && mode === 'polar' && selected >= 0) {

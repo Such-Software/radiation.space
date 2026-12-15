@@ -29,7 +29,7 @@ function noise(x, y) {
 }
 // A stylized cross-section of the solar limb. Cache only the still surface.
 let texture;
-function surface() {
+export function solarSurface() {
   if (texture) return texture;
   const N = 760;
   texture = document.createElement('canvas');
@@ -78,8 +78,8 @@ export const radiation = {
   refs: [epa, nasa, ['NASA · Solar storms', 'https://science.nasa.gov/sun/solar-storms-and-flares/']],
   variants: ['Sunlight', 'X-rays', 'Protons'],
   caption: [
-    'Sunlight delivers energy to your skin.',
-    'A flare can send out invisible X-rays.',
+    'Visible photons travel at light speed.',
+    'X-rays travel just as fast, carrying more energy per photon.',
     'Fast protons follow curved paths through magnetic fields.',
   ],
   draw(c, w, h, t, v) {
@@ -129,7 +129,7 @@ export const radiation = {
       c.stroke();
     }
     c.restore();
-    c.drawImage(surface(), x - r, y - r, r * 2, r * 2);
+    c.drawImage(solarSurface(), x - r, y - r, r * 2, r * 2);
     const start = w * 0.276,
       end = w * 0.933,
       base = y - (v ? r * 0.28 : 0);
@@ -142,7 +142,11 @@ export const radiation = {
           offset * (r * 0.05 + u * h * 0.18) +
           (v === 2 ? Math.sin(4.3 * u) * -0.12 * h + u * h * 0.13 : 0),
       ];
-      const progress = Math.min(1, t * (1.06 + hash(i, 13) * 0.13));
+      // A common wavefront for both colors in vacuum. Only massive
+      // particles have an illustrative spread of speeds.
+      const dx = end - start,
+        dy = offset * h * 0.18;
+      const progress = v === 2 ? Math.min(1, t * (1.06 + hash(i, 13) * 0.13)) : (t * dx) / Math.hypot(dx, dy);
       c.beginPath();
       for (let n = 0; n <= 80; n++) c.lineTo(...point((n * progress) / 80));
       const g = c.createLinearGradient(start, 0, end, 0);
@@ -169,6 +173,7 @@ export const radiation = {
       }
     }
     label(c, 'Sun', w * 0.045, y, fs, white);
+    label(c, v === 2 ? 'Charge +1' : 'Photons · no charge', w * 0.94, h * 0.9, fs, color, 'right');
     label(c, ['Visible light', 'X-rays', 'Protons'][v], w * 0.94, h * 0.1, fs, color, 'right');
   },
 };
@@ -265,6 +270,16 @@ export const spectrum = {
     glow(c, x(E), h * 0.36, fs * (2.6 + 0.25 * Math.sin(t * tau)), col, '90');
     c.fillStyle = white;
     c.fillRect(x(E) - 1, h * 0.22, 2, h * 0.262);
+    // The five reference energies stay visible during continuous scans.
+    for (const [, energy, color] of bands) {
+      const at = x(energy);
+      c.fillStyle = color;
+      c.beginPath();
+      c.moveTo(at - 5, h * 0.233);
+      c.lineTo(at + 5, h * 0.233);
+      c.lineTo(at, h * 0.233 + 7);
+      c.fill();
+    }
     if (col === tone) label(c, name, x(E), h * 0.185, fs, col, 'center');
     label(c, 'Wavelength', pad, h * 0.83, fs);
     label(c, wavelength, w - pad, h * 0.83, fs, col, 'right');

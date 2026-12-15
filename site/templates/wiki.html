@@ -8,13 +8,13 @@
     <link rel="stylesheet" href="{{css}}" />
   </head>
   <body>
-    <header class="top">
+    <header class="top" id="find">
       <a class="brand" href="{{root}}"
         ><img src="{{root}}favicon.svg" alt="" /><span>radiation.space</span></a
       >
       <nav aria-label="Site">
-        <a href="{{root}}">3D</a>
-        <a href="{{root}}explorer/">Spectra</a>
+        <button id="search" aria-haspopup="dialog">Find</button><a href="{{root}}">3D</a>
+        <a href="{{root}}particles/">Primer</a>
         <a href="index.html" aria-current="page">Wiki</a>
       </nav>
     </header>
@@ -23,10 +23,11 @@
         <summary>Wiki contents</summary>
         {{nav}}
       </details>
-      <script src="{{js}}"></script>
+      <script defer src="{{js}}"></script>
       <main>
         <h1>{{page_title}}</h1>
         <p class="summary">{{summary}}</p>
+        <div id="activity" data-page="{{page_id}}"></div>
         {{content}}
         <nav class="pager" aria-label="Pages">{{prev}}{{next}}</nav>
         <footer>
@@ -38,5 +39,19 @@
       </main>
       {{toc}}
     </div>
+    <dialog id="finder" aria-label="Find an experiment or article">
+      <form method="dialog">
+        <input
+          type="search"
+          id="query"
+          aria-label="Search lessons, labs and articles"
+          placeholder="Search lessons, labs and articles"
+          autocomplete="off"
+        />
+        <button aria-label="Close search">×</button>
+      </form>
+      <div id="found" role="status"></div>
+      <div id="matches"></div>
+    </dialog>
   </body>
 </html>

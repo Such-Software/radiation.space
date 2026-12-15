@@ -105,12 +105,16 @@ function renderTitle() {
   const open = now >= Date.parse(w.open) && now <= Date.parse(w.close) + 86400000;
   const phi = phiNow(live.summary, now);
   const S = live.fresh ? live.S : null;
-  $('go-now').textContent = S >= 1 ? `Launch into today’s S${S} storm` : 'Launch now';
+  $('go-now').textContent = !open
+    ? 'Plan the next launch'
+    : S >= 1
+      ? `Launch into today’s S${S} storm`
+      : 'Launch now';
   $('now-note').innerHTML =
     (open
       ? `The ${w.id} Mars window is open: depart today, ${dateText(now)}.`
       : `The next Mars window opens ${dateText(Date.parse(w.open))}.`) +
-    ` A more active Sun keeps out more cosmic rays. Solar modulation φ was ${show(phi.phi, 'MV', '[ref:usoskin_2017]')} in ${monthName(phi.month)}.`;
+    ` Solar modulation φ · ${show(phi.phi, 'MV', '[ref:usoskin_2017]')} in ${monthName(phi.month)}.`;
   if (link.result) {
     const r = link.result;
     const where =

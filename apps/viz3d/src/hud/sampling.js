@@ -8,7 +8,14 @@ import { ORBIT_BY_KEY } from '../orbits.js';
 
 const integer = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const compact = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 3, notation: 'compact' });
+const formatFlux = (value) => (value > 0 && value < 0.01 ? value.toExponential(2) : compact.format(value));
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+export function fluxRatio(current, baseline) {
+  if (!Number.isFinite(current) || !Number.isFinite(baseline) || baseline < 0 || current < 0)
+    return 'Unavailable';
+  if (baseline === 0) return current === 0 ? 'Both zero' : 'From zero';
+  return Number((current / baseline).toPrecision(3)) + '×';
+}
 const text = (el, value) => {
   if (el.textContent !== value) el.textContent = value;
 };
@@ -109,6 +116,66 @@ export function installSampling(app) {
   let selected = null,
     resume = false,
     last = null;
+  const channels = ['p10', 'p100', 'e', 'n'];
+  let baseline = null,
+    current = null;
+  function compare() {
+    $('sample-reference').hidden = !current;
+    if (!current) return;
+    for (const [i, id] of channels.entries()) {
+      const row = $('sample-' + id).parentElement;
+      let change = row.querySelector('small');
+      if (!baseline) {
+        change?.remove();
+        continue;
+      }
+      if (!change) {
+        change = document.createElement('small');
+        row.append(change);
+      }
+      text(change, fluxRatio(current.values[i], baseline.values[i]));
+    }
+    if (baseline) text($('sample-delta'), 'Ratios compare current flux with ' + baseline.name + '.');
+    else if ($('sample-delta').textContent.startsWith('Ratios')) text($('sample-delta'), '');
+    text($('sample-pin'), baseline ? 'Clear comparison' : 'Save reading');
+    const host = $('sample-base');
+    if (baseline && host.childElementCount) return;
+    host.replaceChildren();
+    if (!baseline) return;
+    const line = (a, b) => {
+      const row = document.createElement('div'),
+        value = document.createElement('b');
+      value.textContent = b;
+      row.append(a, value);
+      host.append(row);
+    };
+    const title = document.createElement('strong');
+    title.textContent = 'Saved · ' + baseline.name;
+    host.append(title);
+    const note = document.createElement('p');
+    note.textContent = baseline.units;
+    host.append(note);
+    ['p >10 MeV', 'p >100 MeV', 'e⁻ >1 MeV', 'n >1 MeV'].forEach((key, i) => {
+      line(key, formatFlux(baseline.values[i]));
+    });
+
+    if (baseline.dose) {
+      const dose = document.createElement('p');
+      dose.textContent = baseline.dose + ' · ' + baseline.wall;
+      host.append(dose);
+    }
+  }
+  $('sample-pin').onclick = () => {
+    if (!current) return;
+    baseline = baseline
+      ? null
+      : {
+          ...current,
+          dose: $('sample-wall').textContent ? $('sample-reading').textContent : '',
+          wall: $('sample-wall').textContent,
+        };
+    compare();
+  };
   const enabled = () => !card.hidden;
   const updateButtons = (on) => {
     for (const b of toggles) b.setAttribute('aria-pressed', String(on));
@@ -125,6 +192,9 @@ export function installSampling(app) {
     if (!keep && !app.drawer.isOpen()) app.clearPin();
     marker.hidden = true;
     leader.hidden = true;
+    baseline = current = null;
+    $('sample-base').replaceChildren();
+    compare();
     selected = null;
     last = null;
     if (resume && play && app.storm.active) app.setPlaying(true);
@@ -137,6 +207,8 @@ export function installSampling(app) {
     select(null);
   }
   function select(target) {
+    current = null;
+    compare();
     selected = target;
     drawer.classList.add('no-sample');
     if (target?.model) app.dose.invalidate();
@@ -183,17 +255,19 @@ export function installSampling(app) {
     const flux = ev.on ? (ev.average ? 'Average flux' : 'Peak flux') : 'Flux';
     text($('sample-units'), flux + ' · ' + wall + ' · cm⁻² s⁻¹');
     $('sample-flux').hidden = false;
-    for (const [id, flux] of [
-      ['p10', value],
-      ['p100', rs.integ('H', 100, 1e5)],
-      ['e', rs.integ('e-', 1, 1e5)],
-      ['n', rs.integ('n', 1, 1e5)],
-    ])
-      text($('sample-' + id), compact.format(flux));
+    const values = [value, rs.integ('H', 100, 1e5), rs.integ('e-', 1, 1e5), rs.integ('n', 1, 1e5)];
+    current = { name: selected.name, units: $('sample-units').textContent, values };
+    const max = Math.max(...values);
+    channels.forEach((id, i) => {
+      const node = $('sample-' + id);
+      text(node, formatFlux(values[i]));
+      node.parentElement.style.setProperty('--share', (max > 0 ? (100 * values[i]) / max : 0) + '%');
+    });
+    compare();
     const limit = ev.on && selected.au > 1 ? 'Storm protons held at 1 AU level' : selected.note;
     text($('sample-note'), limit);
     if (selected.value == null) {
-      if (last > 0 && value > 0)
+      if (!baseline && last > 0 && value > 0)
         text($('sample-delta'), Number((value / last).toPrecision(3)) + '× previous >10 MeV protons');
       selected.value = value;
       last = value;
@@ -256,6 +330,8 @@ export function installSampling(app) {
       if (!selected?.model) return;
       drawer.classList.add('no-sample');
       $('sample-flux').hidden = true;
+      current = null;
+      compare();
       dose('Model unavailable', '');
     },
   };

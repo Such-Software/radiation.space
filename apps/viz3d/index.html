@@ -48,6 +48,10 @@
         <span id="sample-delta"></span>
         <span id="sample-note"></span>
       </div>
+      <div id="sample-reference" hidden>
+        <button id="sample-pin" type="button" class="btn">Save comparison</button>
+        <div id="sample-base" aria-live="polite"></div>
+      </div>
       <div class="sample-actions">
         <button type="button" class="btn" id="sample-open" hidden>Dose &amp; spectra</button>
         <button type="button" class="btn" id="sample-iss" hidden>Follow ISS</button>
@@ -140,8 +144,8 @@
         <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
           <circle cx="4" cy="9" r="1.5" />
           <circle cx="9" cy="9" r="1.5" />
-          <circle cx="14" cy="9" r="1.5" />
-        </svg>
+          <circle cx="14" cy="9" r="1.5" /></svg
+        ><span>Labs &amp; more</span>
       </button>
     </div>
     <!-- the bottom of the view: the timeline, and above it a running simulated event's chip -->
@@ -233,23 +237,19 @@
       <div class="pop" id="legpop" role="dialog" aria-label="Legend" hidden></div>
       <div class="pop" id="sharepop" role="dialog" aria-labelledby="sp-title" hidden></div>
       <div class="pop" id="moremenu" role="menu" aria-label="More" hidden>
+        <!--online--><a role="menuitem" class="mm-search" href="{{root}}wiki/#find"
+          >Find a lesson or lab <span class="mm-go">↗</span></a
+        ><!--/online-->
         <button type="button" role="menuitem" data-act="tour">Take the tour<kbd>T</kbd></button>
-        <button type="button" role="menuitem" data-act="storm">
-          Watch a solar storm<span class="mm-sub">simulation</span>
-        </button>
+        <button type="button" role="menuitem" data-act="storm">Solar storm replay</button>
         <button type="button" role="menuitem" data-act="probe">Probe a point<kbd>P</kbd></button>
         <!--online-->
-        <a role="menuitem" href="{{root}}particles/"
-          >Particle primer<span class="mm-sub">interactions</span></a
-        >
-        <a role="menuitem" href="{{root}}collisions/"
-          >Cosmic ray collisions <span class="mm-sub">replay</span></a
-        >
-        <a role="menuitem" href="{{root}}lab/">Nuclear collision lab<span class="mm-sub">3D</span></a>
-        <a role="menuitem" href="{{root}}mission/">Fly to Mars <span class="mm-sub">the game</span></a>
-        <a role="menuitem" href="{{root}}explorer/"
-          >Spectrum explorer<span class="mm-go" aria-hidden="true">↗</span></a
-        >
+        <a role="menuitem" data-art="Matter" href="{{root}}particles/">Particle primer</a>
+        <a role="menuitem" data-art="ISS wall" href="{{root}}collisions/">Cosmic ray replays</a>
+        <a role="menuitem" data-art="Collision lab" href="{{root}}lab/">Collision lab</a>
+        <a role="menuitem" data-art="Silicon lab" href="{{root}}silicon/">Silicon lab</a>
+        <a role="menuitem" data-art="Spectrum explorer" href="{{root}}explorer/">Spectrum explorer</a>
+        <a role="menuitem" data-art="Fly to Mars" href="{{root}}mission/">Fly to Mars</a>
         <a role="menuitem" href="{{root}}wiki/"
           >How it works<span class="mm-go" aria-hidden="true">↗</span></a
         >

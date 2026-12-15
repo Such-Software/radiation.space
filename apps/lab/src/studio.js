@@ -124,11 +124,15 @@ export function studio(params) {
     const groups = new Map();
     for (const p of result.products) groups.set(p.group, (groups.get(p.group) || 0) + 1);
     $('species').replaceChildren();
+    const mobile = $('mobileSpecies');
+    mobile.replaceChildren(new Option('All families', ''));
     for (const [name, n] of [...groups].sort((a, b) => b[1] - a[1])) {
       const button = document.createElement('button');
       button.dataset.group = name;
       button.style.setProperty('--swatch', result.products.find((p) => p.group === name).color);
+      button.style.setProperty('--portion', (100 * n) / result.products.length + '%');
       button.textContent = (n === 1 ? name.slice(0, -1) : name) + ' ' + n;
+      mobile.add(new Option(button.textContent, name));
       button.onclick = () => {
         selected = -1;
         filter = filter === name ? '' : name;
@@ -137,6 +141,11 @@ export function studio(params) {
       };
       $('species').append(button);
     }
+    mobile.onchange = () => {
+      filter = mobile.value;
+      if (t < impact + 0.2) t = 1;
+      stop();
+    };
     previous = '';
     request();
   }
@@ -181,8 +190,6 @@ export function studio(params) {
     flight = null;
     observer = Number(frame === 'cm');
     if (chooseProduct && angle.value === 'polar' && selected < 0) {
-      selected = result.products.findIndex((p) => !filter || p.group === filter);
-      filter = '';
       t = 1;
       stop();
     }
@@ -249,9 +256,9 @@ export function studio(params) {
         '#' + (p.index + 1) + '/' + total,
         p.name,
         energy(p.kinetic) +
-          ' · ' +
+          ', ' +
           number(p.beta) +
-          'c · ' +
+          'c, ' +
           degrees(p) +
           (p.name.endsWith('*') ? ' (excited)' : ''),
       ];
@@ -263,12 +270,10 @@ export function studio(params) {
         energy(group.reduce((s, p) => s + p.kinetic, 0)) + ' combined kinetic energy.',
       ];
     }
-    if (angle.value === 'polar')
-      return ['Beam angle', total + ' products', 'Select a ray to measure its angle.'];
-    if (angle.value === 'plot')
-      return ['Energy vs angle', total + ' products', 'Select a point for details.'];
+    if (angle.value === 'polar') return ['Speed vs angle', total + ' products', 'Select a ray.'];
+    if (angle.value === 'plot') return ['Energy vs angle', total + ' products', 'Select a point.'];
     if (t < 0.47) return ['Geant4 · inelastic', total + ' products', 'Rays show outgoing velocities.'];
-    if (t < 0.76) return ['Velocity map', total + ' products', 'Rotate to see depth. Length encodes speed.'];
+    if (t < 0.76) return ['Velocity map', total + ' products', 'Rotate to see depth.'];
     return [beamName(run) + '/Al-27', total + ' products', 'Ray length shows speed.'];
   }
   function render(now) {
@@ -295,7 +300,12 @@ export function studio(params) {
     const words = narration(display);
     if (t >= impact && selected >= 0 && !flight && angle.value === 'polar') {
       const p = result.products[selected];
-      words[2] = energy(p.kinetic) + ' · ' + number(p.beta) + 'c · ' + (p.vx < 0 ? 'backward' : 'forward');
+      words[2] =
+        energy(p.kinetic) +
+        ', ' +
+        number(p.beta) +
+        'c ' +
+        (p.vx < 0 ? 'backward' : p.vx > 0 ? 'forward' : p.beta ? 'transverse' : 'at rest');
     }
     const key = words.join('|') + filter + selected;
     if (key !== previous) {
@@ -314,12 +324,26 @@ export function studio(params) {
         const lab = reaction(run.events[index], 'lab').products[selected];
         const cm = reaction(run.events[index], 'cm').products[selected];
         $('mobileAngles').textContent = 'Lab ' + degrees(lab) + ' · CM ' + degrees(cm);
-        $('labReading').textContent = energy(lab.kinetic) + ' · ' + lab.angle.toFixed(2) + '°';
-        $('cmReading').textContent = energy(cm.kinetic) + ' · ' + cm.angle.toFixed(2) + '°';
+        for (const [id, particle] of [
+          ['labReading', lab],
+          ['cmReading', cm],
+        ]) {
+          const reading = $(id);
+          reading.textContent =
+            energy(particle.kinetic) +
+            ', ' +
+            (particle.angle === null ? 'at rest' : particle.angle.toFixed(2) + '°');
+          reading.parentElement.style.setProperty('--x', 50 * (1 + particle.vx) + '%');
+          reading.parentElement.style.setProperty(
+            '--direction',
+            particle.vx < 0 ? 'var(--gold)' : 'var(--mint)',
+          );
+        }
         $('effect').textContent =
           lab.vx > 0 && cm.vx < 0 ? 'Forward (Lab), backward (CM).' : 'Same particle.';
       }
       ['tag', 'headline', 'story'].forEach((id, i) => ($(id).textContent = words[i]));
+      $('mobileSpecies').value = filter;
       for (const b of $('species').children) b.setAttribute('aria-pressed', b.dataset.group === filter);
     }
     scope.draw(display, t, selected, filter);

@@ -30,7 +30,7 @@ export const modes = {
       ['Vacuum wavelength', length(1.239841984 / r.energyEv)],
       ['interaction' in r ? 'Mean free path' : 'Absorption length', length(1 / r.alphaPerUm)],
     ],
-    note: 'Play to sweep. Green shows transmission.',
+    note: 'Green shows transmission.',
     limits:
       'Bare silicon, normal incidence. After one absorption length, 37% of the internal beam remains. From 1 keV we count scattering too.',
     sources: sweepSources.map(([, url], i) => ({
@@ -54,7 +54,7 @@ export const modes = {
       ['Interact', pct(r.interaction)],
       ['Pass unchanged', pct(r.transmission)],
     ],
-    note: 'A scattered photon can escape.',
+    note: 'Scattered photons can escape.',
     limits:
       'Gold marks the first interaction, including elastic scattering. At 128 paths, rare outcomes can disappear from the drawing. Percentages follow exponential attenuation at normal incidence.',
     sources: attenuationSources,

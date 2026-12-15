@@ -881,6 +881,7 @@ export function createChart(container, options = {}) {
       schedule('base');
       return api;
     },
+    unpin,
     highlight(bandId) {
       if (state.highlight === bandId) return api;
       state.highlight = bandId ?? null;

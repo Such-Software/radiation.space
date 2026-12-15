@@ -402,7 +402,7 @@ const wikiCss = emitHashed(
   'css',
   `${read('site/styles/tokens.css')}\n${read('site/styles/wiki.css')}`,
 );
-const wikiJs = emitHashed('wiki', 'js', read('site/scripts/wiki.js'));
+const wikiJs = emitHashed('wiki', 'js', (await bundle('site/scripts/wiki.js')).text);
 const wiki = buildWiki({ root: ROOT, site, cssHref: wikiCss, jsHref: wikiJs, sharedHead, emit, analytics });
 
 fs.cpSync(path.join(ROOT, 'site/static'), OUT, { recursive: true });

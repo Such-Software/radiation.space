@@ -108,7 +108,7 @@ function order(a) {
 
 // Use a shallow tilt for helium so all four constituents stay visible.
 // Larger nuclei rotate as a depth-sorted cluster of A spheres, Z marked +.
-function nucleus(c, x, y, radius, z, a, angle) {
+function nucleus(c, x, y, radius, z, a, angle, spread = 0) {
   glow(c, x, y, 1.6 * radius, a === 4 ? gold : a > 4 ? iris : coral, '48');
   if (a === 1) return sphere(c, x, y, radius, z ? coral : ivory, z);
   const r = radius * (a === 4 ? 0.44 : 1.07 / Math.cbrt(a));
@@ -121,13 +121,24 @@ function nucleus(c, x, y, radius, z, a, angle) {
     const up = a === 4 ? Math.sin(phi) : latitude;
     const depth = a === 4 ? 0.25 * (i % 2) : ring * Math.sin(phi);
     const proton = a === 4 ? i % 2 === 0 : order(a)[i] < z;
-    points.push({ side, up, depth, proton });
+    points.push({ side, up, depth, proton, index: i });
   }
   for (const p of points.sort((u, v) => u.depth - v.depth)) {
-    const px = x + (radius - r) * p.side;
-    const py = y + (radius - r) * p.up;
-    sphere(c, px, py, r, p.proton ? coral : ivory, +p.proton);
-    if (p.depth < 0) disk(c, px, py, r, '#07132454');
+    let px = x + (radius - r) * p.side;
+    let py = y + (radius - r) * p.up;
+    // Unpack iron into two countable arrays. Preserve the identity of
+    // every constituent through the change from nucleus to diagram.
+    if (spread) {
+      const i = order(a)[p.index] - (p.proton ? 0 : z);
+      const step = radius * 0.337;
+      const column = (i % 5) + (p.proton ? -5.25 : 1.25);
+      const row = Math.floor(i / 5) - 2.5;
+      px += (x + column * step - px) * spread;
+      py += (y + row * step - py) * spread;
+    }
+    const size = r * (1 - 0.46 * spread);
+    sphere(c, px, py, size, p.proton ? coral : ivory, +p.proton);
+    if (p.depth < 0 && spread < 0.65) disk(c, px, py, size, '#07132454');
   }
 }
 
@@ -141,6 +152,10 @@ const identity = diagram(({ c, w, h, s, label }, t, v) => {
     y = h / 2;
   const r = [43, 58, 72][v] * s;
   const beams = [8, 16, 32][v];
+  const f = v === 2 ? clamp((t - 0.32) / 0.42) : 0;
+  const spread = f * f * (3 - 2 * f);
+  c.save();
+  c.globalAlpha = 1 - spread;
   // Arrows point away from positive charge. The count is illustrative.
   glow(c, x, y, 142 * s, gold, '25');
   for (let i = 0; i < beams; i++) {
@@ -158,7 +173,8 @@ const identity = diagram(({ c, w, h, s, label }, t, v) => {
     line(c, x + start * dx, y + start * dy, x + end * dx, y + end * dy, g, 1.3 * s);
     arrow(c, x + dist * dx, y + dist * dy, angle, 7 * s, gold);
   }
-  nucleus(c, x, y, r, z, a, t * tau);
+  c.restore();
+  nucleus(c, x, y, r, z, a, t * tau, spread);
   label(symbol + '   ·   Charge +' + z, x, h * 0.105, mint);
   label(z + (z === 1 ? ' proton' : ' protons'), w * 0.29, h * 0.895, coral);
   label(a - z + ' neutrons', w * 0.71, h * 0.895, ivory);
@@ -206,7 +222,8 @@ const accelerator = diagram(({ c, w, h, s, label }, t, v) => {
     return;
   }
   const bend = v === 2;
-  const progress = bend ? t : t * (0.55 + 0.45 * t);
+  const distance = (u) => (bend ? u : u * (0.55 + 0.45 * u));
+  const progress = distance(t);
   const turn = Math.min(1.2, 2 * Math.atan((0.48 * h) / (0.84 * w)));
   const radius = (0.84 * w) / Math.sin(turn);
   const reach = (radius * (1 - Math.cos(turn))) / 2;
@@ -267,6 +284,12 @@ const accelerator = diagram(({ c, w, h, s, label }, t, v) => {
     c.strokeStyle = color;
     c.stroke();
   }
+  // Mark equal time intervals on both trajectories.
+  for (let i = 0; i < 10; i++) {
+    const [px, py] = point(distance(i / 10));
+    disk(c, px, py, 3.8 * s, '#071324');
+    disk(c, px, py, 2.5 * s, i / 10 <= t ? pearl : '#627997');
+  }
   arrow(c, ...point(1), bend ? -turn : 0, 9 * s, pearl);
   const [x, py] = point(progress);
   glow(c, x, py, 25 * s, coral);
@@ -300,11 +323,12 @@ const decay = diagram(({ c, w, h, s, label }, t, v) => {
     track(c, x, y, end, y, gold, s);
     glow(c, x + 40 * s, y, s * (16 + 56 * Math.exp(-q * 8)), gold);
     nucleus(c, end, y, 17 * s, 2, 4, t * tau);
-    label('Alpha', 0.81 * w, h * 0.78, gold);
+    label('Alpha', 0.81 * w, h * 0.16, gold);
+    label('2 p + 2 n', 0.81 * w, h * 0.84, gold);
   }
   nucleus(c, x - recoil, y, 54 * s, q ? z - 2 : z, q ? a - 4 : a, 0.33 * t);
   label(q ? daughter : parent, x, h * 0.16, mint);
-  label('Inside the solid', w / 2, h * 0.9);
+  label((q ? z - 2 : z) + ' p + ' + (q ? a - z - 2 : a - z) + ' n', x, h * 0.84, ivory);
 });
 
 const stopping = diagram(({ c, w, h, s, label }, t, v) => {
@@ -359,20 +383,32 @@ const stopping = diagram(({ c, w, h, s, label }, t, v) => {
   label('Proton in water', w / 2, h * 0.1, coral);
   line(c, x0, base, w * 0.93, base, pearl + 'b0');
   arrow(c, w * 0.93, base, 0, 7 * s, pearl);
-  c.beginPath();
-  for (let i = 0; i <= 140; i++) {
-    const u = (i * 1.06) / 140;
+  const curveY = (u) => {
     const height =
       (0.24 + 0.18 * u ** 2 + 0.63 * Math.exp(-(((u - 0.974) / 0.042) ** 2))) *
       (1 - clamp((u - 0.985) / 0.055));
-    c.lineTo(x0 + u * length, base - height * 0.19 * h);
+    return base - height * 0.19 * h;
+  };
+  for (const active of [false, true]) {
+    c.beginPath();
+    const span = active ? length : (v === 1 ? 0.8 : 0.47) * w;
+    for (let i = 0; i <= 140; i++) {
+      const u = (i * 1.06) / 140;
+      c.lineTo(x0 + u * span, curveY(u));
+    }
+    c.strokeStyle = active ? mint : pearl + '92';
+    c.setLineDash(active ? [] : [4 * s, 4 * s]);
+    c.lineWidth = (active ? 2 : 1.4) * s;
+    c.stroke();
+    if (active) {
+      c.lineTo(x0, base);
+      c.fillStyle = mint + '24';
+      c.fill();
+    }
   }
-  c.strokeStyle = mint;
-  c.lineWidth = 2 * s;
-  c.stroke();
-  c.lineTo(x0, base);
-  c.fillStyle = mint + '24';
-  c.fill();
+  line(c, end, y + 8 * s, end, curveY(f), coral + 'aa', 1.5 * s);
+  glow(c, end, curveY(f), 13 * s, coral);
+  disk(c, end, curveY(f), 4 * s, coral);
   label('Beam dose', w * 0.22, h * 0.62, mint);
   label('Depth', w * 0.84, h * 0.89);
 });
@@ -438,7 +474,7 @@ const fragments = diagram(({ c, w, h, s, label }, t, v) => {
   }
   const split = hit && q > 0;
   nucleus(c, end, beamY, 24 * s, split ? 25 : 26, split ? 54 : 56, t * 1.5);
-  label('Iron-56', w * 0.19, h * 0.13, iris);
+  label(split ? 'Fe-56  →  Mn-54 + p + n' : 'Iron-56', split ? w / 2 : w * 0.19, h * 0.13, iris);
   label('Aluminum', w * 0.39, h * 0.88, blue);
 });
 
@@ -449,7 +485,7 @@ export const ions = [
     short: 'Protons',
     body: 'A proton is a particle with one positive charge. Every atomic nucleus contains protons.',
     detail:
-      'These are bare nuclei with no surrounding electrons. Neutrons add mass without changing the charge. The 56 in iron-56 counts protons and neutrons together, including those hidden behind others here. The arrows show which way a nearby positive charge would be pushed.',
+      'These are bare nuclei with no surrounding electrons. Neutrons add mass without changing the charge. The 56 in iron-56 counts protons and neutrons together. We sort them into rows of five so you can count them. The arrows show which way a nearby positive charge would be pushed.',
     refs: [
       ['DOE nuclei', 'https://www.energy.gov/science/doe-explainsnuclei'],
       ['EPA radiation basics', 'https://www.epa.gov/radiation/radiation-basics'],
@@ -460,7 +496,7 @@ export const ions = [
     caption: [
       'One proton forms the nucleus of hydrogen-1.',
       'An alpha particle is a helium-4 nucleus.',
-      'This heavy ion carries 26 positive charges.',
+      'Count 26 protons and 30 neutrons.',
     ],
     draw: identity,
   },
@@ -470,7 +506,7 @@ export const ions = [
     short: 'Beams',
     body: 'Accelerators use electric fields to speed up particles and magnets to steer them.',
     detail:
-      'An ion source can supply protons by removing one electron from each hydrogen-1 atom. For an alpha beam, it strips both electrons from each helium-4 atom. Timed electric fields push the particles forward. Crosses mark a magnetic field pointing into the screen.',
+      'An ion source can supply protons by removing one electron from each hydrogen-1 atom. For an alpha beam, it strips both electrons from each helium-4 atom. Timed electric fields push the particles forward. Dots mark equal time steps. Crosses mark a magnetic field pointing into the screen.',
     refs: [
       ['CERN accelerators', 'https://home.cern/science/accelerators/how-accelerator-works'],
       ['NIST helium', 'https://physics.nist.gov/PhysRefData/Handbook/Tables/heliumtable1.htm'],
@@ -479,8 +515,8 @@ export const ions = [
     variants: ['Source', 'Boost', 'Steer'],
     caption: [
       'Remove one electron for protons, two for alphas.',
-      'Each electric push adds energy.',
-      'A magnet changes the direction of travel.',
+      'Equal time steps cover more distance.',
+      'The path bends. Dot spacing stays constant.',
     ],
     draw: accelerator,
   },
@@ -502,6 +538,7 @@ export const ions = [
     ],
     variants: ['Am-241', 'Th-232', 'Po-210'],
     caption: decays.map(([parent, daughter]) => parent + ' becomes ' + daughter.toLowerCase() + '.'),
+    before: (t) => t <= 0.23 && 'Count the protons and neutrons before decay.',
     draw: decay,
   },
   {
@@ -510,7 +547,7 @@ export const ions = [
     short: 'Stopping',
     body: 'A proton loses energy as it knocks electrons loose.',
     detail:
-      'A slowing proton generally leaves more energy per unit distance near the end of its path. Across a beam of similar protons this produces a dose maximum called the Bragg peak. The curves illustrate the trend in water. They have no numerical scale.',
+      'A slowing proton generally leaves more energy per unit distance near the end of its path. Across a beam of similar protons this produces a dose maximum called the Bragg peak. The dashed line shows the other beam energy. Both curves are schematic.',
     refs: [
       ['Brookhaven Bragg curves', 'https://www.bnl.gov/nsrl/userguide/bragg-curves-and-peaks.php'],
       ['NIST stopping powers', 'https://physics.nist.gov/PhysRefData/Star/Text/intro.html'],
@@ -521,6 +558,10 @@ export const ions = [
       'Dose peaks near the track’s end.',
       'More energy moves the peak deeper.',
     ],
+    before: (t, v) =>
+      v
+        ? t < 0.48 && 'Track the proton’s depth on the curve.'
+        : t < 0.45 && 'The electron is bound to hydrogen.',
     draw: stopping,
   },
   {
@@ -544,6 +585,7 @@ export const ions = [
       'Iron can also pass intact while knocking electrons loose.',
       'Greater charge leaves denser ionization at the same speed.',
     ],
+    before: (t, v) => v !== 2 && t <= 0.42 && 'Will the iron nucleus stay intact?',
     draw: fragments,
   },
 ];

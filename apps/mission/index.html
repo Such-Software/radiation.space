@@ -15,7 +15,6 @@
     <main id="screens">
       <!-- Title -->
       <section id="title" class="screen" aria-labelledby="t-h">
-        <canvas id="title-bg" aria-hidden="true"></canvas>
         <div class="title-in">
           <!--online-->
           <nav class="sitelinks" aria-label="Site">
@@ -26,9 +25,12 @@
           <p class="kicker">radiation.space</p>
           <h1 id="t-h">Fly to Mars</h1>
           <p class="lede">
-            Fly through a steady rain of cosmic rays. Get your crew under cover when the Sun sends a storm of
-            protons.
+            Choose a route through a steady rain of cosmic rays. Shelter your crew when a solar storm hits.
           </p>
+          <figure class="transfer">
+            <canvas id="title-bg" aria-hidden="true"></canvas>
+            <figcaption><span>Earth to Mars · Economy</span><span id="flight-day"></span></figcaption>
+          </figure>
           <p id="challenge" class="challenge" hidden></p>
           <div class="cta">
             <button id="go-now" class="btn big acc">Launch now</button>

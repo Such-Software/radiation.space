@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chartSpec, COMP, TABS } from '../src/spectrum.js';
-import { leadingSource, particles, sources } from '../src/guide.js';
+import { energySamples, leadingSource, particles, sources } from '../src/guide.js';
 import { issQuiet, issFluence } from './scenarios.js';
 
 test('Every source and particle has a plain-language guide', () => {
@@ -33,4 +33,21 @@ test('Solar event fluence never inflates a rate or enters its denominator', () =
   assert.equal(event.unit, 'fluence');
   assert.equal(event.id, 'sep');
   assert.equal(event.share, 1);
+});
+
+test('Energy slider follows the zoom and its color bands partition one unit group', () => {
+  const spec = chartSpec(issFluence(), 'H', { fluence: true });
+  const hidden = new Set(['trapped']);
+  const samples = energySamples(spec, hidden, [10, 1000]);
+  assert.ok(samples.length > 1);
+  assert.equal(samples[0], 10);
+  assert.equal(samples.at(-1), 1000);
+  for (const x of samples) {
+    const lead = leadingSource(spec, hidden, x);
+    assert.equal(lead.x, x);
+    assert.equal(lead.parts[0].id, lead.id);
+    assert.ok(lead.parts.every(({ id }) => !['total', 'trapped', 'sep'].includes(id)));
+    assert.ok(Math.abs(lead.parts.reduce((sum, p) => sum + p.share, 0) - 1) < 1e-10);
+  }
+  assert.deepEqual(energySamples(spec, new Set(spec.series.map((s) => s.id))), []);
 });

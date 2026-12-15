@@ -1,3 +1,4 @@
+import { energies } from '../../particles/src/attenuation.js';
 import { probePosition } from '../../particles/src/guide/wafer.js';
 import { spoken, fmtEnergy } from '../../particles/src/sweep.js';
 import { modes, inputs, fullDeposit } from './models.js';
@@ -19,6 +20,25 @@ function url() {
   if (!film && location.protocol !== 'file:')
     history.replaceState(null, '', '?' + new URLSearchParams({ mode, ...p, t: u.toFixed(4) }));
 }
+function runChoice() {
+  const button = $('compare-run');
+  button.hidden = mode !== 'sweep' && mode !== 'beam';
+  if (button.hidden) return;
+  const keV = mode === 'beam' ? p.energyKeV : r.energyEv / 1000;
+  const energy = energies.reduce((best, next) =>
+    Math.abs(Math.log(next / keV)) < Math.abs(Math.log(best / keV)) ? next : best,
+  );
+  button.dataset.energy = energy;
+  const label = mode === 'beam' ? 'Compare Geant4 (300 µm)' : 'Compare Geant4 · ' + energy + ' keV · 300 µm';
+  if (button.textContent !== label) button.textContent = label;
+}
+$('compare-run').onclick = () => {
+  const energyKeV = Number($('compare-run').dataset.energy);
+  $('mode').value = 'deposits';
+  choose(false, { energyKeV });
+  $('mode').focus();
+  document.querySelector('section').scrollIntoView({ block: 'nearest' });
+};
 function draw() {
   if (mode === 'sweep') {
     r = model.calculate({ ...p, t: u });
@@ -31,6 +51,7 @@ function draw() {
     }
     canvas.setAttribute('aria-label', spoken(r) + '. ' + rows.flat().join(' '));
   }
+  runChoice();
   $('time').value = Math.round(u * 1000);
   $('elapsed').textContent =
     mode === 'sweep'

@@ -50,6 +50,17 @@ export const particles = {
 
 // All curves share the same sorted energy grid. Never count Total as a source or
 // divide a rate by an event fluence. The readout compares only enabled source lines.
+export function energySamples(spec, hidden, domain = spec.x.domain) {
+  const lines = spec.series.filter((s) => !hidden.has(s.id) && s.role !== 'total');
+  if (!lines.length) return [];
+  return lines[0].x.filter(
+    (e, i) =>
+      e >= domain[0] &&
+      e <= domain[1] &&
+      lines.some((s) => s.y[i] > (spec.units[s.unit].floor ?? spec.floor)),
+  );
+}
+
 export function leadingSource(spec, hidden, x, domain = spec.x.domain) {
   const lines = spec.series.filter((s) => !hidden.has(s.id) && s.role !== 'total');
   if (!lines.length) return null;
@@ -63,7 +74,14 @@ export function leadingSource(spec, hidden, x, domain = spec.x.domain) {
   const active = lines.filter((s) => s.y[i] > (spec.units[s.unit].floor ?? spec.floor));
   const rates = active.filter((s) => s.unit === 'rate');
   const group = rates.length ? rates : active;
-  const lead = group.reduce((a, b) => (a.y[i] >= b.y[i] ? a : b));
+  group.sort((a, b) => b.y[i] - a.y[i]);
+  const lead = group[0];
   const sum = group.reduce((n, s) => n + s.y[i], 0);
-  return { id: lead.id, x: grid[i], share: lead.y[i] / sum, unit: lead.unit };
+  return {
+    id: lead.id,
+    x: grid[i],
+    share: lead.y[i] / sum,
+    unit: lead.unit,
+    parts: group.map((s) => ({ id: s.id, label: s.label, share: s.y[i] / sum })),
+  };
 }

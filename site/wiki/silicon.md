@@ -58,6 +58,11 @@ photon or escaping electron can carry away energy. The display uses 128
 equally weighted paths and can omit rare outcomes. We calculate the
 percentages directly from the exponential law.
 
+The **Geant4** button opens the closest available run on a logarithmic energy scale.
+The label gives the actual beam energy and the fixed 300 µm thickness. The runs span
+10 keV to 1 MeV. Selecting the button outside that interval changes the beam energy
+to the nearest endpoint. The histogram describes that run only.
+
 ## Energy deposited in silicon
 
 [Follow 100 keV photons](../silicon/?mode=deposits&energyKeV=100).

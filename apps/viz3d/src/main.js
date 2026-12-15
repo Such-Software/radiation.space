@@ -1,3 +1,4 @@
+import { emblem } from '../../particles/src/guide/tiles.js';
 /**
  * The 3D explorer, wired together. Each module installs itself on the app context (app.js) in the
  * order the scene and the interface are built, the boot (boot.js) acts on the decoded address, the
@@ -189,3 +190,5 @@ offerHook(st, () => ({
   flight: !!app.flight,
   tier: app.tier,
 }));
+
+for (const link of document.querySelectorAll('#moremenu [data-art]')) link.prepend(emblem(link.dataset.art));

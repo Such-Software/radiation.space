@@ -3,7 +3,7 @@ title: Using the explorers
 nav: Using the explorers
 summary: A reproducible comparison of orbit averages, point samples and energy spectra, with controls and offline files.
 status: draft
-updated: 2026-12-13
+updated: 2026-12-15
 ---
 
 ## Orbit average and point sample
@@ -13,12 +13,15 @@ it. The difference matters most where the orbit crosses the [South Atlantic Anom
 Here we vary the sampling location while keeping the radiation and shielding settings fixed.
 
 1. [Follow the ISS](../?v=2&f=iss) and select **Probe**. The spacecraft marker gives
-   the reference orbit average. Record the time and the proton flux above 10 MeV.
+   the reference orbit average. Open **Dose & spectra** and choose **Save reading**.
 2. Select nearby space to place the marker at one location. Read the same threshold
    again. Moving the marker changes the local magnetic field and can change the
    contribution from trapped protons.
-3. Open **Dose & spectra** to retain the panel while sampling. Record the wall setting
-   separately on each tab. **Done** returns to navigation.
+3. Read each ratio as the current flux divided by the saved flux at the same threshold.
+   The bars scale to the largest current flux. The two proton thresholds overlap.
+   Adding those rows would count the higher-energy protons twice.
+4. Check the shielding recorded for each flux and dose. The dose calculation can use a different
+   wall from the flux calculation. **Clear comparison** removes the reference. **Done** ends the session.
 
 The **Dose** tab integrates the estimated crew dose equivalent over the selected duration.
 Under steady conditions, doubling the duration doubles the dose. The **Spectra** tab

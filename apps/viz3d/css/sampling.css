@@ -312,3 +312,80 @@ body.sampling[data-right] #sample-marker {
     right: 400px;
   }
 }
+#sample-reference {
+  display: none;
+}
+#drawer #sample-reference:not([hidden]) {
+  display: block;
+  margin: 8px 0;
+}
+#sample-pin {
+  min-height: 48px;
+  width: 100%;
+  font-size: 15px;
+  color: #85f5d8;
+  background: #0f2932;
+  border: 1px solid #305462;
+  border-radius: 10px;
+}
+#sample-base:not(:empty) {
+  background: #0e1b28;
+  padding: 12px;
+  border-radius: 12px;
+  margin-top: 8px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+#sample-base strong {
+  color: #a7cfef;
+}
+#sample-base div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  line-height: 1.6;
+}
+#sample-base b {
+  color: #77f1d2;
+}
+#sample-base p {
+  margin: 6px 0;
+  font-size: 14px;
+}
+#sample-flux div:not(#sample-units) {
+  background: linear-gradient(90deg, #1d78615e var(--share, 0%), transparent var(--share, 0%));
+  border-radius: 3px;
+  margin: 2px 0;
+  padding: 2px 4px;
+}
+#sample-flux div:nth-child(4) {
+  background: linear-gradient(90deg, #3673aa55 var(--share), transparent var(--share));
+}
+#sample-flux div:nth-child(5) {
+  background: linear-gradient(90deg, #8164bc55 var(--share), transparent var(--share));
+}
+#probe-mode .sample-actions .btn {
+  min-height: 48px;
+}
+@media (max-height: 640px) {
+  body > #probe-mode {
+    max-height: calc(100dvh - 160px);
+    overflow: auto;
+  }
+}
+#sample-flux div:not(#sample-units) {
+  flex-wrap: wrap;
+  column-gap: 6px;
+}
+#sample-flux b {
+  margin-left: auto;
+}
+#sample-flux small {
+  color: #97fadd;
+  font-size: 14px;
+  font-weight: 600;
+}
+#sample-delta:not(:empty) {
+  font-size: 14px;
+  color: #91f8db;
+}

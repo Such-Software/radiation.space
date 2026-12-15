@@ -46,7 +46,21 @@ export function emblem(kind) {
     c.arc(x, y, r, 0, Math.PI * 2);
     c.stroke();
   };
-  if (kind === 'Matter') {
+  if (kind === 'Earth orbit' || kind === 'Fly to Mars') {
+    const mars = kind === 'Fly to Mars';
+    glow(c, 48, 32, 32, mars ? red : blue, '70');
+    bead(c, 48, 32, 18, mars ? '#ec8968' : '#55a2e8');
+    c.save();
+    c.translate(48, 32);
+    c.rotate(-0.42);
+    c.strokeStyle = mint;
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.ellipse(0, 0, 37, 11, 0, -0.57, Math.PI + 0.57);
+    c.stroke();
+    bead(c, 32, 5, 3, mint);
+    c.restore();
+  } else if (kind === 'Matter') {
     for (let i = 0; i < 400; i++) {
       const a = i * 2.4,
         r = 28 * Math.sqrt(i / 400);
@@ -121,7 +135,7 @@ export function emblem(kind) {
     core(65, 38, 10);
     ray(3, 25, 18, 25, mint);
     ray(90, 38, 78, 38, violet);
-  } else if (kind === 'Air shower' || kind === 'ISS wall') {
+  } else if (kind === 'Cosmic ray collisions' || kind === 'Air shower' || kind === 'ISS wall') {
     ray(45, 0, 45, 20, red);
     if (kind === 'ISS wall') line(7, 19, 89, 19, '#86a5c7', 4);
     for (let i = 0; i < 9; i++) ray(45, 20, 13 + 8 * i, 51 + 8 * Math.cos(i * 4), [mint, blue, gold][i % 3]);

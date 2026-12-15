@@ -1014,3 +1014,39 @@ main[inert] {
   margin-top: 10px;
   color: var(--mint);
 }
+#arrivals {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+#arrivals button {
+  display: grid;
+  grid-template-columns: 7em 1fr 2em;
+  gap: 8px;
+  margin: 0;
+  padding: 0 10px;
+  text-align: left;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#arrivals b {
+  text-align: right;
+}
+#arrivals span {
+  height: 9px;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--ink) var(--share), #253447 var(--share));
+}
+#trackHead {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  box-shadow:
+    0 0 0 1px #000,
+    inset 0 0 0 1px #000,
+    0 0 14px currentColor;
+  pointer-events: none;
+}

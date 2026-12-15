@@ -72,7 +72,7 @@ input {
   border: 1px solid var(--line);
   border-radius: 9px;
   min-width: 0;
-  min-height: 44px;
+  min-height: 48px;
   padding: 8px 12px;
 }
 button,
@@ -120,7 +120,7 @@ select:hover {
   color: var(--ink-2);
   font-size: 15px;
   text-decoration: none;
-  line-height: 44px;
+  line-height: 48px;
 }
 .sitelinks a:hover,
 .jump:hover {
@@ -182,13 +182,14 @@ details,
   margin: 4px 0 16px;
 }
 #chart {
+  --chart-band: rgba(144, 193, 255, 0.36);
   --rsc-height: clamp(300px, 45vh, 620px);
 }
 #chart .rsc-legend {
   font-size: 14px;
 }
 #chart .rsc-li {
-  min-height: 44px;
+  min-height: 48px;
 }
 #chart-menu .rsc-menu-btn {
   width: 44px;
@@ -215,22 +216,49 @@ details,
 #source-share {
   font-variant-numeric: tabular-nums;
 }
-.meter {
-  height: 3px;
-  background: var(--line);
-  margin: 10px 0;
+.probe:not([hidden]) {
+  display: grid;
+  grid-template-columns: auto minmax(80px, 1fr) 9em;
+  align-items: center;
+  gap: 14px;
+  font-size: 16px;
+  margin: -8px 0 6px;
 }
-.meter::before {
+#probe {
+  accent-color: var(--source);
+}
+#probe-value {
+  text-align: right;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.meter {
+  display: flex;
+  height: 8px;
+  margin: 10px 0;
+  overflow: hidden;
+  border-radius: 6px;
+}
+#other-sources:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+#other-sources span::before {
   content: '';
-  display: block;
-  height: 100%;
-  background: var(--source);
-  transform: scaleX(var(--share));
-  transform-origin: left;
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  background: var(--dot);
+  border-radius: 50%;
 }
 #source-note,
 #particle-note {
-  font-size: 15px;
+  font-size: 16px;
 }
 #particle-note,
 details p,
@@ -255,7 +283,7 @@ details p,
   overflow: auto;
 }
 .seg {
-  gap: 4px;
+  gap: 8px;
   background: var(--bg);
   border-radius: 10px;
   padding: 4px;
@@ -274,6 +302,7 @@ details p,
 }
 label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   font-size: 14px;
   color: var(--ink-2);
@@ -306,7 +335,7 @@ input[type='checkbox'] {
   flex-shrink: 0;
 }
 .check {
-  min-height: 44px;
+  min-height: 48px;
   cursor: pointer;
 }
 fieldset {
@@ -419,9 +448,6 @@ details p,
   padding: 0 20px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .meter::before {
-    transition: transform 100ms ease-out;
-  }
   html {
     scroll-behavior: smooth;
   }
@@ -498,6 +524,17 @@ details p,
     font-size: 14px;
     margin-bottom: 8px;
   }
+  .probe:not([hidden]) {
+    grid-template-columns: 1fr auto;
+    gap: 0 8px;
+    margin-top: 0;
+    font-size: 15px;
+  }
+  #probe {
+    grid-row: 2;
+    grid-column: 1/-1;
+    margin: 0;
+  }
   #guide {
     padding: 12px;
   }
@@ -530,7 +567,7 @@ details p,
 table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 12.5px;
+  font-size: 14px;
 }
 th,
 td {
@@ -547,7 +584,7 @@ td:first-child,
 th {
   font-weight: 600;
   color: var(--ink-2);
-  font-size: 11.5px;
+  font-size: 14px;
 }
 td {
   font-family: var(--font-mono);

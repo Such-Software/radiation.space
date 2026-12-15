@@ -1,0 +1,94 @@
+// These are conditional outcomes, never interaction probabilities.
+// H and He use rounded ground-state energies and omit atomic recoil.
+import { compton, pair, photoelectric } from '../photon.js';
+const heliumEV = [25, 50, 3];
+export const hydrogenEV = [10.2, 15, 4];
+const photonKeV = 2000;
+export const scattering = compton(photonKeV, 42);
+const ejection = photoelectric(photonKeV);
+const conversion = pair(photonKeV);
+
+export function energyBudget(id, v) {
+  if (id === 'interactions') {
+    const portions = [
+      [
+        ['Vacancy', ejection.bindingKeV],
+        ['Electron', ejection.electronKeV],
+      ],
+      [
+        ['Photon', scattering.photonKeV],
+        ['Electron', scattering.electronKeV],
+      ],
+      [
+        ['Rest energy', conversion.restKeV],
+        ['Motion', conversion.kineticKeV],
+      ],
+    ][v];
+    return { unit: 'keV', incoming: photonKeV, portions };
+  }
+  if (id !== 'ionization' && id !== 'ultraviolet') throw new RangeError('No energy budget for ' + id);
+  const helium = id === 'ionization';
+  const incoming = (helium ? heliumEV : hydrogenEV)[v];
+  const threshold = helium ? 24.6 : 13.6;
+  const portions =
+    v === 2
+      ? [['Photon passes', incoming]]
+      : incoming < threshold
+        ? [['Excitation', incoming]]
+        : [
+            ['Ionization', threshold],
+            ['Electron', incoming - threshold],
+          ];
+  return { unit: 'eV', incoming, portions };
+}
+
+const tones = { Photon: '#88f7d5', Electron: '#89c9ff', 'Rest energy': '#c4abff', Motion: '#88f7d5' };
+function amount(value, unit) {
+  const decimals = unit === 'eV' ? 1 : 2;
+  return Number(value.toFixed(decimals)) + ' ' + unit;
+}
+export function describeBudget(id, v) {
+  const { incoming, unit, portions } = energyBudget(id, v);
+  return (
+    amount(incoming, unit) +
+    ' in. ' +
+    portions.map(([name, value]) => name + ' ' + amount(value, unit)).join(', ') +
+    '.'
+  );
+}
+
+// Keep the same ruler across the collision. The incoming photon occupies
+// the full span before the energy is partitioned. Never widen a small share.
+export function withBudget(id, draw, hit) {
+  return (c, w, h, t, v) => {
+    const size = Math.max(14, Math.min(23, w / 29, h / 18));
+    const strip = Math.max(size * 3.5, h * 0.16);
+    draw(c, w, h - strip, t, v);
+    const { unit, incoming, portions } = energyBudget(id, v);
+    const parts = t < hit ? [['Photon', incoming]] : portions;
+    const start = 0.065 * w,
+      span = 0.87 * w,
+      y = h - strip * 0.85;
+    c.save();
+    c.font = '600 ' + size + 'px "IBM Plex Sans", sans-serif';
+    c.textBaseline = 'middle';
+    const twoLines =
+      parts.length === 2 &&
+      parts.some(([name, value]) => c.measureText(name + ' ' + amount(value, unit)).width > span / 2 - 4);
+    let x = start;
+    for (const [i, [name, value]] of parts.entries()) {
+      const width = (span * value) / incoming;
+      c.fillStyle = tones[name] ?? (name === 'Photon passes' ? '#88f7d5' : '#ffd283');
+      c.fillRect(x, y, width, size * 0.44);
+      c.textAlign = parts.length === 1 ? 'center' : i ? 'right' : 'left';
+      const labelX = parts.length === 1 ? w / 2 : i ? w - start : start;
+      const text = name + ' ' + amount(value, unit);
+      if (twoLines) {
+        c.fillText(name, labelX, y + size * 1.15);
+        c.fillText(amount(value, unit), labelX, y + size * 2.3);
+      } else c.fillText(text, labelX, y + size * 1.55);
+      x += width;
+    }
+    c.restore();
+  };
+}

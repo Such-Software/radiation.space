@@ -3,6 +3,7 @@ import test from 'node:test';
 import { lessons } from '../src/guide/index.js';
 import { spectrum, spectrumReading } from '../src/guide/radiation.js';
 import { waterReading } from '../src/guide/water.js';
+import { energyBudget } from '../src/guide/energy.js';
 
 test('lesson links are unique and every comparison has a caption and references', () => {
   assert.equal(new Set(lessons.map((l) => l.id)).size, lessons.length);
@@ -29,4 +30,31 @@ test('the water slider samples seven matched energies without extrapolation', ()
     assert.ok(row.iron > row.alpha && row.alpha > row.proton && row.proton > 0);
   }
   assert.ok(Math.abs(waterReading(0.5).proton - 0.725) < 0.001);
+});
+
+test('every photon budget accounts for the full incoming energy', () => {
+  for (const id of ['ionization', 'ultraviolet', 'interactions']) {
+    const lesson = lessons.find((l) => l.id === id);
+    for (const v of lesson.variants.keys()) {
+      const { incoming, unit, portions } = energyBudget(id, v);
+      assert.equal(unit, id === 'interactions' ? 'keV' : 'eV');
+      assert.ok(portions.every(([, value]) => value > 0));
+      assert.ok(Math.abs(portions.reduce((sum, [, value]) => sum + value, 0) - incoming) < 1e-9);
+      assert.ok(lesson.describe(v).includes(unit));
+    }
+  }
+  assert.equal(energyBudget('ultraviolet', 0).portions[0][0], 'Excitation');
+  assert.ok(Math.abs(energyBudget('ionization', 0).portions[1][1] - 0.4) < 1e-10);
+  assert.deepEqual(energyBudget('ionization', 2).portions, [['Photon passes', 3]]);
+  assert.ok(Math.abs(energyBudget('interactions', 1).portions[0][1] - 997.35) < 0.005);
+  assert.throws(() => energyBudget('atom', 0), RangeError);
+});
+
+test('scrub cues resolve to the final explanation for every lesson poster', () => {
+  for (const item of lessons.filter((l) => l.before)) {
+    for (const v of item.variants.keys()) {
+      assert.ok(!item.before(0.76, v), item.id);
+      assert.ok(!item.before(1, v), item.id);
+    }
+  }
 });

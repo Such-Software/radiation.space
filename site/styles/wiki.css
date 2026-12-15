@@ -456,3 +456,261 @@ footer a {
 footer a:hover {
   color: var(--ink);
 }
+
+/* Live figures and the shared lesson directory */
+body {
+  background:
+    radial-gradient(ellipse at top, #102234, transparent 650px) no-repeat,
+    #070e16;
+}
+.top {
+  background: #070e16ee;
+}
+.top nav {
+  gap: 8px;
+  align-items: center;
+}
+.top nav a,
+.top button,
+#finder button,
+.inspect button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 12px;
+  font: 600 15px var(--font-sans);
+  border-radius: 12px;
+}
+.top button,
+#finder button,
+.inspect button {
+  border: 1px solid #33546a;
+  background: #0f2333;
+  color: #83f6d7;
+  cursor: pointer;
+}
+.top nav a[aria-current] {
+  color: #86f9d5;
+  background: #11312f;
+}
+#search:before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  margin-right: 7px;
+  background:
+    radial-gradient(circle at 41% 41%, transparent 4px, currentColor 4px 5.5px, transparent 6px),
+    linear-gradient(45deg, transparent 40%, currentColor 40% 60%, transparent 60%) bottom right/6px 6px
+      no-repeat;
+}
+:focus-visible {
+  outline: 2px solid #ffc564;
+  outline-offset: 2px;
+}
+html {
+  scroll-padding-top: 88px;
+}
+.navtitle {
+  font-size: 14px;
+  color: #84d6ce;
+}
+.navgroup a,
+.toc a {
+  padding: 10px 12px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+}
+.navgroup a + a,
+.toc a + a {
+  margin-top: 8px;
+}
+.side,
+.toc {
+  top: 86px;
+  max-height: calc(100dvh - 100px);
+  scrollbar-width: thin;
+  scrollbar-color: #305064 transparent;
+}
+.toc {
+  font-size: 15px;
+}
+h1 {
+  font-size: clamp(32px, 3.3vw, 52px);
+  letter-spacing: -0.035em;
+}
+main {
+  font-size: 17px;
+}
+main h2 {
+  font-size: clamp(23px, 2vw, 32px);
+}
+#activity:not(:empty) {
+  border-radius: 20px;
+  border: 1px solid #25405a;
+  background: radial-gradient(ellipse at center, #11283f, #080f19);
+  margin: 20px 0 26px;
+  padding: 8px;
+}
+#activity > canvas {
+  width: 100%;
+  height: clamp(265px, 35vw, 390px);
+  display: block;
+}
+.route {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 10px 14px;
+  color: #ebf7ff;
+  text-decoration: none;
+  line-height: 1.25;
+  border-radius: 12px;
+}
+.route small {
+  display: block;
+  color: #80ecd0;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.route strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+.route span:last-child {
+  font-size: 22px;
+  color: #82f1d9;
+  margin-left: auto;
+}
+.route .emblem {
+  width: 72px;
+  height: 48px;
+  flex: none;
+}
+.route:hover,
+.route:focus-visible {
+  background: #173348;
+}
+.outcome {
+  padding: 8px 14px;
+  color: #ffda93;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.inspect {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px;
+}
+.inspect input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  accent-color: #74edd1;
+  cursor: pointer;
+}
+#finder {
+  padding: 18px;
+  border-radius: 20px;
+  background: #0b1420;
+  border: 1px solid #36516d;
+  color: #eef7ff;
+  width: min(620px, 96vw);
+  max-width: 96vw;
+  max-height: 90dvh;
+}
+#finder[open] {
+  display: flex;
+  flex-direction: column;
+}
+#finder::backdrop {
+  background: #020913df;
+  backdrop-filter: blur(6px);
+}
+body:has(#finder[open]) {
+  overflow: hidden;
+}
+#finder form {
+  display: flex;
+  gap: 10px;
+}
+#finder input {
+  width: 100%;
+  min-width: 0;
+  padding: 0 12px;
+  color: #f3faff;
+  background: #060e18;
+  border: 1px solid #31516b;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 16px;
+}
+#finder button {
+  font-size: 22px;
+}
+#found {
+  padding: 8px 4px;
+  color: #bfd2ea;
+}
+#matches {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  scrollbar-width: thin;
+}
+#matches .route {
+  margin-bottom: 8px;
+  background-color: #102030;
+}
+#matches .route:hover {
+  background: #19364f;
+}
+@media (max-width: 820px) {
+  .side {
+    max-height: none;
+  }
+  .top nav a,
+  #search {
+    padding: 0 8px;
+  }
+  .top {
+    padding: 6px 10px;
+  }
+  .shell {
+    padding: 12px;
+  }
+  .side > summary {
+    min-height: 48px;
+  }
+  .route {
+    padding: 10px;
+    gap: 8px;
+  }
+  .route .emblem {
+    width: 54px;
+    height: 36px;
+  }
+  #finder {
+    padding: 12px;
+  }
+  .route strong {
+    font-size: 16px;
+  }
+}
+@media (max-width: 370px) {
+  #search:before {
+    display: none;
+  }
+  .top nav a,
+  #search {
+    padding: 0 5px;
+  }
+  .route .emblem {
+    width: 42px;
+    height: 28px;
+  }
+}

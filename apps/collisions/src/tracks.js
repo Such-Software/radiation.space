@@ -52,16 +52,20 @@ export const examples = {
   wall: [323, 326, 340, 343],
   atmosphere: [17, 5449, 5450, 5900, 5901, 5917, 5918],
 };
-export function entries(event) {
+export function cabinEntries(event) {
   const bottom = -event.wall.thicknessM / 2;
   return event.tracks
-    .flatMap(({ points }) => {
+    .flatMap((track) => {
+      const { points } = track;
       for (let i = 1; i < points.length; i++) {
         const [t, , y] = points[i - 1],
           [end, , Y] = points[i];
-        if (y >= bottom && Y < bottom) return [t + ((end - t) * (bottom - y)) / (Y - y)];
+        if (y >= bottom && Y < bottom) return [{ track, time: t + ((end - t) * (bottom - y)) / (Y - y) }];
       }
       return [];
     })
-    .sort((a, b) => a - b);
+    .sort((a, b) => a.time - b.time);
+}
+export function entries(event) {
+  return cabinEntries(event).map((entry) => entry.time);
 }

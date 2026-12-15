@@ -20,6 +20,7 @@
         aria-label="Three-dimensional particle tracks. Drag to orbit, scroll or pinch to zoom. Tap a track for its history."
         tabindex="0"
       ></canvas>
+      <div id="trackHead" aria-hidden="true" hidden></div>
       <header>
         <!--online-->
         <a id="home" href="{{root}}" aria-label="Return to radiation.space"
@@ -152,6 +153,7 @@
         </div>
       </div>
       <p id="lessonDetail"></p>
+      <div id="arrivals" hidden></div>
       <div id="follow"></div>
       <!--online-->
       <a id="toLab" hidden href="{{root}}lab/?mode=geometry">Vary the impact parameter ↗</a>

@@ -1,8 +1,28 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { colors, counts, entries, examples, family, started } from '../src/tracks.js';
+import { cabinEntries, colors, counts, entries, examples, family, started } from '../src/tracks.js';
 import wall from '../../../site/static/events/wall.json' with { type: 'json' };
 import air from '../../../site/static/events/atmosphere.json' with { type: 'json' };
+
+test('Cabin arrivals count each displayed track once in crossing order', () => {
+  const arrivals = cabinEntries(wall);
+  assert.equal(new Set(arrivals.map(({ track }) => track.id)).size, 49);
+  const families = {};
+  for (const [index, { time, track }] of arrivals.entries()) {
+    assert.ok(time >= (arrivals[index - 1]?.time ?? wall.impactNs));
+    const name = family(track.species);
+    families[name] = (families[name] ?? 0) + 1;
+  }
+  assert.deepEqual(families, {
+    Photons: 15,
+    Protons: 11,
+    Neutrons: 10,
+    Ions: 4,
+    'Alpha particles': 3,
+    Electrons: 3,
+    Pions: 3,
+  });
+});
 
 test('reversing time uses the same retained tracks, including simultaneous births', () => {
   for (const e of [wall, air]) {

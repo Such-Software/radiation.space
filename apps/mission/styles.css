@@ -7,7 +7,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 15px/1.5 var(--font-sans);
+  font: 16px/1.5 var(--font-sans);
   -webkit-text-size-adjust: 100%;
 }
 body[data-screen='game'] {
@@ -102,7 +102,7 @@ canvas:focus-visible,
 .btn.sm {
   min-height: 48px;
   padding: 4px 10px;
-  font-size: 13px;
+  font-size: 14px;
 }
 .btn.ghost {
   background: transparent;
@@ -132,7 +132,7 @@ canvas:focus-visible,
 }
 .note {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 .tag {
   display: inline-block;
@@ -144,7 +144,7 @@ canvas:focus-visible,
 }
 .kicker {
   margin: 0 0 6px;
-  font-size: 13px;
+  font-size: 14px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--acc-ink);
@@ -185,17 +185,68 @@ canvas:focus-visible,
   min-height: 100dvh;
   overflow: hidden;
 }
-#title-bg {
+.transfer {
+  margin: 0;
+  width: 47%;
   position: absolute;
-  inset: 0;
+  right: 2%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+#title-bg {
+  display: block;
   width: 100%;
+  height: clamp(330px, 45vw, 556px);
+}
+.transfer figcaption,
+.dose-key {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 14px;
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+}
+.transfer figcaption {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+#flight-day {
+  color: var(--acc-ink);
+}
+.dose-scale {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(25% - 2px), var(--surface) calc(25% - 2px) 25%),
+    #243449;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 4px;
+  margin: 12px 0 8px;
+}
+.dose-scale i {
+  display: block;
+  background: linear-gradient(90deg, #427fce, var(--acc-ink));
   height: 100%;
+}
+.dose-key {
+  margin-bottom: 16px;
+}
+.card .route-dose .num {
+  color: var(--acc-ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+.route-dose {
+  margin-top: auto;
+  padding-top: 6px;
 }
 .title-in {
   position: relative;
   max-width: 1200px;
   margin: 0 auto;
-  padding: max(28px, env(safe-area-inset-top)) 32px 40px;
+  padding: max(76px, calc(env(safe-area-inset-top) + 64px)) 32px 32px;
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
@@ -220,7 +271,7 @@ canvas:focus-visible,
   color: var(--ink);
 }
 #title h1 {
-  font-size: clamp(48px, 9vw, 92px);
+  font-size: clamp(48px, 7vw, 88px);
   line-height: 1;
   letter-spacing: -0.02em;
   font-weight: 600;
@@ -254,6 +305,7 @@ canvas:focus-visible,
   margin-top: 6px;
 }
 #now-note {
+  color: var(--ink2);
   margin: 2px 0 0;
   line-height: 1.45;
 }
@@ -267,7 +319,7 @@ canvas:focus-visible,
   border: 1px solid var(--line);
   border-radius: 10px;
   background: rgba(14, 16, 21, 0.75);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink2);
   align-self: flex-start;
 }
@@ -354,7 +406,7 @@ canvas:focus-visible,
 .prow legend .sub {
   font-weight: 400;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   margin-left: 4px;
 }
 .prow .n {
@@ -414,12 +466,12 @@ canvas:focus-visible,
   font-weight: 600;
 }
 .card b small {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--ink2);
 }
 .card span {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink2);
 }
 .card .ph {
@@ -462,10 +514,9 @@ canvas:focus-visible,
 .summary li {
   margin: 3px 0;
 }
-/* In the flow under the summary, and held at the bottom edge while the summary is below it */
+/* Keep launch below the plan so every choice stays visible. */
 .plan-go {
-  position: sticky;
-  bottom: 0;
+  position: static;
   padding: 10px 0 max(12px, env(safe-area-inset-bottom));
   background: linear-gradient(180deg, rgba(5, 7, 11, 0), rgba(5, 7, 11, 0.96) 35%);
   display: flex;
@@ -584,7 +635,7 @@ canvas:focus-visible,
   border-radius: 10px;
   background: rgba(29, 22, 10, 0.88);
   border: 1px solid rgba(255, 207, 122, 0.45);
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
   pointer-events: none;
 }
@@ -912,7 +963,7 @@ body[data-scene='done'] .mapwrap {
 }
 .chart figcaption {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   margin-top: 6px;
 }
 .r-cols {
@@ -1022,7 +1073,7 @@ body[data-scene='done'] .mapwrap {
 }
 .settings {
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 14px;
   width: 100%;
 }
 .settings th,
@@ -1057,7 +1108,24 @@ body[data-screen='plan'] .foot {
 }
 
 /* ------------------------------------------------------------ small screens */
+@media (min-width: 761px) {
+  .title-in > :is(.lede, .challenge, .cta, .wx, .foot-links) {
+    max-width: 47%;
+  }
+}
 @media (max-width: 760px) {
+  .transfer {
+    position: static;
+    width: 100%;
+    transform: none;
+    margin-top: 8px;
+  }
+  #title-bg {
+    height: clamp(160px, 26dvh, 260px);
+  }
+  .transfer figcaption {
+    padding-top: 6px;
+  }
   html,
   body {
     font-size: 16px;
@@ -1091,7 +1159,7 @@ body[data-screen='plan'] .foot {
   }
   .hud {
     gap: 8px;
-    font-size: 13px;
+    font-size: 14px;
     flex-wrap: wrap;
   }
   .hud-l {
@@ -1130,7 +1198,7 @@ body[data-screen='plan'] .foot {
     transform: none;
     max-width: none;
     bottom: max(12px, env(safe-area-inset-bottom));
-    font-size: 13px;
+    font-size: 14px;
     max-height: 112px;
     overflow: hidden;
   }

@@ -22,7 +22,7 @@ import {
   readView,
   writeView,
 } from './spectrum.js';
-import { particles, sources, leadingSource } from './guide.js';
+import { particles, sources, leadingSource, energySamples } from './guide.js';
 import { summarize } from './summary.js';
 
 /* global __VERSION__, __REVISION__ */
@@ -318,7 +318,7 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
       mount: $('chart-menu'),
     },
     onHover: (hit) => {
-      markRow((hoverX = hit ? hit.x : null));
+      hoverX = hit?.x ?? null;
       drawGuide();
     },
     onZoom: () => drawGuide(),
@@ -340,26 +340,75 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
 
   let resultShield = 0;
   let plotted = null;
+  let probeX = null,
+    resolvedX = null;
+  let samplesInView = [];
+  const probe = $('probe');
+  probe.oninput = () => {
+    probeX = samplesInView[+probe.value];
+    chart.unpin();
+    hoverX = null;
+    drawGuide();
+  };
+  const percent = (part) =>
+    part < 0.01 ? '<1%' : part > 0.99 && part < 1 ? '>99%' : Math.round(100 * part) + '%';
   function drawGuide() {
     if (!plotted) return;
     const guide = $('guide');
     guide.hidden = !plotted.series.length || Boolean(failed);
-    if (guide.hidden) return;
-    const x = hoverX ?? (chartTab === 'gamma' ? 0.1 : 10);
+    if (guide.hidden) {
+      resolvedX = null;
+      markRow(null);
+      chart.highlight(null);
+      return;
+    }
+    const x = hoverX ?? probeX ?? (chartTab === 'gamma' ? 0.1 : 10);
     const lead = leadingSource(plotted, chart.hidden, x, chart.view?.x);
+    resolvedX = lead?.x ?? null;
+    markRow(resolvedX);
     const [name, note] = lead
       ? sources[lead.id]
       : ['No source in view', 'Show a source in the legend or reset the zoom.'];
     $('source-name').textContent = name;
     $('source-note').textContent = note;
     guide.style.setProperty('--source', lead ? colorOf(lead.id) : 'transparent');
-    guide.style.setProperty('--share', lead?.share ?? 0);
+    samplesInView = energySamples(plotted, chart.hidden, chart.view?.x);
+    probe.parentElement.hidden = !lead;
+    $('mix').replaceChildren();
+    $('other-sources').replaceChildren();
     let reading = '';
     if (lead) {
-      const pct = lead.share > 0.99 && lead.share < 1 ? '>99' : Math.round(100 * lead.share);
       const unit = lead.unit === 'rate' ? 'flux' : 'event fluence';
       const energy = plain(Number(lead.x.toPrecision(3)));
-      reading = `${pct}% of shown ${unit} at ${energy} ${energyUnit(chartTab)}`;
+      const value = energy + ' ' + energyUnit(chartTab);
+      reading = percent(lead.share) + ' of shown ' + unit;
+      probe.max = samplesInView.length - 1;
+      probe.value = samplesInView.indexOf(lead.x);
+      probe.disabled = samplesInView.length === 1;
+      probe.setAttribute('aria-valuetext', value + ', ' + name + ', ' + reading);
+      $('probe-value').textContent = value;
+      for (const part of lead.parts) {
+        const bar = document.createElement('span');
+        bar.style.background = colorOf(part.id);
+        bar.style.width = part.share * 100 + '%';
+        $('mix').append(bar);
+        if (part.id !== lead.id) {
+          const caption = document.createElement('span');
+          caption.style.setProperty('--dot', colorOf(part.id));
+          caption.textContent = part.label + ' ' + percent(part.share);
+          $('other-sources').append(caption);
+        }
+      }
+      // Shade the selected sample on the same logarithmic axis as the curves.
+      const band = plotted.bands.at(-1);
+      const [lo, hi] = chart.view?.x ?? plotted.x.domain;
+      const factor = (hi / lo) ** 0.005;
+      band.x0 = lead.x / factor;
+      band.x1 = lead.x * factor;
+      chart.highlight(null);
+      if (hoverX == null) chart.highlight('probe');
+    } else {
+      chart.highlight(null);
     }
     $('source-share').textContent = reading;
   }
@@ -388,17 +437,20 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
       : resultShield
         ? 'Colors trace each source outside the wall, even for particles born inside it.'
         : compare
-          ? 'Trace the graph from 10 to 1,000 MeV. Which source takes over?'
-          : 'Trace the graph to follow the strongest source.';
+          ? 'Slide from 10 to 1,000 MeV. Which source takes over?'
+          : 'Moving from 10¹ to 10² on either axis multiplies the value by ten.';
     $('particle-note').textContent = [particles[sp], hint].filter(Boolean).join(' ');
     // a new species starts from its own hidden series and the app's view; a recompute keeps both
     if (sp !== chartTab) {
+      chart.unpin();
       chartTab = sp;
       hoverX = null;
+      probeX = null;
       chart.setHidden(hiddenBy.get(sp) ?? new Set());
       chart.setView(null);
     }
     const meta = $('meta').textContent;
+    spec.bands.push({ id: 'probe', x0: 1, x1: 1 });
     plotted = spec;
     drawGuide();
     chart.update({
@@ -466,7 +518,7 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
     });
     $('bins').innerHTML = h + '</tbody>';
     dimColumns();
-    markRow(hoverX);
+    markRow(resolvedX);
   }
 
   // a series hidden in the chart dims its column; the table still shows every number
@@ -492,13 +544,13 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
   {
     const bins = $('bins');
     const bandOf = (el) => el?.closest?.('tbody tr')?.dataset.band ?? null;
-    bins.addEventListener('pointerover', (e) => chart.highlight(bandOf(e.target)));
+    bins.addEventListener('pointerover', (e) => chart.highlight(bandOf(e.target) ?? 'probe'));
     bins.addEventListener('pointerleave', () =>
-      chart.highlight(bins.contains(document.activeElement) ? bandOf(document.activeElement) : null),
+      chart.highlight(bins.contains(document.activeElement) ? bandOf(document.activeElement) : 'probe'),
     );
     bins.addEventListener('focusin', (e) => chart.highlight(bandOf(e.target)));
     bins.addEventListener('focusout', (e) => {
-      if (!bins.contains(e.relatedTarget)) chart.highlight(null);
+      if (!bins.contains(e.relatedTarget)) chart.highlight('probe');
     });
   }
   function drawZ() {

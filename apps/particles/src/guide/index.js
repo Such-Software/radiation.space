@@ -1,3 +1,4 @@
+import { energyBudget, scattering } from './energy.js';
 import { photoemission } from './sodium.js';
 import { wafer, probePosition } from './wafer.js';
 import { response } from '../sweep.js';
@@ -37,6 +38,8 @@ const experiments = [
   ['Air shower', '../collisions/?scene=atmosphere', 3],
   ['Spectrum explorer', '../explorer/', 3],
   ['Silicon sweep', '?lesson=silicon', 1],
+  ['Compare beams in water', '?lesson=water', 2],
+  ['Trace solar particles', '?lesson=sun&v=2', 3],
 ];
 const offline = globalThis.location?.protocol === 'file:';
 const pad = (i) => String(i).padStart(2, '0');
@@ -64,7 +67,7 @@ function addLab(host, [name, href, group]) {
   if (offline && !href.startsWith('?')) return;
   const a = el('a', '', 'route');
   a.href = href;
-  a.append(emblem(name));
+  a.append(emblem(href.startsWith('?lesson=') && group >= 2 ? chapters[group][0] : name));
   a.append(el('span', name), el('span', '↗', 'arrow'));
   host.append(a);
 }
@@ -137,14 +140,16 @@ function detail(item, v) {
     protons: 3,
     beams: 3,
     'alpha-sources': 4,
-    stopping: 4,
+    stopping: 11,
     fragments: 6,
     plasma: 3,
-    acceleration: 7,
+    acceleration: 12,
     sun: 9,
   }[item.id];
   if (related !== undefined) {
     const link = [...experiments[related]];
+    if (item.id === 'interactions' && v === 1)
+      link[1] += '&energy=' + scattering.energyKeV + '&angle=' + scattering.angleDeg;
     if (['ionization', 'ultraviolet'].includes(item.id)) link[0] = 'Try X-rays on silicon';
     addLab(host, link);
   }
@@ -180,7 +185,14 @@ export function startGuide(query) {
     item.draw(ctx, w, h, t, v, viewer.state);
     ctx.restore();
     $('time').value = Math.round(t * 1000);
-    if (item.id === spectrum.id) {
+    if (item.before) {
+      const message = item.before(t, v) || item.caption[v];
+      if ($('explain').textContent !== message) $('explain').textContent = message;
+      $('time').setAttribute(
+        'aria-valuetext',
+        (item.reading?.(t, v) ?? Math.round(t * 100) + '%') + '. ' + message,
+      );
+    } else if (item.id === spectrum.id) {
       const { value, wavelength } = spectrumReading(t);
       const selected = Math.abs(t - item.position(v)) < 1e-6;
       $('time').setAttribute('aria-valuetext', value + ', ' + wavelength);
@@ -250,13 +262,16 @@ export function startGuide(query) {
           : ''),
     );
     if (animate) {
+      const hold = !frame && !poster && !item.position;
       stop();
-      if (item.id !== 'water') {
+      // A paused frame is a useful comparison. Switch examples at that
+      // instant, retaining the shared slider position and deep link.
+      if (item.id !== 'water' && !hold) {
         poster = true;
         t = item.position?.(v) ?? 0.86;
       }
       save();
-      if (!reduce.matches && !item.position) play();
+      if (!hold && !reduce.matches && !item.position) play();
     }
     draw();
   }
@@ -395,7 +410,9 @@ export function startGuide(query) {
                   ? spectrumReading(t)
                   : item.id === 'water'
                     ? waterReading(t)
-                    : null,
+                    : ['ionization', 'ultraviolet', 'interactions'].includes(item.id)
+                      ? energyBudget(item.id, v)
+                      : null,
           limits: item.detail,
           sources: item.refs.map(([label, url]) => ({ label, url })),
         };

@@ -13,6 +13,7 @@ export function createTitleArt(canvas) {
   const C = palette();
   const ctx = canvas.getContext('2d');
   const stars = starfield(320, 5);
+  const counter = document.getElementById('flight-day');
   const win = windowNow(Date.now());
   const tr = win.transits.eco;
   const dep = Date.parse(tr.dep),
@@ -37,10 +38,9 @@ export function createTitleArt(canvas) {
     ctx.fillRect(0, 0, box.w, box.h);
     const tt = still ? 0 : (now - t0) / 1000;
     drawStars(ctx, stars, box.w, box.h, { dx: -tt * 2 });
-    const portrait = box.h > box.w;
-    const R = portrait ? Math.min(box.w * 0.43, box.h * 0.23) : Math.min(box.h * 0.48, box.w * 0.3);
-    const cx = portrait ? box.w * 0.5 : box.w * 0.68,
-      cy = portrait ? box.h * 0.745 : box.h * 0.52;
+    const R = Math.min(box.h * 0.46, box.w * 0.44);
+    const cx = box.w / 2,
+      cy = box.h / 2;
     const s = R / 1.66;
     const P = (x, y) => [cx + x * s, cy - y * s];
     const path = (pts) => {
@@ -73,12 +73,21 @@ export function createTitleArt(canvas) {
     ctx.stroke();
     ctx.setLineDash([]);
     // a ship gliding along, a lap every 14 s
-    const f = (((tt / 14) % 1) + 1) % 1;
-    const ms = dep + (arr - dep) * (still ? 0.42 : f);
+    const f = still ? 0.42 : (tt / 14) % 1;
+    const day = Math.floor(f * tr.days) + 1;
+    const label = `Day ${day} of ${tr.days}`;
+    if (counter.textContent !== label) counter.textContent = label;
+    const ms = dep + (arr - dep) * f;
     const p = shipXYZ(tr.conic, dep, ms);
+    // The bright segment is the part already flown.
+    const flown = arc.slice(0, Math.floor(f * (arc.length - 1)) + 1);
+    path([...flown, p]);
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = C.accInk;
+    ctx.stroke();
     const e = earthXYZ(ms),
       m = marsXYZ(ms);
-    const dot = (q, col, r, label) => {
+    const dot = (q, col, r) => {
       const [X, Y] = P(q[0], q[1]);
       const halo = ctx.createRadialGradient(X, Y, 0, X, Y, r * 4);
       halo.addColorStop(0, rgba(col, 0.35));
@@ -91,15 +100,9 @@ export function createTitleArt(canvas) {
       ctx.beginPath();
       ctx.arc(X, Y, r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = C.ink;
-      ctx.font = `14px ${C.sans}`;
-      const left = X + r + 7 + ctx.measureText(label).width > box.w - 10;
-      ctx.textAlign = left ? 'right' : 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(label, X + (left ? -1 : 1) * (r + 7), Y);
     };
-    dot(e, '#7fb2ff', 4.5, 'Earth');
-    dot(m, '#e08a5f', 4, 'Mars');
+    dot(e, '#7fb2ff', 4.5);
+    dot(m, '#e08a5f', 4);
     const [X, Y] = P(p[0], p[1]);
     const g = ctx.createRadialGradient(X, Y, 0, X, Y, 16);
     g.addColorStop(0, rgba(C.accInk, 0.95));
@@ -108,7 +111,8 @@ export function createTitleArt(canvas) {
     ctx.beginPath();
     ctx.arc(X, Y, 16, 0, Math.PI * 2);
     ctx.fill();
-    // a spiral field line through the ship, faint
+    // A spiral field line through the ship.
+    ctx.lineWidth = 1;
     const rs = Math.hypot(p[0], p[1]),
       ps = Math.atan2(p[1], p[0]);
     ctx.strokeStyle = rgba(C.ink2, 0.14);
@@ -119,15 +123,46 @@ export function createTitleArt(canvas) {
       r === 0.05 ? ctx.moveTo(x2, y2) : ctx.lineTo(x2, y2);
     }
     ctx.stroke();
-    // a wash so the text reads
-    const wash = portrait
-      ? ctx.createLinearGradient(0, 0, 0, box.h)
-      : ctx.createLinearGradient(0, 0, box.w, 0);
-    wash.addColorStop(0, rgba(C.bg, 0.92));
-    wash.addColorStop(portrait ? 0.45 : 0.4, rgba(C.bg, 0.55));
-    wash.addColorStop(1, rgba(C.bg, 0));
-    ctx.fillStyle = wash;
-    ctx.fillRect(0, 0, box.w, box.h);
+    ctx.beginPath();
+    ctx.arc(X, Y, 3, 0, 2 * Math.PI);
+    ctx.fillStyle = C.ink;
+    ctx.fill();
+
+    // Place labels clear of the other planet, the ship, the Sun and the canvas edges.
+    const obstacles = [P(...e), P(...m), [X, Y], [cx, cy]].map(([x, y]) => [x - 9, y - 9, x + 9, y + 9]);
+    ctx.font = `14px ${C.sans}`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    const name = (q, text) => {
+      const [x, y] = P(...q);
+      const half = ctx.measureText(text).width / 2 + 3;
+      const offset = x < cx ? -1 : 1;
+      const candidates = [
+        [offset, 0],
+        [-offset, 0],
+        [0, -1],
+        [0, 1],
+        [offset, -1],
+        [offset, 1],
+        [-offset, -1],
+        [-offset, 1],
+      ];
+      for (const [dx, dy] of candidates) {
+        const u = x + dx * (half + 10),
+          v = y + dy * 20;
+        if (u - half < 0 || u + half > box.w || v < 10 || v > box.h - 10) continue;
+        if (obstacles.some(([l, t, r, b]) => u + half > l && u - half < r && v + 9 > t && v - 9 < b))
+          continue;
+        obstacles.push([u - half, v - 10, u + half, v + 10]);
+        ctx.strokeStyle = C.bg;
+        ctx.lineWidth = 3;
+        ctx.strokeText(text, u, v);
+        ctx.fillText(text, u, v);
+        return;
+      }
+    };
+    name(e, 'Earth');
+    name(m, 'Mars');
   }
 
   return {

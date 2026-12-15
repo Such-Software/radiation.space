@@ -109,6 +109,11 @@ try {
         await audit(mode + k);
       }
     }
+    await p.selectOption('#mode', 'sweep');
+    await p.locator('#time').press('End');
+    await p.click('#compare-run');
+    assert.equal(await p.inputValue('#mode'), 'deposits');
+    assert.equal(await p.getAttribute('#energyKeV', 'aria-valuetext'), '1000 keV');
     await p.selectOption('#mode', 'beam');
     await p.locator('#energyKeV').press('Home');
     await p.locator('#energyKeV').press('ArrowRight');

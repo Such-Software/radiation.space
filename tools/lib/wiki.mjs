@@ -263,7 +263,7 @@ export function buildWiki({ root, site, cssHref, jsHref, sharedHead, emit, analy
           group.pages
             .map(
               (p) =>
-                `<a href="${p}.html"${p === id ? ' aria-current="page"' : ''}>${escapeHtml(sources[p].meta.nav || sources[p].meta.title)}</a>`,
+                `<a data-topics="${escapeHtml([sources[p].meta.title, sources[p].meta.summary, ...(sources[p].body.match(/^##+ .+$/gm) || [])].join(' '))}" href="${p}.html"${p === id ? ' aria-current="page"' : ''}>${escapeHtml(sources[p].meta.nav || sources[p].meta.title)}</a>`,
             )
             .join('') +
           '</div>',
@@ -288,6 +288,7 @@ export function buildWiki({ root, site, cssHref, jsHref, sharedHead, emit, analy
       root: '../',
       nav: navHtml,
       toc,
+      page_id: id,
       page_title: escapeHtml(meta.title),
       summary: marked.parseInline(meta.summary),
       content,

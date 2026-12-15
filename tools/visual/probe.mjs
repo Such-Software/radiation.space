@@ -24,6 +24,10 @@ try {
     await page.selectOption('#d-dur', '30');
     await page.waitForFunction(() => document.querySelector('#sample-wall').textContent.includes('30'));
     assert.notEqual(await reading.innerText(), day);
+    await page.click('#sample-pin');
+    const saved = await page.innerText('#sample-base');
+    assert.match(saved, /ISS orbit/);
+    assert.match(saved, /30/);
     await page.click('#dr-t-spectra');
     await page.waitForTimeout(800);
     const marker = page.locator('#sample-marker');
@@ -47,6 +51,8 @@ try {
     await page.mouse.dblclick(x, y);
     await page.waitForSelector('#sample-flux');
     await check();
+    assert.equal(await page.innerText('#sample-base'), saved);
+    assert.equal(await page.locator('#sample-flux small').count(), 4);
     assert.deepEqual(errors, []);
     await page.close();
     console.log(width, height, 'ISS sampling passed');

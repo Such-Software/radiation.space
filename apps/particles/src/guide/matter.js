@@ -1,3 +1,5 @@
+import { solarSurface } from './radiation.js';
+import { withBudget, describeBudget } from './energy.js';
 // Schematic scenes. The dots in an electron cloud sample possible positions.
 // No orbit, cross section or elapsed physical time is inferred from a frame.
 const blue = '#89c9ff',
@@ -27,8 +29,12 @@ export const matter = [
     caption: [
       'Two electrons balance the charge of two protons.',
       'Helium-4 has two protons and two neutrons.',
-      'Brighter regions indicate more likely electron positions.',
+      'Each dot marks one possible electron position.',
     ],
+    before: (t, v) => v === 2 && t < 0.33 && 'Watch a pattern emerge from individual dots.',
+    reading(t, v) {
+      return v === 2 ? Math.ceil(t * grain.length) + ' example positions' : Math.round(t * 100) + '%';
+    },
     draw: drawAtom,
   },
   {
@@ -68,7 +74,10 @@ export const matter = [
       'The faster electron carries about 25.4 eV.',
       'This photon cannot ionize helium.',
     ],
-    draw: drawIonization,
+    before: (t, v) =>
+      t < 0.44 && (v === 2 ? 'Can 3 eV free an electron?' : 'How much energy will the electron take?'),
+    describe: (v) => describeBudget('ionization', v),
+    draw: withBudget('ionization', drawIonization, 0.44),
   },
 ];
 
@@ -85,7 +94,7 @@ export const plasma = [
     caption: [
       'Equal numbers of protons and free electrons balance overall.',
       'Each hydrogen atom holds one electron close.',
-      'Both charges contribute to the same current.',
+      'Electrons drift left. Positive ions drift right.',
     ],
     draw: drawPlasma,
   },
@@ -110,6 +119,10 @@ export const plasma = [
       'Some magnetic energy goes into these fast flows.',
       'A passing electron bends and emits a photon.',
     ],
+    before: (t, v) =>
+      !v && t < 0.45
+        ? 'The fields point in opposite directions.'
+        : v === 2 && t < 0.4 && 'A positive ion attracts the electron.',
     draw: drawAcceleration,
   },
   {
@@ -132,6 +145,7 @@ export const plasma = [
       'A shock ahead of escaping plasma accelerates protons.',
       'Flare light arrives before the energetic particles.',
     ],
+    before: (t, v) => v === 2 && t < 1 / 3.2 && 'Which reaches Earth first?',
     draw: drawSun,
   },
 ];
@@ -242,8 +256,11 @@ function nucleus(c, x, y, r) {
 
 function cloud(c, x, y, r, t, count = 2, build = false) {
   if (!count) return;
+  c.save();
+  if (build) c.globalAlpha = t;
   glow(c, x, y, r, '#238af57a');
   glow(c, x, y, r * 0.6, '#98e2ff65');
+  c.restore();
   const size = Math.max(0.6, r / 290);
   c.save();
   c.globalCompositeOperation = 'lighter';
@@ -279,6 +296,7 @@ function drawAtom(c, w, h, t, v) {
       boundElectron(c, x - 0.5 * r, y - 0.3 * r, r);
       boundElectron(c, x + 0.55 * r, y + 0.1 * r, r);
     }
+    if (v === 2) label(c, w, h, Math.ceil(t * grain.length) + ' samples', w * 0.21, h * 0.88, blue);
     label(c, w, h, v ? 'Electron cloud' : '2 electrons', w * 0.19, h * 0.12, blue, [
       x - 0.55 * r,
       y - 0.38 * r,
@@ -312,7 +330,7 @@ function drawIon(c, w, h, t, v) {
     glow(c, end, ey, r * 0.36, '#469dffb0');
     particle(c, end, ey, r * 0.105, blue);
   }
-  label(c, w, h, ['Charge +1', 'Charge +2', 'Charge 0'][v], x, h * 0.87, gold);
+  label(c, w, h, ['He⁺   2 − 1 = +1', 'He²⁺   2 − 0 = +2', 'He   2 − 2 = 0'][v], x, h * 0.87, gold);
   label(
     c,
     w,
@@ -445,7 +463,7 @@ function drawPlasma(c, w, h, t, v) {
     [blue, ivory, mint][v],
   );
   if (!gas)
-    label(c, w, h, current ? 'Current flows right' : 'Protons', w / 2, h * 0.91, current ? mint : coral);
+    label(c, w, h, current ? 'Current flows right →' : 'Protons', w / 2, h * 0.91, current ? mint : coral);
 }
 
 // Two branches of a hyperbola show the field before and after it reconnects.
@@ -547,12 +565,7 @@ function solarDisk(c, x, y, r, t) {
     c.lineWidth = r * 0.009;
     c.stroke();
   }
-  const g = c.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, '#ffcc56');
-  g.addColorStop(0.63, '#ff912e');
-  g.addColorStop(0.96, '#ed4b1e');
-  g.addColorStop(1, '#ffd671');
-  disc(c, x, y, r, g);
+  c.drawImage(solarSurface(), x - r, y - r, 2 * r, 2 * r);
   for (const [a, b, d, p] of grain) {
     const angle = tau * a + 0.03 * Math.sin(tau * (t + p));
     const depth = Math.sqrt(b) * r;
@@ -645,7 +658,7 @@ function drawSun(c, w, h, t, v) {
     disc(c, earth, y, radius, g);
     particle(c, ...point(t), 7.5 * s, coral);
     label(c, w, h, 'Earth', earth, h * 0.28, ivory);
-    label(c, w, h, 'Light', w * 0.61, h * 0.41, mint);
-    label(c, w, h, 'Proton', w * 0.61, h * 0.84, coral);
+    label(c, w, h, t >= 1 / 3.2 ? 'Light · ~8 min' : 'Light', w * 0.57, h * 0.41, mint);
+    label(c, w, h, t >= 1 ? 'Proton arrives later' : 'Proton', w * 0.61, h * 0.84, coral);
   }
 }

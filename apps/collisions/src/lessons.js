@@ -125,11 +125,12 @@ export function lessons(event, tally, crossings) {
   };
   const cabin = {
     title: 'Inside the cabin',
+    arrivals: true,
     point: vertex,
     color: '#84f1ce',
     track: collision.track,
     detail:
-      'We count each displayed track once, when it first crosses the underside of the aluminum sheet. The timeline counts tracks on both sides of the wall. Absorbed dose depends on the energy deposited per unit mass.',
+      'Bars count displayed tracks entering the cabin so far. Dose depends on energy deposited per unit mass. Choose a family to follow its first arrival.',
   };
   const fragments = tally &&
     !air && {

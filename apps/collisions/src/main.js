@@ -15,7 +15,7 @@ import { picker, describe, projectiles, particleName, birthEnergy } from './insp
 import { lessons } from './lessons.js';
 import { callout } from './callout.js';
 import { cabinModel, roofFrame } from './cabin.js';
-import { family, counts, colors, entries, started } from './tracks.js';
+import { family, counts, colors, cabinEntries, started } from './tracks.js';
 import { ribbons, flare } from './light.js';
 import { backdrop, slab } from './environment.js';
 
@@ -87,6 +87,7 @@ function identify(index) {
   schedule();
 }
 let tree,
+  arrivals,
   trails,
   branch,
   run,
@@ -204,11 +205,16 @@ function replayChain() {
   seek(0);
   playback(true);
 }
-function followBranch() {
+const head = $('#trackHead');
+const position3D = new T.Vector3();
+function branchPosition() {
   const position = samplePath(event, branch.path, progress);
   const scale = air ? 1 / 40000 : 1;
   const spread = uniforms.spread.value;
-  orbit.target.set(position[0] * spread, position[1], position[2] * spread).multiplyScalar(scale);
+  return position3D.set(position[0] * spread, position[1], position[2] * spread).multiplyScalar(scale);
+}
+function followBranch() {
+  orbit.target.copy(branchPosition());
   const d = air ? 0.72 : 1.12;
   camera.position.set(0.32, 0.17, d).add(orbit.target);
   camera.lookAt(orbit.target);
@@ -321,6 +327,12 @@ function render() {
   }
   uniforms.azimuth.value = orbit.getAzimuthalAngle();
   renderer.render(scene, camera);
+  if (pinned) {
+    const pt = branchPosition().project(camera);
+    head.hidden = !(Math.abs(pt.z) <= 1 && Math.abs(pt.x) < 1 && Math.abs(pt.y) < 1);
+    head.style.left = (pt.x + 1) * 50 + '%';
+    head.style.top = (1 - pt.y) * 50 + '%';
+  } else head.hidden = true;
   if (!film && !pinned)
     caption.place(event, camera, progress, uniforms.spread.value, uniforms.selected.value >= 0);
 }
@@ -336,9 +348,10 @@ function seek(value) {
   slider.setAttribute('aria-valuetext', time);
   $('#rail').style.setProperty('--u', Math.max(0, progress) * 100 + '%');
   $('#clock').textContent = time;
-  if (run) {
+  if (pinned) {
     let active = branch.path[0];
     for (const i of branch.path) if (event.tracks[i].points[0][0] <= ns) active = i;
+    head.style.color = colors[family(event.tracks[active].species)];
     for (const row of $('#tree').querySelectorAll('[data-track]'))
       row.toggleAttribute('data-current', Number(row.dataset.track) === event.tracks[active].id);
   }
@@ -521,7 +534,12 @@ function load(data) {
     scene.add(slab(event.wall.thicknessM), roofFrame());
     if (cabin) scene.add(cabin);
   }
-  lessonAt = lessons(event, tally, air ? [] : entries(event));
+  arrivals = air ? [] : cabinEntries(event);
+  lessonAt = lessons(
+    event,
+    tally,
+    arrivals.map((entry) => entry.time),
+  );
   births = event.tracks.map((t) => t.points[0][0]).sort((a, b) => a - b);
   $('#wall').setAttribute('aria-pressed', String(!air));
   $('#atmosphere').setAttribute('aria-pressed', String(air));
@@ -555,6 +573,42 @@ $('#info').onclick = () => {
   playback(false);
   dialog.showModal();
 };
+function followTrack(t) {
+  lesson.close();
+  selectTrack(tree.ids.get(t.id));
+  $('#replayChain').focus();
+}
+function showArrivals() {
+  const host = $('#arrivals');
+  host.hidden = !cue.arrivals;
+  host.replaceChildren();
+  if (host.hidden) return;
+  const time = progress * event.durationNs;
+  const groups = new Map();
+  for (const entry of arrivals) {
+    if (entry.time > time) break;
+    const group = family(entry.track.species);
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(entry.track);
+  }
+  const rows = [...groups].sort((a, b) => b[1].length - a[1].length);
+  for (const [name, tracks] of rows) {
+    const first = tracks[0];
+    const button = document.createElement('button');
+    const bar = document.createElement('span');
+    const value = document.createElement('b');
+    bar.style.setProperty('--share', (100 * tracks.length) / rows[0][1].length + '%');
+    button.style.setProperty('--ink', colors[name]);
+    value.textContent = tracks.length;
+    button.append(name, bar, value);
+    button.setAttribute(
+      'aria-label',
+      name + ' ' + tracks.length + '. Follow ' + particleName(first) + ' #' + first.id,
+    );
+    button.onclick = () => followTrack(first);
+    host.append(button);
+  }
+}
 $('#explain').onclick = () => {
   playback(false);
   clearTrack();
@@ -567,6 +621,7 @@ $('#explain').onclick = () => {
   $('#reaction').hidden = !cue.symbol;
   $('#reaction').textContent = cue.symbol ?? '';
   $('#lessonDetail').textContent = cue.detail;
+  showArrivals();
   $('#follow').replaceChildren(
     ...[cue.track, cue.other].filter(Boolean).map((t) => {
       const button = document.createElement('button');
@@ -575,11 +630,7 @@ $('#explain').onclick = () => {
         'Follow ' +
         particleName(t).toLowerCase() +
         (cue.other?.species === cue.track.species ? ' ' + t.id : '');
-      button.onclick = () => {
-        lesson.close();
-        selectTrack(tree.ids.get(t.id));
-        $('#replayChain').focus();
-      };
+      button.onclick = () => followTrack(t);
       return button;
     }),
   );

@@ -55,3 +55,18 @@ drawing. Preset `sweep` renders the full energy scan. A lab link uses `mode=swee
 
 Use `guide-visible-3` for blue light on sodium, `guide-visible-4` for the
 body-centered cubic unit cell and `guide-water-3` for the iron beam.
+
+## Comparing lesson frames
+
+Pause or scrub an animation, then choose another example to hold the same
+fraction of playback. The address preserves the new variant and position.
+Use this to compare the two proton ranges or the three photon outcomes.
+The dashed dose curve is the other beam energy. Both curves are schematic.
+
+In ionization, ultraviolet and interactions, the bar follows the incoming
+photon's energy. The film sidecar records the selected outcome in
+`result.incoming`, `result.unit` and `result.portions` (label and value pairs).
+The result describes the whole event even when the frame precedes absorption.
+Hydrogen and helium use rounded excitation or ionization energies. The 2 MeV
+examples reuse the photon lab calculations. None of these examples samples
+how often the event occurs.
