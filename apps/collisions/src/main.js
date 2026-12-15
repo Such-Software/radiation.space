@@ -526,7 +526,7 @@ function load(data) {
   $('#wall').setAttribute('aria-pressed', String(!air));
   $('#atmosphere').setAttribute('aria-pressed', String(air));
 
-  $('#model').textContent = air ? '40 km of air.' : 'Simplified ISS wall, 2 cm aluminum.';
+  $('#model').textContent = air ? 'Atmosphere from 40 km to sea level.' : 'ISS wall model, 2 cm of aluminum.';
   $('#details').textContent =
     lessonAt(event.impactNs).title + ' at ' + formatTime(event.impactNs) + ' · selected tracks.';
   $('#rail').style.setProperty('--impact', (100 * event.impactNs) / event.durationNs + '%');

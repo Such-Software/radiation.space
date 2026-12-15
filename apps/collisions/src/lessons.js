@@ -11,6 +11,7 @@ export function lessons(event, tally, crossings) {
   const vertex = [hit, ...event.impact];
 
   const name = { alpha: 'helium nucleus', Fe56: 'iron nucleus', proton: 'proton' }[primary.species];
+  const incident = gamma ? 'photon' : name;
   const article = primary.species === 'Fe56' ? 'An ' : 'A ';
   const muons = air
     ? event.tracks
@@ -21,26 +22,26 @@ export function lessons(event, tally, crossings) {
   const start = {
     title: gamma ? 'Gamma ray' : air ? 'Into the atmosphere' : 'Toward the wall',
     text: gamma
-      ? 'Follow one photon, a packet of high-energy light.'
+      ? 'A gamma ray is a high-energy photon.'
       : air
-        ? article + name + ' starts 40 km above Earth.'
+        ? article + name + ' enters the simulation at 40 km altitude.'
         : tally
           ? 'This iron nucleus travels at 87.6% of light speed.'
           : article + name + ' approaches 2 cm of aluminum.',
     detail: gamma
-      ? 'A photon has no electric charge. Watch for the exact spot where its trail ends and two charged particles set off.'
+      ? 'The photon carries no electric charge. Where its track ends, look for two new tracks. One belongs to an electron, the other to a positron.'
       : air
-        ? 'The beam menu gives the energy of the whole incoming particle. Watch the first collision. Can you spot a track heading back up?'
-        : 'The center panel represents 2 cm of aluminum. The cabin gives a sense of scale. Only the sheet and surrounding material affect the simulation.',
+        ? 'The menu gives the kinetic energy of the whole incident particle. At the first collision, look for particles scattered back toward space.'
+        : 'We simulated a 2 cm aluminum sheet with air below it. The cabin equipment illustrates the scale. It has no effect on the particle tracks.',
     follow: primary,
     track: primary,
     color: '#a5e1ff',
   };
   const pair = (electron, positron) => ({
     title: 'Pair production',
-    text: 'A gamma ray converts into an electron and its antimatter partner, a positron.',
+    text: 'A gamma ray converts into an electron and a positron near a nucleus.',
     detail:
-      'Threshold near a nucleus ≈ 1.022 MeV. Rest energy (E = mc²) accounts for 0.511 MeV per particle. Excess energy becomes motion, including nuclear recoil.',
+      'The threshold is about 1.022 MeV. Each particle has 0.511 MeV of rest energy (E = mc²). The remaining energy goes into motion, including nuclear recoil.',
     energies: [tracks.get(positron.parent), electron, positron].map(
       (t) => t.energyMeV.toLocaleString('en-US', { maximumFractionDigits: 3 }) + ' MeV',
     ),
@@ -60,7 +61,7 @@ export function lessons(event, tally, crossings) {
         title: iron ? 'Fragmentation' : 'Pion production',
         text: iron
           ? air
-            ? 'Iron-56 fragments in air. One track belongs to titanium-47.'
+            ? 'Iron-56 fragments in air. One fragment is titanium-47.'
             : 'Iron-56 strikes aluminum-27. One fragment is magnesium-25.'
           : tally
             ? 'A proton breaks up nitrogen-14. The reaction yields 20 particles, including 12 pions.'
@@ -102,7 +103,7 @@ export function lessons(event, tally, crossings) {
       ? 'The positron emits a ' +
         (photon.energyMeV / 1000).toFixed(1) +
         ' GeV photon as a nucleus deflects it.'
-      : 'Collisions and decays multiply the particles. Each fork marks a new generation.',
+      : 'The shower grows as particles collide with air nuclei or decay.',
     detail: gamma
       ? 'Bremsstrahlung means “braking radiation.” As the nucleus’s electric field bends the positron’s path, the positron loses kinetic energy by emitting light. This photon has enough energy to produce another pair.'
       : 'Each branch starts where a particle interacts or decays. We hide many low-energy tracks so you can follow a single branch. The creation tally, when shown, includes those hidden particles.',
@@ -115,7 +116,7 @@ export function lessons(event, tally, crossings) {
     text:
       muons.length === 2
         ? 'Two positive muons reach sea level 3.62 km apart.'
-        : 'Three muons reach the ground in this shower.',
+        : 'Three negative muons reach sea level in this shower.',
     detail:
       'A muon is a heavier relative of the electron. These muons were moving so close to light speed that time dilation helped them survive the trip before decaying.',
     color: '#59edbb',
@@ -128,7 +129,7 @@ export function lessons(event, tally, crossings) {
     color: '#84f1ce',
     track: collision.track,
     detail:
-      'The cabin counter records each track the first time it crosses the underside of the sheet. Other particles stop in the metal or fly back into space. To estimate dose, we also need to know how much energy reaches a person and stays there.',
+      'We count each displayed track once, when it first crosses the underside of the aluminum sheet. The timeline counts tracks on both sides of the wall. Absorbed dose depends on the energy deposited per unit mass.',
   };
   const fragments = tally &&
     !air && {
@@ -140,22 +141,22 @@ export function lessons(event, tally, crossings) {
   if (air && tally) {
     decay = {
       title: 'Pion decay',
-      text: 'A neutral pion decays into two gamma rays. Follow the fork.',
+      text: 'A neutral pion decays into two gamma rays.',
       point: tracks.get(5449).points[0],
       symbol: 'π⁰  →  γ  +  γ',
       detail:
-        'The pion lasts for such a short time that its own track is almost invisible. The two photons start at its endpoint. One will disappear at the next split.',
+        'The neutral pion decays almost immediately. Both photons originate at its decay point. Follow the photon that converts into an electron and a positron.',
       track: tracks.get(5449),
       color: '#f29bc8',
     };
     conversion = pair(tracks.get(5900), tracks.get(5901));
     annihilation = {
       title: 'Annihilation',
-      text: 'The positron meets an electron and annihilates. Two photons fly out.',
+      text: 'The positron annihilates with an electron, producing two photons.',
       point: tracks.get(5917).points[0],
       symbol: 'e⁺  +  e⁻  →  γ  +  γ',
       detail:
-        'The pair’s rest energy and kinetic energy leave as light. At rest, each photon would carry 0.511 MeV. Here the positron was moving. The photons carry 305 and 294 MeV.',
+        'The photons carry the pair’s rest energy and kinetic energy. If both particles were at rest, each photon would carry 0.511 MeV. Here the moving positron contributes enough energy for photons of 305 and 294 MeV.',
       track: tracks.get(5917),
       other: tracks.get(5918),
       color: '#c8fff0',
@@ -171,9 +172,11 @@ export function lessons(event, tally, crossings) {
     if (air) return lastMuon && ns >= lastMuon[0] ? ground : shower;
     const count = started(crossings, ns);
     cabin.text =
+      'One ' +
+      incident +
+      ' struck the wall. ' +
       count +
-      (count === 1 ? ' track enters the cabin.' : ' tracks enter the cabin.') +
-      (gamma ? ' Only one photon went in.' : ' One particle went in.');
+      (count === 1 ? ' track entered the cabin.' : ' tracks entered the cabin.');
     return cabin;
   };
 }

@@ -45,7 +45,16 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
       assert.deepEqual(end.point, end.track.points[0]);
       assert.match(end.text, /26.2 GeV/);
     }
-    if (!air) assert.ok(end.text.startsWith(String(entries(event).length) + ' '));
+    if (!air) {
+      const incident = { Fe56: 'iron nucleus', alpha: 'helium nucleus', proton: 'proton', gamma: 'photon' }[
+        event.primary.species
+      ];
+      assert.equal(
+        end.text,
+        'One ' + incident + ' struck the wall. ' + entries(event).length + ' tracks entered the cabin.',
+      );
+      if (incident === 'helium nucleus') assert.equal(entries(event).length, 79);
+    }
     assert.equal(cue(0).track.id, 1);
     assert.equal(cue(event.impactNs), hit);
   });
