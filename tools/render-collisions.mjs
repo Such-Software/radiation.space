@@ -44,6 +44,11 @@ try {
         : 'collisions/?film&scene=' + name.replace('-branch', '&branch');
     await page.goto(site.url + url);
     await page.evaluate(() => window.replay.ready);
+    if (silicon.includes(name)) {
+      const box = await page.locator('canvas').boundingBox();
+      if (!box || box.x !== 0 || box.y !== 0 || box.width !== 1920 || box.height !== 1080)
+        throw new Error('Silicon canvas does not fill the film frame for ' + name);
+    }
     const file = path.join(out, name + '.mp4');
     const child = spawn(
       'ffmpeg',
@@ -81,7 +86,7 @@ try {
       for (let frame = 0; frame < (seconds + 1) * fps; frame++) {
         const u = Math.min(1, frame / (seconds * fps));
         let bytes;
-        if (isPrimer) {
+        if (isPrimer && !silicon.includes(name)) {
           // Include model labels and explanatory captions in the full shot.
           await page.evaluate((t) => window.replay.draw(t), u);
           bytes = await page.screenshot({ type: 'jpeg', quality: 98 });

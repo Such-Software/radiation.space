@@ -107,6 +107,7 @@ try {
       for (const mode of ['beam', 'pulse', 'damage', 'power', 'deposits']) {
         await p.goto(base + 'silicon/?film&mode=' + mode);
         await p.evaluate(() => window.replay.ready);
+        assert.deepEqual(await p.locator('canvas').boundingBox(), { x: 0, y: 0, width, height });
         const sample = (t) =>
           p.evaluate((u) => {
             window.replay.draw(u);

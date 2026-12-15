@@ -192,10 +192,13 @@ dialog a {
   }
 }
 .film main {
+  max-width: none;
   display: block;
   padding: 0;
 }
 .film #view {
+  flex: none;
+  min-height: 0;
   height: 100vh;
 }
 .film header,
