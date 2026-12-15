@@ -1,4 +1,4 @@
-import { glow, bead, photonPacket } from '../material.js';
+import { glow, bead, particleColors, photonPacket } from '../material.js';
 const mint = '#88f7d5',
   amber = '#ffd283',
   red = '#ff9886',
@@ -158,7 +158,7 @@ export const radiation = {
       c.stroke();
       const [a, b] = point(progress);
       glow(c, a, b, fs * 1.4, color, 'aa');
-      if (v === 2) bead(c, a, b, fs * 0.28, red);
+      if (v === 2) bead(c, a, b, fs * 0.39, particleColors.proton, 1);
       else {
         const [a0, b0] = point(0);
         photonPacket(
@@ -166,10 +166,11 @@ export const radiation = {
           a,
           b,
           Math.atan2(b - b0, a - a0),
-          Math.min(progress * (end - start), size * (v ? 0.09 : 0.16)),
-          color,
+          Math.min(progress * (end - start), size * 0.18),
+          v ? particleColors.gamma : color,
+          v ? 5 : 2.5,
+          t * tau * 3,
         );
-        bead(c, a, b, fs * 0.16, white);
       }
     }
     label(c, 'Sun', w * 0.045, y, fs, white);

@@ -1,3 +1,4 @@
+import { bead, matterWave, nucleus as cluster, particleColors, photonPacket } from '../material.js';
 import { sodium } from './sodium.js';
 import { photonSources } from '../photon.js';
 import { hydrogenEV, scattering, withBudget, describeBudget } from './energy.js';
@@ -64,73 +65,41 @@ function figure(paint) {
       c.restore();
     }
     function sphere([x, y], r, color) {
-      const g = c.createRadialGradient(x - r * 0.34, y - r * 0.41, 0, x, y, r);
-      g.addColorStop(0, '#ffffff');
-      g.addColorStop(0.24, color);
-      g.addColorStop(0.72, color + '8c');
-      g.addColorStop(0.94, color + '4a');
-      g.addColorStop(1, color + 'de');
-      disk([x, y], r, '#081328');
-      disk([x, y], r, g);
+      bead(c, x, y, r, color);
     }
-    function nucleus(p, r, count = 20) {
-      glow(p, r * 2.5, gold, 0.4);
-      for (let i = count - 1; i >= 0; i--) {
-        const d = r * 0.8 * Math.sqrt(i / count);
-        sphere(
-          [p[0] + d * Math.cos(2.4 * i), p[1] + d * Math.sin(2.4 * i)],
-          r * 0.255,
-          i % 2 ? '#ff9886' : '#f6ebd1',
-        );
-      }
+    function nucleus([x, y], r, count = 20) {
+      cluster(c, x, y, r, count / 2, count, 0.34 * t);
     }
     function ray(a, b, color) {
       line([a, b], color + '12', 14);
       line([a, b], color + '45', 5);
       line([a, b], color, 2.2);
     }
-    function charge(p, color = blue) {
-      glow(p, 31 * s, color, 0.72);
-      disk(p, 9.5 * s, color);
-      const [x, y] = p;
-      line(
-        [
-          [x - 4.5 * s, y],
-          [x + 4.5 * s, y],
-        ],
-        '#071425',
-        2.4,
-      );
-      if (color === gold)
-        line(
-          [
-            [x, y - 4.5 * s],
-            [x, y + 4.5 * s],
-          ],
-          '#071425',
-          2.4,
-        );
+    function charge(p) {
+      glow(p, 31 * s, blue, 0.72);
+      bead(c, ...p, 9.5 * s, particleColors.electron, -1);
     }
-    // A straight ray with a short field oscillation at its leading edge.
-    function photon(a, b, f, color = mint, cycles = 3) {
+    function free(a, p, color = blue) {
+      const angle = Math.atan2(p[1] - a[1], p[0] - a[0]);
+      const length = Math.min(84 * s, w * 0.235, 18 * s + 2 * Math.hypot(p[0] - a[0], p[1] - a[1]));
+      matterWave(
+        c,
+        ...p,
+        angle,
+        length,
+        color === blue ? particleColors.electron : particleColors.positron,
+        t * tau * 3,
+      );
+    }
+    function photon(a, b, f, color = mint, cycles = 4) {
       const p = between(a, b, f);
       ray(a, p, color);
       if (f >= 1) return;
-      const len = Math.min(92 * s, Math.hypot(p[0] - a[0], p[1] - a[1]));
-      c.save();
-      c.translate(...p);
-      c.rotate(Math.atan2(b[1] - a[1], b[0] - a[0]));
-      const pts = Array.from({ length: 81 }, (_, i) => {
-        const u = i / 80;
-        return [-len * u, len * 0.13 * Math.sin(Math.PI * u) * Math.sin(cycles * tau * u)];
-      });
-      line(pts, color + '55', 5);
-      line(pts, color, 1.8);
-      glow([0, 0], 28 * s, color);
-      disk([0, 0], 3.5 * s, '#ffffff');
-      c.restore();
+      const len = Math.min(110 * s, Math.hypot(p[0] - a[0], p[1] - a[1]));
+      const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      photonPacket(c, ...p, angle, len, color === mint ? particleColors.gamma : color, cycles, f * tau * 2);
     }
-    paint({ c, w, h, s, label, line, disk, glow, sphere, nucleus, ray, charge, photon }, t, v);
+    paint({ c, w, h, s, label, line, disk, glow, sphere, nucleus, ray, charge, free, photon }, t, v);
     c.restore();
   };
 }
@@ -286,7 +255,7 @@ const vibration = figure(({ w, h, s, label, line, sphere, glow, photon }, t, v) 
 });
 
 // Hydrogen levels relative to the ground state. Heights are energies, never orbital radii.
-const levels = figure(({ c, w, h, label, line, glow, charge, photon }, t, v) => {
+const levels = figure(({ c, w, h, label, line, glow, charge, free, photon }, t, v) => {
   const energy = hydrogenEV[v],
     y = (e) => h * (0.84 - 0.043 * e),
     x = 0.475 * w,
@@ -343,11 +312,12 @@ const levels = figure(({ c, w, h, label, line, glow, charge, photon }, t, v) => 
   if (f >= 0.25) {
     const p = [x + (v ? 0.165 * w * (f - 0.25) : 0), top];
     if (v) line([[x, top], p], blue, 1.5);
-    charge(p);
+    if (v) free([x, top], p);
+    else charge(p);
   }
 });
 
-const origin = figure(({ w, h, s, label, line, disk, nucleus, glow, charge, photon, ray }, t, v) => {
+const origin = figure(({ w, h, s, label, line, disk, nucleus, glow, charge, free, photon, ray }, t, v) => {
   const x = 0.335 * w,
     y = 0.515 * h,
     r = Math.min(0.254 * w, 0.33 * h),
@@ -384,7 +354,7 @@ const origin = figure(({ w, h, s, label, line, disk, nucleus, glow, charge, phot
     const p = after ? between(source, end, after) : between(a, source, 0.13 + (0.87 * t) / 0.32);
     ray(a, after ? source : p, blue);
     if (after) ray(source, p, blue);
-    charge(p);
+    free(after ? source : a, p);
   } else {
     glow(center, r * 1.3, gold, after ? 0.15 : 0.74 + 0.2 * Math.cos(2 * t * tau));
   }
@@ -397,59 +367,61 @@ const origin = figure(({ w, h, s, label, line, disk, nucleus, glow, charge, phot
   label(v === 2 ? 'Gamma ray' : 'X-ray', 0.826 * w, 0.13 * h, mint);
 });
 
-const interactions = figure(({ w, h, s, label, line, disk, nucleus, glow, charge, photon, ray }, t, v) => {
-  const p = [0.422 * w, 0.49 * h],
-    center = [p[0], p[1] + 0.14 * h],
-    f = clamp((t - 0.37) / 0.63);
-  if (v === 1) {
-    // The dashed line is the original direction of travel.
-    for (let i = 0; i < 18; i++)
-      line(
-        [
-          [p[0] + i * w * 0.027, p[1]],
-          [p[0] + (i + 0.4) * w * 0.027, p[1]],
-        ],
-        white + '55',
-      );
-  } else {
-    for (const radius of [0.14, 0.21, 0.28]) disk(center, h * radius, blue + '45', true);
-    nucleus(center, 0.078 * h, 28);
-  }
-  if (v !== 2 && !f) charge(p);
-  photon([0.064 * w, p[1]], p, 0.14 + 0.86 * clamp(t / 0.37));
-  label('2 MeV', 0.176 * w, 0.38 * h, mint);
-  label(v === 1 ? 'Free electron' : 'Silicon-28', 0.225 * w, 0.88 * h, white);
-  if (!f) return;
-  glow(p, 0.25 * h, mint, 0.22 + 0.78 * Math.exp(-9 * f));
-  const length = Math.min(0.43 * h, 0.44 * w);
-  function out(angle, color, name) {
-    const a = (tau * angle) / 360;
-    const target = [p[0] + Math.cos(a) * length, p[1] - Math.sin(a) * length];
-    if (color === mint) photon(p, target, f);
-    else {
-      const b = between(p, target, f);
-      ray(p, b, color);
-      charge(b, color);
+const interactions = figure(
+  ({ w, h, s, label, line, disk, nucleus, glow, charge, free, photon, ray }, t, v) => {
+    const p = [0.422 * w, 0.49 * h],
+      center = [p[0], p[1] + 0.14 * h],
+      f = clamp((t - 0.37) / 0.63);
+    if (v === 1) {
+      // The dashed line is the original direction of travel.
+      for (let i = 0; i < 18; i++)
+        line(
+          [
+            [p[0] + i * w * 0.027, p[1]],
+            [p[0] + (i + 0.4) * w * 0.027, p[1]],
+          ],
+          white + '55',
+        );
+    } else {
+      for (const radius of [0.14, 0.21, 0.28]) disk(center, h * radius, blue + '45', true);
+      nucleus(center, 0.078 * h, 28);
     }
-    label(name, target[0], target[1] - (angle > 0 ? 1 : -1) * 0.09 * h, color);
-  }
-  if (v === 0) {
-    disk(p, 10 * s, gold, true);
-    out(34, blue, 'Electron');
-  } else if (v === 1) {
-    const arc = Array.from({ length: 21 }, (_, i) => {
-      const a = (tau * scattering.angleDeg * i) / 7200;
-      return [p[0] + length * 0.43 * Math.cos(a), p[1] - length * 0.43 * Math.sin(a)];
-    });
-    line(arc, mint, 1.6);
-    label(scattering.angleDeg + '°', p[0] + length * 0.7, p[1] - 0.105 * h, mint);
-    out(scattering.angleDeg, mint, 'Photon');
-    out(-scattering.electronAngleDeg, blue, 'Electron');
-  } else {
-    out(30, blue, 'Electron');
-    out(-30, gold, 'Positron');
-  }
-});
+    if (v !== 2 && !f) charge(p);
+    photon([0.064 * w, p[1]], p, 0.14 + 0.86 * clamp(t / 0.37));
+    label('2 MeV', 0.176 * w, 0.38 * h, mint);
+    label(v === 1 ? 'Free electron' : 'Silicon-28', 0.225 * w, 0.88 * h, white);
+    if (!f) return;
+    glow(p, 0.25 * h, mint, 0.22 + 0.78 * Math.exp(-9 * f));
+    const length = Math.min(0.43 * h, 0.44 * w);
+    function out(angle, color, name) {
+      const a = (tau * angle) / 360;
+      const target = [p[0] + Math.cos(a) * length, p[1] - Math.sin(a) * length];
+      if (color === mint) photon(p, target, f);
+      else {
+        const b = between(p, target, f);
+        ray(p, b, color);
+        free(p, b, color);
+      }
+      label(name, target[0], target[1] - (angle > 0 ? 1 : -1) * 0.09 * h, color);
+    }
+    if (v === 0) {
+      disk(p, 10 * s, gold, true);
+      out(34, blue, 'Electron');
+    } else if (v === 1) {
+      const arc = Array.from({ length: 21 }, (_, i) => {
+        const a = (tau * scattering.angleDeg * i) / 7200;
+        return [p[0] + length * 0.43 * Math.cos(a), p[1] - length * 0.43 * Math.sin(a)];
+      });
+      line(arc, mint, 1.6);
+      label(scattering.angleDeg + '°', p[0] + length * 0.7, p[1] - 0.105 * h, mint);
+      out(scattering.angleDeg, mint, 'Photon');
+      out(-scattering.electronAngleDeg, blue, 'Electron');
+    } else {
+      out(30, blue, 'Electron');
+      out(-30, gold, 'Positron');
+    }
+  },
+);
 
 const lightAndMatter = [
   'NASA Webb · Light and matter',

@@ -1,3 +1,5 @@
+import { matterWave, photonPacket, particleColors } from '../material.js';
+
 // Orthographic view of an ideal, unreconstructed Na (001) face with the
 // outward normal along +y in this scene (cubic axes interchangeable).
 // Source for the 300 K spacing in the lesson's references.
@@ -200,16 +202,7 @@ export function sodium(c, w, h, t, v, view = {}) {
     const head = at(f);
     line([start, head], light, fs * 0.5, 0.08);
     line([start, head], light, fs * 0.085, 0.6);
-    const wave = [];
-    for (let k = 0; k <= 104; k++) {
-      const u = k / 104;
-      const amp =
-        0.162 * unit * clamp(f * 4) * Math.sin(Math.PI * u) * Math.sin(tau * (v === 2 ? 6 : 4) * (u - 1) * f);
-      const p = at(u * f);
-      wave.push({ x: p.x - (dy * amp) / len, y: p.y + (dx * amp) / len });
-    }
-    line(wave, light, fs * 0.33, 0.18);
-    line(wave, light, fs * 0.107, 0.94);
+    photonPacket(c, head.x, head.y, Math.atan2(dy, dx), len * f, light, (v === 2 ? 6 : 4) * f, f * tau * 2);
     glow(head, unit * (0.8 + flash), light, 0.65 + 0.35 * flash);
     glow(head, unit * 0.22, white, 0.94);
     if (t >= arrival) {
@@ -219,12 +212,15 @@ export function sodium(c, w, h, t, v, view = {}) {
         const electron = { x: target.x + unit * 3.07 * k, y: target.y - unit * 2.87 * k };
         line([target, electron], mint, fs * 0.61, 0.12);
         line([target, electron], mint, fs * 0.098, 0.97);
-        glow(electron, unit * 0.63, mint, 0.95);
-        glow(electron, unit * 0.22, white, 1);
-        c.fillStyle = white;
-        c.beginPath();
-        c.arc(electron.x, electron.y, Math.max(fs * 0.18, 0.075 * unit), 0, tau);
-        c.fill();
+        matterWave(
+          c,
+          electron.x,
+          electron.y,
+          Math.atan2(-2.87, 3.07),
+          unit * Math.min(2.5, 8 * k),
+          particleColors.electron,
+          k * tau * 3,
+        );
       }
     }
   }

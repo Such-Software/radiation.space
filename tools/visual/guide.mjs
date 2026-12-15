@@ -1,4 +1,5 @@
 import { launch, serveSite } from './browser.mjs';
+import { tasks } from '../../apps/particles/src/guide/investigate.js';
 import { lessons } from '../../apps/particles/src/guide/index.js';
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -18,6 +19,7 @@ try {
       ? []
       : [
           [320, 568, 3],
+          [1270, 1320, 2],
           [844, 390, 3],
           [1180, 820, 2],
           [1512, 982, 2],
@@ -87,12 +89,30 @@ try {
       for (const [i, variant] of l.variants.entries()) {
         await p.evaluate((v) => {
           document.querySelector('#variants').children[v].click();
-          if (['spectrum', 'silicon'].includes(document.querySelector('#guide').dataset.lesson)) return;
+          if (
+            ['atom', 'ion', 'spectrum', 'silicon'].includes(document.querySelector('#guide').dataset.lesson)
+          )
+            return;
           document.querySelector('#time').value = 760;
           document.querySelector('#time').dispatchEvent(new Event('input'));
         }, i);
         assert.equal(await p.innerText('#explain'), l.caption[i]);
-        await audit(l.id + i, i === 0 && [390, 1280].includes(width) && !rev);
+        if (['atom', 'ion'].includes(l.id)) {
+          assert.equal(await p.isHidden('#resample'), i === 1);
+          assert.equal(await p.isHidden('[data-kind="electron"]'), l.id === 'atom' && i === 1);
+          await p.evaluate(() => document.querySelector('#deeper').click());
+          await audit(l.id + i + 'Notes');
+          assert.ok(
+            (await p.getAttribute('#pages .route', 'href')).startsWith(
+              l.id === 'atom' ? '?lesson=ion' : '?lesson=ionization',
+            ),
+          );
+          await p.keyboard.press('Escape');
+        }
+        await audit(
+          l.id + i,
+          (i === 0 || ['atom', 'ion'].includes(l.id)) && [390, 1280, 1270].includes(width) && !rev,
+        );
       }
       if (l.id === 'silicon') {
         const slider = p.locator('#time');
@@ -117,8 +137,17 @@ try {
         await slider.press('End');
         assert.match(await slider.getAttribute('aria-valuetext'), l.id === 'water' ? /^1000 MeV/ : /^10 MeV/);
       }
+      const [, answer, why] = tasks[l.id];
+      await p.evaluate(() => document.querySelector('#challenge').click());
+      for (const k of [...l.variants.keys()]) {
+        await p.evaluate((k) => document.querySelector('#variants').children[k].click(), k);
+        assert.equal(await p.getAttribute('#explain', 'data-result'), k === answer ? 'correct' : 'retry');
+        if (k === answer) assert.ok((await p.innerText('#explain')).includes(why));
+        await audit(l.id + 'Challenge' + k);
+      }
+      await p.evaluate(() => document.querySelector('#challenge').click());
       await p.evaluate(() => document.querySelector('#deeper').click());
-      await audit(l.id + 'Detail');
+      await audit(l.id + 'Detail', l.id === 'atom');
       await p.evaluate(() => document.querySelector('#pages button').click());
       await audit(l.id + 'Sources');
       assert.equal(await p.locator('#pages a').count(), l.refs.length);
@@ -137,6 +166,26 @@ try {
     await p.click('#labs');
     await audit('labs', width === 390 || width === 1280);
     await p.keyboard.press('Escape');
+    assert.ok(await p.isHidden('#run'));
+    const pixels = () => p.evaluate(() => document.querySelector('#illustration').toDataURL());
+    const initial = await pixels();
+    await p.locator('#illustration').press('ArrowRight');
+    assert.notEqual(await pixels(), initial);
+    await p.click('#resetModel');
+    assert.equal(await pixels(), initial);
+    const area = await p.locator('#illustration').boundingBox();
+    const scale = Math.min(area.width, area.height) * 0.48 * 0.213;
+    await p
+      .locator('#illustration')
+      .click({ position: { x: area.width / 2 + scale * 0.88, y: area.height / 2 + scale * 0.47 } });
+    assert.equal(await p.getAttribute('[data-kind="proton"]', 'aria-pressed'), 'true');
+    await p.click('#resample');
+    assert.notEqual(await pixels(), initial);
+    await p.click('[data-kind="proton"]');
+    assert.equal(await p.getAttribute('[data-kind="proton"]', 'aria-pressed'), 'true');
+    await p.click('#next');
+    assert.ok(await p.isHidden('#run'));
+    await p.click('#next');
     await p.click('#run');
     await p.waitForTimeout(200);
     await p.click('#run');

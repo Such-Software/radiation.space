@@ -14,6 +14,15 @@ colors in the renderer. A schematic without a predictive model returns null.
 For a transport replay, link to an actual track in paths and verify its identity
 against the recorded event. Never treat a chosen diagram as a sampled outcome.
 
+## Primer scenes
+
+Keep lesson ids and variant order stable for saved URLs. Each exercise in
+src/guide/investigate.js maps a prompt to an existing scene variant. Test
+the feedback in tools/visual/guide.mjs when changing the choices. Atom and
+ion views use the inspection controls in src/guide/view.js. Their camera and
+sampling state are independent of the film timeline. Keep bound nucleon
+colors, free matter waves and photon packets in src/material.js.
+
 ## Film export
 
 From the repository root, build the site and select one or more presets.

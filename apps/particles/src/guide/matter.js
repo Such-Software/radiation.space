@@ -1,7 +1,8 @@
 import { solarSurface } from './radiation.js';
 import { withBudget, describeBudget } from './energy.js';
-// Schematic scenes. The dots in an electron cloud sample possible positions.
-// No orbit, cross section or elapsed physical time is inferred from a frame.
+import { bead, matterWave, photonPacket, particleColors } from '../material.js';
+import { drawAtom, drawIon, cloudCount, heliumTarget } from './helium.js';
+// Schematic scenes. No orbit, cross section or elapsed physical time is inferred from a frame.
 const blue = '#89c9ff',
   mint = '#88f7d5',
   gold = '#ffd283',
@@ -21,35 +22,43 @@ export const matter = [
     id: 'atom',
     title: 'Inside an atom',
     short: 'Atoms',
-    body: 'An atom has a tiny nucleus surrounded by electrons. This is helium-4.',
+    body: 'Electrons surround a tiny nucleus.',
     detail:
-      'Protons carry positive charge. Electrons carry equal negative charge. Neutrons have no charge. Almost all the mass sits in the nucleus, enlarged here for clarity. The two blue spheres mark possible electron positions. The cloud shows the pattern across many measurements.',
-    refs: [electrons, ['DOE · Nuclei', 'https://www.energy.gov/science/doe-explainsnuclei'], helium],
+      'Protons carry positive charge. Electrons carry equal negative charge. Neutrons have no charge. Almost all the mass sits in the nucleus, enlarged here for clarity. The blue spheres mark two possible electron positions. The cloud approximates the pattern across many measurements using a spherical 1s orbital.',
+    refs: [
+      electrons,
+      ['DOE · Nuclei', 'https://www.energy.gov/science/doe-explainsnuclei'],
+      helium,
+      [
+        'UC Berkeley · Helium ground state',
+        'https://bohr.physics.berkeley.edu/classes/221/notes/helium.pdf#page=23',
+      ],
+    ],
     variants: ['Atom', 'Nucleus', 'Cloud'],
     caption: [
-      'Two electrons balance the charge of two protons.',
-      'Helium-4 has two protons and two neutrons.',
-      'Each dot marks one possible electron position.',
+      'Two electrons balance two protons.',
+      'Two protons and two neutrons.',
+      'Dots show possible electron positions.',
     ],
     before: (t, v) => v === 2 && t < 0.33 && 'Watch a pattern emerge from individual dots.',
     reading(t, v) {
-      return v === 2 ? Math.ceil(t * grain.length) + ' example positions' : Math.round(t * 100) + '%';
+      return v === 2 ? cloudCount(t) + ' example positions' : Math.round(t * 100) + '%';
     },
     draw: drawAtom,
   },
   {
     id: 'ion',
-    title: 'What makes an ion?',
+    title: 'Helium ions',
     short: 'Ions',
-    body: 'An atom becomes a charged ion by gaining or losing electrons.',
+    body: 'Ions carry a net charge.',
     detail:
-      'Count bound electrons and subtract that number from the proton count. That gives the charge in units of one proton’s charge. A bare helium-4 nucleus is also called an alpha particle. Each escaped electron still carries its negative charge.',
+      'Count bound electrons and subtract that number from the proton count. That gives the charge in units of one proton’s charge. A bare helium-4 nucleus is also called an alpha particle. Each blue wave packet represents one free electron that still carries its negative charge.',
     refs: [electrons, ['EPA · Alpha particles', 'https://www.epa.gov/radiation/radiation-basics']],
     variants: ['Lose one', 'Lose both', 'Keep both'],
     caption: [
-      'Two protons, one electron. Net charge +1.',
-      'The bare helium nucleus has charge +2.',
-      'With both electrons bound, helium is neutral.',
+      'One electron lost. Charge +1.',
+      'Bare nucleus. Charge +2.',
+      'Charges balance. Neutral helium.',
     ],
     draw: drawIon,
   },
@@ -57,7 +66,7 @@ export const matter = [
     id: 'ionization',
     title: 'Ionization by light',
     short: 'Ionization',
-    body: 'Freeing helium’s first electron takes about 24.6 electronvolts (eV) of energy.',
+    body: 'Freeing helium’s first electron takes about 24.6 electronvolts (eV).',
     detail:
       'This is photoionization. We start with helium in its lowest energy state. When it absorbs a photon above the threshold, the departing electron takes almost all the extra energy as motion. Some photons pass through without interacting.',
     refs: [
@@ -190,19 +199,10 @@ function beam(c, color, width, points) {
 }
 
 function photon(c, x, y, length, cycles, angle = 0) {
-  c.save();
-  c.translate(x, y);
-  c.rotate(angle);
-  const points = Array.from({ length: 81 }, (_, i) => {
-    const u = i / 80;
-    return [length * (u - 1), length * 0.12 * Math.sin(tau * cycles * u) * Math.sin(Math.PI * u)];
-  });
-  beam(c, mint, Math.max(1.6, length * 0.02), points);
-  glow(c, 0, 0, length * 0.18, mint);
-  c.restore();
+  photonPacket(c, x, y, angle, length, particleColors.gamma, cycles);
 }
 
-function label(c, w, h, text, x, y, color, target) {
+function label(c, w, h, text, x, y, color) {
   c.save();
   const size = Math.min(22, Math.max(14, Math.min(w / 34, h / 20)));
   c.font = '600 ' + size + 'px "IBM Plex Sans", sans-serif';
@@ -211,11 +211,6 @@ function label(c, w, h, text, x, y, color, target) {
   const edge = c.measureText(text).width / 2 + 10;
   x = Math.max(edge, Math.min(w - edge, x));
   y = Math.max(size, Math.min(h - size, y));
-  if (target) {
-    const elbow = [x, y + Math.sign(target[1] - y) * size * 1.25];
-    path(c, color + 'a8', 1.2, [[x, y], elbow, target]);
-    disc(c, ...target, 2.5, color);
-  }
   c.lineJoin = 'round';
   c.lineWidth = 5;
   c.strokeStyle = '#06111f';
@@ -226,120 +221,13 @@ function label(c, w, h, text, x, y, color, target) {
 }
 
 function particle(c, x, y, r, color) {
-  const g = c.createRadialGradient(x - 0.35 * r, y - 0.45 * r, 0, x, y, r);
-  g.addColorStop(0, '#fffefa');
-  g.addColorStop(0.38, color);
-  g.addColorStop(0.9, color === blue ? '#2360a3' : color === coral ? '#ac372e' : '#827665');
-  g.addColorStop(1, color);
-  disc(c, x, y, r + 0.7, '#06111fa0');
-  disc(c, x, y, r, g);
-  if (color === ivory || r < 6) return;
-  const d = r * 0.43;
-  path(c, '#09172c', Math.max(1.6, r * 0.15), [
-    [x - d, y],
-    [x + d, y],
-  ]);
-  if (color === coral)
-    path(c, '#09172c', Math.max(1.6, r * 0.15), [
-      [x, y - d],
-      [x, y + d],
-    ]);
-}
-
-function nucleus(c, x, y, r) {
-  glow(c, x, y, 1.8 * r, '#ff985944');
-  particle(c, x - 0.45 * r, y - 0.36 * r, 0.53 * r, coral);
-  particle(c, x + 0.43 * r, y - 0.42 * r, 0.53 * r, ivory);
-  particle(c, x - 0.34 * r, y + 0.48 * r, 0.53 * r, ivory);
-  particle(c, x + 0.5 * r, y + 0.39 * r, 0.53 * r, coral);
-}
-
-function cloud(c, x, y, r, t, count = 2, build = false) {
-  if (!count) return;
-  c.save();
-  if (build) c.globalAlpha = t;
-  glow(c, x, y, r, '#238af57a');
-  glow(c, x, y, r * 0.6, '#98e2ff65');
-  c.restore();
-  const size = Math.max(0.6, r / 290);
-  c.save();
-  c.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < count * 900 * (build ? t : 1); i++) {
-    const [a, b, z, phase] = grain[i];
-    const d = r * Math.sqrt(a) * (0.36 + 0.64 * z);
-    const angle = b * tau;
-    const s = size * (0.65 + z * 1.2);
-    c.globalAlpha = (1 - d / r) * (0.66 + 0.34 * Math.sin(tau * (t * 3 + phase)));
-    disc(c, x + d * Math.cos(angle), y + d * Math.sin(angle), s, blue);
-  }
-  c.restore();
+  const proton = color === coral;
+  bead(c, x, y, r, proton ? particleColors.proton : particleColors.electron, proton ? 1 : -1);
 }
 
 function boundElectron(c, x, y, r) {
   glow(c, x, y, r * 0.28, '#64ceffdf');
   particle(c, x, y, Math.max(7, r * 0.085), blue);
-}
-
-function drawAtom(c, w, h, t, v) {
-  const x = w / 2,
-    y = h / 2,
-    r = Math.min(w * 0.41, h * 0.48);
-  const n = r * [0.265, 0.37 + 0.29 * Math.sin((t * Math.PI) / 2), 0.115][v];
-  if (v !== 1) cloud(c, x, y, r, t, 2, v === 2);
-  else glow(c, x, y, r * (1.16 + 0.05 * Math.sin(tau * t)), '#5696e345');
-  nucleus(c, x, y, n);
-  if (v === 1) {
-    label(c, w, h, '2 protons', w * 0.17, h * 0.12, coral, [x - 0.81 * n, y - 0.53 * n]);
-    label(c, w, h, '2 neutrons', w * 0.83, h * 0.88, ivory, [x - 0.2 * n, y + 0.9 * n]);
-  } else {
-    if (!v) {
-      boundElectron(c, x - 0.5 * r, y - 0.3 * r, r);
-      boundElectron(c, x + 0.55 * r, y + 0.1 * r, r);
-    }
-    if (v === 2) label(c, w, h, Math.ceil(t * grain.length) + ' samples', w * 0.21, h * 0.88, blue);
-    label(c, w, h, v ? 'Electron cloud' : '2 electrons', w * 0.19, h * 0.12, blue, [
-      x - 0.55 * r,
-      y - 0.38 * r,
-    ]);
-    label(c, w, h, 'Nucleus', w * 0.82, h * 0.88, gold, [x + 0.88 * n, y + 0.63 * n]);
-  }
-}
-
-function drawIon(c, w, h, t, v) {
-  const lost = [1, 2, 0][v],
-    x = w * (lost ? 0.35 : 0.5),
-    y = h / 2;
-  const r = Math.min(w * 0.36, h * 0.42);
-  cloud(c, x, y, lost ? r * 0.8 : r, t, 2 - lost);
-  nucleus(c, x, y, r * (lost === 2 ? 0.44 : 0.32));
-  if (lost < 2) boundElectron(c, x - r * 0.47, y - r * 0.25, r);
-  if (!lost) boundElectron(c, x + r * 0.55, y + r * 0.1, r);
-  for (let i = 0; i < lost; i++) {
-    const dy = (lost === 2 ? i - 0.5 : 0) * h * 0.36;
-    const a = x + r * 0.48,
-      b = y + dy * 0.39;
-    const end = mix(w * 0.66, w * 0.86, t),
-      ey = y + dy * (0.6 + 0.4 * t);
-    const trail = c.createLinearGradient(a, b, end, ey);
-    trail.addColorStop(0, '#89c9ff00');
-    trail.addColorStop(1, blue);
-    path(c, trail, Math.max(2, r * 0.028), [
-      [a, b],
-      [end, ey],
-    ]);
-    glow(c, end, ey, r * 0.36, '#469dffb0');
-    particle(c, end, ey, r * 0.105, blue);
-  }
-  label(c, w, h, ['He⁺   2 − 1 = +1', 'He²⁺   2 − 0 = +2', 'He   2 − 2 = 0'][v], x, h * 0.87, gold);
-  label(
-    c,
-    w,
-    h,
-    ['1 free electron', '2 free electrons', '2 bound electrons'][v],
-    lost ? w * 0.76 : x,
-    h * 0.12,
-    blue,
-  );
 }
 
 function drawIonization(c, w, h, t, v) {
@@ -350,8 +238,7 @@ function drawIonization(c, w, h, t, v) {
     b = y - r * 0.41,
     length = Math.min(r * 0.82, w * 0.17);
   const hit = v !== 2 && t >= 0.44;
-  cloud(c, x, y, hit ? r * 0.78 : r, t, hit ? 1 : 2);
-  nucleus(c, x, y, r * 0.29);
+  heliumTarget(c, x, y, r, hit);
   boundElectron(c, x + r * 0.39, y + r * 0.29, r);
   if (v === 2) boundElectron(c, x - r * 0.5, y - r * 0.09, r);
   else if (!hit) boundElectron(c, a, b, r);
@@ -376,11 +263,21 @@ function drawIonization(c, w, h, t, v) {
           .toString(16)
           .padStart(2, '0'),
     );
-    beam(c, blue, Math.max(1.7, r * 0.02), [
+    path(c, blue + '69', Math.max(1.3, r * 0.01), [
       [a, b],
       [end, ey],
     ]);
-    particle(c, end, ey, Math.max(7, r * 0.087), blue);
+    const length = Math.min(r * 0.89, w * 0.17);
+    matterWave(
+      c,
+      end,
+      ey,
+      Math.atan2(ey - b, end - a),
+      length,
+      particleColors.electron,
+      t * tau * 3,
+      v ? 4 : 2,
+    );
     label(c, w, h, 'Electron', w * 0.82, h * 0.16, blue);
   }
   label(c, w, h, 'Photon', w * 0.17, h * 0.27, mint);

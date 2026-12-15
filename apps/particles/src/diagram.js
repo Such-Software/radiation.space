@@ -1,8 +1,7 @@
-import { glow, bead, silicon, photonPacket } from './material.js';
-import { colors } from '../../collisions/src/tracks.js';
-const mint = colors.Photons,
-  blue = colors.Electrons,
-  gold = colors.Positrons,
+import { glow, bead, silicon, nucleus, photonPacket, matterWave, particleColors } from './material.js';
+const mint = particleColors.gamma,
+  blue = particleColors.electron,
+  gold = particleColors.positron,
   tau = 2 * Math.PI;
 const clamp = (v) => Math.max(0, Math.min(1, v));
 export function drawDiagram(canvas, mode, p, u, v, result) {
@@ -70,7 +69,7 @@ export function drawDiagram(canvas, mode, p, u, v, result) {
     circle(a, b, r, g, true);
     c.restore();
   }
-  function beam(points, color, head = true) {
+  function beam(points, color) {
     c.lineCap = 'round';
     for (const [size, opacity] of [
       [22, '08'],
@@ -79,7 +78,6 @@ export function drawDiagram(canvas, mode, p, u, v, result) {
       [2, 'ef'],
     ])
       path(points, color + opacity, size);
-    if (head) star(...points.at(-1), small ? 24 : 36, color);
   }
   glow(c, x, y, r * 1.38, '#1a5988', '57');
   // The engraved grid is a reference plane, not individual atoms.
@@ -110,8 +108,11 @@ export function drawDiagram(canvas, mode, p, u, v, result) {
     }
   c.restore();
   if (mode === 'field') {
-    const origin = [x - r * 0.8, y],
-      scale = Math.min(r * 4.28, (h - 150) * 2.55);
+    // Reserve room for the caption and stamp even at the strongest bend.
+    // In this field range, |y| stays below 0.27 m over 0.36 m of travel.
+    const radius = small ? 9 : 14;
+    const scale = Math.min(r * 4.28, (Math.min(y - 36, h - y - 58) - 2 * radius) / 0.27);
+    const origin = [w / 2 - scale * 0.18, y];
     const pts = (f) =>
       Array.from({ length: 121 }, (_, i) => {
         const [a, b] = result.point((0.36 * f * i) / 120);
@@ -119,14 +120,31 @@ export function drawDiagram(canvas, mode, p, u, v, result) {
       });
     path([origin, [w - 12, y]], '#a8cde661', 1, [5, 7]);
     path(pts(1), p.color + '85', 1.4, [3, 6]);
-    beam(pts(u), p.color);
+    const track = pts(u);
+    beam(track, p.color);
     star(...origin, 14, p.color);
     for (let i = 1; i <= 6; i++) {
       const k = i / 6,
         [a, b] = pts(k).at(-1);
       circle(a, b, 2.6, k <= u ? p.color : '#9bafca66', true);
     }
-    bead(c, ...pts(u).at(-1), small ? 5 : 9, p.color);
+    const [a, b] = track.at(-1);
+    const [prevX, prevY] = track.at(-2);
+    const direction = Math.atan2(b - prevY, a - prevX);
+    if (p.id === 'proton' || p.id === 'neutron') {
+      bead(c, a, b, radius, p.color, p.id === 'proton' ? 1 : 0);
+    } else if (p.id === 'alpha' || p.id === 'Fe56') {
+      const iron = p.id === 'Fe56';
+      nucleus(c, a, b, radius * (iron ? 1.8 : 1.4), iron ? 26 : 2, iron ? 56 : 4, u * tau);
+    } else if (p.id === 'gamma' || p.id === 'xray') {
+      const fraction = Math.min(1, (a - origin[0] + 6) / (r * 0.64));
+      photonPacket(c, a, b, direction, r * 0.64 * fraction, p.color, 5 * fraction, u * tau * 3);
+    } else {
+      // This comparison holds momentum fixed, hence equal crest spacing.
+      const extent = p.id === 'neutrino' ? 1.6 : 1;
+      const length = Math.min(r * 0.55, 1.18 * origin[0]);
+      matterWave(c, a, b, direction, length * extent, p.color, u * tau * 3, 2.5 * extent);
+    }
     if (!small)
       label(
         !v.field ? 'B = 0' : v.field > 0 ? '×  Field into screen' : '⊙  Field out of screen',
@@ -135,9 +153,12 @@ export function drawDiagram(canvas, mode, p, u, v, result) {
         '#badcff',
         'right',
       );
-    label('100 MeV/c', origin[0], y + (result.point(0.36)[1] < 0 ? -26 : 26), '#ceebff', 'left');
-    const [a, b] = pts(u).at(-1);
-    label(p.name, a, b + (result.point(0.36)[1] < 0 ? 25 : -25), p.color, 'left');
+    label(
+      p.name + '  ·  100 MeV/c',
+      w / 2,
+      y + (result.point(0.36)[1] < 0 ? -1 : 1) * Math.max(radius * 3.3, r * 0.18),
+      p.id === 'proton' ? '#ff9886' : p.color,
+    );
     return;
   }
   const valid = result.allowed !== false,
@@ -152,7 +173,7 @@ export function drawDiagram(canvas, mode, p, u, v, result) {
     silicon(c, x, nucleusY, len, u, mode === 'photo');
     if (mode === 'photo' && !f) {
       star(x, y, 24, blue);
-      bead(c, x, y, Math.max(3, len * 0.023), blue);
+      bead(c, x, y, Math.max(3, len * 0.023), blue, -1);
     }
   } else {
     for (let i = 0; i < 360; i += 5) {
@@ -177,7 +198,7 @@ export function drawDiagram(canvas, mode, p, u, v, result) {
     );
     if (!f) {
       star(x, y, 32, blue);
-      bead(c, x, y, Math.max(5, len * 0.045), blue);
+      bead(c, x, y, Math.max(7, len * 0.045), blue, -1);
     }
   }
   if (!valid) {
@@ -185,8 +206,16 @@ export function drawDiagram(canvas, mode, p, u, v, result) {
     label('Below threshold', x, y, gold);
     return;
   }
-  beam([from, to], mint, u < 0.4);
-  if (u < 0.4) photonPacket(c, ...to, 0, Math.min(to[0] - from[0], 0.4 * r), mint);
+  // Compress the energy span for display. A scattered photon has wider
+  // crests than its parent. Only the readouts give quantitative energies.
+  const extent = len * 0.62;
+  function photon(point, angle, distance, energyKeV) {
+    const length = Math.min(distance, extent);
+    const cycles = (2 + Math.log10(energyKeV + 1)) * (length / extent);
+    photonPacket(c, ...point, angle, length, mint, cycles, u * tau * 3);
+  }
+  beam([from, to], mint);
+  if (u < 0.4) photon(to, 0, to[0] - from[0], v.energy);
   label(
     small ? 'Photon' : 'Photon · ' + energy(v.energy),
     from[0],
@@ -204,9 +233,12 @@ export function drawDiagram(canvas, mode, p, u, v, result) {
     const point = (k) => [x + Math.cos(a) * k, y - Math.sin(a) * k];
     const end = point(len);
     path([[x, y], end], color + '87', 1, [4, 6]);
-    beam([[x, y], point(len * f)], color);
-    if (color === mint) photonPacket(c, ...point(len * f), -a, Math.min(len * f, len * 0.32), mint);
-    else if (f > 0) bead(c, ...point(len * f), small ? 4 : 7, color);
+    // The photon is anchored at its tip. Keep the front half of a matter
+    // packet inside the same bounds and clear of the endpoint label.
+    const head = point((color === mint ? len : len - extent / 2) * f);
+    beam([[x, y], head], color);
+    if (color === mint) photon(head, -a, len * f, result.photonKeV);
+    else matterWave(c, ...head, -a, Math.min(2 * len * f, extent), color, f * tau * 3);
     label(text, end[0], Math.max(47, Math.min(h - 60, end[1] + (upper ? -22 : 22))), color);
   }
   if (mode === 'compton') {

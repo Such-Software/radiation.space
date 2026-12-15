@@ -1,3 +1,5 @@
+import { bead, matterWave, nucleus, particleColors } from '../material.js';
+
 // These are explanatory diagrams. Time, track density, radii and angles
 // are chosen for visibility and do not come from a transport calculation.
 const mint = '#88f7d5';
@@ -77,69 +79,19 @@ function diagram(paint) {
   };
 }
 
-// A plus mark distinguishes a proton even without color. A negative
-// charge is a blue sphere with a minus, a neutron has no mark.
-function sphere(c, x, y, r, color, sign = 0) {
-  const light = c.createRadialGradient(x - 0.34 * r, y - 0.42 * r, 0, x, y, r);
-  light.addColorStop(0, '#fff');
-  light.addColorStop(0.25, color);
-  light.addColorStop(0.63, sign > 0 ? '#f46554' : sign < 0 ? '#459eea' : '#c6b494');
-  light.addColorStop(0.93, sign > 0 ? '#803529' : sign < 0 ? '#233d62' : '#605653');
-  light.addColorStop(1, color);
-  disk(c, x, y, r, light);
-  if (!sign || r < 5) return;
-  const a = 0.38 * r;
-  const weight = Math.max(1.2, r * 0.13);
-  line(c, x - a, y, x + a, y, '#142035', weight);
-  if (sign > 0) line(c, x, y - a, x, y + a, '#142035', weight);
-}
-
-const orders = new Map();
-function order(a) {
-  if (!orders.has(a)) {
-    const indices = Array.from({ length: a }, (_, i) => i);
-    // Mix the constituents without putting the same charge along every
-    // spiral of the spherical layout. Scrubbing never reshuffles them.
-    indices.sort((i, j) => Math.sin(i * 136.3) - Math.sin(j * 136.3));
-    orders.set(a, indices);
+// Release the same positive probe from rest beside each fixed nucleus.
+// Integrate Coulomb repulsion in units of the initial separation. The
+// common playback interval is chosen to keep both trajectories in frame.
+function separation(z, t) {
+  const dt = (1.3 * t) / 48;
+  let r = 1,
+    speed = 0;
+  for (let i = 0; i < 48; i++) {
+    speed += (0.5 * dt * z) / (r * r);
+    r += dt * speed;
+    speed += (0.5 * dt * z) / (r * r);
   }
-  return orders.get(a);
-}
-
-// Use a shallow tilt for helium so all four constituents stay visible.
-// Larger nuclei rotate as a depth-sorted cluster of A spheres, Z marked +.
-function nucleus(c, x, y, radius, z, a, angle, spread = 0) {
-  glow(c, x, y, 1.6 * radius, a === 4 ? gold : a > 4 ? iris : coral, '48');
-  if (a === 1) return sphere(c, x, y, radius, z ? coral : ivory, z);
-  const r = radius * (a === 4 ? 0.44 : 1.07 / Math.cbrt(a));
-  const points = [];
-  for (let i = 0; i < a; i++) {
-    const latitude = a === 4 ? 0 : (2 * i + 1) / a - 1;
-    const phi = a === 4 ? (i * tau) / 4 + 0.5 + 0.25 * Math.sin(angle) : i * 2.39996 + angle;
-    const ring = Math.sqrt(1 - latitude ** 2);
-    const side = ring * Math.cos(phi);
-    const up = a === 4 ? Math.sin(phi) : latitude;
-    const depth = a === 4 ? 0.25 * (i % 2) : ring * Math.sin(phi);
-    const proton = a === 4 ? i % 2 === 0 : order(a)[i] < z;
-    points.push({ side, up, depth, proton, index: i });
-  }
-  for (const p of points.sort((u, v) => u.depth - v.depth)) {
-    let px = x + (radius - r) * p.side;
-    let py = y + (radius - r) * p.up;
-    // Unpack iron into two countable arrays. Preserve the identity of
-    // every constituent through the change from nucleus to diagram.
-    if (spread) {
-      const i = order(a)[p.index] - (p.proton ? 0 : z);
-      const step = radius * 0.337;
-      const column = (i % 5) + (p.proton ? -5.25 : 1.25);
-      const row = Math.floor(i / 5) - 2.5;
-      px += (x + column * step - px) * spread;
-      py += (y + row * step - py) * spread;
-    }
-    const size = r * (1 - 0.46 * spread);
-    sphere(c, px, py, size, p.proton ? coral : ivory, +p.proton);
-    if (p.depth < 0 && spread < 0.65) disk(c, px, py, size, '#07132454');
-  }
+  return r;
 }
 
 const identity = diagram(({ c, w, h, s, label }, t, v) => {
@@ -148,7 +100,7 @@ const identity = diagram(({ c, w, h, s, label }, t, v) => {
     [2, 4, 'Helium-4'],
     [26, 56, 'Iron-56'],
   ][v];
-  const x = w / 2,
+  const x = w * (v === 2 ? 0.5 : 0.295),
     y = h / 2;
   const r = [43, 58, 72][v] * s;
   const beams = [8, 16, 32][v];
@@ -162,10 +114,10 @@ const identity = diagram(({ c, w, h, s, label }, t, v) => {
     const angle = (tau * (i + 0.5)) / beams;
     const dx = Math.cos(angle),
       dy = Math.sin(angle);
-    const end = Math.min((w * 0.455) / Math.abs(dx), (h * 0.32) / Math.abs(dy));
+    const end = Math.min((x - w * 0.045) / Math.abs(dx), (h * 0.32) / Math.abs(dy));
     const start = r + s * 6;
     if (end - start < 10 * s) continue;
-    const dist = start + (end - start) * (0.64 + 0.16 * Math.sin(tau * t));
+    const dist = start + (end - start) * 0.64;
     const g = c.createLinearGradient(x + start * dx, y + start * dy, x + end * dx, y + end * dy);
     g.addColorStop(0, gold + '16');
     g.addColorStop(0.5, gold + 'a3');
@@ -175,7 +127,17 @@ const identity = diagram(({ c, w, h, s, label }, t, v) => {
   }
   c.restore();
   nucleus(c, x, y, r, z, a, t * tau, spread);
-  label(symbol + '   ·   Charge +' + z, x, h * 0.105, mint);
+  if (v !== 2) {
+    const probe = (u) => x + 0.27 * w * separation(z, u);
+    const at = probe(t);
+    label('Test charge', 0.75 * w, h * 0.33, gold);
+    line(c, probe(0), y, 0.95 * w, y, gold + '66', 1.4 * s);
+    line(c, probe(0), y, at, y, gold, 2 * s);
+    for (let i = 0; i <= 5 * t; i++) disk(c, probe(i / 5), y, 2.5 * s, ivory);
+    glow(c, at, y, 33 * s, gold, 'ad');
+    bead(c, at, y, 12 * s, gold, 1);
+  }
+  label(symbol + '   ·   Charge +' + z, w / 2, h * 0.105, mint);
   label(z + (z === 1 ? ' proton' : ' protons'), w * 0.29, h * 0.895, coral);
   label(a - z + ' neutrons', w * 0.71, h * 0.895, ivory);
 });
@@ -209,7 +171,17 @@ const accelerator = diagram(({ c, w, h, s, label }, t, v) => {
         const ye = row + dy * (11 + 12 * q);
         track(c, from, row + dy * 11, xe, ye, blue, s);
         glow(c, xe, ye, 21 * s, blue);
-        sphere(c, xe, ye, 7 * s, blue, -1);
+        if (q)
+          matterWave(
+            c,
+            xe,
+            ye,
+            Math.atan2(dy * 12, -(from - w * 0.1)),
+            Math.min(56 * s, 2 * (from - xe) + 18 * s),
+            particleColors.electron,
+            t * tau * 3,
+          );
+        else bead(c, xe, ye, 7 * s, particleColors.electron, -1);
       }
       track(c, x, row, xp, row, color, s);
       nucleus(c, xp, row, (z === 1 ? 14 : 22) * s, z, z === 1 ? 1 : 4, t * tau);
@@ -293,7 +265,7 @@ const accelerator = diagram(({ c, w, h, s, label }, t, v) => {
   arrow(c, ...point(1), bend ? -turn : 0, 9 * s, pearl);
   const [x, py] = point(progress);
   glow(c, x, py, 25 * s, coral);
-  sphere(c, x, py, 8 * s, coral, 1);
+  bead(c, x, py, 8 * s, particleColors.proton, 1);
 });
 
 const decays = [
@@ -349,7 +321,17 @@ const stopping = diagram(({ c, w, h, s, label }, t, v) => {
     nucleus(c, x, y + 33 * s, 11 * s, 1, 1, 0);
     if (q) track(c, x, y - 10 * s, ex, ey, blue, s);
     glow(c, ex, ey, 26 * s, blue);
-    sphere(c, ex, ey, 7 * s, blue, -1);
+    if (q)
+      matterWave(
+        c,
+        ex,
+        ey,
+        Math.atan2(ey - y + 10 * s, ex - x),
+        Math.min(66 * s, 2 * (ex - x) + 18 * s),
+        particleColors.electron,
+        t * tau * 3,
+      );
+    else bead(c, ex, ey, 7 * s, particleColors.electron, -1);
     label('Proton', w * 0.17, h * 0.13, coral);
     label('Electron', w * 0.76, h * 0.105, blue);
     label(q ? 'Hydrogen ion' : 'Hydrogen atom', x, h * 0.89, mint);
@@ -379,7 +361,7 @@ const stopping = diagram(({ c, w, h, s, label }, t, v) => {
     disk(c, a, y, 1.65 * s, '#fff');
   }
   glow(c, end, y, 24 * s, coral);
-  sphere(c, end, y, 7 * s, coral, 1);
+  bead(c, end, y, 7 * s, particleColors.proton, 1);
   label('Proton in water', w / 2, h * 0.1, coral);
   line(c, x0, base, w * 0.93, base, pearl + 'b0');
   arrow(c, w * 0.93, base, 0, 7 * s, pearl);
@@ -463,11 +445,11 @@ const fragments = diagram(({ c, w, h, s, label }, t, v) => {
       ny = y + 0.19 * h * q;
     glow(c, x, y, (12 + 69 * Math.exp(-q * 12)) * s, mint);
     track(c, x, y, end, py, coral, s * 0.6);
-    sphere(c, end, py, 6.5 * s, coral, 1);
+    bead(c, end, py, 6.5 * s, particleColors.proton, 1);
     c.setLineDash([4 * s, 5 * s]);
     line(c, x, y, end, ny, pearl + 'ce', 1.4 * s);
     c.setLineDash([]);
-    sphere(c, end, ny, 6.5 * s, ivory);
+    bead(c, end, ny, 6.5 * s, particleColors.neutron);
     label('Proton', w * 0.89, h * 0.31, coral);
     label('Neutron', w * 0.89, h * 0.69, ivory);
     label('Mn-54', w * 0.89, h * 0.5, mint);
@@ -485,17 +467,21 @@ export const ions = [
     short: 'Protons',
     body: 'A proton is a particle with one positive charge. Every atomic nucleus contains protons.',
     detail:
-      'These are bare nuclei with no surrounding electrons. Neutrons add mass without changing the charge. The 56 in iron-56 counts protons and neutrons together. We sort them into rows of five so you can count them. The arrows show which way a nearby positive charge would be pushed.',
+      'The gold test charge starts at rest, equally far from each fixed nucleus. Dots mark equal time steps. Two protons give twice the initial push. Neutrons add mass without changing the charge. Iron-56 has 56 protons and neutrons in all, grouped here in fives.',
     refs: [
       ['DOE nuclei', 'https://www.energy.gov/science/doe-explainsnuclei'],
+      [
+        'OpenStax · Coulomb’s law',
+        'https://openstax.org/books/university-physics-volume-2/pages/5-3-coulombs-law',
+      ],
       ['EPA radiation basics', 'https://www.epa.gov/radiation/radiation-basics'],
       ['NIST iron isotopes', 'https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Fe'],
       ['NASA heavy ions', 'https://osdr.nasa.gov/bio/repo/data/payloads/Heavy_Ion_HZE_Irradiation'],
     ],
     variants: ['Proton', 'Alpha', 'Iron-56'],
     caption: [
-      'One proton forms the nucleus of hydrogen-1.',
-      'An alpha particle is a helium-4 nucleus.',
+      'One proton repels the positive test charge.',
+      'The alpha particle gives twice the initial push.',
       'Count 26 protons and 30 neutrons.',
     ],
     draw: identity,

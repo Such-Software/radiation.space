@@ -923,3 +923,147 @@ body.film #guide[data-lesson] #scene {
   height: 100vh;
   min-height: 0;
 }
+
+/* The atomic views are manipulable models, with a particle key in place of playback. */
+#modelHead,
+#parts,
+#actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#modelHead {
+  height: 64px;
+  justify-content: center;
+  color: #afc6dc;
+}
+#isotope {
+  color: var(--paper);
+  font-size: clamp(19px, 1.7vw, 28px);
+}
+#rotateHint {
+  margin: 0 1vw;
+}
+#modelHead:not([hidden]) + #illustration {
+  top: 64px;
+  height: calc(100% - 64px);
+}
+#parts {
+  grid-area: timeline;
+  justify-content: center;
+  border-top: 1px solid var(--edge);
+  padding: 12px 0;
+}
+#parts [data-kind] {
+  color: var(--ink);
+}
+#parts [data-kind]:before {
+  content: '';
+  width: 1em;
+  height: 1em;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, white 1%, var(--ink) 32%, var(--shadow) 80%);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--ink) 24%, transparent);
+}
+[data-kind='proton'] {
+  --ink: #ff9886;
+  --shadow: #792722;
+}
+[data-kind='neutron'] {
+  --ink: #e9ddc2;
+  --shadow: #846e54;
+}
+[data-kind='electron'] {
+  --ink: #9ad0ff;
+  --shadow: #235394;
+}
+#parts [aria-pressed='true'] {
+  border-color: currentColor;
+  background: color-mix(in srgb, var(--ink) 14%, #08121b);
+}
+#resetModel {
+  font-size: 24px;
+  padding: 0;
+}
+#challenge {
+  color: var(--mint);
+}
+#challenge[aria-pressed='true'],
+#explain[data-result='correct'] {
+  color: var(--mint);
+  border-color: currentColor;
+}
+#guide:has(#challenge[aria-pressed='true']) #definition {
+  color: #ffe4ad;
+  font-weight: 600;
+}
+#atlas #atlasTitle {
+  font-size: clamp(24px, 2.35vw, 36px);
+  line-height: 1.13;
+  outline: none;
+}
+#atlas #pages p {
+  font-size: clamp(18px, 1.58vw, 23px);
+  line-height: 1.48;
+  color: #d2e1f1;
+}
+#pages .reading {
+  display: block;
+  padding: 8px 0;
+  border-top: 1px solid var(--edge);
+}
+#pages .reading h3 {
+  color: var(--mint);
+  margin: 8px 0;
+  font-size: clamp(18px, 1.7vw, 24px);
+}
+#pages .reading p {
+  margin: 0;
+}
+@media (max-width: 1060px) {
+  #parts [data-kind],
+  #resample {
+    padding: 0 6px;
+    font-size: 15px;
+    gap: 5px;
+  }
+}
+@media (max-width: 740px) {
+  #parts {
+    border: none;
+    padding: 8px 0;
+  }
+  #parts [data-kind] {
+    flex: 1;
+  }
+  #actions {
+    grid-column: 1/-1;
+  }
+  #actions button {
+    flex: 1;
+  }
+  #explain {
+    grid-column: 1/-1;
+  }
+  #modelHead {
+    justify-content: space-between;
+    font-size: 14px;
+  }
+  #rotateHint {
+    margin: 0;
+  }
+  #guide:is([data-lesson='atom'], [data-lesson='ion']) #scene {
+    min-height: 290px;
+  }
+}
+@media (max-width: 390px), (min-width: 741px) and (max-width: 900px) {
+  #parts [data-kind] {
+    flex-direction: column;
+    padding: 3px;
+    font-size: 14px;
+  }
+  #isotope {
+    font-size: 17px;
+  }
+}

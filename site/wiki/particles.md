@@ -7,9 +7,13 @@ updated: 2026-12-15
 ---
 
 [Open the particle primer](../particles/) or [download the standalone viewer](../download/radiation-space-particles.html).
-Use **Chapters** to jump to a topic. Select **Details** for the assumptions and sources behind a drawing. **Labs** opens the experiments.
+Select **Challenge** and choose an example to test your prediction. **Explore** returns to the lesson. Use **Chapters** to jump to a topic. Select **Details** for the assumptions and sources behind a drawing. **Labs** opens the experiments.
 
 ## Start with matter
+
+[Rotate helium-4](../particles/?lesson=atom) and tap a particle to highlight others of its kind. The color key also works as a set of buttons. Pinch or scroll to zoom. On a keyboard, use the arrow keys to rotate, Shift and arrows to pan, + and − to zoom, and Home to reset the view.
+
+Select [Cloud](../particles/?lesson=atom&v=2) and **Resample**. The pattern represents many possible electron positions. Each sample uses a spherical 1s approximation, with radial probability proportional to _r_² exp(−*r*/_a_), where _a_ sets the display scale. We omit electron correlations and fade the outer edge. We choose two well-separated markers for visibility and enlarge the nucleus. Its tetrahedral arrangement helps us count the nucleons. The model gives no measured positions or distances. See the [Berkeley notes on helium](https://bohr.physics.berkeley.edu/classes/221/notes/helium.pdf#page=23).
 
 Remove [one electron from helium](../particles/?lesson=ion). The nucleus still contains two protons, but only one electron remains to balance their charge. The ion now carries one positive elementary charge. Remove both electrons from helium-4 and the bare nucleus is an alpha particle.
 

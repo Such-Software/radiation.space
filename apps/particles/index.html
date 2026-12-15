@@ -32,12 +32,28 @@
         <p id="definition"></p>
       </div>
       <div id="scene">
+        <div id="modelHead" hidden>
+          <strong id="isotope"></strong>
+          <span id="rotateHint">Drag to rotate</span>
+          <button id="resample" aria-label="Sample new electron positions">Resample</button>
+        </div>
         <canvas id="illustration" role="img" aria-describedby="definition explain"></canvas>
       </div>
       <div class="choices">
         <div id="variants" role="group" aria-label="Compare examples"></div>
         <p id="explain" aria-live="polite"></p>
-        <button id="deeper" aria-haspopup="dialog">Details</button>
+        <div id="actions">
+          <button id="challenge" aria-pressed="false">Challenge</button>
+          <button id="deeper" aria-haspopup="dialog">Details</button>
+        </div>
+      </div>
+      <div id="parts" hidden>
+        <button data-kind="proton">Protons</button>
+        <button data-kind="neutron">Neutrons</button>
+        <button data-kind="electron">Electrons</button>
+        <button id="resetModel" aria-label="Reset model view" title="Reset view">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7" /></svg>
+        </button>
       </div>
       <div class="scrub">
         <button id="run" aria-label="Play"></button>
@@ -75,7 +91,9 @@
           aria-label="Silicon crystal. Drag to rotate, pinch or scroll to zoom."
         ></canvas>
         <div id="stamp"></div>
-        <button id="reset" hidden aria-label="Reset crystal view">↺</button>
+        <button id="reset" hidden aria-label="Reset crystal view">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7" /></svg>
+        </button>
         <p id="caption"></p>
       </section>
       <aside>

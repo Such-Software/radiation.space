@@ -1,9 +1,11 @@
 // Orthographic inspection controls. A second finger changes magnification
 // about the midpoint and translates the crystal in CSS coordinates.
-export function inspect(canvas, draw) {
+export function inspect(canvas, draw, pick) {
   const state = {},
     touches = new Map();
-  let enabled = false;
+  let tap,
+    enabled = false,
+    atomic = false;
   const reset = () => Object.assign(state, { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 });
   const move = (dx, dy, pan = false) => {
     if (pan) {
@@ -21,17 +23,21 @@ export function inspect(canvas, draw) {
       ['panY', canvas.clientHeight],
     ])
       state[k] = Math.min(d * 0.35, Math.max(-d * 0.35, state[k]));
-    state.pitch = Math.min(0.34, Math.max(-0.2, state.pitch));
+    state.pitch = atomic
+      ? Math.min(1.55, Math.max(-1.55, state.pitch))
+      : Math.min(0.34, Math.max(-0.2, state.pitch));
     draw();
   }
   canvas.addEventListener('pointerdown', (e) => {
     if (!enabled) return;
+    tap = atomic && !touches.size ? e : null;
     canvas.setPointerCapture(e.pointerId);
     touches.set(e.pointerId, e);
   });
   canvas.addEventListener('pointermove', (e) => {
     const old = touches.get(e.pointerId);
     if (!old || !enabled) return;
+    if (tap && Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) > 5) tap = null;
     const other = [...touches.values()].find((p) => p.pointerId !== e.pointerId);
     const dx = e.clientX - old.clientX,
       dy = e.clientY - old.clientY;
@@ -42,6 +48,10 @@ export function inspect(canvas, draw) {
     } else move(dx, dy, e.shiftKey);
     touches.set(e.pointerId, e);
     refresh();
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (tap?.pointerId === e.pointerId && touches.has(e.pointerId)) pick?.(e.offsetX, e.offsetY);
+    tap = null;
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
     canvas.addEventListener(type, (e) => touches.delete(e.pointerId));
@@ -73,7 +83,9 @@ export function inspect(canvas, draw) {
   };
   return {
     state,
-    enable(on) {
+    reset,
+    enable(on, atom = false) {
+      atomic = atom;
       enabled = on;
       touches.clear();
       reset();

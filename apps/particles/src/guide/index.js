@@ -1,3 +1,4 @@
+import { anatomy, tasks, chargeFor, species, composition } from './investigate.js';
 import { energyBudget, scattering } from './energy.js';
 import { photoemission } from './sodium.js';
 import { wafer, probePosition } from './wafer.js';
@@ -67,7 +68,7 @@ function addLab(host, [name, href, group]) {
   if (offline && !href.startsWith('?')) return;
   const a = el('a', '', 'route');
   a.href = href;
-  a.append(emblem(href.startsWith('?lesson=') && group >= 2 ? chapters[group][0] : name));
+  a.append(emblem(href.startsWith('?lesson=') ? chapters[group][0] : name));
   a.append(el('span', name), el('span', '↗', 'arrow'));
   host.append(a);
 }
@@ -113,8 +114,21 @@ export function openIndex(current, go) {
 }
 function detail(item, v) {
   const host = panel(item.title);
-  const paragraphs = Array.isArray(item.detail) ? item.detail : [item.detail];
-  for (const paragraph of paragraphs) host.append(el('p', paragraph));
+  if (['atom', 'ion'].includes(item.id)) {
+    const title =
+      item.id === 'atom'
+        ? ['Helium-4', 'The helium-4 nucleus', 'Electron probability'][v]
+        : ['Neutral helium', 'Singly ionized helium', 'An alpha particle'][chargeFor(item.id, v)];
+    $('atlasTitle').textContent = title;
+    for (const [label, copy] of anatomy(item.id, v)) {
+      const section = el('section', '', 'reading');
+      section.append(el('h3', label), el('p', copy));
+      host.append(section);
+    }
+  } else {
+    const paragraphs = Array.isArray(item.detail) ? item.detail : [item.detail];
+    for (const paragraph of paragraphs) host.append(el('p', paragraph));
+  }
   moreLink(host, 'Sources', () => {
     const list = panel('Sources');
     moreLink(list, '← ' + item.short, () => detail(item, v));
@@ -129,30 +143,36 @@ function detail(item, v) {
   if (item.id === 'silicon' && !offline)
     addLab(host, ['Change wafer thickness', '../silicon/?mode=sweep&t=' + $('time').value / 1000, 1]);
   const related = {
-    atom: 4,
-    ion: 3,
-    ionization: 1,
-    photon: 0,
-    visible: 10,
-    ultraviolet: 1,
-    'xray-gamma': 5,
-    interactions: [1, 0, 2][v],
-    protons: 3,
-    beams: 3,
-    'alpha-sources': 4,
-    stopping: 11,
-    fragments: 6,
-    plasma: 3,
-    acceleration: 12,
-    sun: 9,
+    atom: ['Change helium’s charge', '?lesson=ion', 0],
+    ion: ['Ionize helium with light', '?lesson=ionization', 1],
+    radiation: experiments[12],
+    ionization: ['Compare ultraviolet photons', '?lesson=ultraviolet', 1],
+    photon: ['Explore the spectrum', '?lesson=spectrum', 1],
+    spectrum: experiments[10],
+    infrared: ['Compare photon energies', '?lesson=spectrum', 1],
+    visible: experiments[10],
+    ultraviolet: ['Try helium', '?lesson=ionization', 1],
+    'xray-gamma': ['Compare photon interactions', '?lesson=interactions', 1],
+    interactions: [
+      experiments[1],
+      [
+        experiments[0][0],
+        experiments[0][1] + '&energy=' + scattering.energyKeV + '&angle=' + scattering.angleDeg,
+        1,
+      ],
+      experiments[2],
+    ][v],
+    protons: experiments[3],
+    beams: experiments[3],
+    'alpha-sources': ['Follow an alpha in water', '?lesson=water&v=1', 2],
+    stopping: experiments[11],
+    water: ['Explore energy loss', '?lesson=stopping', 2],
+    fragments: experiments[6],
+    plasma: ['Accelerate particles', '?lesson=acceleration', 3],
+    acceleration: experiments[12],
+    sun: experiments[9],
   }[item.id];
-  if (related !== undefined) {
-    const link = [...experiments[related]];
-    if (item.id === 'interactions' && v === 1)
-      link[1] += '&energy=' + scattering.energyKeV + '&angle=' + scattering.angleDeg;
-    if (['ionization', 'ultraviolet'].includes(item.id)) link[0] = 'Try X-rays on silicon';
-    addLab(host, link);
-  }
+  if (related) addLab(host, related);
 }
 export function startGuide(query) {
   const canvas = $('illustration'),
@@ -167,6 +187,36 @@ export function startGuide(query) {
     frame = 0,
     previous,
     poster;
+  const model = () => !film && ['atom', 'ion'].includes(item.id);
+  let testing = false,
+    answered = false;
+  function question(on) {
+    testing = on;
+    answered = false;
+    $('challenge').textContent = on ? 'Explore' : 'Challenge';
+    $('challenge').setAttribute('aria-pressed', String(on));
+    $('definition').textContent = on ? tasks[item.id][0] : item.body;
+    $('deeper').hidden = on;
+    $('explain').textContent = on ? 'Choose an example.' : item.caption[v];
+    delete $('explain').dataset.result;
+  }
+  function showModel() {
+    const q = chargeFor(item.id, v),
+      counts = composition(item.id, v);
+    const core = item.id === 'atom' && v === 1;
+    $('isotope').textContent = core ? '⁴He nucleus' : species[q];
+    $('resample').hidden = core || !counts.electron;
+    for (const button of $('parts').querySelectorAll('[data-kind]')) {
+      const kind = button.dataset.kind;
+      button.hidden = core && kind === 'electron';
+      const name = kind === 'electron' && item.id === 'ion' ? (q === 2 ? 'free e⁻' : 'bound e⁻') : kind;
+      const count = kind === 'electron' && q === 2 ? 2 : counts[kind];
+      button.textContent = count + ' ' + name + (name === kind && count !== 1 ? 's' : '');
+      button.setAttribute('aria-label', 'Highlight ' + kind + 's, ' + button.textContent);
+      button.setAttribute('aria-pressed', String(viewer.state.focus === kind));
+    }
+  }
+  let bodies;
   const draw = () => {
     const w = canvas.clientWidth,
       h = canvas.clientHeight,
@@ -182,12 +232,12 @@ export function startGuide(query) {
     ctx.setTransform(d, 0, 0, d, 0, 0);
     ctx.clearRect(0, 0, w, h);
     ctx.beginPath();
-    item.draw(ctx, w, h, t, v, viewer.state);
+    bodies = item.draw(ctx, w, h, t, v, viewer.state);
     ctx.restore();
     $('time').value = Math.round(t * 1000);
-    if (item.before) {
+    if (item.before && !model()) {
       const message = item.before(t, v) || item.caption[v];
-      if ($('explain').textContent !== message) $('explain').textContent = message;
+      if (!testing && $('explain').textContent !== message) $('explain').textContent = message;
       $('time').setAttribute(
         'aria-valuetext',
         (item.reading?.(t, v) ?? Math.round(t * 100) + '%') + '. ' + message,
@@ -198,19 +248,78 @@ export function startGuide(query) {
       $('time').setAttribute('aria-valuetext', value + ', ' + wavelength);
       $('variants').children[v].setAttribute('aria-pressed', String(selected));
       const message = selected ? item.caption[v] : 'Higher energy means a shorter wavelength.';
-      if ($('explain').textContent !== message) $('explain').textContent = message;
+      if (!testing && $('explain').textContent !== message) $('explain').textContent = message;
     } else if (item.id === 'silicon') {
       const description = item.reading(t);
       $('time').setAttribute('aria-valuetext', description);
       canvas.setAttribute('aria-label', item.title + '. ' + description);
       const msg = item.message(t);
-      if ($('explain').textContent !== msg) $('explain').textContent = msg;
+      if (!testing && $('explain').textContent !== msg) $('explain').textContent = msg;
       for (const [i, b] of [...$('variants').children].entries())
         b.setAttribute('aria-pressed', String(Math.abs(t - item.position(i)) < 1e-6));
     } else if (item.reading) $('time').setAttribute('aria-valuetext', item.reading(t, v));
     else $('time').setAttribute('aria-valuetext', Math.round(t * 100) + '%');
+    if (testing) {
+      const [, answer, why] = tasks[item.id];
+      const correct = answered && v === answer;
+      $('explain').dataset.result = correct ? 'correct' : answered ? 'retry' : '';
+      const feedback = correct ? '✓ ' + why : answered ? 'Retry. ' + item.caption[v] : 'Choose an example.';
+      if ($('explain').textContent !== feedback) $('explain').textContent = feedback;
+    }
   };
-  const viewer = inspect(canvas, draw);
+  const pick = (x, y) => bodies?.findLast((p) => Math.hypot(p.x - x, p.y - y) <= p.r);
+  canvas.addEventListener('pointermove', (e) => {
+    if (model() && e.pointerType === 'mouse') {
+      canvas.style.cursor = e.buttons ? 'grabbing' : pick(e.offsetX, e.offsetY) ? 'pointer' : 'grab';
+    }
+  });
+  const viewer = inspect(canvas, draw, (x, y) => {
+    // Pick the frontmost projected body. A drag must never change the selection.
+    const hit = pick(x, y);
+    if (hit)
+      $('parts')
+        .querySelector('[data-kind="' + hit.kind + '"]')
+        .click();
+  });
+  $('challenge').onclick = () => {
+    stop();
+    save();
+    viewer.state.focus = null;
+    question(!testing);
+    if (model()) showModel();
+    draw();
+  };
+  $('resetModel').onclick = () => {
+    viewer.reset();
+    Object.assign(viewer.state, { sample: 0, focus: null });
+    compare(v, false);
+  };
+  $('resample').onclick = () => {
+    viewer.state.sample++;
+    viewer.state.focus = null;
+    compare(v, false);
+    if (!testing) $('explain').textContent = 'New positions, same electron count.';
+  };
+  for (const b of $('parts').querySelectorAll('[data-kind]'))
+    b.onclick = () => {
+      const kind = b.dataset.kind;
+      const focus = viewer.state.focus === kind ? null : kind;
+      viewer.state.focus = focus;
+      showModel();
+      if (!testing)
+        $('explain').textContent = focus
+          ? {
+              proton: 'Two positive protons identify helium.',
+              neutron: 'Two neutrons make this helium-4.',
+              electron: [
+                'Electrons carry negative charge.',
+                'One bound, one free.',
+                'Both electrons escaped.',
+              ][chargeFor(item.id, v)],
+            }[kind]
+          : item.caption[v];
+      draw();
+    };
   function save(push = false) {
     if (offline || film) return;
     const params = new URLSearchParams({ lesson: item.id, v });
@@ -233,6 +342,8 @@ export function startGuide(query) {
     } else frame = requestAnimationFrame(tick);
   }
   function play() {
+    if (model()) return;
+    if (testing) question(false);
     if (frame) {
       stop();
       save();
@@ -247,6 +358,12 @@ export function startGuide(query) {
   }
   function compare(k, animate) {
     v = k;
+    if (animate) answered = true;
+    if (model()) {
+      viewer.state.focus = null;
+      showModel();
+      if (animate) save();
+    }
     for (const [i, a] of [...$('variants').children].entries())
       a.setAttribute('aria-pressed', String(v === i));
     $('explain').textContent = item.caption[v];
@@ -257,12 +374,12 @@ export function startGuide(query) {
         item.variants[v] +
         '. ' +
         (item.describe?.(v) ?? '') +
-        (item.id === 'visible'
+        (item.id === 'visible' || model()
           ? ' Arrow keys rotate, Shift and arrows pan, plus and minus zoom, Home resets.'
           : ''),
     );
-    if (animate) {
-      const hold = !frame && !poster && !item.position;
+    if (animate && !model()) {
+      const hold = !testing && !frame && !poster && !item.position;
       stop();
       // A paused frame is a useful comparison. Switch examples at that
       // instant, retaining the shared slider position and deep link.
@@ -271,7 +388,7 @@ export function startGuide(query) {
         t = item.position?.(v) ?? 0.86;
       }
       save();
-      if (!hold && !reduce.matches && !item.position) play();
+      if (!testing && !hold && !reduce.matches && !item.position) play();
     }
     draw();
   }
@@ -279,10 +396,17 @@ export function startGuide(query) {
     if (index === lessons.length) return labs();
     j = index;
     item = lessons[j];
-    viewer.enable(!film && item.id === 'visible');
+    viewer.enable(model() || (!film && item.id === 'visible'), model());
+    Object.assign(viewer.state, { sample: 0, focus: null });
+    $('parts').hidden = $('modelHead').hidden = !model();
+    document.querySelector('.scrub').hidden = model();
     v = Math.min(item.variants.length - 1, Math.max(0, Math.floor(Number(restore?.get('v')) || 0)));
     poster = !restore?.has('t');
     t = poster ? (item.position?.(v) ?? 0.86) : Math.max(0, Math.min(1, Number(restore.get('t')) || 0));
+    if (model()) {
+      t = 1;
+      poster = true;
+    }
     stop();
     document.title = item.title + ' · Particle primer · radiation.space';
     $('guide').dataset.lesson = item.id;
@@ -297,7 +421,7 @@ export function startGuide(query) {
     $('lessonTitle').textContent = item.title;
     $('chapter').innerHTML = icon(paths[item.group]);
     $('chapter').append(item.name);
-    $('definition').textContent = item.body;
+    question(false);
     $('prev').disabled = j === 0;
     $('position').textContent = pad(j + 1) + '/' + pad(lessons.length);
     $('next').textContent = lessons[j + 1]?.short ?? 'Labs';
@@ -319,6 +443,7 @@ export function startGuide(query) {
   }
   canvas.onclick = (e) => {
     if (item.id === 'silicon' && e.offsetY >= 0.71 * canvas.clientHeight) {
+      if (testing) question(false);
       t = probePosition(canvas, e.offsetX);
       poster = false;
       stop();
@@ -332,6 +457,7 @@ export function startGuide(query) {
       e.offsetY > 0.56 * canvas.clientHeight
     )
       return;
+    if (testing) question(false);
     t = Math.min(1, Math.max(0, (e.offsetX / canvas.clientWidth - 0.07) / 0.86));
     poster = false;
     stop();
@@ -340,6 +466,7 @@ export function startGuide(query) {
   };
   $('run').onclick = play;
   $('time').oninput = () => {
+    if (testing) question(false);
     t = $('time').valueAsNumber / 1000;
     poster = false;
     stop();
