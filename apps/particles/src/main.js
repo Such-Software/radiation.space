@@ -256,6 +256,7 @@ function choose(restore = false, requested) {
         new Option((m === 'lattice' ? 'α' : m === 'photo' ? 'X' : 'γ') + ' · ' + experiments[m], m),
       );
   select.append(other);
+  if ($('track')) select.add(new Option('Open silicon lab', 'silicon'));
   if (restore && available.includes(query.get('mode'))) select.value = query.get('mode');
   if (requested) select.value = requested;
   if ($('track')) {
@@ -267,6 +268,11 @@ function choose(restore = false, requested) {
 choice.onchange = () => choose();
 select.onchange = () => {
   const wanted = select.value;
+  if (wanted === 'silicon') {
+    select.value = mode;
+    location.assign('../silicon/?mode=' + (mode === 'lattice' ? 'damage' : 'beam'));
+    return;
+  }
   if (select.selectedOptions[0].parentElement === select) return experiment();
   choice.value = wanted === 'lattice' ? 'alpha' : wanted === 'photo' ? 'xray' : 'gamma';
   choose(false, wanted);

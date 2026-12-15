@@ -1,0 +1,124 @@
+import { launch, serveSite } from './browser.mjs';
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { homedir } from 'node:os';
+const out = homedir() + '/Build/radiation.space/visual/silicon';
+mkdirSync(out, { recursive: true });
+const { browser } = await launch(),
+  rev = process.argv[2],
+  server = rev ? null : await serveSite('dist'),
+  base = server?.url ?? 'https://radiation.space/';
+const errors = [];
+try {
+  for (const [width, height, deviceScaleFactor] of [
+    [390, 844, 3],
+    [1280, 720, 2],
+    ...(rev
+      ? []
+      : [
+          [320, 568, 3],
+          [844, 390, 3],
+          [1180, 820, 2],
+          [1512, 982, 2],
+          [1920, 1080, 1],
+        ]),
+  ]) {
+    const p = await browser.newPage({
+      viewport: { width, height },
+      deviceScaleFactor,
+      hasTouch: deviceScaleFactor === 3,
+    });
+    p.setDefaultTimeout(10000);
+    p.on('pageerror', (e) => errors.push(e.message));
+    p.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text().slice(0, 240));
+    });
+    await p.goto(base + 'particles/');
+    await p.selectOption('#experiment', 'silicon');
+    await p.waitForSelector('#results:not(:empty)');
+    if (rev)
+      assert.ok(
+        (await p.evaluate(async () => (await (await fetch('/version.json')).json()).revision)).startsWith(
+          rev,
+        ),
+      );
+    await p.evaluate(() => document.fonts.ready);
+    async function audit(name, shot = false) {
+      const faults = await p.evaluate(() => {
+        const root = document.querySelector('dialog[open]') ?? document.querySelector('main'),
+          bad = [];
+        const nodes = [...root.querySelectorAll('button,select,input,a')].filter((el) => el.offsetWidth);
+        for (const [i, n] of nodes.entries()) {
+          const a = n.getBoundingClientRect();
+          if (a.width < 47.9 || a.height < 47.9 || a.left < 0 || a.right > innerWidth + 0.5)
+            bad.push(n.id + ' bounds');
+          for (const m of nodes.slice(i + 1)) {
+            const b = m.getBoundingClientRect();
+            if (
+              a.left < b.right + 7.9 &&
+              a.right > b.left - 7.9 &&
+              a.top < b.bottom + 7.9 &&
+              a.bottom > b.top - 7.9
+            )
+              bad.push(n.id + ' gap ' + m.id);
+          }
+        }
+        if (root.scrollWidth > root.clientWidth + 1) bad.push('overflow');
+        let words = root.innerText;
+        for (const el of root.querySelectorAll('select'))
+          if (el.offsetWidth) words = words.replace(el.innerText, el.selectedOptions[0].label);
+        const count = words.trim().split(/\s+/).length;
+        if (count > (root.tagName === 'DIALOG' ? 60 : 40)) bad.push('words ' + count);
+        return bad;
+      });
+      if (faults.length) errors.push([width, name, ...faults]);
+      if (shot)
+        await p.screenshot({ path: out + '/' + width + '-' + name + '.png', scale: 'css', fullPage: true });
+    }
+
+    for (const mode of ['beam', 'pulse', 'damage', 'power']) {
+      await p.selectOption('#mode', mode);
+      await audit(mode, true);
+      await p.click('#play');
+      await p.waitForTimeout(150);
+      await p.click('#play');
+      await p.locator('#time').press('End');
+      await p.click('#learn');
+      await audit(mode + ' methods');
+      await p.keyboard.press('Escape');
+      for (const k of ['Home', 'End']) {
+        for (const input of await p.locator('#controls input').all()) await input.press(k);
+        await audit(mode + k);
+      }
+    }
+    await p.selectOption('#mode', 'beam');
+    await p.click('#deposit');
+    assert.equal(await p.inputValue('#depositKeV'), '20');
+    assert.equal(await p.inputValue('#depthPct'), '46');
+    if (width === 1280) {
+      for (const mode of ['beam', 'pulse', 'damage', 'power']) {
+        await p.goto(base + 'silicon/?film&mode=' + mode);
+        await p.evaluate(() => window.replay.ready);
+        const sample = (t) =>
+          p.evaluate((u) => {
+            window.replay.draw(u);
+            return document.querySelector('canvas').toDataURL();
+          }, t);
+        const a = await sample(0.3);
+        assert.notEqual(a, await sample(0.8));
+        assert.equal(a, await sample(0.3));
+        const meta = await p.evaluate(() => window.replay.snapshot());
+        assert.ok(meta.sources.length && meta.limits && meta.result);
+      }
+      await p.goto(base + 'wiki/silicon.html');
+      assert.match(await p.innerText('body'), /silicon/i);
+    }
+    await p.close();
+    console.log(width, errors.length);
+  }
+  console.log(errors.slice(0, 20));
+  assert.equal(errors.length, 0);
+} finally {
+  await browser.close();
+  server?.close();
+}

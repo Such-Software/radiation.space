@@ -11,6 +11,7 @@ const out = process.env.COLLISION_OUTPUT || path.join(os.homedir(), 'Build/radia
 const fps = 30,
   seconds = 14;
 // Primer films are opt-in. The existing collision export list stays the default.
+const silicon = ['beam', 'pulse', 'damage', 'power'];
 const primer = {
   'silicon-single': 'id=alpha&count=1',
   'silicon-shower': 'id=alpha&count=512',
@@ -32,12 +33,15 @@ try {
   const selected = process.argv.slice(2);
   const presets = ['wall', 'atmosphere', 'wall-branch', 'atmosphere-branch'];
   for (const name of selected)
-    if (!presets.includes(name) && !Object.hasOwn(primer, name)) throw new Error('Unknown film ' + name);
+    if (!presets.includes(name) && !Object.hasOwn(primer, name) && !silicon.includes(name))
+      throw new Error('Unknown film ' + name);
   for (const name of selected.length ? selected : presets) {
-    const isPrimer = Object.hasOwn(primer, name);
-    const url = isPrimer
-      ? 'particles/?film&' + primer[name]
-      : 'collisions/?film&scene=' + name.replace('-branch', '&branch');
+    const isPrimer = Object.hasOwn(primer, name) || silicon.includes(name);
+    const url = silicon.includes(name)
+      ? 'silicon/?film&mode=' + name
+      : isPrimer
+        ? 'particles/?film&' + primer[name]
+        : 'collisions/?film&scene=' + name.replace('-branch', '&branch');
     await page.goto(site.url + url);
     await page.evaluate(() => window.replay.ready);
     const file = path.join(out, name + '.mp4');

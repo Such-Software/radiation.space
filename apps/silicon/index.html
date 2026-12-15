@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{{title}}</title>
+    {{head}}
+    <link rel="stylesheet" href="{{css}}" />
+  </head>
+  <body>
+    <!-- radiation.space {{version}} ({{revision}}) -->
+    <main>
+      <header>
+        <!--online--><a href="{{root}}particles/" aria-label="Back to particle primer">←</a><!--/online-->
+        <h1>Silicon lab</h1>
+        <button id="learn">Methods</button>
+      </header>
+      <section>
+        <div id="view"><canvas aria-label="Silicon experiment"></canvas></div>
+        <div id="transport">
+          <button id="play" aria-label="Play">▶</button
+          ><input id="time" type="range" min="0" max="1000" aria-label="Playback position" /><output
+            id="elapsed"
+          ></output>
+        </div>
+      </section>
+      <aside>
+        <select id="mode" aria-label="Choose experiment">
+          <option value="beam">Photon attenuation</option>
+          <option value="pulse">Induced charge</option>
+          <option value="damage">Atomic displacement</option>
+          <option value="power">Battery power</option>
+        </select>
+        <h2 id="question"></h2>
+        <div id="controls"></div>
+        <div id="results" aria-live="polite"></div>
+        <p id="note"></p>
+        <button hidden id="deposit"></button>
+        <!--online--><a hidden id="lattice" href="{{root}}particles/?id=alpha&count=1&t=0.83"
+          >See one displacement ↗</a
+        ><!--/online-->
+      </aside>
+    </main>
+    <dialog aria-labelledby="heading">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2 id="heading"></h2>
+      <p id="limits"></p>
+      <div id="refs"></div>
+      <!--online--><a href="{{root}}wiki/silicon.html">Read full methods ↗</a><!--/online-->
+    </dialog>
+    <script src="{{js}}"></script>
+  </body>
+</html>

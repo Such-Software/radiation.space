@@ -272,6 +272,15 @@ const engine = await (async () => {
 const apps = [];
 apps.push(
   await buildApp({
+    id: 'silicon',
+    dir: 'apps/silicon',
+    outDir: 'silicon',
+    title: 'Silicon lab · radiation.space',
+    description: 'Compare photon attenuation, induced charge and atomic displacement in silicon.',
+  }),
+);
+apps.push(
+  await buildApp({
     id: 'particles',
     dir: 'apps/particles',
     outDir: 'particles',

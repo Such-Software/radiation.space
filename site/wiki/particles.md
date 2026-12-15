@@ -85,6 +85,8 @@ the [track count](../particles/?id=alpha&count=512&t=0.46) adds background paths
 It has no physical fluence scale. Predicting damage would require a material model
 for energy transfer, atomic displacement, recombination and defect evolution.
 
+In the [silicon lab](silicon.md), we examine photon attenuation, charge induction and displacement damage separately.
+
 The primer does not calculate collected charge, detector efficiency, battery
 output or lifetime. **Geant4 replay** opens a separate [saved transport event](collisions.md)
 with its own incident energy, material and track cuts.
