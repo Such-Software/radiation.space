@@ -1,3 +1,4 @@
+import { drawNuclearDensity } from './nuclear-density.js';
 import { spheres, mist } from './atom-gpu.js';
 import { shells } from './shells.js';
 // Orthographic helium-4 model. The camera moves around a frozen sample.
@@ -105,7 +106,7 @@ function cloud(c, cx, cy, r, project, points, n, emphasis, diffuse = false) {
 }
 
 const tones = { proton: colors.boundProton, neutron: colors.boundNeutron, electron: colors.electron };
-const signs = { proton: 1, neutron: 0, electron: -1 };
+const signs = { proton: 0, neutron: 0, electron: -1 };
 function cluster(c, cx, cy, radius, project, focus, electrons = [], sites = core) {
   const bodies = sites.map((p) => {
     const { x, y, z } = project(p);
@@ -205,30 +206,47 @@ export function packing({ a, z }) {
   }));
 }
 
-function schematic(c, cx, cy, r, project, v, t, { atom, focus, sample = 0 }) {
+function cloudNucleus(c, cx, cy, size, sites, project, points, cloudProject, r, count) {
+  drawNuclearDensity(c, cx, cy, size, sites, project);
+  const bodies = [];
+  bodies.targets = [];
+  for (let i = 0; i < count; i += 3) {
+    const point = points[i];
+    const { x, y } = cloudProject(point);
+    if (x * x + y * y < 1.02)
+      bodies.targets.push({ x: cx + x * r, y: cy + y * r, orbital: point.orbital ?? 0 });
+  }
+  return bodies;
+}
+
+function schematic(c, cx, cy, r, project, v, t, { atom, focus, sample = 0, yaw = 0, pitch = 0 }) {
   const sites = packing(atom);
   const extent = 1 + Math.max(...sites.map((p) => Math.hypot(p.x, p.y, p.z)));
-  const fade = v === 3 ? 1 : v === 2 ? Math.min(1, t / 0.32) : 0;
+  const fade = v === 2 ? Math.min(1, t / 0.32) : 0;
   const size = r * (v === 1 ? 0.92 : 0.34 - 0.17 * fade);
   const markers = [];
   if (v !== 1) {
     const sampleSet = shells(atom.z, sample);
-    const brightness = v === 3 ? 0.95 : v === 2 ? 0.88 * Math.sqrt(t) : 0.13;
+    const shellProject = camera(yaw + 0.58, pitch + 0.37);
+    const brightness = v === 2 ? 0.88 * Math.sqrt(t) : 0.13;
     cloud(
       c,
       cx,
       cy,
       r,
-      project,
+      shellProject,
       sampleSet.points,
-      v === 3 ? 6000 : v === 2 ? cloudCount(t) : 1800,
+      v === 2 ? cloudCount(t) : 1800,
       brightness * (focus === 'electron' ? 1.25 : focus ? 0.28 : 1),
       v === 2,
     );
+    if (v === 2 && fade === 1 && !focus)
+      return cloudNucleus(c, cx, cy, size, sites, project, sampleSet.points, shellProject, r, cloudCount(t));
     if (fade < 1)
       for (const site of sampleSet.markers) {
         const { x, y, z } = project(site);
         markers.push({
+          orbital: site.orbital,
           x: cx + x * r,
           y: cy + y * r,
           z: z * r,
@@ -251,12 +269,12 @@ export function drawAtom(c, w, h, t, v, view = {}) {
   if (view.atom && view.atom.id !== 'He-4') return schematic(c, cx, cy, r, project, v, t, view);
   if (v === 1) {
     glow(c, cx, cy, r * 1.03, '#fe9059', '58');
-    return cluster(c, cx, cy, r * 0.45, project, focus);
+    return cluster(c, cx, cy, r * 0.45, project, focus, [], view.atom ? [...core] : core);
   }
   const { points, markers } = measurements(sample);
-  const dots = v >= 2;
-  const fade = v === 3 ? 1 : dots ? Math.min(1, t / 0.29) : 0;
-  const intensity = v === 3 ? 0.95 : dots ? 0.76 * Math.sqrt(t) : 0.28;
+  const diffuse = v === 2;
+  const fade = diffuse ? Math.min(1, t / 0.29) : 0;
+  const intensity = diffuse ? 0.76 * Math.sqrt(t) : 0.28;
   cloud(
     c,
     cx,
@@ -264,18 +282,20 @@ export function drawAtom(c, w, h, t, v, view = {}) {
     r,
     project,
     points,
-    v === 3 ? 6000 : dots ? cloudCount(t) : 2400,
+    diffuse ? cloudCount(t) : 2400,
     intensity * (focus === 'electron' ? 1.4 : focus ? 0.3 : 1),
     v === 2 && !!view.atom,
   );
+  if (view.atom && diffuse && fade === 1 && !focus)
+    return cloudNucleus(c, cx, cy, r * 0.17, core, project, points, project, r, cloudCount(t));
   const bound =
-    dots && fade === 1
+    diffuse && fade === 1
       ? []
       : markers.map((p) => {
           const { x, y, z } = project(p);
           return { x: cx + x * r, y: cy + y * r, z: z * r, r: r * 0.135 * (1 - fade), kind: 'electron' };
         });
-  return cluster(c, cx, cy, r * (0.213 - 0.138 * fade), project, focus, bound);
+  return cluster(c, cx, cy, r * (0.213 - 0.138 * fade), project, focus, bound, view.atom ? [...core] : core);
 }
 
 // Fractions of the playback, shared by the model and its charge readout.

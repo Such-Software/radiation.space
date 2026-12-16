@@ -51,6 +51,17 @@ try {
         const root = document.querySelector('dialog[open]') ?? document.querySelector('#guide'),
           bad = [];
         const buttons = [...root.querySelectorAll('button,input,a')].filter((b) => b.offsetWidth);
+        for (const icon of root.querySelectorAll('.orbitalGrid canvas')) {
+          const box = icon.getBoundingClientRect(),
+            button = icon.parentElement.getBoundingClientRect();
+          if (
+            box.top < button.top ||
+            box.left < button.left ||
+            box.right > button.right ||
+            box.bottom > button.bottom
+          )
+            bad.push('orbital preview outside button');
+        }
         const rects = buttons.map((b) => b.getBoundingClientRect());
         buttons.forEach((el, i) => {
           const a = rects[i];
@@ -77,7 +88,7 @@ try {
         });
         if (root.scrollWidth > root.clientWidth + 1) bad.push('overflow');
         // Audit the instructions separately from the searchable data rows.
-        const entries = root.querySelector('.periodic,.isotopeList,.nuclides');
+        const entries = root.querySelector('.periodic,.isotopeList,.nuclides,.orbitalGrid');
         const copy = entries ? root.innerText.replace(entries.innerText, '') : root.innerText;
         const count = copy.trim().split(/\s+/).length;
         if (count > (root.tagName === 'DIALOG' ? 60 : 40)) bad.push('words ' + count);
@@ -179,6 +190,7 @@ try {
     assert.equal(await p.innerText('#isotope'), 'C-12');
     await p.click('#mass');
     await audit('masses', true);
+    assert.ok(await p.locator('.nuclides .isotopeRow[data-id="C-12"]').count());
     await p.click('[data-id="C-14"]');
     assert.match(await p.innerText('#stability'), /Radioactive/);
     assert.equal(await p.innerText('[data-kind=neutron] strong'), 'N=8');
@@ -247,16 +259,28 @@ try {
     await p.emulateMedia({ reducedMotion: 'reduce' });
     await p.goto(base + 'particles/?lesson=atom&isotope=Fe-56');
     await p.waitForSelector('#element');
-    let cloud;
-    for (const [i, name] of ['Balls', 'Nucleus', 'Cloud', 'Dots'].entries()) {
+    for (const [i, name] of ['Balls', 'Nucleus', 'Cloud'].entries()) {
       const button = p.locator('#variants button').nth(i);
       assert.equal(await button.innerText(), name);
       await button.click();
       await p.locator('#illustration').press('ArrowRight');
       await audit('iron' + name, width === 390 || width === 1270);
       const image = await p.evaluate(() => document.querySelector('#illustration').toDataURL());
-      if (i === 2) cloud = image;
-      if (i === 3) assert.notEqual(cloud, image);
+      if (i === 1) continue;
+      await p.click('[data-kind=electron]');
+      await audit('orbitals', i === 2 && width === 390);
+      await p.locator('.orbitalGrid button').last().click();
+      assert.match(await p.innerText('#isotope'), /3d/);
+      assert.notEqual(image, await p.evaluate(() => document.querySelector('#illustration').toDataURL()));
+      await audit('inspect' + name, width === 390 || width === 1270);
+      await p.press('#illustration', 'Escape');
+      if (i === 2) {
+        const box = await p.locator('#illustration').boundingBox();
+        const point = { x: box.width / 2 + Math.min(box.width, box.height) * 0.13, y: box.height / 2 };
+        if (deviceScaleFactor === 3) await p.locator('#illustration').tap({ position: point });
+        else await p.locator('#illustration').hover({ position: point });
+        assert.match(await p.innerText('#isotope'), /e⁻/);
+      }
     }
     await p.goto(base + 'particles/?lesson=atom');
     await p.waitForSelector('#element');

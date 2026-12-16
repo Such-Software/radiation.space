@@ -78,16 +78,58 @@ function tile(row, current, choose) {
   return button;
 }
 
+// Use group membership for the outer columns, including the superheavy elements.
+const families = {
+  'Alkali metal': '#ff9c94',
+  'Alkaline earth': '#ffc586',
+  'Transition metal': '#ffe78d',
+  'Post-transition': '#98d2ff',
+  Metalloid: '#5ce5eb',
+  'Other nonmetal': '#9af8af',
+  Halogen: '#c2aaff',
+  'Noble gas': '#ffa6e0',
+  Lanthanide: '#bfcaff',
+  Actinide: '#92f0d5',
+};
+
+function family(z, row, col) {
+  if (row === 8) return 'Lanthanide';
+  if (row === 9) return 'Actinide';
+  if (z === 1) return 'Other nonmetal';
+  if (col === 1) return 'Alkali metal';
+  if (col === 2) return 'Alkaline earth';
+  if (col < 13) return 'Transition metal';
+  if (col === 18) return 'Noble gas';
+  if (col === 17) return 'Halogen';
+  if ([5, 14, 32, 33, 51, 52].includes(z)) return 'Metalloid';
+  if ([6, 7, 8, 15, 16, 34].includes(z)) return 'Other nonmetal';
+  return 'Post-transition';
+}
+
+function tint(item, name) {
+  item.dataset.family = name;
+  item.style.setProperty('--tile', families[name]);
+}
+
 function table(grid, current, choose) {
   grid.className = 'periodic';
+  const key = node('div', '', 'familyKey');
+  for (const name of Object.keys(families)) {
+    const label = node('span', name);
+    tint(label, name);
+    key.append(label);
+  }
+  grid.append(key);
   for (const { z, symbol, example } of elements.values()) {
     const button = tile(z === current.z ? current : example, current, choose);
     button.append(node('small', z), symbol);
-    button.setAttribute('aria-label', symbol + ', atomic number ' + z);
     const [row, col] = position(z);
     button.style.setProperty('--row', row);
     button.style.setProperty('--col', col);
-    button.dataset.block = row > 7 ? 'f' : z === 2 || col < 3 ? 's' : col < 13 ? 'd' : 'p';
+    const name = family(z, row, col);
+    tint(button, name);
+    button.title = symbol + ', atomic number ' + z + ', ' + name;
+    button.setAttribute('aria-label', button.title);
     grid.append(button);
   }
 }
@@ -103,30 +145,34 @@ function chart(grid, current, choose) {
   }
   const stage = node('div', '', 'nuclides');
   const nav = node('div', '', 'chartNav');
-  grid.append(legend, stage, nav);
+  const axes = node('div', '', 'chartAxes');
+  axes.append(node('span', 'Protons ↑'), node('span', 'Neutrons →'));
+  grid.append(legend, axes, stage, nav);
   let center = current;
   const arrows = [];
   function render() {
-    const cols = Math.max(3, Math.min(15, Math.floor((stage.clientWidth - 30) / 65)));
-    const rows = Math.min(8, Math.max(3, Math.floor((innerHeight * 0.9 - 325) / 56)));
+    const cols = Math.max(3, Math.min(15, Math.floor((stage.clientWidth - 28) / 58)));
+    const rows = Math.min(9, Math.max(3, Math.floor((innerHeight * 0.9 - 358) / 60)));
     const top = Math.max(rows, Math.min(elements.size, center.z + Math.floor(rows / 2)));
-    const left = Math.max(0, center.a - center.z - Math.floor(cols / 2));
-    stage.replaceChildren(node('small', 'Z↑'));
+    const left = Math.max(0, center.a - center.z - Math.floor((cols - 1) / 2));
+    stage.replaceChildren(node('small', 'Z'));
     stage.style.gridTemplateColumns = '28px repeat(' + cols + ',minmax(0,1fr))';
     for (let i = 0; i < cols; i++) stage.append(node('small', left + i));
     for (let z = top; z > top - rows; z--) {
-      stage.append(node('small', z));
+      const highlight = z === current.z ? 'isotopeRow' : '';
+      stage.append(node('small', z, highlight));
       for (let n = left; n < left + cols; n++) {
         const row = elements.get(z).list.find((x) => x.a === z + n);
         if (!row) {
-          stage.append(node('div', '', 'void'));
+          stage.append(node('div', '', 'void ' + highlight));
           continue;
         }
         const b = tile(row, current, choose);
+        b.className = highlight;
         b.dataset.id = row.id;
         b.dataset.state = row.status;
         b.setAttribute('aria-label', row.id + ', ' + row.status + ', Z ' + z + ', N ' + n);
-        b.append(node('small', marks[row.status]), row.id);
+        b.append(node('small', marks[row.status]), node('span', row.id));
         b.title = row.id + ' · ' + row.status + (row.life ? ' · ' + row.life : '');
         stage.append(b);
       }
@@ -136,7 +182,10 @@ function chart(grid, current, choose) {
       const z = Math.min(elements.size, Math.max(1, center.z + dz * Math.floor(rows / 2)));
       const target = center.a - center.z + dn * Math.ceil(cols / 2);
       const list = elements.get(z).list;
-      const next = list.reduce((a, b) => (Math.abs(b.a - z - target) < Math.abs(a.a - z - target) ? b : a));
+      const candidates = dn ? list.filter((row) => (row.a - center.a) * dn > 0) : list;
+      const next = candidates.length
+        ? candidates.reduce((a, b) => (Math.abs(b.a - z - target) < Math.abs(a.a - z - target) ? b : a))
+        : center;
       button.disabled = next === center;
       button.onclick = () => {
         center = next;
@@ -155,7 +204,13 @@ function chart(grid, current, choose) {
     nav.append(button);
     arrows.push([button, dz, dn]);
   }
-  nav.prepend(node('span', 'Neutrons →'));
+  const reset = node('button', current.id, 'recenter');
+  reset.setAttribute('aria-label', 'Center on ' + current.id);
+  reset.onclick = () => {
+    center = current;
+    render();
+  };
+  nav.insertBefore(reset, arrows[2][0]);
   render();
   const observer = new ResizeObserver(render);
   window.addEventListener('resize', render);
@@ -166,7 +221,7 @@ function chart(grid, current, choose) {
   };
 }
 
-export function openPicker(host, current, choose) {
+export function openPicker(host, current, choose, startChart = false) {
   const tabs = node('div', '', 'pickerTabs');
   const input = node('input');
   input.type = 'search';
@@ -196,7 +251,7 @@ export function openPicker(host, current, choose) {
     };
     tabs.append(b);
   }
-  show(table);
+  show(startChart ? chart : table);
   input.oninput = () => {
     const search = input.value.trim().toLowerCase();
     if (!search) return show(active);

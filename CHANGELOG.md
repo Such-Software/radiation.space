@@ -8,6 +8,8 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- Inspect occupied orbitals in Balls and Cloud. The isotope picker now centers the nuclide chart on the selected atom, and the periodic table groups elements by chemical family.
+
 - Choose elements and isotopes in the atom viewer, inspect stability and play example decays offline or online.
 
 - The [nuclear collision lab](site/wiki/lab.md) compares side and beam views of a sampled

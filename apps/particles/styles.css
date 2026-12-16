@@ -1214,7 +1214,38 @@ body.film #guide[data-lesson] #scene {
   font: 14px var(--font-mono);
   color: #bed0de;
 }
+.familyKey {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(134px, 100%), 1fr));
+  gap: 5px 8px;
+  font-size: 14px;
+  line-height: 1.2;
+  padding: 4px 0 8px;
+}
+.familyKey span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tile);
+}
+.familyKey span::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 3px;
+  background: currentColor;
+}
 @media (min-width: 1140px) {
+  .familyKey {
+    grid-area: 1 / 3 / 4 / 13;
+    align-self: center;
+    grid-template-columns: repeat(3, 1fr);
+    font-size: clamp(14px, 1.3vw, 16px);
+    padding: 10px 20px;
+    gap: 10px;
+  }
   .periodic:not(.filtered) {
     grid-template-columns: repeat(18, 1fr);
   }
@@ -1243,7 +1274,7 @@ body.film #guide[data-lesson] #scene {
 #guide[data-lesson='atom']:has(#decay:not([hidden])) #rotateHint {
   display: none;
 }
-/* Both maps use the same selection outline. Color means orbital block on
+/* Both maps use the same selection outline. Color means chemical family on
    the table and observed stability on the nuclide chart. */
 #atlas:has(.pickerTabs) {
   width: min(96vw, 1240px);
@@ -1279,18 +1310,6 @@ body.film #guide[data-lesson] #scene {
   transition:
     border-color 0.15s,
     box-shadow 0.15s;
-}
-[data-block='s'] {
-  --tile: #8becdb;
-}
-[data-block='p'] {
-  --tile: #a7ceff;
-}
-[data-block='d'] {
-  --tile: #ffd29c;
-}
-[data-block='f'] {
-  --tile: #d9b4ff;
 }
 [data-state='Stable'] {
   --tile: #85f4d0;
@@ -1340,6 +1359,32 @@ body.film #guide[data-lesson] #scene {
 .chartKey {
   font-size: clamp(14px, 1.3vw, 18px);
   margin: 4px 0 10px;
+  column-gap: clamp(8px, 2vw, 32px);
+}
+.chartAxes {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: #bed0de;
+}
+.chart {
+  container-type: inline-size;
+}
+#atlas .chartNav .recenter {
+  font-size: 16px;
+  color: var(--mint);
+  padding: 0 12px;
+}
+@container (width < 330px) {
+  #atlas .chartNav .recenter {
+    padding: 0;
+    font-size: 0;
+    gap: 0;
+  }
+  .chartNav .recenter::before {
+    content: '◎';
+    font-size: 22px;
+  }
 }
 .chartNav {
   margin-top: 12px;
@@ -1356,6 +1401,17 @@ body.film #guide[data-lesson] #scene {
   display: grid;
   gap: 8px;
   align-items: stretch;
+  padding-block: 6px;
+}
+.nuclides .isotopeRow {
+  outline: 1px solid #95dcff99;
+  outline-offset: 2px;
+}
+.nuclides small.isotopeRow {
+  color: #081c32;
+  background: #a3e2ff;
+  border-radius: 6px;
+  font-weight: bold;
 }
 .nuclides small {
   align-self: center;
@@ -1369,7 +1425,13 @@ body.film #guide[data-lesson] #scene {
   flex-direction: column;
   padding: 0;
   border-radius: 10px;
-  font-size: clamp(14px, 1.3vw, 18px);
+  min-height: 52px;
+  font-size: clamp(14px, 1.16cqw, 18px);
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.nuclides button span {
+  white-space: nowrap;
 }
 .nuclides button small {
   color: inherit;
@@ -1386,18 +1448,6 @@ body.film #guide[data-lesson] #scene {
   #pages:has(.pickerTabs) {
     padding-top: 12px;
   }
-  .chartNav span {
-    font-size: 14px;
-  }
-}
-@media (max-width: 360px) {
-  .chartNav span {
-    font-size: 0;
-  }
-  .chartNav span::after {
-    content: 'N →';
-    font-size: 14px;
-  }
 }
 @media (max-height: 630px) {
   #atlas:has(.chart) {
@@ -1412,9 +1462,62 @@ body.film #guide[data-lesson] #scene {
 }
 #guide[data-lesson='atom'] #variants {
   display: grid;
-  grid-template-columns: 1fr 1.26fr 1fr 1fr;
+  grid-template-columns: 1fr 1.26fr 1fr;
 }
 #guide[data-lesson='atom'] #variants button {
   padding: 4px;
   font-size: clamp(15px, 1.15vw, 20px);
+}
+.orbitalGrid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr));
+}
+#atlas .orbitalGrid button {
+  flex-direction: column;
+  font-size: 17px;
+  gap: 2px;
+  min-height: 98px;
+  padding: 6px;
+}
+.orbitalGrid span {
+  color: #91c8ed;
+  font-size: 14px;
+}
+.orbitalGrid [aria-pressed='true'] {
+  border-color: var(--mint);
+  color: var(--mint);
+}
+#guide[data-lesson='atom'] #parts [data-kind='electron'] {
+  white-space: nowrap;
+}
+
+.orbitalGrid canvas {
+  position: static;
+  width: 64px;
+  height: 64px;
+  display: block;
+}
+.orbitalGrid strong,
+#isotope strong {
+  font-weight: 600;
+  line-height: 1.1;
+}
+.orbitalGrid sub,
+#isotope sub {
+  font-size: 0.8em;
+  vertical-align: -0.22em;
+}
+#isotope:has(strong) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--mint);
+}
+#isotope span {
+  font-size: 14px;
+  color: #cce2f2;
+}
+.orbitalGrid button[aria-pressed='true'] {
+  background: #10363b;
 }

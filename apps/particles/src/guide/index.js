@@ -1,3 +1,4 @@
+import { orbitals, drawOrbitals, orbitalIcon } from './orbitals.js';
 import { dropStage } from './drop.js';
 import { drawDecay } from './decay.js';
 import { elements, isotopes, transitions, openPicker } from './nuclides.js';
@@ -148,10 +149,10 @@ function detail(item, v, atom) {
   } else if (['atom', 'ion'].includes(item.id)) {
     const title =
       item.id === 'atom'
-        ? ['Helium-4', 'The helium-4 nucleus', 'Electron probability', 'Sampled positions'][v]
+        ? ['Helium-4', 'The helium-4 nucleus', 'Electron probability'][v]
         : ['Neutral helium', 'Singly ionized helium', 'An alpha particle'][chargeFor(item.id, v)];
     $('atlasTitle').textContent = title;
-    for (const [label, copy] of anatomy(item.id, v === 3 ? 2 : v)) {
+    for (const [label, copy] of anatomy(item.id, v)) {
       const section = el('section', '', 'reading');
       section.append(el('h3', label), el('p', copy));
       host.append(section);
@@ -224,14 +225,7 @@ export function startGuide(query) {
   let atom;
   const custom = () => atom && atom.id !== 'He-4';
   const caption = () =>
-    custom()
-      ? [
-          'Schematic electron positions.',
-          'A = Z + N.',
-          'Schematic shell density.',
-          'Sampled electron positions.',
-        ][v]
-      : item.caption[v];
+    custom() ? ['Select an electron to inspect.', 'A = Z + N.', 'Select an orbital.'][v] : item.caption[v];
   const moving = () => item.id === 'ion' || (item.id === 'atom' && v === 2);
   const scrub = document.querySelector('.scrub');
   let lastCharge;
@@ -277,37 +271,22 @@ export function startGuide(query) {
     compare(variant, false);
     save(true);
   }
-  $('mass').onclick = () => {
-    stop();
-    save();
-    const host = panel(atom.symbol + ' isotopes');
-    const list = el('div', '', 'isotopeList');
-    for (const row of elements.get(atom.z).list) {
-      const b = el('button', row.id);
-      b.dataset.id = row.id;
-      b.dataset.state = row.status;
-      b.setAttribute('aria-pressed', String(row === atom));
-      b.append(el('span', row.status + (row.life ? ' · ' + row.life : '')));
-      b.onclick = () => {
-        $('atlas').close();
-        if (row !== atom) selectAtom(row);
-        $('mass').focus({ preventScroll: true });
-      };
-      list.append(b);
-    }
-    host.append(list);
-    const active = list.querySelector('[aria-pressed=true]');
-    active.scrollIntoView({ block: 'center' });
-  };
-  $('element').onclick = () => {
-    stop();
-    save();
-    openPicker(panel('Choose an atom'), atom, (row) => {
-      $('atlas').close();
-      if (row !== atom) selectAtom(row);
-      $('element').focus({ preventScroll: true });
-    });
-  };
+  for (const id of ['element', 'mass']) {
+    $(id).onclick = () => {
+      stop();
+      save();
+      openPicker(
+        panel(id === 'mass' ? atom.symbol + ' isotopes' : 'Choose an atom'),
+        atom,
+        (row) => {
+          $('atlas').close();
+          if (row !== atom) selectAtom(row);
+          $(id).focus({ preventScroll: true });
+        },
+        id === 'mass',
+      );
+    };
+  }
   let decay;
   $('decay').onclick = () => {
     stop();
@@ -392,8 +371,15 @@ export function startGuide(query) {
       button.hidden = core && kind === 'electron';
       const notation = { proton: 'Z', neutron: 'N', nucleon: 'A' };
       if (kind === 'electron') {
-        button.textContent = q === 2 ? '2 free e⁻' : q === 1 ? '1 bound e⁻' : counts.electron + ' e⁻';
-        button.setAttribute('aria-label', 'Highlight electrons, ' + counts.electron + ' bound');
+        button.textContent = q === 2 ? '2 free e⁻' : q === 1 ? '1 bound e⁻' : counts.electron + 'e⁻';
+        if (atom) {
+          button.textContent += ' ▾';
+          button.title = 'Inspect occupied orbitals';
+        } else button.removeAttribute('title');
+        button.setAttribute(
+          'aria-label',
+          (atom ? 'Inspect orbitals, ' : 'Highlight electrons, ') + counts.electron + ' bound',
+        );
       } else {
         const code = notation[kind] + '=' + counts[kind];
         button.replaceChildren(el('strong', code), el('span', kind + 's'));
@@ -403,6 +389,54 @@ export function startGuide(query) {
     }
   }
   let bodies;
+  let pinned = -1,
+    hover = -1,
+    anchor;
+  const canInspect = () => atom && v !== 1 && !testing && !decay;
+  const inspected = () => (canInspect() ? (hover >= 0 ? hover : pinned) : -1);
+  function clearInspection() {
+    hover = pinned = -1;
+    anchor = null;
+  }
+  function orbitalLabel(orb) {
+    const [name, axis] = orb.label.split('_');
+    const label = el('strong', name);
+    if (axis) label.append(el('sub', axis));
+    return label;
+  }
+  function orbitalMenu() {
+    stop();
+    save();
+    const host = panel(atom.id + ' orbitals');
+    const grid = el('div', '', 'orbitalGrid');
+    for (const [i, orb] of orbitals(atom.z).entries()) {
+      const b = el('button');
+      b.append(orbitalIcon(orb, i), orbitalLabel(orb), el('span', orb.electrons + ' e⁻'));
+      b.dataset.orbital = i;
+      b.setAttribute('aria-pressed', String(pinned === i));
+      b.onclick = () => {
+        $('atlas').close();
+        chooseOrbital(i);
+      };
+      grid.append(b);
+    }
+    host.append(grid);
+    moreLink(host, 'Show all electrons', () => {
+      $('atlas').close();
+      chooseOrbital(-1);
+    });
+  }
+  function chooseOrbital(index) {
+    stop();
+    viewer.state.focus = null;
+    clearInspection();
+    pinned = index;
+    if (v === 2) t = 1;
+    showModel();
+    draw();
+    save();
+  }
+
   const draw = () => {
     const w = canvas.clientWidth,
       h = canvas.clientHeight,
@@ -418,10 +452,17 @@ export function startGuide(query) {
     ctx.setTransform(d, 0, 0, d, 0, 0);
     ctx.clearRect(0, 0, w, h);
     ctx.beginPath();
+    const selected = inspected();
     if (decay) {
       drawDecay(ctx, w, h, viewer.state, decay);
       bodies = null;
-    } else bodies = item.draw(ctx, w, h, t, v, viewer.state);
+    } else {
+      ctx.save();
+      if (selected >= 0) ctx.globalAlpha = v === 0 ? 0.42 : 0.13;
+      bodies = item.draw(ctx, w, h, t, v, viewer.state);
+      ctx.restore();
+      if (selected >= 0) drawOrbitals(ctx, w, h, viewer.state, selected);
+    }
     ctx.restore();
     if (decay) {
       const { mode, progress, collective } = decay;
@@ -438,6 +479,16 @@ export function startGuide(query) {
         const n = cloudCount(t);
         $('isotope').textContent = n.toLocaleString('en-US') + (n === 1 ? ' sample' : ' samples');
       }
+    }
+    if (canInspect() && !viewer.state.focus) {
+      if (selected >= 0) {
+        const orb = orbitals(atom.z)[selected];
+        $('isotope').replaceChildren(orbitalLabel(orb), el('span', orb.electrons + ' e⁻'));
+        $('explain').textContent = 'Color shows orbital phase.';
+        return;
+      }
+      if (v === 0) $('isotope').textContent = custom() ? atom.id : species[0];
+      if ($('explain').textContent === 'Color shows orbital phase.') $('explain').textContent = caption();
     }
     if (item.before && (!model() || (moving() && !viewer.state.focus))) {
       const message = custom() ? caption() : item.before(t, v) || item.caption[v];
@@ -487,14 +538,60 @@ export function startGuide(query) {
     }
     return hit;
   };
-  canvas.addEventListener('pointermove', (e) => {
-    if (model() && e.pointerType === 'mouse') {
-      canvas.style.cursor = e.buttons ? 'grabbing' : pick(e.offsetX, e.offsetY) ? 'pointer' : 'grab';
+  function orbitalHit(x, y) {
+    if (!canInspect()) return -1;
+    const hit = pick(x, y);
+    if (hit) return hit.kind === 'electron' ? (hit.orbital ?? 0) : -1;
+    let nearest = -1,
+      best = 24 ** 2;
+    for (const point of bodies?.targets ?? []) {
+      const d = (point.x - x) ** 2 + (point.y - y) ** 2;
+      if (d < best) {
+        best = d;
+        nearest = point.orbital;
+      }
     }
+    return nearest;
+  }
+  function leave() {
+    if (hover < 0) return;
+    hover = -1;
+    anchor = null;
+    draw();
+  }
+  canvas.addEventListener('pointerleave', leave);
+  canvas.addEventListener('pointermove', (e) => {
+    if (!model() || e.pointerType !== 'mouse') return;
+    const x = e.offsetX,
+      y = e.offsetY;
+    if (e.buttons) {
+      leave();
+      canvas.style.cursor = 'grabbing';
+      return;
+    }
+    const index = orbitalHit(x, y);
+    canvas.style.cursor = pick(x, y) || index >= 0 ? 'pointer' : 'grab';
+    if (pinned >= 0 || viewer.state.focus || frame || index === hover) return;
+    if (v === 2 && anchor && Math.hypot(x - anchor.x, y - anchor.y) < 24) return;
+    hover = index;
+    anchor = index >= 0 ? { x, y } : null;
+    draw();
+  });
+  canvas.addEventListener('keydown', (e) => {
+    if (canInspect() && e.key === 'Escape') chooseOrbital(-1);
   });
   const viewer = inspect(canvas, draw, (x, y) => {
     // Pick the frontmost projected body. A drag must never change the selection.
     if (decay) return play();
+    if (pinned >= 0) {
+      chooseOrbital(-1);
+      return;
+    }
+    const candidate = hover >= 0 ? hover : orbitalHit(x, y);
+    if (candidate >= 0) {
+      chooseOrbital(candidate);
+      return;
+    }
     const hit = pick(x, y);
     if (!hit && moving() && !testing) {
       play();
@@ -506,6 +603,7 @@ export function startGuide(query) {
         .click();
   });
   $('challenge').onclick = () => {
+    clearInspection();
     stop();
     save();
     viewer.state.focus = null;
@@ -520,6 +618,7 @@ export function startGuide(query) {
     draw();
   };
   $('resetModel').onclick = () => {
+    clearInspection();
     stop();
     poster = true;
     t = 1;
@@ -529,6 +628,7 @@ export function startGuide(query) {
     compare(v, false);
   };
   $('resample').onclick = () => {
+    clearInspection();
     stop();
     poster = true;
     t = 1;
@@ -540,6 +640,8 @@ export function startGuide(query) {
   };
   for (const b of $('parts').querySelectorAll('[data-kind]'))
     b.onclick = () => {
+      if (canInspect() && b.dataset.kind === 'electron') return orbitalMenu();
+      clearInspection();
       stop();
       save();
       const kind = b.dataset.kind;
@@ -564,6 +666,7 @@ export function startGuide(query) {
   function save(push = false) {
     if (offline || film) return;
     const params = new URLSearchParams({ lesson: item.id, v });
+    if (canInspect() && pinned >= 0) params.set('orbital', orbitals(atom.z)[pinned].label);
     if (custom()) params.set('isotope', atom.id);
     if (!poster && !push) params.set('t', t.toFixed(8));
     history[push ? 'pushState' : 'replaceState'](null, '', '?' + params);
@@ -591,6 +694,7 @@ export function startGuide(query) {
   }
   function play() {
     if (decay) return frame ? pauseDecay() : runDecay();
+    clearInspection();
     if (model() && !moving()) return;
     if (model()) {
       viewer.state.focus = null;
@@ -611,6 +715,7 @@ export function startGuide(query) {
     frame = requestAnimationFrame(tick);
   }
   function compare(k, animate) {
+    clearInspection();
     v = k;
     if (animate) answered = true;
     if (!testing && model()) $('definition').textContent = introduction();
@@ -708,6 +813,10 @@ export function startGuide(query) {
     );
     $('variants').hidden = item.variants.length < 2;
     compare(v, false);
+    if (canInspect() && restore?.has('orbital')) {
+      pinned = orbitals(atom.z).findIndex((o) => o.label === restore.get('orbital'));
+      draw();
+    }
     if (!restore) {
       save(true);
       $('lessonTitle').focus({ preventScroll: true });
@@ -739,6 +848,7 @@ export function startGuide(query) {
   };
   $('run').onclick = play;
   $('time').oninput = () => {
+    clearInspection();
     if (decay) {
       decay.progress = $('time').valueAsNumber / 1000;
       pauseDecay();

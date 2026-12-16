@@ -41,19 +41,19 @@ void main(){
  float ao=kind==3.?1.:mix(.26,1.,smoothstep(.36,1.,radius));
  float facing=dot(normalize(p),n);
  ao*=.7+.3*smoothstep(-.3,.8,facing);
- vec3 base=kind==1.?vec3(.92,.226,.115):kind==2.?vec3(.93,.835,.68):vec3(.05,.57,1.);
+ vec3 base=kind==1.?vec3(.82,.32,.235):kind==2.?vec3(.92,.84,.72):vec3(.05,.57,1.);
  vec3 shade=base*(.23+.93*lit)+vec3(.08,.11,.23)*max(0.,n.x);
- shade+=vec3(.93,.95,1.)*(.27*pow(spec,13.)+.48*pow(spec,58.));
- shade+=vec3(.33,.64,1.)*rim*(.58+.43*n.x);
+ shade+=vec3(.93,.95,1.)*(kind==3.?.33*pow(spec,15.)+.34*pow(spec,55.):.14*pow(spec,7.)+.045*pow(spec,35.));
+ shade+=vec3(.33,.64,1.)*rim*(.32+.22*n.x);
  shade+=vec3(.15,.3,.63)*pow(max(0.,dot(n,normalize(vec3(.86,.48,.25)))),9.);
  shade*=ao;
  if(focus!=0 && activeKind)shade+=.42*rim;
- if(kind!=2. && body.w>5.){
+ if(kind==3. && body.w>5.){
    vec2 q=abs(uv);
    float mark=length(vec2(max(q.x-.29,0.),q.y));
-   if(kind==1.)mark=min(mark,length(vec2(max(q.y-.29,0.),q.x)));
+
    float aa=max(fwidth(mark),.005);
-   shade=mix(shade,kind==1.?vec3(1.,.96,.86):vec3(.025,.075,.15),1.-smoothstep(.055-aa*.5,.055+aa*.5,mark));
+   shade=mix(shade,vec3(.025,.075,.15),.55*(1.-smoothstep(.04-aa*.5,.04+aa*.5,mark)));
  }
  float alpha=activeKind?1.:.23;
  color=vec4(shade*alpha,alpha);
