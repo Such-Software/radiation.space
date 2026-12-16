@@ -76,7 +76,10 @@ try {
             bad.push('gap ' + el.id);
         });
         if (root.scrollWidth > root.clientWidth + 1) bad.push('overflow');
-        const count = root.innerText.trim().split(/\s+/).length;
+        // Audit the instructions separately from the searchable data rows.
+        const entries = root.querySelector('.periodic,.isotopeList,.nuclides');
+        const copy = entries ? root.innerText.replace(entries.innerText, '') : root.innerText;
+        const count = copy.trim().split(/\s+/).length;
         if (count > (root.tagName === 'DIALOG' ? 60 : 40)) bad.push('words ' + count);
         return bad;
       });
@@ -167,6 +170,70 @@ try {
     await audit('labs', width === 390 || width === 1280);
     await p.keyboard.press('Escape');
     assert.ok(await p.isHidden('#run'));
+    await p.click('#element');
+    assert.equal(await p.locator('.periodic button').count(), 118);
+    await audit('table', true);
+    const carbon = p.locator('.periodic button').nth(5);
+    if (deviceScaleFactor === 3) await carbon.tap();
+    else await carbon.click();
+    assert.equal(await p.innerText('#isotope'), 'C-12');
+    await p.click('#mass');
+    await audit('masses', true);
+    await p.click('[data-id="C-14"]');
+    assert.match(await p.innerText('#stability'), /Radioactive/);
+    assert.equal(await p.innerText('[data-kind=neutron] strong'), 'N=8');
+    await audit('carbon', true);
+    await p.click('#deeper');
+    await audit('carbonDetail');
+    await p.keyboard.press('Escape');
+    await p.click('#decay');
+    assert.equal(await p.innerText('#isotope'), 'N-14');
+    await p.goBack();
+    assert.equal(await p.innerText('#isotope'), 'C-14');
+    await p.reload();
+    await p.waitForSelector('#decay');
+    await p.click('#element');
+    await p.fill('#pages input', '2');
+    await p.press('#pages input', 'Enter');
+    assert.equal(await p.innerText('#isotope'), '⁴He nucleus');
+    if (width === 390) await p.emulateMedia({ reducedMotion: 'no-preference' });
+    for (const [i, [id, branch, result]] of [
+      ['F-18', 0, 'O-18'],
+      ['3-H', null, 'He-3'],
+      ['Be-8', null, '⁴He nucleus'],
+      ['252-Cf', 1, 'Cf-252'],
+    ].entries()) {
+      await p.click('#element');
+      if (i === 1 || i === 3) {
+        await p.fill('#pages input', i === 1 ? 'H' : 'Cf');
+        await p.press('#pages input', 'Enter');
+        await p.click('#mass');
+        await audit('isotopes' + i);
+        await p.click('[data-id="' + (i === 1 ? 'H-3' : 'Cf-252') + '"]');
+      } else {
+        await p.fill('#pages input', id);
+        await p.press('#pages input', 'Enter');
+      }
+      await p.click('#element');
+      await p.getByText('Nuclide chart', { exact: true }).click();
+      await audit('chart' + i, i === 3);
+      await p.locator('.nuclides [aria-pressed=true]').click();
+      await p.click('#decay');
+      if (branch !== null) {
+        await audit('branches' + i);
+        await p.locator('.branch').nth(branch).click();
+      }
+      if (width === 390) {
+        await p.waitForTimeout(1550);
+        await audit('decay' + i, true);
+        await p.waitForFunction(() => !document.querySelector('#explain').innerText.startsWith('Example'));
+      }
+      assert.equal(await p.innerText('#isotope'), result);
+      await audit('product' + i);
+    }
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    await p.goto(base + 'particles/?lesson=atom');
+    await p.waitForSelector('#element');
     const pixels = () => p.evaluate(() => document.querySelector('#illustration').toDataURL());
     const initial = await pixels();
     await p.locator('#illustration').press('ArrowRight');
@@ -183,6 +250,17 @@ try {
     assert.notEqual(await pixels(), initial);
     await p.click('[data-kind="proton"]');
     assert.equal(await p.getAttribute('[data-kind="proton"]', 'aria-pressed'), 'true');
+    for (const [kind, code] of [
+      ['proton', 'Z=2'],
+      ['neutron', 'N=2'],
+      ['nucleon', 'A=4'],
+    ]) {
+      const key = p.locator('[data-kind="' + kind + '"]');
+      assert.equal(await key.locator('strong').innerText(), code);
+      if ((await key.getAttribute('aria-pressed')) !== 'true') await key.click();
+      assert.equal(await key.getAttribute('aria-pressed'), 'true');
+      await audit('key' + kind);
+    }
     await p.locator('#variants button').nth(2).click();
     await p.locator('#time').press('Home');
     assert.equal(await p.innerText('#isotope'), '0 samples');

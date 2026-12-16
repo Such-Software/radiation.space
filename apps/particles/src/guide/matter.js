@@ -22,7 +22,7 @@ export const matter = [
     id: 'atom',
     title: 'Inside an atom',
     short: 'Atoms',
-    body: 'Balls show one possibility. Clouds show probability.',
+    body: 'Balls show positions. Clouds show probability.',
     detail:
       'Protons carry positive charge. Electrons carry equal negative charge. Neutrons have no charge. Almost all the mass sits in the nucleus, enlarged here for clarity. The blue spheres mark two possible electron positions. The cloud approximates the pattern across many measurements using a spherical 1s orbital.',
     refs: [
@@ -37,7 +37,7 @@ export const matter = [
     variants: ['Balls', 'Nucleus', 'Cloud'],
     caption: [
       'Blue balls mark two electrons.',
-      'Two protons and two neutrons.',
+      'Mass number A = Z + N.',
       'Same two electrons, sampled many times.',
     ],
     before: (t, v) =>

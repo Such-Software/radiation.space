@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "modes": {
+    "SF": { "actor": "fission", "label": "Spontaneous fission", "products": "variable" },
+    "B-": {
+      "actor": "beta_minus",
+      "dz": 1,
+      "da": 0,
+      "label": "β⁻ · Electron",
+      "from": "neutron",
+      "emit": ["e⁻", "ν̄"]
+    },
+    "B+": {
+      "actor": "beta_plus",
+      "dz": -1,
+      "da": 0,
+      "label": "β⁺ · Positron",
+      "from": "proton",
+      "emit": ["e⁺", "ν"]
+    },
+    "EC": {
+      "actor": "electron_capture",
+      "dz": -1,
+      "da": 0,
+      "label": "Electron capture",
+      "from": "proton",
+      "absorb": "e⁻",
+      "emit": ["ν"]
+    },
+    "A": { "actor": "alpha", "dz": -2, "da": -4, "label": "α · Alpha", "emit": ["α"] },
+    "N": { "actor": "neutron_emission", "dz": 0, "da": -1, "label": "Neutron emission", "emit": ["n"] },
+    "P": { "actor": "proton_emission", "dz": -1, "da": -1, "label": "Proton emission", "emit": ["p"] },
+    "2N": { "actor": "two_neutron_emission", "dz": 0, "da": -2, "label": "Two neutrons", "emit": ["n", "n"] },
+    "2P": { "actor": "two_proton_emission", "dz": -2, "da": -2, "label": "Two protons", "emit": ["p", "p"] }
+  }
+}

@@ -79,3 +79,19 @@ The result describes the whole event even when the frame precedes absorption.
 Hydrogen and helium use rounded excitation or ionization energies. The 2 MeV
 examples reuse the photon lab calculations. None of these examples samples
 how often the event occurs.
+
+## Isotope picker and decay scenes
+
+Regenerate the offline rows from the Barns & Neutrons snapshot at
+`c58b2eec49df490fb65f78fec9d413eb3c9e8d05` with
+`python3 tools/build-isotopes.py ../barns-and-neutrons/data/fields/raw/iaea_ground_states.csv`
+from this repository root. The importer checks the upstream provenance hash.
+Rows retain Z, symbol, A, abundance (%), half-life, qualifier, unit, seconds and
+three reported mode fields. Only positive Z and nonnegative N are included.
+
+`data/decays.json` maps LiveChart codes to portable scene descriptions. The actor
+IDs follow Barns & Neutrons `scripts/atoms/nucleus_actor.gd`. The two paired
+emission IDs extend that vocabulary. Each fixed transition gives daughter
+changes dz and da, optional conversion site and incoming particle, and outgoing
+symbols. Fission has variable products. The web adapter in `guide/decay.js`
+uses the primer materials. No game checkout is needed to build or play.

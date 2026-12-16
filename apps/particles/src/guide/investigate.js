@@ -60,7 +60,7 @@ export function anatomy(id, v) {
       [
         q ? 'Photoionization' : 'Radiative recombination',
         q
-          ? 'Each absorbed photon frees one electron, shown as a blue wave packet. Removing the first takes about 24.6 eV and the second about 54.4 eV.'
+          ? 'Blue waves mark free electrons. Removing the first requires about 24.6 eV and the second 54.4 eV.'
           : 'He⁺ can bind a free electron and release energy as light. An isolated ion can stay charged indefinitely.',
       ],
     ];
@@ -68,7 +68,7 @@ export function anatomy(id, v) {
     [
       ['The nucleus', 'Mass and charge', 'The electron cloud'][v],
       [
-        'Two protons identify the element as helium. Two neutrons bring the total to four nucleons.',
+        'Helium-4 is helium’s most abundant isotope. Two protons (Z) plus two neutrons (N) give mass number A=4.',
         'Almost all the mass sits here. Each proton has positive charge. Neutrons are electrically neutral.',
         'The balls help us count electrons. The cloud shows where repeated measurements would tend to find them.',
       ][v],
@@ -76,8 +76,8 @@ export function anatomy(id, v) {
     [
       v === 1 ? 'Why the 4?' : v === 2 ? 'What changes?' : 'The cloud',
       [
-        'Blue balls mark example positions. The cloud shows how likely different positions are. We enlarge the nucleus for visibility.',
-        'The 4 counts protons and neutrons together. Changing the electrons changes the charge, while the nucleus stays helium-4.',
+        'Balls mark possible electron positions. The cloud maps probability. We enlarge the nucleus for visibility.',
+        'Z counts protons. N counts neutrons. Their sum A is the mass number. Electrons affect charge only.',
         'Each dot samples a spherical 1s model. Even with thousands of dots, helium still has two electrons.',
       ][v],
     ],

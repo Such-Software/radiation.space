@@ -1122,3 +1122,291 @@ body.film #guide[data-lesson] #scene {
     font-size: 14px;
   }
 }
+#parts {
+  container-type: inline-size;
+}
+#parts [data-kind='nucleon'] {
+  --ink: #85f4d0;
+}
+#parts [data-kind='nucleon']::before {
+  background: linear-gradient(125deg, #ff9886 50%, #e9ddc2 50%);
+}
+#parts [data-kind] strong {
+  font-variant-numeric: tabular-nums;
+}
+#parts [data-kind] span {
+  font-weight: 500;
+  color: #e2ecf7;
+}
+@container (max-width:740px) {
+  #parts [data-kind] span {
+    display: none;
+  }
+  #parts [data-kind] {
+    padding: 0 4px;
+    gap: 4px;
+    font-size: 15px;
+  }
+}
+@container (max-width:460px) {
+  #parts [data-kind] {
+    flex-direction: column;
+    padding: 3px 0;
+    gap: 3px;
+    font-size: 14px;
+  }
+}
+#atomPicker {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 8px;
+  font-size: clamp(16px, 1.22vw, 21px);
+  align-items: center;
+}
+#atomPicker :is(select, button) {
+  padding: 0 6px;
+}
+#element,
+#decay {
+  color: var(--mint);
+}
+#mass {
+  width: 100%;
+}
+#stability {
+  color: var(--mint);
+  font-weight: 600;
+}
+#stability[data-state='Radioactive'] {
+  color: #ffca84;
+}
+#stability[data-state='Unknown'] {
+  color: #c5d6e9;
+}
+#stability small {
+  display: block;
+  font-size: 14px;
+  color: #d4e3f4;
+}
+#pages input[type='search'] {
+  width: 100%;
+  background: #07121f;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 0 12px;
+  cursor: text;
+  font-size: 16px;
+}
+.periodic {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+}
+#atlas .periodic button {
+  padding: 0;
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.05;
+  font-size: 18px;
+  border-radius: 9px;
+}
+.periodic small {
+  font: 14px var(--font-mono);
+  color: #bed0de;
+}
+@media (min-width: 1140px) {
+  .periodic:not(.filtered) {
+    grid-template-columns: repeat(18, 1fr);
+  }
+  .periodic:not(.filtered) button {
+    grid-area: var(--row) / var(--col);
+  }
+}
+.isotopeList {
+  display: grid;
+  gap: 8px;
+}
+.isotopeList button {
+  justify-content: space-between;
+  font-size: 16px;
+  padding: 4px 10px;
+}
+.isotopeList span {
+  font-weight: 400;
+  text-align: right;
+  font-size: 14px;
+}
+.isotopeList [aria-pressed='true'] {
+  color: var(--mint);
+  border-color: var(--mint);
+}
+#guide[data-lesson='atom']:has(#decay:not([hidden])) #rotateHint {
+  display: none;
+}
+/* Both maps use the same selection outline. Color means orbital block on
+   the table and observed stability on the nuclide chart. */
+#atlas:has(.pickerTabs) {
+  width: min(96vw, 1240px);
+  max-width: 96vw;
+  background:
+    radial-gradient(ellipse at 70% 0, #193453 0, transparent 60%), linear-gradient(145deg, #0e2033, #060e19);
+  box-shadow: 0 24px 90px #0009;
+}
+#pages:has(.pickerTabs) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pickerTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pickerTabs button {
+  padding: 0 3px;
+  font-size: clamp(16px, 1.4vw, 20px);
+}
+.pickerTabs [aria-pressed='true'] {
+  color: #072824;
+  background: var(--mint);
+}
+#pages input[type='search']::placeholder {
+  color: #b4c7dc;
+}
+#atlas .periodic button,
+#atlas .nuclides button {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--tile) 17%, #09131f), #0a1623);
+  color: var(--tile);
+  border-color: color-mix(in srgb, var(--tile) 28%, #0a1623);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+[data-block='s'] {
+  --tile: #8becdb;
+}
+[data-block='p'] {
+  --tile: #a7ceff;
+}
+[data-block='d'] {
+  --tile: #ffd29c;
+}
+[data-block='f'] {
+  --tile: #d9b4ff;
+}
+[data-state='Stable'] {
+  --tile: #85f4d0;
+}
+[data-state='Radioactive'] {
+  --tile: #ffd099;
+}
+[data-state='Unknown'] {
+  --tile: #c3cadd;
+}
+#atlas :is(.periodic, .nuclides, .isotopeList) button:is(:hover, [aria-pressed='true']) {
+  border-color: var(--tile);
+  box-shadow:
+    inset 0 0 0 1px var(--tile),
+    0 0 15px color-mix(in srgb, var(--tile) 22%, transparent);
+}
+#atlas :is(.periodic, .nuclides) button[aria-pressed='true'] {
+  background: var(--tile);
+  color: #071625;
+}
+#atlas :is(.periodic, .nuclides) button[aria-pressed='true'] small {
+  color: inherit;
+}
+.isotopeList {
+  padding: 4px;
+}
+.isotopeList span,
+.chartKey span {
+  color: var(--tile);
+}
+.branch {
+  justify-content: space-between;
+  font-size: 16px;
+  padding: 6px 9px;
+}
+.branch span {
+  color: var(--mint);
+}
+.chartKey,
+.chartNav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chartKey {
+  font-size: clamp(14px, 1.3vw, 18px);
+  margin: 4px 0 10px;
+}
+.chartNav {
+  margin-top: 12px;
+  font-size: 16px;
+}
+.chartNav button {
+  padding: 0;
+  font-size: 22px;
+}
+.chartNav button:disabled {
+  opacity: 0.45;
+}
+.nuclides {
+  display: grid;
+  gap: 8px;
+  align-items: stretch;
+}
+.nuclides small {
+  align-self: center;
+  text-align: center;
+  font: 14px var(--font-mono);
+  color: #bed0de;
+}
+#atlas .nuclides button {
+  gap: 1px;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border-radius: 10px;
+  font-size: clamp(14px, 1.3vw, 18px);
+}
+.nuclides button small {
+  color: inherit;
+  font: 16px/1 var(--font-sans);
+}
+.void {
+  border-radius: 9px;
+  background: #050d1755;
+}
+@media (max-width: 420px) {
+  #atlas:has(.pickerTabs) {
+    padding: 12px;
+  }
+  #pages:has(.pickerTabs) {
+    padding-top: 12px;
+  }
+  .chartNav span {
+    font-size: 14px;
+  }
+}
+@media (max-width: 360px) {
+  .chartNav span {
+    font-size: 0;
+  }
+  .chartNav span::after {
+    content: 'N →';
+    font-size: 14px;
+  }
+}
+@media (max-height: 630px) {
+  #atlas:has(.chart) {
+    max-height: 97svh;
+  }
+  .chartNav {
+    margin-top: 8px;
+  }
+  .chartKey {
+    margin: 0 0 4px;
+  }
+}

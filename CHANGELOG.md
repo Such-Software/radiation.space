@@ -8,6 +8,8 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- Choose elements and isotopes in the atom viewer, inspect stability and play example decays offline or online.
+
 - The [nuclear collision lab](site/wiki/lab.md) compares side and beam views of a sampled
   nuclear encounter. Vary the impact parameter, identify spectators or inspect a separate
   recorded iron collision in a simplified space station wall.

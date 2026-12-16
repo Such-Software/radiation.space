@@ -94,23 +94,31 @@ function cloud(c, cx, cy, r, project, points, n, emphasis) {
 
 const tones = { proton: colors.boundProton, neutron: colors.boundNeutron, electron: colors.electron };
 const signs = { proton: 1, neutron: 0, electron: -1 };
-function cluster(c, cx, cy, radius, project, focus, electrons = []) {
-  const bodies = core.map((p) => {
+function cluster(c, cx, cy, radius, project, focus, electrons = [], sites = core) {
+  const bodies = sites.map((p) => {
     const { x, y, z } = project(p);
     return { x: cx + x * radius, y: cy + y * radius, z: z * radius, r: radius, kind: p.kind };
   });
   bodies.push(...electrons);
+  const selected = (kind) => (focus === 'nucleon' ? kind !== 'electron' : kind === focus);
   // Selected particles remain visible through the translucent shell.
-  bodies.sort((a, b) => Number(a.kind === focus) - Number(b.kind === focus) || a.z - b.z);
+  bodies.sort((a, b) => Number(selected(a.kind)) - Number(selected(b.kind)) || a.z - b.z);
   for (const [i, { x, y, z, r, kind }] of bodies.entries()) {
     c.save();
-    if (focus && focus !== kind) c.globalAlpha *= 0.24;
+    if (focus && !selected(kind)) c.globalAlpha *= 0.24;
     if (kind === 'electron') glow(c, x, y, r * 2.45, '#47b7ff', 'b8');
-    if (focus === kind) glow(c, x, y, r * 1.58, colors[kind], 'bc');
+    if (selected(kind)) glow(c, x, y, r * 1.58, colors[kind], 'bc');
     bead(c, x, y, r, tones[kind], signs[kind]);
+    if (selected(kind)) {
+      c.strokeStyle = kind === 'proton' ? '#ff9886' : kind === 'neutron' ? '#f9e8c4' : '#9ad0ff';
+      c.lineWidth = Math.max(1.5, r * 0.033);
+      c.beginPath();
+      c.arc(x, y, r * 1.035, 0, tau);
+      c.stroke();
+    }
     // Contact shadows where the tightly packed beads meet. The key
     // light in material.js comes from the upper left.
-    if (kind !== 'electron' && !focus) {
+    if (kind !== 'electron' && !focus && sites.length <= 40) {
       c.beginPath();
       c.arc(x, y, r, 0, tau);
       for (const other of bodies.slice(i + 1)) {
@@ -130,6 +138,57 @@ function cluster(c, cx, cy, radius, project, focus, electrons = []) {
   return bodies;
 }
 
+// Select the closest sites of a face-centered cubic lattice, then center
+// the occupied sites. Alternating by cumulative fraction preserves exact Z.
+const lattice = [];
+for (let x = -6; x <= 6; x++)
+  for (let y = -6; y <= 6; y++)
+    for (let z = -6; z <= 6; z++) {
+      if ((x + y + z) % 2 === 0)
+        lattice.push({ x, y, z, d: (x - 0.31) ** 2 + (y - 0.19) ** 2 + (z - 0.08) ** 2 });
+    }
+lattice.sort((a, b) => a.d - b.d);
+export function packing({ a, z }) {
+  const sites = lattice.slice(0, a);
+  const mean = (k) => sites.reduce((sum, p) => sum + p[k], 0) / a;
+  const center = ['x', 'y', 'z'].map(mean);
+  return sites.map((p, i) => ({
+    x: (p.x - center[0]) * Math.SQRT2,
+    y: (p.y - center[1]) * Math.SQRT2,
+    z: (p.z - center[2]) * Math.SQRT2,
+    kind: Math.round(((i + 1) * z) / a) > Math.round((i * z) / a) ? 'proton' : 'neutron',
+  }));
+}
+
+function schematic(c, cx, cy, r, project, v, { atom, focus, sample = 0 }) {
+  const sites = packing(atom);
+  const extent = 1 + Math.max(...sites.map((p) => Math.hypot(p.x, p.y, p.z)));
+  const size = r * (v === 1 ? 0.92 : 0.38);
+  glow(c, cx, cy, size * 1.22, '#fe9059', '58');
+  const markers = [];
+  // Evenly spaced directions on a sphere for counting only.
+  if (v !== 1)
+    for (let i = 0; i < atom.z; i++) {
+      const u = 1 - (2 * (i + 0.5)) / atom.z;
+      const angle = i * 2.399963 + sample * 1.73 + 0.42;
+
+      // Keep the initial view clear of the enlarged nucleus.
+      const depth = 0.7 * u;
+      const span = Math.sqrt(1 - depth * depth);
+      const azimuth = atom.z <= 12 ? (i * tau) / atom.z + sample * 1.73 + 0.42 : angle;
+      const { x, y, z } = project({ x: span * Math.cos(azimuth), y: span * Math.sin(azimuth), z: depth });
+      const radius = v === 2 ? 0.023 : Math.min(0.115, 0.42 / Math.sqrt(atom.z));
+      markers.push({
+        x: cx + x * r * 0.84,
+        y: cy + y * r * 0.84,
+        z: z * r * 0.84,
+        r: r * radius,
+        kind: 'electron',
+      });
+    }
+  return cluster(c, cx, cy, size / extent, project, focus, markers, sites);
+}
+
 export function drawAtom(c, w, h, t, v, view = {}) {
   const { yaw = 0, pitch = 0, zoom = 1, panX = 0, panY = 0, sample = 0, focus } = view;
   const cx = w / 2 + panX,
@@ -137,6 +196,7 @@ export function drawAtom(c, w, h, t, v, view = {}) {
   const r = Math.min(w, h) * 0.48 * zoom;
   const project =
     v === 2 ? camera(yaw, pitch) : camera(yaw + 0.72 * (t - 1), pitch + 0.22 * Math.sin(Math.PI * t));
+  if (view.atom && view.atom.id !== 'He-4') return schematic(c, cx, cy, r, project, v, view);
   if (v === 1) {
     glow(c, cx, cy, r * 1.03, '#fe9059', '58');
     return cluster(c, cx, cy, r * 0.45, project, focus);

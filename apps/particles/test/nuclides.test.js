@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { elements, isotopes, lookup, transitions } from '../src/guide/nuclides.js';
+import { packing } from '../src/guide/helium.js';
+
+test('every ground state has the selected nucleon counts', () => {
+  assert.equal(elements.size, 118);
+  assert.equal(isotopes.size, 3383);
+  for (const row of isotopes.values()) {
+    const sites = packing(row);
+    assert.equal(sites.length, row.a);
+    assert.equal(sites.filter((p) => p.kind === 'proton').length, row.z);
+  }
+});
+test('default isotope, stability and time bounds', () => {
+  assert.equal(elements.get(6).example.id, 'C-12');
+  assert.equal(isotopes.get('H-1').status, 'Stable');
+  assert.equal(isotopes.get('Na-17').status, 'Unknown');
+  assert.equal(isotopes.get('N-24').life, '<52 ns');
+  assert.match(isotopes.get('B-16').life, /^>/);
+  assert.equal(isotopes.get('H-4').life, 'unknown');
+});
+test('decay choices keep the mode and daughter together', () => {
+  const choices = (id) =>
+    transitions(isotopes.get(id)).map(({ mode, daughter }) => [mode.actor, daughter?.id]);
+  assert.deepEqual(choices('C-12'), []);
+  assert.deepEqual(choices('C-14'), [['beta_minus', 'N-14']]);
+  assert.deepEqual(choices('F-18'), [
+    ['beta_plus', 'O-18'],
+    ['electron_capture', 'O-18'],
+  ]);
+  assert.deepEqual(choices('Be-8'), [['alpha', 'He-4']]);
+  assert.deepEqual(choices('Fm-242'), [['fission', undefined]]);
+});
+
+test('isotope search and alternative branches', () => {
+  assert.equal(lookup('3-H'), lookup('h3'));
+  assert.equal(lookup('3-H').id, 'H-3');
+  assert.equal(lookup('6').id, 'C-12');
+  assert.equal(lookup('C-999'), undefined);
+  assert.deepEqual(
+    transitions(lookup('252-Cf')).map((x) => x.mode.actor),
+    ['alpha', 'fission'],
+  );
+});

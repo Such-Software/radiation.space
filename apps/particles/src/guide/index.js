@@ -1,3 +1,5 @@
+import { drawDecay } from './decay.js';
+import { elements, isotopes, transitions, openPicker } from './nuclides.js';
 import { ionCharge, cloudCount } from './helium.js';
 import { anatomy, tasks, chargeFor, species, composition } from './investigate.js';
 import { energyBudget, scattering } from './energy.js';
@@ -113,9 +115,36 @@ export function openIndex(current, go) {
   });
   moreLink(host, 'Explore the labs ↗', labs);
 }
-function detail(item, v) {
+function detail(item, v, atom) {
   const host = panel(item.title);
-  if (['atom', 'ion'].includes(item.id)) {
+  if (atom && atom.id !== 'He-4') {
+    $('atlasTitle').textContent = atom.id;
+    const example = elements.get(atom.z).example;
+    host.append(
+      el(
+        'p',
+        'Z identifies the element. A = Z + N. Neutral atoms have Z electrons. Markers show counts only, with an enlarged nucleus.',
+      ),
+    );
+    host.append(
+      el(
+        'p',
+        example.percent
+          ? example.id + ' has the highest listed abundance (' + example.percent + '%).'
+          : example.id + ' is an example. No abundance listed.',
+      ),
+    );
+    host.append(
+      el(
+        'p',
+        atom.status +
+          (atom.life ? ' · Half-life ' + atom.life : '') +
+          (atom.modes.length ? ' · Reported modes ' + atom.modes.join(', ') : ''),
+      ),
+    );
+    if (transitions(atom).length)
+      host.append(el('p', 'Playback illustrates one possible decay. Timing is arbitrary.'));
+  } else if (['atom', 'ion'].includes(item.id)) {
     const title =
       item.id === 'atom'
         ? ['Helium-4', 'The helium-4 nucleus', 'Electron probability'][v]
@@ -132,8 +161,10 @@ function detail(item, v) {
   }
   moreLink(host, 'Sources', () => {
     const list = panel('Sources');
-    moreLink(list, '← ' + item.short, () => detail(item, v));
-    for (const [name, url] of item.refs) {
+    moreLink(list, '← ' + item.short, () => detail(item, v, atom));
+    for (const [name, url] of atom && atom.id !== 'He-4'
+      ? [['IAEA · LiveChart data', 'https://www-nds.iaea.org/relnsd/vcharthtml/api_v0_guide.html']]
+      : item.refs) {
       const a = el('a', name);
       a.href = url;
       a.rel = 'noopener noreferrer';
@@ -189,7 +220,11 @@ export function startGuide(query) {
     previous,
     poster;
   const model = () => !film && ['atom', 'ion'].includes(item.id);
-  const moving = () => item.id === 'ion' || (item.id === 'atom' && v === 2);
+  let atom;
+  const custom = () => atom && atom.id !== 'He-4';
+  const caption = () =>
+    custom() ? ['Schematic electron positions.', 'A = Z + N.', 'One dot per electron.'][v] : item.caption[v];
+  const moving = () => item.id === 'ion' || (item.id === 'atom' && !custom() && v === 2);
   const scrub = document.querySelector('.scrub');
   let lastCharge;
   let testing = false,
@@ -202,6 +237,9 @@ export function startGuide(query) {
   function question(on) {
     testing = on;
     answered = false;
+    $('atomPicker').hidden = !atom || on;
+    $('definition').hidden = !!atom && !on;
+    $('challenge').hidden = !!custom();
     $('challenge').textContent = on ? 'Explore' : 'Challenge';
     $('challenge').setAttribute('aria-pressed', String(on));
     $('definition').textContent = on ? tasks[item.id][0] : introduction();
@@ -209,22 +247,134 @@ export function startGuide(query) {
     $('explain').textContent = on ? 'Choose an example.' : item.caption[v];
     delete $('explain').dataset.result;
   }
+  function updatePicker() {
+    const mass = $('mass');
+    mass.textContent = atom.id + ' ▾';
+    const status = $('stability');
+    status.dataset.state = atom.status;
+    status.textContent = atom.status;
+    if (atom.life) status.append(el('small', 'Half-life ' + atom.life));
+    const choices = transitions(atom);
+    $('decay').hidden = !choices.length;
+    $('decay').textContent = choices.length > 1 ? 'Play decay ▾' : '▶ Play decay';
+    if (atom.status === 'Radioactive' && !choices.length) status.append(el('small', 'No animation'));
+  }
+  function selectAtom(row, variant = v) {
+    stop();
+    atom = viewer.state.atom = row;
+    poster = true;
+    t = 1;
+    updatePicker();
+    question(false);
+    compare(variant, false);
+    save(true);
+  }
+  $('mass').onclick = () => {
+    stop();
+    save();
+    const host = panel(atom.symbol + ' isotopes');
+    const list = el('div', '', 'isotopeList');
+    for (const row of elements.get(atom.z).list) {
+      const b = el('button', row.id);
+      b.dataset.id = row.id;
+      b.dataset.state = row.status;
+      b.setAttribute('aria-pressed', String(row === atom));
+      b.append(el('span', row.status + (row.life ? ' · ' + row.life : '')));
+      b.onclick = () => {
+        $('atlas').close();
+        if (row !== atom) selectAtom(row);
+        $('mass').focus({ preventScroll: true });
+      };
+      list.append(b);
+    }
+    host.append(list);
+    const active = list.querySelector('[aria-pressed=true]');
+    active.scrollIntoView({ block: 'center' });
+  };
+  $('element').onclick = () => {
+    stop();
+    save();
+    openPicker(panel('Choose an atom'), atom, (row) => {
+      $('atlas').close();
+      if (row !== atom) selectAtom(row);
+      $('element').focus({ preventScroll: true });
+    });
+  };
+  let decay;
+  $('decay').onclick = () => {
+    stop();
+    const options = transitions(atom);
+    if (options.length === 1) return playDecay(options[0]);
+    const host = panel(atom.id + ' decay');
+    for (const option of options) {
+      const button = el('button', option.mode.label, 'branch');
+      button.append(el('span', option.daughter ? '→ ' + option.daughter.id : '→ Fragments'));
+      button.onclick = () => {
+        $('atlas').close();
+        playDecay(option);
+      };
+      host.append(button);
+    }
+  };
+  function playDecay({ daughter, mode }) {
+    const parent = atom;
+    compare(1, false);
+    save();
+    const message = !daughter
+      ? 'Fission products vary.'
+      : parent.id +
+        (mode.absorb ? ' + ' + mode.absorb : '') +
+        ' → ' +
+        daughter.id +
+        ' + ' +
+        mode.emit.join(' + ');
+    const finish = () => {
+      if (daughter) selectAtom(daughter, 1);
+      else {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        decay = { progress: 1, mode };
+        draw();
+      }
+      $('explain').textContent = message;
+    };
+    if (reduce.matches) return finish();
+    $('explain').textContent = 'Example · ' + mode.label;
+    const start = performance.now();
+    function animate(now) {
+      const progress = Math.min(1, (now - start) / 2200);
+      decay = { progress, mode, daughter };
+      draw();
+      if (progress === 1) finish();
+      else frame = requestAnimationFrame(animate);
+    }
+    decay = { progress: 0, mode, daughter };
+    frame = requestAnimationFrame(animate);
+  }
   function showModel() {
     const q = item.id === 'ion' ? ionCharge(t, v) : 0;
     lastCharge = q;
-    const counts = { ...composition(item.id, v), electron: 2 - q };
+    const counts = atom
+      ? { proton: atom.z, neutron: atom.a - atom.z, electron: atom.z }
+      : { ...composition(item.id, v), electron: 2 - q };
+    counts.nucleon = counts.proton + counts.neutron;
     const core = item.id === 'atom' && v === 1;
-    $('isotope').textContent = core ? '⁴He nucleus' : species[q];
+    $('isotope').textContent = custom() ? atom.id : core ? '⁴He nucleus' : species[q];
     $('resample').hidden = core || !counts.electron;
     if (item.id === 'ion') $('resample').hidden = v === 1;
 
     for (const button of $('parts').querySelectorAll('[data-kind]')) {
       const kind = button.dataset.kind;
       button.hidden = core && kind === 'electron';
-      const name = kind === 'electron' && item.id === 'ion' ? (q === 2 ? 'free e⁻' : 'bound e⁻') : kind;
-      const count = kind === 'electron' && q === 2 ? 2 : counts[kind];
-      button.textContent = count + ' ' + name + (name === kind && count !== 1 ? 's' : '');
-      button.setAttribute('aria-label', 'Highlight ' + kind + 's, ' + button.textContent);
+      const notation = { proton: 'Z', neutron: 'N', nucleon: 'A' };
+      if (kind === 'electron') {
+        button.textContent = q === 2 ? '2 free e⁻' : q === 1 ? '1 bound e⁻' : counts.electron + ' e⁻';
+        button.setAttribute('aria-label', 'Highlight electrons, ' + counts.electron + ' bound');
+      } else {
+        const code = notation[kind] + '=' + counts[kind];
+        button.replaceChildren(el('strong', code), el('span', kind + 's'));
+        button.setAttribute('aria-label', 'Highlight ' + kind + 's, ' + code);
+      }
       button.setAttribute('aria-pressed', String(viewer.state.focus === kind));
     }
   }
@@ -244,7 +394,10 @@ export function startGuide(query) {
     ctx.setTransform(d, 0, 0, d, 0, 0);
     ctx.clearRect(0, 0, w, h);
     ctx.beginPath();
-    bodies = item.draw(ctx, w, h, t, v, viewer.state);
+    if (decay) {
+      drawDecay(ctx, w, h, viewer.state, decay);
+      bodies = null;
+    } else bodies = item.draw(ctx, w, h, t, v, viewer.state);
     ctx.restore();
     $('time').value = Math.round(t * 1000);
     if (model() && moving()) {
@@ -348,25 +501,32 @@ export function startGuide(query) {
       if (!testing)
         $('explain').textContent = focus
           ? {
-              proton: 'Two positive protons identify helium.',
-              neutron: 'Two neutrons make this helium-4.',
+              proton: 'Atomic number Z counts protons.',
+              neutron: 'Neutron number N counts neutrons.',
+              nucleon: 'A counts protons and neutrons.',
               electron: [
                 'Electrons carry negative charge.',
                 'One bound, one free.',
                 'Both electrons escaped.',
               ][item.id === 'ion' ? ionCharge(t, v) : 0],
             }[kind]
-          : item.caption[v];
+          : caption();
       draw();
     };
   function save(push = false) {
     if (offline || film) return;
     const params = new URLSearchParams({ lesson: item.id, v });
+    if (custom()) params.set('isotope', atom.id);
     if (!poster && !push) params.set('t', t.toFixed(8));
     history[push ? 'pushState' : 'replaceState'](null, '', '?' + params);
   }
   function stop() {
     cancelAnimationFrame(frame);
+    if (decay) {
+      decay = null;
+      $('explain').textContent = caption();
+      draw();
+    }
     frame = 0;
     $('run').setAttribute('aria-label', t >= 1 ? 'Replay' : 'Play');
     $('run').innerHTML = icon('M6 3v18l15-9z');
@@ -419,14 +579,15 @@ export function startGuide(query) {
       showModel();
       if (animate) save();
     }
+    if (atom) $('variants').children[2].textContent = custom() ? 'Dots' : 'Cloud';
     for (const [i, a] of [...$('variants').children].entries())
       a.setAttribute('aria-pressed', String(v === i));
-    $('explain').textContent = item.caption[v];
+    $('explain').textContent = caption();
     canvas.setAttribute(
       'aria-label',
       item.title +
         '. ' +
-        item.variants[v] +
+        (custom() ? atom.id + ' ' + caption() : item.variants[v]) +
         '. ' +
         (item.describe?.(v) ?? '') +
         (item.id === 'visible' || model()
@@ -450,8 +611,13 @@ export function startGuide(query) {
   }
   function go(index, restore) {
     if (index === lessons.length) return labs();
+    stop();
     j = index;
     item = lessons[j];
+    atom =
+      !film && item.id === 'atom' ? (isotopes.get(restore?.get('isotope')) ?? isotopes.get('He-4')) : null;
+    viewer.state.atom = atom;
+    if (atom) updatePicker();
     viewer.enable(model() || (!film && item.id === 'visible'), model());
     Object.assign(viewer.state, { sample: 0, focus: null });
     $('parts').hidden = $('modelHead').hidden = !model();
@@ -549,7 +715,7 @@ export function startGuide(query) {
   $('deeper').onclick = () => {
     stop();
     save();
-    detail(item, v);
+    detail(item, v, atom);
   };
   function load(q) {
     go(
