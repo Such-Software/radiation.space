@@ -34,11 +34,12 @@ export const matter = [
         'https://bohr.physics.berkeley.edu/classes/221/notes/helium.pdf#page=23',
       ],
     ],
-    variants: ['Balls', 'Nucleus', 'Cloud'],
+    variants: ['Balls', 'Nucleus', 'Cloud', 'Dots'],
     caption: [
       'Blue balls mark two electrons.',
       'Mass number A = Z + N.',
-      'Same two electrons, sampled many times.',
+      'One cloud, two electrons.',
+      'Sampled electron positions.',
     ],
     before: (t, v) =>
       v === 2 &&

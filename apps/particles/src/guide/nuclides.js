@@ -25,6 +25,9 @@ for (const [z, symbol, a, percent, value, op, unit, seconds, ...codes] of rows) 
   if (Number(percent) > Number(element.example.percent)) element.example = row;
 }
 
+// Use the requested demonstration isotope where no natural abundance is listed.
+elements.get(98).example = isotopes.get('Cf-252');
+
 export function transitions(row) {
   if (row.status !== 'Radioactive') return [];
   // LiveChart groups EC and beta plus. Offer illustrations without branching odds.

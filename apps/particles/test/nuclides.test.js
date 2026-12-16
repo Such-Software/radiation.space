@@ -1,3 +1,4 @@
+import { shells } from '../src/guide/shells.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { elements, isotopes, lookup, transitions } from '../src/guide/nuclides.js';
@@ -42,4 +43,23 @@ test('isotope search and alternative branches', () => {
     transitions(lookup('252-Cf')).map((x) => x.mode.actor),
     ['alpha', 'fission'],
   );
+});
+
+test('Fe-56 rotation preserves separated sphere surfaces', () => {
+  const sites = packing({ z: 26, a: 56 });
+  for (const [i, p] of sites.entries()) {
+    for (const q of sites.slice(i + 1)) assert.ok(Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) > 1.999);
+  }
+  assert.equal(lookup('Cf').id, 'Cf-252');
+});
+test('all elements have repeatable, finite radial samples and one count marker per electron', () => {
+  const first = shells(26, 0);
+  for (let z = 1; z <= 118; z++) {
+    const { points, markers } = shells(z, 0);
+    assert.equal(markers.length, z);
+    assert.equal(points.length, 6000);
+    assert.ok(points.every((p) => Number.isFinite(p.x + p.y + p.z)));
+  }
+  assert.deepEqual(shells(26, 0), first);
+  assert.notDeepEqual(shells(26, 1).points[0], first.points[0]);
 });

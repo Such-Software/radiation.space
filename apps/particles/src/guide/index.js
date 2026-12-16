@@ -1,3 +1,4 @@
+import { dropStage } from './drop.js';
 import { drawDecay } from './decay.js';
 import { elements, isotopes, transitions, openPicker } from './nuclides.js';
 import { ionCharge, cloudCount } from './helium.js';
@@ -123,7 +124,7 @@ function detail(item, v, atom) {
     host.append(
       el(
         'p',
-        'Z identifies the element. A = Z + N. Neutral atoms have Z electrons. Markers show counts only, with an enlarged nucleus.',
+        'Z identifies the element. A = Z + N. Neutral atoms have Z electrons. Cloud samples idealized shells. Distances are enlarged.',
       ),
     );
     host.append(
@@ -147,10 +148,10 @@ function detail(item, v, atom) {
   } else if (['atom', 'ion'].includes(item.id)) {
     const title =
       item.id === 'atom'
-        ? ['Helium-4', 'The helium-4 nucleus', 'Electron probability'][v]
+        ? ['Helium-4', 'The helium-4 nucleus', 'Electron probability', 'Sampled positions'][v]
         : ['Neutral helium', 'Singly ionized helium', 'An alpha particle'][chargeFor(item.id, v)];
     $('atlasTitle').textContent = title;
-    for (const [label, copy] of anatomy(item.id, v)) {
+    for (const [label, copy] of anatomy(item.id, v === 3 ? 2 : v)) {
       const section = el('section', '', 'reading');
       section.append(el('h3', label), el('p', copy));
       host.append(section);
@@ -223,8 +224,15 @@ export function startGuide(query) {
   let atom;
   const custom = () => atom && atom.id !== 'He-4';
   const caption = () =>
-    custom() ? ['Schematic electron positions.', 'A = Z + N.', 'One dot per electron.'][v] : item.caption[v];
-  const moving = () => item.id === 'ion' || (item.id === 'atom' && !custom() && v === 2);
+    custom()
+      ? [
+          'Schematic electron positions.',
+          'A = Z + N.',
+          'Schematic shell density.',
+          'Sampled electron positions.',
+        ][v]
+      : item.caption[v];
+  const moving = () => item.id === 'ion' || (item.id === 'atom' && v === 2);
   const scrub = document.querySelector('.scrub');
   let lastCharge;
   let testing = false,
@@ -253,7 +261,7 @@ export function startGuide(query) {
     const status = $('stability');
     status.dataset.state = atom.status;
     status.textContent = atom.status;
-    if (atom.life) status.append(el('small', 'Half-life ' + atom.life));
+    if (atom.life && atom.status !== 'Unknown') status.append(el('small', 'Half-life ' + atom.life));
     const choices = transitions(atom);
     $('decay').hidden = !choices.length;
     $('decay').textContent = choices.length > 1 ? 'Play decay ▾' : '▶ Play decay';
@@ -328,27 +336,43 @@ export function startGuide(query) {
         daughter.id +
         ' + ' +
         mode.emit.join(' + ');
-    const finish = () => {
-      if (daughter) selectAtom(daughter, 1);
-      else {
-        cancelAnimationFrame(frame);
-        frame = 0;
-        decay = { progress: 1, mode };
-        draw();
-      }
-      $('explain').textContent = message;
-    };
-    if (reduce.matches) return finish();
-    $('explain').textContent = 'Example · ' + mode.label;
-    const start = performance.now();
-    function animate(now) {
-      const progress = Math.min(1, (now - start) / 2200);
-      decay = { progress, mode, daughter };
+    const collective = ['alpha', 'fission'].includes(mode.actor);
+    decay = { mode, daughter, progress: 0, collective, message, duration: collective ? 6400 : 3200 };
+    scrub.hidden = false;
+    $('modelHead').insertBefore(scrub, $('resample'));
+    $('time').setAttribute('aria-label', mode.label);
+    if (reduce.matches) {
+      decay.progress = 1;
+      finishDecay();
+    } else runDecay();
+  }
+  function finishDecay() {
+    const { daughter, message } = decay;
+    if (daughter) selectAtom(daughter, 1);
+    else {
+      pauseDecay();
       draw();
-      if (progress === 1) finish();
+    }
+    $('explain').textContent = message;
+  }
+  function pauseDecay() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    $('run').setAttribute('aria-label', decay.progress >= 1 ? 'Replay' : 'Play');
+    $('run').innerHTML = icon('M6 3v18l15-9z');
+  }
+  function runDecay() {
+    if (decay.progress >= 1) decay.progress = 0;
+    $('run').setAttribute('aria-label', 'Pause');
+    $('run').innerHTML = icon('M5 4h5v16H5zM14 4h5v16h-5z');
+    let last = performance.now();
+    function animate(now) {
+      decay.progress = Math.min(1, decay.progress + Math.max(0, Math.min(100, now - last)) / decay.duration);
+      last = now;
+      draw();
+      if (decay.progress >= 1) finishDecay();
       else frame = requestAnimationFrame(animate);
     }
-    decay = { progress: 0, mode, daughter };
     frame = requestAnimationFrame(animate);
   }
   function showModel() {
@@ -399,6 +423,14 @@ export function startGuide(query) {
       bodies = null;
     } else bodies = item.draw(ctx, w, h, t, v, viewer.state);
     ctx.restore();
+    if (decay) {
+      const { mode, progress, collective } = decay;
+      const description = collective ? dropStage(progress, mode.actor === 'alpha') : mode.label;
+      if ($('explain').textContent !== description) $('explain').textContent = description;
+      $('time').value = Math.round(progress * 1000);
+      $('time').setAttribute('aria-valuetext', description);
+      return;
+    }
     $('time').value = Math.round(t * 1000);
     if (model() && moving()) {
       if (item.id === 'ion' && lastCharge !== ionCharge(t, v)) showModel();
@@ -408,7 +440,7 @@ export function startGuide(query) {
       }
     }
     if (item.before && (!model() || (moving() && !viewer.state.focus))) {
-      const message = item.before(t, v) || item.caption[v];
+      const message = custom() ? caption() : item.before(t, v) || item.caption[v];
       if (!testing && $('explain').textContent !== message) $('explain').textContent = message;
       $('time').setAttribute(
         'aria-valuetext',
@@ -439,7 +471,22 @@ export function startGuide(query) {
       if ($('explain').textContent !== feedback) $('explain').textContent = feedback;
     }
   };
-  const pick = (x, y) => bodies?.findLast((p) => Math.hypot(p.x - x, p.y - y) <= p.r);
+  const pick = (x, y) => {
+    let hit,
+      front = -Infinity;
+    for (const p of bodies ?? []) {
+      const d = p.r * p.r - (p.x - x) ** 2 - (p.y - y) ** 2;
+      if (d < 0) continue;
+      const focus = viewer.state.focus;
+      const selected = p.kind === focus || (focus === 'nucleon' && p.kind !== 'electron');
+      const z = (p.z ?? 0) + Math.sqrt(d) + (selected ? canvas.width + canvas.height : 0);
+      if (z >= front) {
+        front = z;
+        hit = p;
+      }
+    }
+    return hit;
+  };
   canvas.addEventListener('pointermove', (e) => {
     if (model() && e.pointerType === 'mouse') {
       canvas.style.cursor = e.buttons ? 'grabbing' : pick(e.offsetX, e.offsetY) ? 'pointer' : 'grab';
@@ -447,6 +494,7 @@ export function startGuide(query) {
   });
   const viewer = inspect(canvas, draw, (x, y) => {
     // Pick the frontmost projected body. A drag must never change the selection.
+    if (decay) return play();
     const hit = pick(x, y);
     if (!hit && moving() && !testing) {
       play();
@@ -524,6 +572,7 @@ export function startGuide(query) {
     cancelAnimationFrame(frame);
     if (decay) {
       decay = null;
+      scrub.hidden = true;
       $('explain').textContent = caption();
       draw();
     }
@@ -541,6 +590,7 @@ export function startGuide(query) {
     } else frame = requestAnimationFrame(tick);
   }
   function play() {
+    if (decay) return frame ? pauseDecay() : runDecay();
     if (model() && !moving()) return;
     if (model()) {
       viewer.state.focus = null;
@@ -579,7 +629,7 @@ export function startGuide(query) {
       showModel();
       if (animate) save();
     }
-    if (atom) $('variants').children[2].textContent = custom() ? 'Dots' : 'Cloud';
+
     for (const [i, a] of [...$('variants').children].entries())
       a.setAttribute('aria-pressed', String(v === i));
     $('explain').textContent = caption();
@@ -689,6 +739,12 @@ export function startGuide(query) {
   };
   $('run').onclick = play;
   $('time').oninput = () => {
+    if (decay) {
+      decay.progress = $('time').valueAsNumber / 1000;
+      pauseDecay();
+      draw();
+      return;
+    }
     if (testing) question(false);
     if (model()) {
       viewer.state.focus = null;
@@ -731,6 +787,7 @@ export function startGuide(query) {
     load(new URLSearchParams(location.search));
   });
   document.addEventListener('visibilitychange', () => {
+    if (document.hidden && decay) return pauseDecay();
     if (document.hidden && frame) {
       stop();
       save();

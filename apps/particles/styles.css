@@ -1410,3 +1410,11 @@ body.film #guide[data-lesson] #scene {
     margin: 0 0 4px;
   }
 }
+#guide[data-lesson='atom'] #variants {
+  display: grid;
+  grid-template-columns: 1fr 1.26fr 1fr 1fr;
+}
+#guide[data-lesson='atom'] #variants button {
+  padding: 4px;
+  font-size: clamp(15px, 1.15vw, 20px);
+}

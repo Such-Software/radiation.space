@@ -1,15 +1,10 @@
+import { drawDrop } from './drop.js';
 // Adapted from Barns & Neutrons NucleusActor. Paths and time are illustrative.
-import { bead, glow, photonPacket, matterWave, particleColors as colors } from '../material.js';
+import { bead, glow, matterWave, particleColors as colors } from '../material.js';
 import { drawAtom } from './helium.js';
 
 function particle(c, symbol, x, y, r, angle, t) {
-  if (symbol === 'α') {
-    glow(c, x, y, r * 3, colors.alpha, 'cf');
-    for (const i of [-1, 1]) {
-      bead(c, x + i * r * 0.55, y + i * r * 0.5, r * 0.59, colors.boundProton, 1);
-      bead(c, x - i * r * 0.55, y + i * r * 0.5, r * 0.59, colors.boundNeutron, 0);
-    }
-  } else if (symbol === 'n' || symbol === 'p') {
+  if (symbol === 'n' || symbol === 'p') {
     bead(
       c,
       x,
@@ -34,7 +29,8 @@ function particle(c, symbol, x, y, r, angle, t) {
 }
 
 export function drawDecay(c, w, h, view, { progress, daughter, mode }) {
-  if (mode.actor === 'fission') return fission(c, w, h, view, progress);
+  if (mode.actor === 'fission' || mode.actor === 'alpha')
+    return drawDrop(c, w, h, view, progress, mode.actor === 'alpha');
   const u = (progress - 0.35) / 0.65;
   const r = Math.min(w, h);
   const cx = w / 2,
@@ -67,47 +63,4 @@ export function drawDecay(c, w, h, view, { progress, daughter, mode }) {
     c.stroke();
     particle(c, symbol, x + dx * u, y + dy * u, r * 0.045, Math.atan2(dy, dx), progress);
   });
-}
-
-// Split the visible beads themselves. No fixed fragment identities or yields.
-function fission(c, w, h, view, progress) {
-  const r = Math.min(w, h);
-  const u = Math.max(0, (progress - 0.35) / 0.65);
-  const stretch = Math.sin(Math.PI * Math.min(1, progress / 0.65));
-  const shift = 0.27 * w * (1 - (1 - u) ** 2);
-  const state = { ...view, zoom: 0.46, panX: 0, panY: 0 };
-  c.save();
-  c.globalAlpha = 0;
-  const bodies = drawAtom(c, w, h, 1, 1, state);
-  c.restore();
-  const free = bodies.filter((p) => p.kind === 'neutron').slice(-3);
-  const flash = Math.exp(-(((progress - 0.4) * 11) ** 2));
-  glow(c, w / 2, h / 2, r * 0.65, '#ff9759', '80');
-  for (const b of bodies) {
-    const side = b.x < w / 2 ? -1 : 1;
-    const i = free.indexOf(b);
-    let x = b.x + (b.x - w / 2) * 0.38 * stretch + side * shift;
-    let y = b.y + side * shift * 0.13;
-    if (i >= 0 && u) {
-      x = b.x + u * w * [-0.22, 0.08, 0.24][i];
-      y = b.y + u * h * [-0.54, 0.61, -0.57][i];
-      glow(c, x, y, b.r * 2.8, '#ffe4af', 'be');
-    }
-    const proton = b.kind === 'proton';
-    bead(c, x, y, b.r, proton ? colors.boundProton : colors.boundNeutron, Number(proton));
-  }
-  c.globalAlpha = flash;
-  glow(c, w / 2, h / 2, r * 0.42, '#ffcc85', 'ee');
-  c.globalAlpha = 1;
-  if (u > 0)
-    photonPacket(
-      c,
-      w * (0.5 - u * 0.41),
-      h * (0.5 + u * 0.39),
-      Math.atan2(h * 0.39, -w * 0.41),
-      r * 0.19,
-      colors.gamma,
-      4,
-      u * 15,
-    );
 }

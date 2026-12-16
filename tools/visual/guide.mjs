@@ -224,14 +224,40 @@ try {
         await p.locator('.branch').nth(branch).click();
       }
       if (width === 390) {
-        await p.waitForTimeout(1550);
+        await p.waitForTimeout(i >= 2 ? 2750 : 1550);
         await audit('decay' + i, true);
-        await p.waitForFunction(() => !document.querySelector('#explain').innerText.startsWith('Example'));
+        await p.waitForFunction(() => document.querySelector('#run').getAttribute('aria-label') !== 'Pause');
       }
       assert.equal(await p.innerText('#isotope'), result);
       await audit('product' + i);
+      if (i === 3) {
+        const scrub = async (value) =>
+          p.evaluate((value) => {
+            const input = document.querySelector('#time');
+            input.value = value;
+            input.dispatchEvent(new Event('input'));
+            return document.querySelector('#illustration').toDataURL();
+          }, value);
+        const neck = await scrub(420);
+        assert.notEqual(await scrub(730), neck);
+        assert.equal(await scrub(420), neck);
+        await audit('scission', width === 390 || width === 1270);
+      }
     }
     await p.emulateMedia({ reducedMotion: 'reduce' });
+    await p.goto(base + 'particles/?lesson=atom&isotope=Fe-56');
+    await p.waitForSelector('#element');
+    let cloud;
+    for (const [i, name] of ['Balls', 'Nucleus', 'Cloud', 'Dots'].entries()) {
+      const button = p.locator('#variants button').nth(i);
+      assert.equal(await button.innerText(), name);
+      await button.click();
+      await p.locator('#illustration').press('ArrowRight');
+      await audit('iron' + name, width === 390 || width === 1270);
+      const image = await p.evaluate(() => document.querySelector('#illustration').toDataURL());
+      if (i === 2) cloud = image;
+      if (i === 3) assert.notEqual(cloud, image);
+    }
     await p.goto(base + 'particles/?lesson=atom');
     await p.waitForSelector('#element');
     const pixels = () => p.evaluate(() => document.querySelector('#illustration').toDataURL());

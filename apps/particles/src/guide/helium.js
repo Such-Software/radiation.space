@@ -1,3 +1,5 @@
+import { spheres, mist } from './atom-gpu.js';
+import { shells } from './shells.js';
 // Orthographic helium-4 model. The camera moves around a frozen sample.
 // Nucleon packing and the large size of the nucleus are illustrative.
 import { bead, glow, matterWave, photonPacket, particleColors as colors } from '../material.js';
@@ -61,9 +63,19 @@ function camera(yaw, pitch) {
 
 // Paint translucent flecks in batches by depth. Distant points are blue
 // and fine, nearer points pick up the pale blue of the electron markers.
-function cloud(c, cx, cy, r, project, points, n, emphasis) {
+function cloud(c, cx, cy, r, project, points, n, emphasis, diffuse = false) {
+  let volume = false;
+  if (diffuse) {
+    volume = mist(c, cx, cy, r, points, n, project, emphasis);
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.globalAlpha = emphasis;
+    glow(c, cx, cy, 0.44 * r, '#28c9ff', '86');
+    glow(c, cx, cy, 0.23 * r, '#ffbd89', 'bf');
+    c.restore();
+  }
   c.save();
-  c.globalAlpha *= emphasis;
+  c.globalAlpha *= emphasis * (volume ? 0.24 : 1);
   glow(c, cx, cy, 1.16 * r, '#2561d7', 'a4');
   glow(c, cx, cy, 0.68 * r, '#47baff', '9c');
   c.globalCompositeOperation = 'lighter';
@@ -103,6 +115,10 @@ function cluster(c, cx, cy, radius, project, focus, electrons = [], sites = core
   const selected = (kind) => (focus === 'nucleon' ? kind !== 'electron' : kind === focus);
   // Selected particles remain visible through the translucent shell.
   bodies.sort((a, b) => Number(selected(a.kind)) - Number(selected(b.kind)) || a.z - b.z);
+  if (sites !== core) {
+    for (const b of electrons) glow(c, b.x, b.y, b.r * 2.2, '#1e92ff', '88');
+    if (spheres(c, bodies, cx, cy, focus)) return bodies;
+  }
   for (const [i, { x, y, z, r, kind }] of bodies.entries()) {
     c.save();
     if (focus && !selected(kind)) c.globalAlpha *= 0.24;
@@ -138,54 +154,90 @@ function cluster(c, cx, cy, radius, project, focus, electrons = [], sites = core
   return bodies;
 }
 
-// Select the closest sites of a face-centered cubic lattice, then center
-// the occupied sites. Alternating by cumulative fraction preserves exact Z.
-const lattice = [];
-for (let x = -6; x <= 6; x++)
-  for (let y = -6; y <= 6; y++)
-    for (let z = -6; z <= 6; z++) {
-      if ((x + y + z) % 2 === 0)
-        lattice.push({ x, y, z, d: (x - 0.31) ** 2 + (y - 0.19) ** 2 + (z - 0.08) ** 2 });
+// Relax a seeded, isotropic cluster under a weak central pull. Pairwise
+// contact corrections preserve individual spheres without rows of aligned sites.
+const clusters = new Map();
+function relax(a) {
+  const sites = Array.from({ length: a }, (_, i) => {
+    const t = i * 2.399963,
+      u = 2 * ((i * 0.754877666 + 0.5) % 1) - 1;
+    const r = Math.cbrt(i) * 1.22,
+      d = r * Math.sqrt(1 - u * u);
+    return { x: d * Math.cos(t), y: d * Math.sin(t), z: r * u };
+  });
+  for (let step = 0; step < 80; step++) {
+    const pull = step < 55 ? 0.987 : 1;
+    for (const p of sites) {
+      p.x *= pull;
+      p.y *= pull;
+      p.z *= pull;
     }
-lattice.sort((a, b) => a.d - b.d);
+    for (let i = 1; i < a; i++) {
+      const p = sites[i];
+      for (let j = 0; j < i; j++) {
+        const q = sites[j],
+          x = p.x - q.x,
+          y = p.y - q.y,
+          z = p.z - q.z;
+        const d = x * x + y * y + z * z;
+        if (d >= 4) continue;
+        const k = 1 / Math.sqrt(d) - 0.5;
+        p.x += x * k;
+        p.y += y * k;
+        p.z += z * k;
+        q.x -= x * k;
+        q.y -= y * k;
+        q.z -= z * k;
+      }
+    }
+  }
+  for (const key of ['x', 'y', 'z']) {
+    const mean = sites.reduce((sum, p) => sum + p[key], 0) / a;
+    for (const p of sites) p[key] -= mean;
+  }
+  return sites;
+}
 export function packing({ a, z }) {
-  const sites = lattice.slice(0, a);
-  const mean = (k) => sites.reduce((sum, p) => sum + p[k], 0) / a;
-  const center = ['x', 'y', 'z'].map(mean);
-  return sites.map((p, i) => ({
-    x: (p.x - center[0]) * Math.SQRT2,
-    y: (p.y - center[1]) * Math.SQRT2,
-    z: (p.z - center[2]) * Math.SQRT2,
+  if (!clusters.has(a)) clusters.set(a, relax(a));
+  return clusters.get(a).map((p, i) => ({
+    ...p,
     kind: Math.round(((i + 1) * z) / a) > Math.round((i * z) / a) ? 'proton' : 'neutron',
   }));
 }
 
-function schematic(c, cx, cy, r, project, v, { atom, focus, sample = 0 }) {
+function schematic(c, cx, cy, r, project, v, t, { atom, focus, sample = 0 }) {
   const sites = packing(atom);
   const extent = 1 + Math.max(...sites.map((p) => Math.hypot(p.x, p.y, p.z)));
-  const size = r * (v === 1 ? 0.92 : 0.38);
-  glow(c, cx, cy, size * 1.22, '#fe9059', '58');
+  const fade = v === 3 ? 1 : v === 2 ? Math.min(1, t / 0.32) : 0;
+  const size = r * (v === 1 ? 0.92 : 0.34 - 0.17 * fade);
   const markers = [];
-  // Evenly spaced directions on a sphere for counting only.
-  if (v !== 1)
-    for (let i = 0; i < atom.z; i++) {
-      const u = 1 - (2 * (i + 0.5)) / atom.z;
-      const angle = i * 2.399963 + sample * 1.73 + 0.42;
-
-      // Keep the initial view clear of the enlarged nucleus.
-      const depth = 0.7 * u;
-      const span = Math.sqrt(1 - depth * depth);
-      const azimuth = atom.z <= 12 ? (i * tau) / atom.z + sample * 1.73 + 0.42 : angle;
-      const { x, y, z } = project({ x: span * Math.cos(azimuth), y: span * Math.sin(azimuth), z: depth });
-      const radius = v === 2 ? 0.023 : Math.min(0.115, 0.42 / Math.sqrt(atom.z));
-      markers.push({
-        x: cx + x * r * 0.84,
-        y: cy + y * r * 0.84,
-        z: z * r * 0.84,
-        r: r * radius,
-        kind: 'electron',
-      });
-    }
+  if (v !== 1) {
+    const sampleSet = shells(atom.z, sample);
+    const brightness = v === 3 ? 0.95 : v === 2 ? 0.88 * Math.sqrt(t) : 0.13;
+    cloud(
+      c,
+      cx,
+      cy,
+      r,
+      project,
+      sampleSet.points,
+      v === 3 ? 6000 : v === 2 ? cloudCount(t) : 1800,
+      brightness * (focus === 'electron' ? 1.25 : focus ? 0.28 : 1),
+      v === 2,
+    );
+    if (fade < 1)
+      for (const site of sampleSet.markers) {
+        const { x, y, z } = project(site);
+        markers.push({
+          x: cx + x * r,
+          y: cy + y * r,
+          z: z * r,
+          r: r * Math.min(0.115, 0.39 / Math.sqrt(atom.z)) * (1 - fade),
+          kind: 'electron',
+        });
+      }
+  }
+  glow(c, cx, cy, size * 1.22, '#fe9059', '58');
   return cluster(c, cx, cy, size / extent, project, focus, markers, sites);
 }
 
@@ -196,15 +248,15 @@ export function drawAtom(c, w, h, t, v, view = {}) {
   const r = Math.min(w, h) * 0.48 * zoom;
   const project =
     v === 2 ? camera(yaw, pitch) : camera(yaw + 0.72 * (t - 1), pitch + 0.22 * Math.sin(Math.PI * t));
-  if (view.atom && view.atom.id !== 'He-4') return schematic(c, cx, cy, r, project, v, view);
+  if (view.atom && view.atom.id !== 'He-4') return schematic(c, cx, cy, r, project, v, t, view);
   if (v === 1) {
     glow(c, cx, cy, r * 1.03, '#fe9059', '58');
     return cluster(c, cx, cy, r * 0.45, project, focus);
   }
   const { points, markers } = measurements(sample);
-  const dots = v === 2;
-  const fade = dots ? Math.min(1, t / 0.29) : 0;
-  const intensity = dots ? 0.76 * Math.sqrt(t) : 0.28;
+  const dots = v >= 2;
+  const fade = v === 3 ? 1 : dots ? Math.min(1, t / 0.29) : 0;
+  const intensity = v === 3 ? 0.95 : dots ? 0.76 * Math.sqrt(t) : 0.28;
   cloud(
     c,
     cx,
@@ -212,8 +264,9 @@ export function drawAtom(c, w, h, t, v, view = {}) {
     r,
     project,
     points,
-    dots ? cloudCount(t) : 2400,
+    v === 3 ? 6000 : dots ? cloudCount(t) : 2400,
     intensity * (focus === 'electron' ? 1.4 : focus ? 0.3 : 1),
+    v === 2 && !!view.atom,
   );
   const bound =
     dots && fade === 1
