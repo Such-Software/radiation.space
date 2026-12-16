@@ -29,12 +29,14 @@ const basis = [
 // https://math.nist.gov/DFTdata/atomdata/configuration.html
 const transfers = [
   [[24, 29], '4s', '3d'],
-  [[41, 42, 44, 45, 46], '5s', '4d'],
+  [[41, 42, 44, 45, 46, 47], '5s', '4d'],
   [[46], '5s', '4d'],
   [[57, 58, 64], '4f', '5d'],
   [[78, 79], '6s', '5d'],
-  [[89, 90, 91, 92], '5f', '6d'],
+  [[89, 90, 91, 92, 93, 96], '5f', '6d'],
   [[90], '5f', '6d'],
+  // Relativistic ground state, https://doi.org/10.1039/C6CP02706G
+  [[103], '6d', '7p'],
 ];
 const configurations = new Map();
 export function orbitals(z) {
@@ -62,6 +64,21 @@ export function orbitals(z) {
   }
   configurations.set(z, result);
   return result;
+}
+
+export const familyColors = ['#54bdff', '#54efc5', '#ffba58', '#c899ff'];
+export function configuration(z) {
+  const shells = [],
+    totals = [];
+  for (const [index, o] of orbitals(z).entries()) {
+    const shell = (shells[o.n - 1] ??= { n: o.n, count: 0, groups: [] });
+    const group = (shell.groups[o.l] ??= { l: o.l, name: o.n + 'spdf'[o.l], count: 0, indices: [] });
+    shell.count += o.electrons;
+    totals[o.l] = (totals[o.l] ?? 0) + o.electrons;
+    group.count += o.electrons;
+    group.indices.push(index);
+  }
+  return { shells, totals };
 }
 
 // In dimensionless radius x = 2Zr/(na₀), integrate x² R² and keep

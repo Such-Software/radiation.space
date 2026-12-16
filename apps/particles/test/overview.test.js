@@ -1,20 +1,20 @@
+import { isotopes } from '../src/guide/nuclides.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { orbitals } from '../src/guide/orbitals.js';
-import { overviewScale, projectMarkers, shells } from '../src/guide/shells.js';
+import { configuration, orbitals } from '../src/guide/orbitals.js';
+import { overviewScale, shells } from '../src/guide/shells.js';
 
 test('count markers clear the nucleus, frame and one another across the periodic table', () => {
   for (let z = 1; z <= 118; z++) {
     const sample = shells(z, 0);
     const occupied = orbitals(z);
-    const home = (point) => point;
-    const first = projectMarkers(sample, home);
+    const first = sample.markers;
     assert.deepEqual(
       occupied.map((_, i) => first.filter((p) => p.orbital === i).length),
       occupied.map((o) => o.electrons),
     );
-    for (const view of [home, ({ x, y, z }) => ({ x: z, y, z: -x }), ({ x, y, z }) => ({ x, y: z, z: -y })]) {
-      const points = projectMarkers(sample, view);
+    for (const seed of [0, 1, 2]) {
+      const points = shells(z, seed).markers;
       for (const [i, p] of points.entries()) {
         const d = Math.hypot(p.x, p.y);
         assert.ok(d - p.r > 0.34 * overviewScale(z), 'covered nucleus at Z=' + z);
@@ -25,6 +25,35 @@ test('count markers clear the nucleus, frame and one another across the periodic
         }
       }
     }
-    assert.deepEqual(projectMarkers(sample, home), first);
+    assert.deepEqual(shells(z, 0).markers, first);
   }
+});
+
+test('shell rows and family totals reconcile for every isotope', () => {
+  for (const { z } of isotopes.values()) {
+    const rows = configuration(z);
+    assert.equal(
+      rows.totals.reduce((a, b) => a + b),
+      z,
+    );
+    const { markers } = shells(z, 0);
+    let radius = 0;
+    for (const row of rows.shells) {
+      const sites = markers.filter((p) => p.n === row.n);
+      assert.equal(sites.length, row.count);
+      const next = Math.hypot(sites[0].x, sites[0].y);
+      assert.ok(next > radius);
+      assert.ok(sites.every((p) => Math.abs(Math.hypot(p.x, p.y) - next) < 1e-8));
+      radius = next;
+    }
+  }
+  assert.deepEqual(configuration(29).totals, [7, 12, 10]);
+  assert.deepEqual(
+    configuration(29).shells.map((s) => s.count),
+    [2, 8, 18, 1],
+  );
+  assert.deepEqual(
+    configuration(29).shells.flatMap((s) => s.groups.map((g) => g.name + '=' + g.count)),
+    ['1s=2', '2s=2', '2p=6', '3s=2', '3p=6', '3d=10', '4s=1'],
+  );
 });

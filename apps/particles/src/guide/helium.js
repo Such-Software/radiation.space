@@ -1,6 +1,7 @@
+import { familyColors } from './orbitals.js';
 import { drawNuclearDensity } from './nuclear-density.js';
 import { spheres, mist } from './atom-gpu.js';
-import { shells, projectMarkers, overviewScale } from './shells.js';
+import { shells, overviewScale } from './shells.js';
 import { atomStage } from './timeline.js';
 // Orthographic helium-4 model. The camera moves around a frozen sample.
 // Nucleon packing and the large size of the nucleus are illustrative.
@@ -118,15 +119,15 @@ function cluster(c, cx, cy, radius, project, focus, electrons = [], sites = core
   // Selected particles remain visible through the translucent shell.
   bodies.sort((a, b) => Number(selected(a.kind)) - Number(selected(b.kind)) || a.z - b.z);
   if (sites !== core) {
-    for (const b of electrons) glow(c, b.x, b.y, b.r * 2.2, '#1e92ff', '88');
+    for (const b of electrons) glow(c, b.x, b.y, b.r * 2, familyColors[b.l] ?? '#1e92ff', '59');
     if (spheres(c, bodies, cx, cy, focus)) return bodies;
   }
-  for (const [i, { x, y, z, r, kind }] of bodies.entries()) {
+  for (const [i, { x, y, z, r, kind, l }] of bodies.entries()) {
     c.save();
     if (focus && !selected(kind)) c.globalAlpha *= 0.24;
-    if (kind === 'electron') glow(c, x, y, r * 2.45, '#47b7ff', 'b8');
+    if (kind === 'electron') glow(c, x, y, r * 2, familyColors[l] ?? '#47b7ff', '66');
     if (selected(kind)) glow(c, x, y, r * 1.58, colors[kind], 'bc');
-    bead(c, x, y, r, tones[kind], signs[kind]);
+    bead(c, x, y, r, familyColors[l] ?? tones[kind], signs[kind]);
     if (selected(kind)) {
       c.strokeStyle = kind === 'proton' ? '#ff9886' : kind === 'neutron' ? '#f9e8c4' : '#9ad0ff';
       c.lineWidth = Math.max(1.5, r * 0.033);
@@ -230,9 +231,9 @@ export function drawAtom(c, w, h, t, v, view = {}) {
   const markers = [];
   if (v !== 1 && (!film || stage.reveal > 0)) {
     const sampleSet = shells(atom.z, sample);
-    const count = film ? stage.count : 1800;
+    const count = film ? stage.count : 0;
     if (count) {
-      const brightness = film ? 0.88 * Math.sqrt(stage.dissolve) : 0.13;
+      const brightness = 0.88 * Math.sqrt(stage.dissolve);
       cloud(
         c,
         cx,
@@ -247,9 +248,22 @@ export function drawAtom(c, w, h, t, v, view = {}) {
     }
     const visibility = film ? stage.reveal * (1 - stage.dissolve) : 1;
     if (visibility > 0) {
-      for (const p of projectMarkers(sampleSet, project)) {
+      c.save();
+      c.globalAlpha *= visibility * (focus ? 0.12 : 0.52);
+      c.lineCap = 'round';
+      for (const { d, a, angle, l } of sampleSet.bands) {
+        c.beginPath();
+        c.strokeStyle = familyColors[l];
+        c.lineWidth = Math.max(1, r * 0.004);
+        const half = angle * 0.46;
+        c.arc(cx, cy, d * r, a - half, a + half);
+        c.stroke();
+      }
+      c.restore();
+      for (const p of sampleSet.markers) {
         markers.push({
           orbital: p.orbital,
+          l: p.l,
           x: cx + p.x * r,
           y: cy + p.y * r,
           z: p.z * r,

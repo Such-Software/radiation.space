@@ -1,4 +1,4 @@
-import { orbitals, orbitalAt, drawOrbitals, orbitalIcon } from './orbitals.js';
+import { configuration, familyColors, orbitals, orbitalAt, drawOrbitals, orbitalIcon } from './orbitals.js';
 import { dropStage } from './drop.js';
 import { drawDecay } from './decay.js';
 import { elements, isotopes, transitions, openPicker } from './nuclides.js';
@@ -126,7 +126,7 @@ function detail(item, v, atom) {
     host.append(
       el(
         'p',
-        'Z identifies the element. A = Z + N. Neutral atoms have Z electrons. Cloud samples idealized shells. Distances are enlarged.',
+        'Z identifies the element. A = Z + N. Neutral atoms have Z electrons. Rings group electrons by shell. Cloud shows probability.',
       ),
     );
     host.append(
@@ -365,6 +365,9 @@ export function startGuide(query) {
     const core = item.id === 'atom' && v === 1;
     $('isotope').textContent = custom() ? atom.id : core ? '⁴He nucleus' : species[q];
     $('resample').hidden = core || !counts.electron;
+    const action = atom && v === 0 ? 'Rotate shell diagram' : 'Resample electron positions';
+    $('resample').title = action;
+    $('resample').setAttribute('aria-label', action);
     if (item.id === 'ion') $('resample').hidden = v === 1;
 
     for (const button of $('parts').querySelectorAll('[data-kind]')) {
@@ -408,21 +411,48 @@ export function startGuide(query) {
     if (axis) label.append(el('sub', axis));
     return label;
   }
+  function familyBadge(l, name, count, exponent = false) {
+    const badge = el('span', name, 'familyBadge');
+    badge.style.color = familyColors[l];
+    badge.append(el(exponent ? 'sup' : 'strong', String(count)));
+    return badge;
+  }
+  function ledger(z) {
+    const { shells, totals } = configuration(z);
+    const key = el('span', '', 'shellKey');
+    key.append(el('span', (z >= 103 ? 'Predicted ' : 'Shells ') + shells.map((row) => row.count).join('·')));
+    const types = el('span', '', 'families');
+    totals.forEach((count, l) => types.append(familyBadge(l, 'spdf'[l], count)));
+    key.append(types);
+    return key;
+  }
   function orbitalMenu() {
     stop();
     save();
     const host = panel(atom.id + ' orbitals');
     const grid = el('div', '', 'orbitalGrid');
-    for (const [i, orb] of orbitals(atom.z).entries()) {
-      const b = el('button');
-      b.append(orbitalIcon(orb, i), orbitalLabel(orb), el('span', orb.electrons + ' e⁻'));
-      b.dataset.orbital = i;
-      b.setAttribute('aria-pressed', String(pinned === i));
-      b.onclick = () => {
-        $('atlas').close();
-        chooseOrbital(i);
-      };
-      grid.append(b);
+    const orbitList = orbitals(atom.z);
+    host.append(
+      ledger(atom.z),
+      el('p', 'Each ring counts a shell. Each segment holds one orbital with up to two electrons.'),
+    );
+    for (const shell of configuration(atom.z).shells) {
+      const heading = el('h3', 'Shell ' + shell.n + ' · ' + shell.count + 'e⁻', 'shellTitle');
+      shell.groups.forEach((g) => heading.append(familyBadge(g.l, g.name, g.count, true)));
+      grid.append(heading);
+      for (const i of shell.groups.flatMap((g) => g.indices)) {
+        const orb = orbitList[i];
+        const b = el('button');
+        b.append(orbitalIcon(orb, i), orbitalLabel(orb), el('span', orb.electrons + ' e⁻'));
+        b.dataset.orbital = i;
+        b.setAttribute('aria-pressed', String(pinned === i));
+        b.onclick = () => {
+          $('atlas').close();
+          chooseOrbital(i);
+        };
+        b.style.setProperty('--family', familyColors[orb.l]);
+        grid.append(b);
+      }
     }
     host.append(grid);
     moreLink(host, 'Show all electrons', () => {
@@ -495,7 +525,7 @@ export function startGuide(query) {
       if (item.id === 'atom') {
         const { count, caption: description } = atomStage(t, atom);
         $('isotope').textContent =
-          count && selected < 0
+          count && selected < 0 && (!custom() || t < 1)
             ? count.toLocaleString('en-US') + (count === 1 ? ' sample' : ' samples')
             : atom.id;
         if (!testing && t < 1 && !viewer.state.focus) {
@@ -511,7 +541,12 @@ export function startGuide(query) {
       note.dataset.inspect = 'true';
       note.replaceChildren(
         orbitalLabel(orb),
-        el('span', 'Shell ' + orb.n),
+        familyBadge(
+          orb.l,
+          orb.n + 'spdf'[orb.l],
+          configuration(atom.z).shells[orb.n - 1].groups[orb.l].count,
+          true,
+        ),
         el('span', orb.electrons + 'e⁻'),
         el('span', pinned >= 0 ? 'Pinned' : 'Preview'),
       );
@@ -520,6 +555,11 @@ export function startGuide(query) {
     if (note.dataset.inspect) {
       delete note.dataset.inspect;
       if (canInspect() && !viewer.state.focus) note.textContent = caption();
+    }
+    if (canInspect() && !viewer.state.focus && t === 1) {
+      if (!note.querySelector('.shellKey')) note.replaceChildren(ledger(atom.z));
+      $('time').setAttribute('aria-valuetext', 'Full atom');
+      return;
     }
     if (item.before && (!model() || (moving() && !viewer.state.focus))) {
       const message = custom() ? caption() : item.before(t, v) || item.caption[v];
@@ -573,7 +613,20 @@ export function startGuide(query) {
     if (!canInspect() || t < 1 || frame || viewer.state.focus) return -1;
     if (v === 2) return orbitalAt(x, y, canvas.clientWidth, canvas.clientHeight, viewer.state);
     const hit = pick(x, y);
-    return hit?.kind === 'electron' ? hit.orbital : -1;
+    if (hit) return hit.kind === 'electron' ? hit.orbital : -1;
+    // Tiny markers on a dense shell share a touch neighborhood. Choose the
+    // nearest center, and keep the full-size orbital gallery as an alternative.
+    let best = 12,
+      index = -1;
+    for (const point of bodies ?? []) {
+      if (point.kind !== 'electron') continue;
+      const distance = Math.hypot(point.x - x, point.y - y);
+      if (distance < best) {
+        best = distance;
+        index = point.orbital;
+      }
+    }
+    return index;
   }
   function leave() {
     clearTimeout(dwell);
@@ -672,7 +725,7 @@ export function startGuide(query) {
     viewer.state.sample++;
     viewer.state.focus = null;
     compare(v, false);
-    if (!testing) $('explain').textContent = 'New positions, same electron count.';
+    if (!testing && !atom) $('explain').textContent = 'New positions, same electron count.';
   };
   for (const b of $('parts').querySelectorAll('[data-kind]'))
     b.onclick = () => {

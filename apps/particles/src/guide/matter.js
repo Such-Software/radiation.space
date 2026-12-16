@@ -23,9 +23,9 @@ export const matter = [
     id: 'atom',
     title: 'Inside an atom',
     short: 'Atoms',
-    body: 'Balls show positions. Clouds show probability.',
+    body: 'Balls show counts. Clouds show probability.',
     detail:
-      'Protons carry positive charge. Electrons carry equal negative charge. Neutrons have no charge. Almost all the mass sits in the nucleus, enlarged here for clarity. The blue spheres mark two possible electron positions. The cloud approximates the pattern across many measurements using a spherical 1s orbital.',
+      'Protons carry positive charge. Electrons carry equal negative charge. Neutrons have no charge. Almost all the mass sits in the nucleus, enlarged here for clarity. The blue pair represents two electrons sharing the 1s orbital. The cloud approximates the pattern across many measurements using a spherical 1s orbital.',
     refs: [
       electrons,
       ['DOE · Nuclei', 'https://www.energy.gov/science/doe-explainsnuclei'],

@@ -110,7 +110,8 @@ try {
           document.querySelector('#time').value = 760;
           document.querySelector('#time').dispatchEvent(new Event('input'));
         }, i);
-        assert.equal(await p.innerText('#explain'), l.caption[i]);
+        if (l.id === 'atom' && i !== 1) assert.equal(await p.textContent('#explain .familyBadge'), 's2');
+        else assert.equal(await p.innerText('#explain'), l.caption[i]);
         if (['atom', 'ion'].includes(l.id)) {
           assert.equal(await p.isHidden('#resample'), i === 1);
           assert.equal(await p.isHidden('[data-kind="electron"]'), l.id === 'atom' && i === 1);
@@ -258,6 +259,21 @@ try {
     }
     await p.emulateMedia({ reducedMotion: 'reduce' });
     await p.goto(base + 'particles/?lesson=atom&isotope=Cu-63');
+    assert.equal(await p.innerText('.shellKey > span:first-child'), 'Shells 2·8·18·1');
+    assert.deepEqual(await p.locator('.familyBadge').allTextContents(), ['s7', 'p12', 'd10']);
+    await audit('copperBalls', true);
+    await p.click('[data-kind=electron]');
+    assert.deepEqual(await p.locator('.shellTitle .familyBadge').allTextContents(), [
+      '1s2',
+      '2s2',
+      '2p6',
+      '3s2',
+      '3p6',
+      '3d10',
+      '4s1',
+    ]);
+    await audit('copperLevels', true);
+    await p.keyboard.press('Escape');
     await p.click('#mass');
     await audit('copper', true);
     assert.ok(await p.locator('.nuclides .rowBand').isVisible());
@@ -266,6 +282,8 @@ try {
     await p.keyboard.press('Escape');
     for (const isotope of ['H-1', 'Cf-252']) {
       await p.goto(base + 'particles/?lesson=atom&isotope=' + isotope);
+      await p.waitForSelector('.shellKey');
+      await audit(isotope + 'Shells', true);
       await p.click('#run');
       await p.click('#run');
       for (const [value, expected] of [
@@ -296,7 +314,7 @@ try {
       if (i === 1) continue;
       await p.click('[data-kind=electron]');
       await audit('orbitals', i === 2 && width === 390);
-      await p.locator('.orbitalGrid button').last().click();
+      await p.locator('.orbitalGrid button').filter({ hasText: '3d' }).last().click();
       assert.match(await p.innerText('#explain[data-inspect]'), /3d/);
       assert.notEqual(image, await p.evaluate(() => document.querySelector('#illustration').toDataURL()));
       await audit('inspect' + name, width === 390 || width === 1270);
@@ -308,7 +326,7 @@ try {
         else await p.locator('#illustration').hover({ position: point });
         const info = p.locator('#explain[data-inspect]');
         await info.waitFor({ timeout: 2000 });
-        assert.match(await info.innerText(), /Shell [\s\S]*e⁻/);
+        assert.match(await info.innerText(), /[spdf][\s\S]*e⁻/);
         const label = await info.innerText();
         await p.locator('#illustration').hover({ position: { ...point, x: point.x + 2 } });
         await p.waitForTimeout(310);

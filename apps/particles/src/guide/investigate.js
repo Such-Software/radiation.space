@@ -76,7 +76,7 @@ export function anatomy(id, v) {
     [
       v === 1 ? 'Why the 4?' : v === 2 ? 'What changes?' : 'The cloud',
       [
-        'Balls mark possible electron positions. The cloud maps probability. We enlarge the nucleus for visibility.',
+        'The pair shares one orbital. The cloud maps probability. We enlarge the nucleus for visibility.',
         'Z counts protons. N counts neutrons. Their sum A is the mass number. Electrons affect charge only.',
         'Each dot samples a spherical 1s model. Even with thousands of dots, helium still has two electrons.',
       ][v],

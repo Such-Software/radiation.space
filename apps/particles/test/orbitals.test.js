@@ -22,7 +22,12 @@ test('single filling precedes pairing and neutral occupations include exceptions
   assert.deepEqual(counts(8, 2, 1), [2, 1, 1]);
   assert.deepEqual(counts(24, 3, 2), [1, 1, 1, 1, 1]);
   assert.deepEqual(counts(46, 5, 0), []);
+  assert.deepEqual(counts(47, 4, 2), [2, 2, 2, 2, 2]);
+  assert.deepEqual(counts(47, 5, 0), [1]);
   assert.deepEqual(counts(92, 5, 3), [1, 1, 1]);
+  assert.deepEqual(counts(93, 5, 3), [1, 1, 1, 1]);
+  assert.deepEqual(counts(96, 5, 3), [1, 1, 1, 1, 1, 1, 1]);
+  assert.deepEqual(counts(103, 7, 1), [1]);
 });
 test('real harmonics have parity (-1)^l and p_x changes sign at its nodal plane', () => {
   for (const { l, angular } of orbitals(118)) {

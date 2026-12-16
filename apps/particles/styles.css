@@ -1595,3 +1595,47 @@ body.film #guide[data-lesson] #scene {
 #variants + #actions {
   margin-top: 12px;
 }
+
+.shellKey,
+.families,
+.shellTitle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.shellKey {
+  color: #c6daef;
+  flex-wrap: wrap;
+  gap: 3px 22px;
+  font-size: clamp(16px, 1.35vw, 21px);
+}
+.familyBadge {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.familyBadge strong {
+  margin-left: 5px;
+}
+.shellTitle {
+  grid-column: 1/-1;
+  justify-content: flex-start;
+  font-size: clamp(16px, 1.45vw, 21px);
+  gap: 12px;
+  margin: 12px 0 3px;
+  flex-wrap: wrap;
+}
+.orbitalGrid .familyBadge {
+  font-size: inherit;
+}
+#atlas .orbitalGrid button {
+  border-top: 2px solid var(--family);
+}
+
+#guide[data-lesson='atom'] #resample span {
+  display: none;
+}
+#guide[data-lesson='atom'] #resample {
+  padding: 0;
+}

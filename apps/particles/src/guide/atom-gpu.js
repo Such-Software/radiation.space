@@ -28,7 +28,7 @@ void main(){
  float d=dot(uv,uv);
  if(d>1.)discard;
  float z=sqrt(max(0.,1.-d));
- bool activeKind=focus==0 || int(kind)==focus || (focus==4 && kind<3.);
+ bool activeKind=focus==0 || min(int(kind),3)==focus || (focus==4 && kind<3.);
  vec3 n=vec3(uv,z);
  vec3 p=vec3(body.xy-center,body.z)+body.w*n;
  gl_FragDepth=.51-.15*p.z/max(viewport.x,viewport.y)-(activeKind?.18:0.);
@@ -38,20 +38,20 @@ void main(){
  float spec=max(0.,dot(n,halfDir));
  float rim=pow(1.-z,2.4);
  float radius=length(p)/extent;
- float ao=kind==3.?1.:mix(.26,1.,smoothstep(.36,1.,radius));
+ float ao=kind>=3.?1.:mix(.26,1.,smoothstep(.36,1.,radius));
  float facing=dot(normalize(p),n);
- ao*=kind==3.?mix(.88,1.08,smoothstep(-.4,.4,body.z/extent)):.7+.3*smoothstep(-.3,.8,facing);
- vec3 base=kind==1.?vec3(.82,.32,.235):kind==2.?vec3(.92,.84,.72):vec3(.05,.57,1.);
+ ao*=kind>=3.?mix(.88,1.08,smoothstep(-.4,.4,body.z/extent)):.7+.3*smoothstep(-.3,.8,facing);
+ vec3 base=kind==1.?vec3(.82,.32,.235):kind==2.?vec3(.92,.84,.72):kind==3.?vec3(.12,.6,1.):kind==4.?vec3(.09,.9,.65):kind==5.?vec3(1.,.62,.16):vec3(.74,.42,1.);
  vec3 shade=base*(.23+.93*lit)+vec3(.08,.11,.23)*max(0.,n.x);
- shade+=vec3(.93,.95,1.)*(kind==3.?.33*pow(spec,15.)+.34*pow(spec,55.):.14*pow(spec,7.)+.045*pow(spec,35.));
+ shade+=vec3(.93,.95,1.)*(kind>=3.?.33*pow(spec,15.)+.34*pow(spec,55.):.14*pow(spec,7.)+.045*pow(spec,35.));
  shade+=vec3(.33,.64,1.)*rim*(.32+.22*n.x);
  shade+=vec3(.15,.3,.63)*pow(max(0.,dot(n,normalize(vec3(.86,.48,.25)))),9.);
  shade*=ao;
  if(focus!=0 && activeKind)shade+=.42*rim;
- if(kind==3.){
-   shade+=vec3(.18,.72,1.)*(.11+.62*rim);
+ if(kind>=3.){
+   shade+=base*(.11+.62*rim);
  }
- if(kind==3. && body.w>4.){
+ if(kind>=3. && body.w>4.){
    vec2 q=abs(uv);
    float mark=length(vec2(max(q.x-.32,0.),q.y));
    float aa=max(fwidth(mark),.005);
@@ -163,9 +163,9 @@ const ids = { proton: 1, neutron: 2, electron: 3, nucleon: 4 };
 export function spheres(c, bodies, cx, cy, focus) {
   let extent = 0;
   const data = new Float32Array(bodies.length * 5);
-  bodies.forEach(({ x, y, z, r, kind }, i) => {
+  bodies.forEach(({ x, y, z, r, kind, l = 0 }, i) => {
     if (kind !== 'electron') extent = Math.max(extent, Math.hypot(x - cx, y - cy, z) + r);
-    data.set([x, y, z, r, ids[kind]], i * 5);
+    data.set([x, y, z, r, ids[kind] + l], i * 5);
   });
   return pass(c, fragment, data, {
     center: [cx, cy],
