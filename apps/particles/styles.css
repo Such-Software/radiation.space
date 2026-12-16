@@ -1274,8 +1274,8 @@ body.film #guide[data-lesson] #scene {
 #guide[data-lesson='atom']:has(#decay:not([hidden])) #rotateHint {
   display: none;
 }
-/* Both maps use the same selection outline. Color means chemical family on
-   the table and observed stability on the nuclide chart. */
+/* Color identifies the chemical family on the table and the first listed
+   decay family or stability on the nuclide chart. */
 #atlas:has(.pickerTabs) {
   width: min(96vw, 1240px);
   max-width: 96vw;
@@ -1359,7 +1359,8 @@ body.film #guide[data-lesson] #scene {
 .chartKey {
   font-size: clamp(14px, 1.3vw, 18px);
   margin: 4px 0 10px;
-  column-gap: clamp(8px, 2vw, 32px);
+  gap: 4px clamp(10px, 1.5vw, 22px);
+  line-height: 1.25;
 }
 .chartAxes {
   display: flex;
@@ -1398,14 +1399,31 @@ body.film #guide[data-lesson] #scene {
   opacity: 0.45;
 }
 .nuclides {
+  position: relative;
+  isolation: isolate;
   display: grid;
   gap: 8px;
   align-items: stretch;
   padding-block: 6px;
 }
-.nuclides .isotopeRow {
-  outline: 1px solid #95dcff99;
-  outline-offset: 2px;
+.nuclides .rowBand {
+  position: absolute;
+  grid-column: 1 / -1;
+  inset: -4px;
+  z-index: -1;
+  border: 1px solid #96d5ff;
+  border-radius: 13px;
+  background: #5ba6e179;
+  pointer-events: none;
+}
+#atlas .nuclides button.isotopeRow[aria-pressed='false'] {
+  border-color: var(--tile);
+  background: color-mix(in srgb, var(--tile) 20%, #081522);
+}
+#atlas .nuclides button[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px #071625,
+    0 0 0 3px white;
 }
 .nuclides small.isotopeRow {
   color: #081c32;
@@ -1420,6 +1438,7 @@ body.film #guide[data-lesson] #scene {
   color: #bed0de;
 }
 #atlas .nuclides button {
+  position: relative;
   gap: 1px;
   display: flex;
   flex-direction: column;
@@ -1436,6 +1455,19 @@ body.film #guide[data-lesson] #scene {
 .nuclides button small {
   color: inherit;
   font: 16px/1 var(--font-sans);
+}
+.branchDots {
+  position: absolute;
+  bottom: 2px;
+  display: flex;
+  gap: 3px;
+}
+.branchDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--tile);
+  box-shadow: 0 0 0 1px #071625;
 }
 .void {
   border-radius: 9px;
@@ -1520,4 +1552,46 @@ body.film #guide[data-lesson] #scene {
 }
 .orbitalGrid button[aria-pressed='true'] {
   background: #10363b;
+}
+
+#scene:has(> #explain) #illustration {
+  height: calc(100% - 124px);
+}
+#scene > #explain {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 100%;
+  min-height: 50px;
+  margin: 0 0 5px;
+  padding: 0 6px;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(16px, 1.4vw, 21px);
+  line-height: 1.24;
+  text-align: center;
+}
+#scene > #explain[data-inspect] {
+  gap: clamp(10px, 1.4vw, 22px);
+  padding: 0 12px;
+  background: linear-gradient(110deg, #143c41, #112032);
+  border: 1px solid #478481;
+  border-radius: 16px;
+  color: #e4f5ff;
+  box-shadow: 0 0 23px #55dfbd12;
+}
+#explain[data-inspect] strong {
+  color: var(--mint);
+  font-size: 1.25em;
+}
+#explain[data-inspect] span:last-child {
+  color: #b2c8de;
+  font-size: 0.9em;
+}
+#variants + #actions {
+  margin-top: 12px;
 }

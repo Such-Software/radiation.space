@@ -8,6 +8,8 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- Follow a guided transition from nucleons to electron density. Pause over a marker or cloud region to inspect an orbital in place. The nuclide chart highlights the selected element and distinguishes decay modes by symbol and color.
+
 - Inspect occupied orbitals in Balls and Cloud. The isotope picker now centers the nuclide chart on the selected atom, and the periodic table groups elements by chemical family.
 
 - Choose elements and isotopes in the atom viewer, inspect stability and play example decays offline or online.

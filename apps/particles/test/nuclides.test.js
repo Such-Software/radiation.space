@@ -1,7 +1,7 @@
 import { shells } from '../src/guide/shells.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { elements, isotopes, lookup, transitions } from '../src/guide/nuclides.js';
+import { chartBranches, elements, isotopes, lookup, transitions } from '../src/guide/nuclides.js';
 import { packing } from '../src/guide/helium.js';
 
 test('every ground state has the selected nucleon counts', () => {
@@ -43,6 +43,26 @@ test('isotope search and alternative branches', () => {
     transitions(lookup('252-Cf')).map((x) => x.mode.actor),
     ['alpha', 'fission'],
   );
+});
+
+test('chart colors distinguish stable copper, decay families and extra branches', () => {
+  const modes = (id) => chartBranches(lookup(id)).map((x) => x.mode);
+  assert.deepEqual(modes('Cu-63'), ['Stable']);
+  assert.deepEqual(modes('Cu-64'), ['EC+B+', 'B-']);
+  assert.deepEqual(modes('Cu-65'), ['Stable']);
+  assert.deepEqual(modes('Cu-66'), ['B-']);
+  assert.deepEqual(modes('Cf-252'), ['A', 'SF']);
+  assert.deepEqual(modes('Na-17'), ['Unknown']);
+  const colors = new Map();
+  for (const row of isotopes.values()) {
+    const branches = chartBranches(row);
+    if (row.status === 'Radioactive') assert.equal(branches.length, row.modes.length || 1);
+    for (const { mode, mark, label, color } of branches) {
+      assert.ok(mark && label && color);
+      colors.set(mode, color);
+    }
+  }
+  assert.equal(new Set(colors.values()).size, colors.size);
 });
 
 test('Fe-56 rotation preserves separated sphere surfaces', () => {

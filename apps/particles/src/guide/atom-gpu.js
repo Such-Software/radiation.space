@@ -40,7 +40,7 @@ void main(){
  float radius=length(p)/extent;
  float ao=kind==3.?1.:mix(.26,1.,smoothstep(.36,1.,radius));
  float facing=dot(normalize(p),n);
- ao*=.7+.3*smoothstep(-.3,.8,facing);
+ ao*=kind==3.?mix(.88,1.08,smoothstep(-.4,.4,body.z/extent)):.7+.3*smoothstep(-.3,.8,facing);
  vec3 base=kind==1.?vec3(.82,.32,.235):kind==2.?vec3(.92,.84,.72):vec3(.05,.57,1.);
  vec3 shade=base*(.23+.93*lit)+vec3(.08,.11,.23)*max(0.,n.x);
  shade+=vec3(.93,.95,1.)*(kind==3.?.33*pow(spec,15.)+.34*pow(spec,55.):.14*pow(spec,7.)+.045*pow(spec,35.));
@@ -48,12 +48,15 @@ void main(){
  shade+=vec3(.15,.3,.63)*pow(max(0.,dot(n,normalize(vec3(.86,.48,.25)))),9.);
  shade*=ao;
  if(focus!=0 && activeKind)shade+=.42*rim;
- if(kind==3. && body.w>5.){
+ if(kind==3.){
+   shade+=vec3(.18,.72,1.)*(.11+.62*rim);
+ }
+ if(kind==3. && body.w>4.){
    vec2 q=abs(uv);
-   float mark=length(vec2(max(q.x-.29,0.),q.y));
-
+   float mark=length(vec2(max(q.x-.32,0.),q.y));
    float aa=max(fwidth(mark),.005);
-   shade=mix(shade,vec3(.025,.075,.15),.55*(1.-smoothstep(.04-aa*.5,.04+aa*.5,mark)));
+   float width=max(.072,.7/body.w);
+   shade=mix(shade,vec3(.015,.055,.15),1.-smoothstep(width-aa*.5,width+aa*.5,mark));
  }
  float alpha=activeKind?1.:.23;
  color=vec4(shade*alpha,alpha);
@@ -69,10 +72,14 @@ out vec4 color;
 void main(){
  float d=dot(uv,uv);
  if(d>1.)discard;
- float nearSide=smoothstep(-.65,.8,body.z);
- vec3 tint=mix(vec3(.48,.18,1.),vec3(.09,1.,.87),nearSide);
- float a=strength*(exp(-4.5*d)-.0111);
- tint=mix(tint,vec3(.61,.16,1.),smoothstep(.42,.94,kind));
+ // Narrow blue light within a wider violet halo. Higher contrast on
+ // near samples keeps the foreground visible through the whole cloud.
+ float nearSide=smoothstep(-.55,.55,body.z);
+ vec3 blue=mix(vec3(.23,.29,1.),vec3(.12,.86,1.),nearSide);
+ vec3 tint=mix(blue,vec3(.49,.23,1.),smoothstep(.46,.98,kind));
+ float halo=.68*(exp(-4.5*d)-.0111);
+ float core=(.7+nearSide)*exp(-23.*d);
+ float a=strength*(halo+core)*mix(.75,1.65,smoothstep(.24,.92,kind));
  color=vec4(tint*a,a);
 }`;
 
@@ -160,7 +167,11 @@ export function spheres(c, bodies, cx, cy, focus) {
     if (kind !== 'electron') extent = Math.max(extent, Math.hypot(x - cx, y - cy, z) + r);
     data.set([x, y, z, r, ids[kind]], i * 5);
   });
-  return pass(c, fragment, data, { center: [cx, cy], extent, focus: ids[focus] ?? 0 });
+  return pass(c, fragment, data, {
+    center: [cx, cy],
+    extent: extent || Math.max(1, ...bodies.map((b) => Math.abs(b.z))),
+    focus: ids[focus] ?? 0,
+  });
 }
 
 export function mist(c, cx, cy, r, points, count, project, brightness) {

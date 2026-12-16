@@ -134,15 +134,42 @@ function table(grid, current, choose) {
   }
 }
 
-const marks = { Stable: '●', Radioactive: '☢', Unknown: '?' };
+// Color by the first listed decay family. The source gives no branch
+// probabilities, so secondary modes get equal-sized dots, never pie slices.
+const chartModes = {
+  Stable: ['●', 'Stable', '#83f2ba'],
+  'B-': ['β⁻', 'Beta minus', '#83d2ff'],
+  'B+': ['β⁺', 'Beta plus', '#ff98ac'],
+  EC: ['EC', 'Electron capture', '#ffb7e8'],
+  'EC+B+': ['β⁺/EC', 'Positron/capture', '#ffae86'],
+  A: ['α', 'Alpha', '#ffe277'],
+  SF: ['SF', 'Fission', '#c4a7ff'],
+  N: ['n', 'Neutron', '#79f0ef'],
+  P: ['p', 'Proton', '#f4bd8a'],
+  Other: ['◇', 'Other', '#d2e4f7'],
+  Radioactive: ['☢', 'Mode unknown', '#f0d5c3'],
+  Unknown: ['?', 'Unknown', '#bdc5d6'],
+};
+
+export function chartBranches(row) {
+  const codes = row.status === 'Radioactive' && row.modes.length ? row.modes : [row.status];
+  return codes.map((code) => {
+    const family = code.replace(/^2(?=B|EC|N$|P$)/, '');
+    const mode = chartModes[family] ? family : (/^(B[-+]|EC)/.exec(family)?.[0] ?? 'Other');
+    const [mark, name, color] = chartModes[mode];
+    const label = code === mode ? name : code.replace(/^\{\+(\d+)\}/, '$1');
+    return { mode, mark, label, color };
+  });
+}
+
+function setMode(node, branch) {
+  node.dataset.mode = branch.mode;
+  node.style.setProperty('--tile', branch.color);
+}
+
 function chart(grid, current, choose) {
   grid.className = 'chart';
   const legend = node('div', '', 'chartKey');
-  for (const [state, mark] of Object.entries(marks)) {
-    const label = node('span', mark + ' ' + state);
-    label.dataset.state = state;
-    legend.append(label);
-  }
   const stage = node('div', '', 'nuclides');
   const nav = node('div', '', 'chartNav');
   const axes = node('div', '', 'chartAxes');
@@ -155,11 +182,19 @@ function chart(grid, current, choose) {
     const rows = Math.min(9, Math.max(3, Math.floor((innerHeight * 0.9 - 358) / 60)));
     const top = Math.max(rows, Math.min(elements.size, center.z + Math.floor(rows / 2)));
     const left = Math.max(0, center.a - center.z - Math.floor((cols - 1) / 2));
+    const visible = new Set();
+    let multiple = false;
     stage.replaceChildren(node('small', 'Z'));
     stage.style.gridTemplateColumns = '28px repeat(' + cols + ',minmax(0,1fr))';
     for (let i = 0; i < cols; i++) stage.append(node('small', left + i));
     for (let z = top; z > top - rows; z--) {
       const highlight = z === current.z ? 'isotopeRow' : '';
+      if (highlight) {
+        const band = node('div', '', 'rowBand');
+        band.style.gridRow = top - z + 2 + ' / span 1';
+        band.setAttribute('aria-hidden', 'true');
+        stage.append(band);
+      }
       stage.append(node('small', z, highlight));
       for (let n = left; n < left + cols; n++) {
         const row = elements.get(z).list.find((x) => x.a === z + n);
@@ -171,12 +206,35 @@ function chart(grid, current, choose) {
         b.className = highlight;
         b.dataset.id = row.id;
         b.dataset.state = row.status;
-        b.setAttribute('aria-label', row.id + ', ' + row.status + ', Z ' + z + ', N ' + n);
-        b.append(node('small', marks[row.status]), node('span', row.id));
-        b.title = row.id + ' · ' + row.status + (row.life ? ' · ' + row.life : '');
+        const branches = chartBranches(row);
+        const [first, ...others] = branches;
+        setMode(b, first);
+        const description = branches.map((branch) => branch.label).join(', ');
+        b.title = row.id + ' · ' + description + (row.life ? ' · ' + row.life : '');
+        b.setAttribute('aria-label', b.title + ', Z ' + z + ', N ' + n);
+        b.append(node('small', first.mark), node('span', row.id));
+        for (const branch of branches) visible.add(branch.mode);
+        if (others.length) {
+          multiple = true;
+          const dots = node('div', '', 'branchDots');
+          for (const branch of others) {
+            const dot = node('i', '', 'branchDot');
+            setMode(dot, branch);
+            dots.append(dot);
+          }
+          b.append(dots);
+        }
         stage.append(b);
       }
     }
+    legend.replaceChildren();
+    for (const [mode, [mark, name, color]] of Object.entries(chartModes)) {
+      if (!visible.has(mode)) continue;
+      const label = node('span', mark + ' ' + name);
+      setMode(label, { mode, color });
+      legend.append(label);
+    }
+    if (multiple) legend.append(node('span', '• Additional modes'));
     // Pan through occupied rows, keeping a real nucleus in view at the edges.
     for (const [button, dz, dn] of arrows) {
       const z = Math.min(elements.size, Math.max(1, center.z + dz * Math.floor(rows / 2)));

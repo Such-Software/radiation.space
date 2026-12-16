@@ -1,3 +1,4 @@
+import { atomDuration, atomStage } from './timeline.js';
 import { solarSurface } from './radiation.js';
 import { withBudget, describeBudget } from './energy.js';
 import { bead, matterWave, photonPacket, particleColors } from '../material.js';
@@ -36,15 +37,8 @@ export const matter = [
     ],
     variants: ['Balls', 'Nucleus', 'Cloud'],
     caption: ['Blue balls mark two electrons.', 'Mass number A = Z + N.', 'One cloud, two electrons.'],
-    before: (t, v) =>
-      v === 2 &&
-      (t < 0.12
-        ? 'Start with two electrons.'
-        : t < 0.4
-          ? 'Each dot marks a possible position.'
-          : t < 0.74
-            ? 'Electrons favor the denser regions.'
-            : false),
+    duration: atomDuration,
+    before: (t, v) => v === 2 && t < 1 && atomStage(t).caption,
     reading(t, v) {
       return v === 2 ? cloudCount(t) + ' example positions' : Math.round(t * 100) + '%';
     },

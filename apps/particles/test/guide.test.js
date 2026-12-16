@@ -53,7 +53,8 @@ test('every photon budget accounts for the full incoming energy', () => {
 test('scrub cues resolve to the final explanation for every lesson poster', () => {
   for (const item of lessons.filter((l) => l.before)) {
     for (const v of item.variants.keys()) {
-      assert.ok(!item.before(0.76, v), item.id);
+      if (item.id === 'atom' && v === 2) assert.equal(item.before(0.76, v), atomStage(0.76).caption);
+      else assert.ok(!item.before(0.76, v), item.id);
       assert.ok(!item.before(1, v), item.id);
     }
   }
@@ -99,4 +100,17 @@ test('cloud samples accumulate without adding electrons', () => {
   assert.equal(cloudCount(1), 6000);
   for (let i = 1; i <= 100; i++) assert.ok(cloudCount(i / 100) >= cloudCount((i - 1) / 100));
   assert.equal(composition('atom', 2).electron, 2);
+});
+
+import { atomDuration, atomStage } from '../src/guide/timeline.js';
+test('Atom tour separates the nuclear merge from electron sampling', () => {
+  assert.equal(lessons.find((l) => l.id === 'atom').duration, atomDuration);
+  assert.match(atomStage(0, { a: 1, z: 1 }).caption, /one proton/i);
+  assert.equal(atomStage(0).merge, 0);
+  assert.equal(atomStage(0.35).merge, 1);
+  assert.equal(atomStage(0.35).reveal, 0);
+  assert.equal(atomStage(0.62).reveal, 1);
+  assert.equal(atomStage(0.62).count, 0);
+  assert.equal(atomStage(0.9).dissolve, 1);
+  assert.equal(atomStage(1).count, 6000);
 });

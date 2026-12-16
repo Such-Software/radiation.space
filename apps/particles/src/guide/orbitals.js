@@ -98,7 +98,14 @@ function radial(n, l) {
     return lo;
   }
   const fit = quantile(0.982) + 0.5;
-  const result = { quantile, signs, fit };
+  // Signed density per unit volume in display coordinates. The factor
+  // fit³ accounts for the radial coordinate rescaling in all three axes.
+  const density = new Float32Array(bins);
+  for (let i = 0; i < bins; i++) {
+    const mass = (cdf[i] - (cdf[i - 1] ?? 0)) / total;
+    density[i] = (signs[i] * mass * fit ** 3) / (i + 0.5) ** 2;
+  }
+  const result = { quantile, signs, fit, density };
   radialTables.set(key, result);
   return result;
 }
@@ -126,119 +133,155 @@ export function sample(orb, count, scale, index, variation = 0) {
   }
   return { index, points };
 }
-let focus;
-// Reuse the same projection in the menu and on the atom.
-export function orbitalIcon(orb, index) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
-  canvas.setAttribute('aria-hidden', 'true');
-  const c = canvas.getContext('2d');
-  const { points } = sample(orb, 3600, 1, index);
-  c.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < points.length; i += 4) {
-    const x = points[i],
-      y = points[i + 1],
-      z = points[i + 2];
-    const u = x * Math.cos(0.58) + y * Math.sin(0.58);
-    const v = (y * Math.cos(0.58) - x * Math.sin(0.58)) * Math.sin(0.37) - z * Math.cos(0.37);
-    c.fillStyle = points[i + 3] > 0 ? '#20caff34' : '#ff674734';
-    c.fillRect(63 + 61 * u, 63 + 61 * v, 2.6, 2.6);
+
+// Preserve the display scale of the sampled shells during inspection.
+export function orbitalScale(orb, outer) {
+  return (orb.n + 0.6) / (outer + 0.6);
+}
+
+// Mean squared value on the unit sphere, in the same order as basis.
+// The angular polynomials above were scaled for rejection sampling.
+const means = [
+  [1],
+  [1 / 3, 1 / 3, 1 / 3],
+  [4 / 15, 4 / 15, 4 / 15, 4 / 15, 1 / 5],
+  [9 / 35, 9 / 35, 8 / 21 / 1.96, 8 / 21 / 1.96, 1 / 7, 8 / 35, 8 / 35],
+];
+function angularMean(orb) {
+  return means[orb.l][basis[orb.l].findIndex(([, fn]) => fn === orb.angular)];
+}
+function camera(yaw = 0, pitch = 0) {
+  return {
+    ca: Math.cos(yaw + 0.58),
+    sa: Math.sin(yaw + 0.58),
+    cb: Math.cos(pitch + 0.37),
+    sb: Math.sin(pitch + 0.37),
+  };
+}
+
+// Integrate on a line of sight through a sphere of unit display radius.
+// Undo the shell camera transform before evaluating the real harmonic.
+// In the image only, attenuate the far side to separate overlapping phases.
+function integrate(u, v, cam, table, angular, steps, phase) {
+  const rr = u * u + v * v;
+  if (rr >= 1) return 0;
+  const { ca, sa, cb, sb } = cam;
+  const { density, fit } = table;
+  const end = Math.sqrt(1 - rr),
+    dt = (2 * end) / steps;
+  let sum = 0,
+    signed = 0;
+  for (let j = 0; j < steps; j++) {
+    const t = end - (j + 0.5) * dt;
+    const radius = Math.sqrt(rr + t * t),
+      inv = 1 / radius;
+    const d = v * sb + t * cb;
+    const Y = angular((u * ca - d * sa) * inv, (u * sa + d * ca) * inv, (t * sb - v * cb) * inv);
+    const R = density[Math.floor(radius * fit)];
+    const weight = Y * Y * Math.abs(R) * (phase ? 1 + 0.92 * t : 1);
+    sum += weight;
+    if (phase) signed += R * Y > 0 ? weight : -weight;
   }
+  if (phase) phase.sign = sum ? signed / sum : 0;
+  return sum * dt;
+}
+
+// Pure density picking: no dependence on random seeds, animation frame,
+// which orbital is highlighted, or which particles are in front.
+export function orbitalAt(x, y, w, h, view) {
+  const { atom, yaw, pitch, zoom = 1, panX = 0, panY = 0 } = view;
+  const list = orbitals(atom.z);
+  const outer = Math.max(...list.map((o) => o.n));
+  const cam = camera(yaw, pitch);
+  const radius = 0.48 * Math.min(w, h) * zoom;
+  const u = (x - w / 2 - panX) / radius,
+    v = (y - h / 2 - panY) / radius;
+  let best = 0.36,
+    index = -1;
+  for (const [i, orb] of list.entries()) {
+    const scale = orbitalScale(orb, outer);
+    if (u * u + v * v >= scale * scale) continue;
+    // Smooth over the pointer neighborhood so tight radial nodes
+    // and competing inner shells do not create pixel-wide hover bands.
+    const table = radial(orb.n, orb.l);
+    const delta = Math.min(0.05, 8 / radius);
+    let density = 0;
+    for (let a = -1; a <= 1; a++)
+      for (let b = -1; b <= 1; b++) {
+        const weight = ((a === 0 ? 2 : 1) * (b === 0 ? 2 : 1)) / 16;
+        density +=
+          weight *
+          integrate((u + a * delta) / scale, (v + b * delta) / scale, cam, table, orb.angular, 64, null);
+      }
+    const score = (density * orb.electrons) / (scale * scale * angularMean(orb));
+    if (score > best) {
+      best = score;
+      index = i;
+    }
+  }
+  return index;
+}
+
+// Map column density to translucent color. Light the gradient of the
+// projected density so overlapping lobes retain a rounded silhouette.
+function render(orb, yaw, pitch, size) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const c = canvas.getContext('2d');
+  const image = c.createImageData(size, size),
+    data = image.data;
+  const cam = camera(yaw, pitch),
+    table = radial(orb.n, orb.l);
+  const field = new Float32Array(size * size),
+    phase = { sign: 0 };
+  const mean = angularMean(orb);
+  const steps = size < 80 ? 32 : 48;
+  for (let j = 1; j < size - 1; j++)
+    for (let i = 1; i < size - 1; i++) {
+      const u = (2 * i + 1) / size - 1,
+        v = (2 * j + 1) / size - 1;
+      const k = j * size + i;
+      const value = integrate(u, v, cam, table, orb.angular, steps, phase) / mean;
+      if (value <= 0) continue;
+      field[k] = value / (value + 2.8);
+      data[4 * k] = 127.5 * (1 + Math.tanh(phase.sign * 1.75));
+    }
+  for (let k = size; k < field.length - size; k++) {
+    const f = field[k];
+    if (!f) continue;
+    const dx = (field[k + 1] - field[k - 1]) * size * 0.09;
+    const dy = (field[k + size] - field[k - size]) * size * 0.09;
+    const nz = 1 / Math.sqrt(1 + dx * dx + dy * dy);
+    const key = Math.max(0, (0.44 * dx + 0.65 * dy + 0.62) * nz);
+    const shine = Math.max(0, (0.24 * dx + 0.36 * dy + 0.9) * nz) ** 16;
+    const light = 0.52 + 0.51 * key,
+      glint = 62 * shine + 42 * f * f + 46 * (1 - nz);
+    const t = data[4 * k] / 255;
+    data[4 * k] = (255 - 224 * t) * light + glint;
+    data[4 * k + 1] = (90 + 114 * t) * light + glint;
+    data[4 * k + 2] = (60 + 195 * t) * light + glint;
+    data[4 * k + 3] = 211 * f * (2 - f);
+  }
+  c.putImageData(image, 0, 0);
   return canvas;
 }
 
-// Accumulate a soft, exposure-compressed density layer beneath the
-// individually resolved flecks. Fixed raster cost even on a dense display.
-const size = 176;
-const positive = new Float32Array(size * size),
-  negative = new Float32Array(size * size);
-let layer, pixels;
-function soften(buffer, i) {
-  return (4 * buffer[i] + buffer[i - 1] + buffer[i + 1] + buffer[i - size] + buffer[i + size]) / 8;
-}
-function density(c, cx, cy, r) {
-  if (!layer) {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = size;
-    layer = canvas.getContext('2d');
-    pixels = layer.createImageData(size, size);
-  }
-  const data = pixels.data;
-  for (let i = size; i < positive.length - size; i++) {
-    const p = soften(positive, i),
-      m = soften(negative, i),
-      v = p + m;
-    if (!v) {
-      data[4 * i + 3] = 0;
-      continue;
-    }
-    const t = p / v,
-      hot = v / (v + 9);
-    data[4 * i] = 250 - 230 * t + hot * 150;
-    data[4 * i + 1] = 67 + 107 * t + hot * 105;
-    data[4 * i + 2] = 68 + 180 * t + hot * 95;
-    data[4 * i + 3] = (222 * v) / (v + 2);
-  }
-  layer.putImageData(pixels, 0, 0);
-  c.drawImage(layer.canvas, cx - r, cy - r, r * 2, r * 2);
+export function orbitalIcon(orb) {
+  const icon = render(orb, 0, 0, 64);
+  icon.setAttribute('aria-hidden', 'true');
+  return icon;
 }
 
-export function drawOrbitals(c, w, h, view, selectedIndex) {
+let focus;
+export function drawOrbitals(c, w, h, view, selectedIndex, enlarge = false) {
   const { atom, yaw = 0, pitch = 0, zoom = 1, panX = 0, panY = 0 } = view;
-  const cx = w / 2 + panX,
-    cy = h / 2 + panY,
-    r = Math.min(w, h) * 0.46 * zoom;
-  const ca = Math.cos(yaw + 0.58),
-    sa = Math.sin(yaw + 0.58);
-  const cb = Math.cos(pitch + 0.37),
-    sb = Math.sin(pitch + 0.37);
-  const paths = Array.from({ length: 6 }, () => new Path2D());
-  positive.fill(0);
-  negative.fill(0);
-  const orb = orbitals(atom.z)[selectedIndex];
+  const list = orbitals(atom.z),
+    orb = list[selectedIndex];
   if (!orb) return;
-  if (focus?.orb !== orb || focus.variation !== view.sample)
-    focus = { orb, variation: view.sample, ...sample(orb, 26000, 1, selectedIndex, view.sample) };
-  const { points } = focus;
-  for (let i = 0; i < points.length; i += 4) {
-    const x = points[i],
-      y = points[i + 1],
-      z = points[i + 2];
-    const depth = y * ca - x * sa;
-    const u = x * ca + y * sa,
-      v = depth * sb - z * cb,
-      front = depth * cb + z * sb;
-    const X = cx + r * u,
-      Y = cy + r * v;
-    if (X < 0 || X > w || Y < 0 || Y > h) continue;
-    const plus = points[i + 3] > 0;
-    if (u * u + v * v > 1) continue;
-    const gx = ((u + 1) * size) / 2 - 0.5,
-      gy = ((v + 1) * size) / 2 - 0.5;
-    const ix = Math.floor(gx),
-      iy = Math.floor(gy);
-    if (ix < 0 || iy < 0 || ix >= size - 1 || iy >= size - 1) continue;
-    const buf = plus ? positive : negative,
-      k = iy * size + ix;
-    const dx = gx - ix,
-      dy = gy - iy,
-      light = Math.max(0.2, 1 + front);
-    buf[k] += (1 - dx) * (1 - dy) * light;
-    buf[k + 1] += dx * (1 - dy) * light;
-    buf[k + size] += (1 - dx) * dy * light;
-    buf[k + size + 1] += dx * dy * light;
-    if (i % 12 === 0) {
-      const dot = Math.max(0.72, r * 0.005) * (0.6 + light * 0.5);
-      const bin = i % 156 === 0 ? 5 : (plus ? 1 : 3) + (front > 0.1 ? 1 : 0);
-      paths[bin].rect(X - dot / 2, Y - dot / 2, dot, dot);
-    }
-  }
-  c.save();
-  density(c, cx, cy, r);
-  const colors = ['#83b7ed35', '#36d9ff65', '#a9faffbb', '#ff705863', '#ffd3abc2', '#ffffffdc'];
-  paths.forEach((path, i) => {
-    c.fillStyle = colors[i];
-    c.fill(path);
-  });
-  c.restore();
+  const scale = enlarge ? 1 : orbitalScale(orb, Math.max(...list.map((o) => o.n)));
+  const r = 0.48 * Math.min(w, h) * zoom * scale;
+  const size = Math.min(144, Math.max(80, 2 * Math.ceil(r / 2)));
+  if (focus?.orb !== orb || focus.yaw !== yaw || focus.pitch !== pitch || focus.size !== size)
+    focus = { orb, yaw, pitch, size, canvas: render(orb, yaw, pitch, size) };
+  c.drawImage(focus.canvas, w / 2 + panX - r, h / 2 + panY - r, 2 * r, 2 * r);
 }

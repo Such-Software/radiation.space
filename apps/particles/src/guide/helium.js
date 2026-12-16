@@ -1,13 +1,14 @@
 import { drawNuclearDensity } from './nuclear-density.js';
 import { spheres, mist } from './atom-gpu.js';
-import { shells } from './shells.js';
+import { shells, projectMarkers, overviewScale } from './shells.js';
+import { atomStage } from './timeline.js';
 // Orthographic helium-4 model. The camera moves around a frozen sample.
 // Nucleon packing and the large size of the nucleus are illustrative.
 import { bead, glow, matterWave, photonPacket, particleColors as colors } from '../material.js';
 
 const tau = Math.PI * 2;
 const count = 6000;
-export const cloudCount = (t) => Math.round(count * t ** 3);
+export const cloudCount = (t) => atomStage(t).count;
 
 // A screened 1s approximation, not a correlated two-electron calculation.
 // In units of the density decay length, p(r) ∝ r² exp(-r). Draw the radius
@@ -70,7 +71,7 @@ function cloud(c, cx, cy, r, project, points, n, emphasis, diffuse = false) {
     volume = mist(c, cx, cy, r, points, n, project, emphasis);
     c.save();
     c.globalCompositeOperation = 'lighter';
-    c.globalAlpha = emphasis;
+    c.globalAlpha *= emphasis;
     glow(c, cx, cy, 0.44 * r, '#28c9ff', '86');
     glow(c, cx, cy, 0.23 * r, '#ffbd89', 'bf');
     c.restore();
@@ -138,9 +139,10 @@ function cluster(c, cx, cy, radius, project, focus, electrons = [], sites = core
     if (kind !== 'electron' && !focus && sites.length <= 40) {
       c.beginPath();
       c.arc(x, y, r, 0, tau);
+      const opacity = c.globalAlpha;
       for (const other of bodies.slice(i + 1)) {
         if (other.kind === 'electron') continue;
-        c.globalAlpha = Math.min(1, (other.z - z) / r);
+        c.globalAlpha = opacity * Math.min(1, (other.z - z) / r);
         const u = other.x + r * 0.12,
           v = other.y + r * 0.17;
         const shade = c.createRadialGradient(u, v, r * 0.88, u, v, r * 1.42);
@@ -206,96 +208,81 @@ export function packing({ a, z }) {
   }));
 }
 
-function cloudNucleus(c, cx, cy, size, sites, project, points, cloudProject, r, count) {
-  drawNuclearDensity(c, cx, cy, size, sites, project);
-  const bodies = [];
-  bodies.targets = [];
-  for (let i = 0; i < count; i += 3) {
-    const point = points[i];
-    const { x, y } = cloudProject(point);
-    if (x * x + y * y < 1.02)
-      bodies.targets.push({ x: cx + x * r, y: cy + y * r, orbital: point.orbital ?? 0 });
-  }
-  return bodies;
-}
-
-function schematic(c, cx, cy, r, project, v, t, { atom, focus, sample = 0, yaw = 0, pitch = 0 }) {
-  const sites = packing(atom);
-  const extent = 1 + Math.max(...sites.map((p) => Math.hypot(p.x, p.y, p.z)));
-  const fade = v === 2 ? Math.min(1, t / 0.32) : 0;
-  const size = r * (v === 1 ? 0.92 : 0.34 - 0.17 * fade);
-  const markers = [];
-  if (v !== 1) {
-    const sampleSet = shells(atom.z, sample);
-    const shellProject = camera(yaw + 0.58, pitch + 0.37);
-    const brightness = v === 2 ? 0.88 * Math.sqrt(t) : 0.13;
-    cloud(
-      c,
-      cx,
-      cy,
-      r,
-      shellProject,
-      sampleSet.points,
-      v === 2 ? cloudCount(t) : 1800,
-      brightness * (focus === 'electron' ? 1.25 : focus ? 0.28 : 1),
-      v === 2,
-    );
-    if (v === 2 && fade === 1 && !focus)
-      return cloudNucleus(c, cx, cy, size, sites, project, sampleSet.points, shellProject, r, cloudCount(t));
-    if (fade < 1)
-      for (const site of sampleSet.markers) {
-        const { x, y, z } = project(site);
-        markers.push({
-          orbital: site.orbital,
-          x: cx + x * r,
-          y: cy + y * r,
-          z: z * r,
-          r: r * Math.min(0.115, 0.39 / Math.sqrt(atom.z)) * (1 - fade),
-          kind: 'electron',
-        });
-      }
-  }
-  glow(c, cx, cy, size * 1.22, '#fe9059', '58');
-  return cluster(c, cx, cy, size / extent, project, focus, markers, sites);
-}
+const helium = { id: 'He-4', a: 4, z: 2 };
 
 export function drawAtom(c, w, h, t, v, view = {}) {
-  const { yaw = 0, pitch = 0, zoom = 1, panX = 0, panY = 0, sample = 0, focus } = view;
+  const { yaw = 0, pitch = 0, zoom = 1, panX = 0, panY = 0, sample = 0, focus, atom: selected } = view;
+  const atom = selected ?? helium;
   const cx = w / 2 + panX,
     cy = h / 2 + panY;
   const r = Math.min(w, h) * 0.48 * zoom;
-  const project =
-    v === 2 ? camera(yaw, pitch) : camera(yaw + 0.72 * (t - 1), pitch + 0.22 * Math.sin(Math.PI * t));
-  if (view.atom && view.atom.id !== 'He-4') return schematic(c, cx, cy, r, project, v, t, view);
-  if (v === 1) {
-    glow(c, cx, cy, r * 1.03, '#fe9059', '58');
-    return cluster(c, cx, cy, r * 0.45, project, focus, [], view.atom ? [...core] : core);
-  }
-  const { points, markers } = measurements(sample);
-  const diffuse = v === 2;
-  const fade = diffuse ? Math.min(1, t / 0.29) : 0;
-  const intensity = diffuse ? 0.76 * Math.sqrt(t) : 0.28;
-  cloud(
-    c,
-    cx,
-    cy,
-    r,
-    project,
-    points,
-    diffuse ? cloudCount(t) : 2400,
-    intensity * (focus === 'electron' ? 1.4 : focus ? 0.3 : 1),
-    v === 2 && !!view.atom,
-  );
-  if (view.atom && diffuse && fade === 1 && !focus)
-    return cloudNucleus(c, cx, cy, r * 0.17, core, project, points, project, r, cloudCount(t));
-  const bound =
-    diffuse && fade === 1
-      ? []
-      : markers.map((p) => {
-          const { x, y, z } = project(p);
-          return { x: cx + x * r, y: cy + y * r, z: z * r, r: r * 0.135 * (1 - fade), kind: 'electron' };
+  const film = v === 2;
+  const stage = atomStage(t);
+  const turn = film ? stage.turn : t;
+  const project = camera(yaw + 0.72 * (turn - 1), pitch + 0.22 * Math.sin(Math.PI * turn));
+  const sites = atom.id === helium.id ? [...core] : packing(atom);
+  const extent = 1 + Math.max(...sites.map((p) => Math.hypot(p.x, p.y, p.z)));
+  const scale = overviewScale(atom.z);
+  // Logarithmic zoom keeps the apparent speed even across different elements.
+  let size = 0.92 * r;
+  if (film) size *= ((0.17 * scale) / 0.92) ** stage.pullback;
+  else if (v === 0) size = r * (atom.id === helium.id ? 0.213 * extent : 0.34 * scale);
+  const markers = [];
+  if (v !== 1 && (!film || stage.reveal > 0)) {
+    const sampleSet = shells(atom.z, sample);
+    const count = film ? stage.count : 1800;
+    if (count) {
+      const brightness = film ? 0.88 * Math.sqrt(stage.dissolve) : 0.13;
+      cloud(
+        c,
+        cx,
+        cy,
+        r,
+        camera(yaw + 0.58, pitch + 0.37),
+        sampleSet.points,
+        count,
+        brightness * (focus === 'electron' ? 1.25 : focus ? 0.28 : 1),
+        film,
+      );
+    }
+    const visibility = film ? stage.reveal * (1 - stage.dissolve) : 1;
+    if (visibility > 0) {
+      for (const p of projectMarkers(sampleSet, project)) {
+        markers.push({
+          orbital: p.orbital,
+          x: cx + p.x * r,
+          y: cy + p.y * r,
+          z: p.z * r,
+          r: p.r * r * Math.sqrt(visibility),
+          kind: 'electron',
         });
-  return cluster(c, cx, cy, r * (0.213 - 0.138 * fade), project, focus, bound, view.atom ? [...core] : core);
+      }
+    }
+  }
+
+  glow(c, cx, cy, size * 1.22, '#fe9059', '58');
+  if (!film || !stage.merge || (focus && focus !== 'electron'))
+    return cluster(c, cx, cy, size / extent, project, focus, markers, sites);
+
+  // Hand off the lighting to the density surface while it still hugs
+  // individual nucleons. The field itself then fills in the gaps.
+  const opacity = Math.min(1, stage.merge * 4);
+  if (opacity < 1) {
+    c.save();
+    c.globalAlpha *= 1 - opacity ** 4;
+    cluster(c, cx, cy, size / extent, project, focus, [], sites);
+    c.restore();
+  }
+  c.save();
+  c.globalAlpha *= opacity * (focus ? 0.24 : 1);
+  drawNuclearDensity(c, cx, cy, size, sites, project, stage.merge);
+  c.restore();
+  if (!markers.length) return [];
+  c.save();
+  c.globalAlpha *= stage.reveal * (1 - stage.dissolve);
+  const bodies = cluster(c, cx, cy, size, project, focus, markers, []);
+  c.restore();
+  return bodies;
 }
 
 // Fractions of the playback, shared by the model and its charge readout.

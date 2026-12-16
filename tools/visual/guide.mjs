@@ -180,7 +180,7 @@ try {
     await p.click('#labs');
     await audit('labs', width === 390 || width === 1280);
     await p.keyboard.press('Escape');
-    assert.ok(await p.isHidden('#run'));
+    assert.ok(await p.isVisible('#run'));
     await p.click('#element');
     assert.equal(await p.locator('.periodic button').count(), 118);
     await audit('table', true);
@@ -257,6 +257,33 @@ try {
       }
     }
     await p.emulateMedia({ reducedMotion: 'reduce' });
+    await p.goto(base + 'particles/?lesson=atom&isotope=Cu-63');
+    await p.click('#mass');
+    await audit('copper', true);
+    assert.ok(await p.locator('.nuclides .rowBand').isVisible());
+    assert.ok(await p.locator('.isotopeRow[data-id="Cu-63"][aria-pressed=true][data-mode="Stable"]').count());
+    assert.ok(await p.locator('.isotopeRow[data-id="Cu-64"] .branchDot[data-mode="B-"]').count());
+    await p.keyboard.press('Escape');
+    for (const isotope of ['H-1', 'Cf-252']) {
+      await p.goto(base + 'particles/?lesson=atom&isotope=' + isotope);
+      await p.click('#run');
+      await p.click('#run');
+      for (const [value, expected] of [
+        [0, isotope === 'H-1' ? /proton/ : /nucleon/],
+        [240, /nuclear density/],
+        [600, /electron/],
+        [770, /possible/],
+        [920, /probability/],
+      ]) {
+        await p.evaluate((value) => {
+          const input = document.querySelector('#time');
+          input.value = value;
+          input.dispatchEvent(new Event('input'));
+        }, value);
+        assert.match(await p.innerText('#explain'), expected);
+        await audit(isotope + value, width === 390 || width === 1280);
+      }
+    }
     await p.goto(base + 'particles/?lesson=atom&isotope=Fe-56');
     await p.waitForSelector('#element');
     for (const [i, name] of ['Balls', 'Nucleus', 'Cloud'].entries()) {
@@ -270,7 +297,7 @@ try {
       await p.click('[data-kind=electron]');
       await audit('orbitals', i === 2 && width === 390);
       await p.locator('.orbitalGrid button').last().click();
-      assert.match(await p.innerText('#isotope'), /3d/);
+      assert.match(await p.innerText('#explain[data-inspect]'), /3d/);
       assert.notEqual(image, await p.evaluate(() => document.querySelector('#illustration').toDataURL()));
       await audit('inspect' + name, width === 390 || width === 1270);
       await p.press('#illustration', 'Escape');
@@ -279,7 +306,13 @@ try {
         const point = { x: box.width / 2 + Math.min(box.width, box.height) * 0.13, y: box.height / 2 };
         if (deviceScaleFactor === 3) await p.locator('#illustration').tap({ position: point });
         else await p.locator('#illustration').hover({ position: point });
-        assert.match(await p.innerText('#isotope'), /e⁻/);
+        const info = p.locator('#explain[data-inspect]');
+        await info.waitFor({ timeout: 2000 });
+        assert.match(await info.innerText(), /Shell [\s\S]*e⁻/);
+        const label = await info.innerText();
+        await p.locator('#illustration').hover({ position: { ...point, x: point.x + 2 } });
+        await p.waitForTimeout(310);
+        assert.equal(await info.innerText(), label);
       }
     }
     await p.goto(base + 'particles/?lesson=atom');
@@ -313,7 +346,7 @@ try {
     }
     await p.locator('#variants button').nth(2).click();
     await p.locator('#time').press('Home');
-    assert.equal(await p.innerText('#isotope'), '0 samples');
+    assert.match(await p.innerText('#explain'), /one nucleon/);
     await p.locator('#time').press('End');
     assert.equal(await p.innerText('#isotope'), '6,000 samples');
     await p.click('#next');
