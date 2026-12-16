@@ -8,6 +8,9 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- Watch the reacting nucleon change identity during decay. Scrub across the transition to compare counts, or replay from the parent. The separate Atom tour explains the two density models.
+- Find an isotope directly from wiki search. Electron markers now share one size across an atom’s shells.
+
 - Read neutral electron configurations by shell and subshell for every isotope. Paired markers share an orbital, and the electron gallery groups occupied orbitals by shell.
 
 - Follow a guided transition from nucleons to electron density. Pause over a marker or cloud region to inspect an orbital in place. The nuclide chart highlights the selected element and distinguishes decay modes by symbol and color.

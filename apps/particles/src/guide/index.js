@@ -1,6 +1,5 @@
 import { configuration, familyColors, orbitals, orbitalAt, drawOrbitals, orbitalIcon } from './orbitals.js';
-import { dropStage } from './drop.js';
-import { drawDecay } from './decay.js';
+import { drawDecay, decayCaption, decayDuration } from './decay.js';
 import { elements, isotopes, transitions, openPicker } from './nuclides.js';
 import { atomStage } from './timeline.js';
 import { ionCharge } from './helium.js';
@@ -259,6 +258,8 @@ export function startGuide(query) {
     if (atom.life && atom.status !== 'Unknown') status.append(el('small', 'Half-life ' + atom.life));
     const choices = transitions(atom);
     $('decay').hidden = !choices.length;
+    if (choices.length > 1) $('decay').setAttribute('aria-haspopup', 'dialog');
+    else $('decay').removeAttribute('aria-haspopup');
     $('decay').textContent = choices.length > 1 ? 'Play decay ▾' : '▶ Play decay';
     if (atom.status === 'Radioactive' && !choices.length) status.append(el('small', 'No animation'));
   }
@@ -288,8 +289,26 @@ export function startGuide(query) {
       );
     };
   }
-  let decay;
+  let decay, replay;
+  function transport(playing) {
+    const action = playing ? 'Pause' : 'Play';
+    const name = decay ? 'Decay' : atom && v !== 1 ? 'Atom tour' : '';
+    const finished = decay ? decay.progress >= 1 : t >= 1;
+    const verb = !playing && finished && (decay || !poster) ? 'Replay' : action;
+    scrub.dataset.track = decay ? 'decay' : name ? 'tour' : '';
+    scrub.classList.toggle('ready', !!name && !decay && finished && !playing);
+    const run = $('run');
+    run.setAttribute('aria-label', name ? verb + ' ' + name.toLowerCase() : verb);
+    run.innerHTML = icon(playing ? 'M5 4h5v16H5zM14 4h5v16h-5z' : 'M6 3v18l15-9z');
+    if (name) run.append(el('span', name));
+  }
   $('decay').onclick = () => {
+    if (decay) {
+      const { origin } = decay;
+      stop();
+      compare(origin, true);
+      return;
+    }
     stop();
     const options = transitions(atom);
     if (options.length === 1) return playDecay(options[0]);
@@ -304,7 +323,8 @@ export function startGuide(query) {
       host.append(button);
     }
   };
-  function playDecay({ daughter, mode }) {
+  function playDecay({ daughter, mode }, repeat = false) {
+    const origin = v;
     const parent = atom;
     compare(1, false);
     save();
@@ -316,20 +336,34 @@ export function startGuide(query) {
         daughter.id +
         ' + ' +
         mode.emit.join(' + ');
-    const collective = ['alpha', 'fission'].includes(mode.actor);
-    decay = { mode, daughter, progress: 0, collective, message, duration: collective ? 6400 : 3200 };
+    decay = { origin, mode, daughter, progress: 0, message, duration: decayDuration(mode) };
+    for (const b of $('parts').querySelectorAll('[data-kind]')) b.disabled = true;
+    $('scene').append($('explain'));
+    $('decay').textContent = 'Exit decay';
+    $('decay').removeAttribute('aria-haspopup');
     scrub.hidden = false;
     $('modelHead').insertBefore(scrub, $('resample'));
     $('time').setAttribute('aria-label', mode.label);
-    if (reduce.matches) {
+    if (reduce.matches && !repeat) {
       decay.progress = 1;
       finishDecay();
-    } else runDecay();
+    } else {
+      draw();
+      runDecay();
+    }
   }
   function finishDecay() {
-    const { daughter, message } = decay;
-    if (daughter) selectAtom(daughter, 1);
-    else {
+    const { daughter, message, mode } = decay;
+    if (daughter) {
+      const parent = atom;
+      selectAtom(daughter, 1);
+      replay = { parent, mode, daughter };
+      scrub.hidden = false;
+      scrub.dataset.track = 'decay';
+      scrub.classList.add('ready');
+      $('run').setAttribute('aria-label', 'Replay ' + parent.id + ' decay');
+      $('run').append(el('span', 'Replay decay'));
+    } else {
       pauseDecay();
       draw();
     }
@@ -338,13 +372,11 @@ export function startGuide(query) {
   function pauseDecay() {
     cancelAnimationFrame(frame);
     frame = 0;
-    $('run').setAttribute('aria-label', decay.progress >= 1 ? 'Replay' : 'Play');
-    $('run').innerHTML = icon('M6 3v18l15-9z');
+    transport(false);
   }
   function runDecay() {
     if (decay.progress >= 1) decay.progress = 0;
-    $('run').setAttribute('aria-label', 'Pause');
-    $('run').innerHTML = icon('M5 4h5v16H5zM14 4h5v16h-5z');
+    transport(true);
     let last = performance.now();
     function animate(now) {
       decay.progress = Math.min(1, decay.progress + Math.max(0, Math.min(100, now - last)) / decay.duration);
@@ -355,11 +387,11 @@ export function startGuide(query) {
     }
     frame = requestAnimationFrame(animate);
   }
-  function showModel() {
+  function showModel(nucleus = atom) {
     const q = item.id === 'ion' ? ionCharge(t, v) : 0;
     lastCharge = q;
     const counts = atom
-      ? { proton: atom.z, neutron: atom.a - atom.z, electron: atom.z }
+      ? { proton: nucleus.z, neutron: nucleus.a - nucleus.z, electron: atom.z }
       : { ...composition(item.id, v), electron: 2 - q };
     counts.nucleon = counts.proton + counts.neutron;
     const core = item.id === 'atom' && v === 1;
@@ -512,8 +544,13 @@ export function startGuide(query) {
     }
     ctx.restore();
     if (decay) {
-      const { mode, progress, collective } = decay;
-      const description = collective ? dropStage(progress, mode.actor === 'alpha') : mode.label;
+      const { mode, progress } = decay;
+      const nucleus = progress >= 0.48 && decay.daughter ? decay.daughter : atom;
+      if (decay.displayed !== nucleus) {
+        decay.displayed = nucleus;
+        showModel(nucleus);
+      }
+      const description = progress === 1 ? decay.message : decayCaption(mode, progress);
       if ($('explain').textContent !== description) $('explain').textContent = description;
       $('time').value = Math.round(progress * 1000);
       $('time').setAttribute('aria-valuetext', description);
@@ -762,15 +799,22 @@ export function startGuide(query) {
   }
   function stop() {
     cancelAnimationFrame(frame);
+    if (replay) {
+      replay = null;
+      scrub.hidden = true;
+    }
     if (decay) {
       decay = null;
+      for (const b of $('parts').querySelectorAll('[data-kind]')) b.disabled = false;
+      showModel();
+      updatePicker();
+      $('variants').after($('explain'));
       scrub.hidden = true;
       $('explain').textContent = caption();
       draw();
     }
     frame = 0;
-    $('run').setAttribute('aria-label', t >= 1 ? 'Replay' : 'Play');
-    $('run').innerHTML = icon('M6 3v18l15-9z');
+    transport(false);
   }
   function tick(now) {
     t = Math.min(1, t + Math.min(100, Math.max(now - previous, 0)) / (item.duration ?? 9000));
@@ -783,6 +827,12 @@ export function startGuide(query) {
   }
   function play() {
     if (decay) return frame ? pauseDecay() : runDecay();
+    if (replay) {
+      const event = replay;
+      selectAtom(event.parent, 1);
+      playDecay(event, true);
+      return;
+    }
     clearInspection();
     if (atom && v === 0) {
       compare(2, false);
@@ -803,15 +853,13 @@ export function startGuide(query) {
     if (model()) draw();
     poster = false;
     previous = performance.now();
-    $('run').setAttribute('aria-label', 'Pause');
-    $('run').innerHTML = icon('M5 4h5v16H5zM14 4h5v16h-5z');
+    transport(true);
     frame = requestAnimationFrame(tick);
   }
   function compare(k, animate) {
     clearInspection();
     v = k;
-    if (atom && v !== 1) $('scene').append($('explain'));
-    else $('variants').after($('explain'));
+
     if (animate) answered = true;
     if (!testing && model()) $('definition').textContent = introduction();
     if (model()) {
@@ -833,6 +881,8 @@ export function startGuide(query) {
       if (animate) save();
     }
 
+    if (atom && v !== 1) $('scene').append($('explain'));
+    else $('variants').after($('explain'));
     for (const [i, a] of [...$('variants').children].entries())
       a.setAttribute('aria-pressed', String(v === i));
     $('explain').textContent = caption();

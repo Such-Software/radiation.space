@@ -1,3 +1,4 @@
+import { lookup } from '../../apps/particles/src/guide/nuclides.js';
 import { lessons } from '../../apps/particles/src/guide/index.js';
 import { emblem } from '../../apps/particles/src/guide/tiles.js';
 import { activities, destinations } from './guide.js';
@@ -36,7 +37,14 @@ for (const l of lessons) {
     'Lesson · ' + l.name,
     '../particles/?lesson=' + l.id,
     l.name,
-    [l.short, l.body, ...l.variants, ...l.caption, ...[l.detail].flat()].join(' '),
+    [
+      l.id === 'atom' ? 'periodic table isotopes nuclide chart decay orbitals electron shells' : '',
+      l.short,
+      l.body,
+      ...l.variants,
+      ...l.caption,
+      ...[l.detail].flat(),
+    ].join(' '),
     l,
   ]);
 }
@@ -61,6 +69,16 @@ function find() {
     if (weights.every(Boolean)) ranked.push({ row, score: weights.reduce((a, b) => a + b, 0) });
   }
   ranked.sort((a, b) => b.score - a.score);
+  const isotope = lookup($('query').value);
+  if (isotope)
+    ranked.unshift({
+      row: [
+        isotope.id,
+        'Atom · ' + isotope.status,
+        '../particles/?lesson=atom&isotope=' + isotope.id,
+        'Matter',
+      ],
+    });
   $('matches').replaceChildren(
     ...ranked.map(({ row }) => {
       const [title, caption, href, kind, , lesson] = row;

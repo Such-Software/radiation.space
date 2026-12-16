@@ -201,6 +201,7 @@ try {
     await p.keyboard.press('Escape');
     await p.click('#decay');
     assert.equal(await p.innerText('#isotope'), 'N-14');
+    assert.equal(await p.innerText('#run'), 'Replay decay');
     await p.goBack();
     assert.equal(await p.innerText('#isotope'), 'C-14');
     await p.reload();
@@ -237,12 +238,33 @@ try {
         await p.locator('.branch').nth(branch).click();
       }
       if (width === 390) {
-        await p.waitForTimeout(i >= 2 ? 2750 : 1550);
+        assert.equal(await p.innerText('#run'), 'Decay');
+        await p.waitForTimeout(3650);
         await audit('decay' + i, true);
-        await p.waitForFunction(() => document.querySelector('#run').getAttribute('aria-label') !== 'Pause');
+        await p.waitForFunction(
+          () => !document.querySelector('#run').getAttribute('aria-label').startsWith('Pause'),
+          null,
+          { timeout: 25000 },
+        );
       }
       assert.equal(await p.innerText('#isotope'), result);
       await audit('product' + i);
+      if (i === 1 && width === 390) {
+        await p.click('#run');
+        for (const [value, expected] of [
+          [300, 1],
+          [750, 2],
+          [100, 1],
+        ]) {
+          await p.evaluate((value) => {
+            const input = document.querySelector('#time');
+            input.value = value;
+            input.dispatchEvent(new Event('input'));
+          }, value);
+          assert.equal(await p.innerText('[data-kind=proton] strong'), 'Z=' + expected);
+        }
+        await p.click('#decay');
+      }
       if (i === 3) {
         const scrub = async (value) =>
           p.evaluate((value) => {
@@ -363,6 +385,9 @@ try {
       await audit('key' + kind);
     }
     await p.locator('#variants button').nth(2).click();
+    assert.equal(await p.innerText('#run'), 'Atom tour');
+    assert.ok(await p.isHidden('#time'));
+    await p.click('#run');
     await p.locator('#time').press('Home');
     assert.match(await p.innerText('#explain'), /one nucleon/);
     await p.locator('#time').press('End');

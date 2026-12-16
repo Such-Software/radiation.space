@@ -1639,3 +1639,45 @@ body.film #guide[data-lesson] #scene {
 #guide[data-lesson='atom'] #resample {
   padding: 0;
 }
+
+/* Keep the atom transport beside the caption and leave the timeline
+   tucked away until the user chooses a sequence. */
+#guide[data-lesson='atom'] #chapter,
+#guide[data-lesson='atom'] #modelHead:has(.scrub:not([hidden])) #isotope,
+.scrub.ready #time {
+  display: none;
+}
+#guide[data-lesson='atom'] #modelHead {
+  position: absolute;
+  inset: auto 0 0;
+  justify-content: center;
+}
+#guide[data-lesson='atom'] #illustration {
+  top: 0;
+}
+#guide[data-lesson='atom'] #scene > #explain {
+  bottom: 64px;
+}
+#modelHead .scrub.ready {
+  flex: 0 0 auto;
+}
+#modelHead .scrub[data-track]:not([data-track='']) #run {
+  white-space: nowrap;
+  padding: 0 14px;
+  border-radius: 14px;
+  gap: 6px;
+}
+#modelHead .scrub[data-track='decay'] #run,
+#guide #decay {
+  color: #ffd394;
+  border-color: #936333;
+  background: #34251b;
+}
+#modelHead .scrub[data-track='decay'] input {
+  accent-color: #ffd394;
+}
+
+#guide #parts button[data-kind]:disabled {
+  opacity: 1;
+  cursor: default;
+}

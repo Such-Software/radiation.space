@@ -32,11 +32,15 @@ export function shells(z, sample) {
   const step = (1 - inner) / rows.length;
   const markers = [];
   const bands = [];
-  for (const { n, groups } of rows) {
+  // A single size per atom, limited by the tightest occupied shell.
+  const rings = rows.map(({ n, groups }) => {
     const d = rows.length === 1 ? 0.76 : inner + step * (n - 0.5);
     const slots = groups.flatMap((g) => g.indices);
     const angle = (2 * Math.PI) / slots.length;
-    const r = Math.min(0.105, step * 0.36, (d * Math.sin(angle * 0.125)) / 1.2);
+    return { n, d, slots, angle };
+  });
+  const r = Math.min(0.084, step * 0.3, ...rings.map(({ d, angle }) => (d * Math.sin(angle / 8)) / 1.33));
+  for (const { n, d, slots, angle } of rings) {
     let a = -Math.PI / 2 + sample * 0.63;
     for (const orbital of slots) {
       const { l, electrons } = list[orbital];

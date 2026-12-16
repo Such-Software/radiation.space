@@ -15,6 +15,7 @@ test('count markers clear the nucleus, frame and one another across the periodic
     );
     for (const seed of [0, 1, 2]) {
       const points = shells(z, seed).markers;
+      assert.equal(new Set(points.map((p) => p.r)).size, 1, 'marker size at Z=' + z);
       for (const [i, p] of points.entries()) {
         const d = Math.hypot(p.x, p.y);
         assert.ok(d - p.r > 0.34 * overviewScale(z), 'covered nucleus at Z=' + z);

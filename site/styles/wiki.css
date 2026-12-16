@@ -42,6 +42,9 @@ summary:focus-visible {
 }
 .brand {
   display: flex;
+  min-width: 48px;
+  min-height: 48px;
+  justify-content: center;
   align-items: center;
   gap: 9px;
   font-weight: 600;

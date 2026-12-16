@@ -1,4 +1,4 @@
-import { glow } from '../material.js';
+import { bead, glow } from '../material.js';
 
 export const clamp = (x) => Math.min(1, Math.max(0, x));
 export const ease = (x) => {
@@ -65,5 +65,44 @@ export function wake(c, x, y, angle, length, spread, color) {
   c.quadraticCurveTo(-length * 0.32, -spread, 0, 0);
   c.quadraticCurveTo(-length * 0.32, spread, -length, 0);
   c.fill();
+  c.restore();
+}
+
+// A turning hemisphere is a visual key to the identity change. It is
+// confined to the selected site, with the glow behind the opaque face.
+export function spotlight(c, x, y, r, strength, before, after, turn) {
+  if (!strength) return;
+  const face = Math.cos(Math.PI * turn);
+  const current = face > 0 ? before : after;
+  c.save();
+  c.translate(x, y);
+  c.globalAlpha = strength;
+  glow(c, 0, 0, r * 1.9, current.tint, 'cb');
+  c.strokeStyle = current.tint;
+  c.lineWidth = 2;
+  c.beginPath();
+  c.arc(0, 0, r + 4, 0, tau);
+  c.stroke();
+  bead(c, 0, 0, r, before.color);
+  if (turn > 0) {
+    c.save();
+    c.beginPath();
+    c.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+    c.ellipse(0, 0, Math.abs(face) * r, r, 0, Math.PI / 2, -Math.PI / 2, face > 0);
+    c.closePath();
+    c.clip();
+    bead(c, 0, 0, r, after.color);
+    c.restore();
+  }
+  // Carry the letter around the same meridian as its material.
+  if (r >= 14 && Math.abs(face) > 0.05) {
+    c.translate(-Math.sign(face) * Math.sin(Math.PI * turn) * r * 0.78, 0);
+    c.scale(Math.abs(face), 1);
+    c.font = `800 ${r * 1.15}px system-ui, sans-serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = current.kind === 'proton' ? '#fff6e9' : '#211f32';
+    c.fillText(current.kind === 'proton' ? 'p' : 'n', 0, -r * 0.07);
+  }
   c.restore();
 }

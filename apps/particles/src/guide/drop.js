@@ -36,19 +36,19 @@ void main(){
  float t=phase;
  float gather=smoothstep(.03,.48,t);
  float split=pow(smoothstep(.48,1.,t),.8);
- float flash=exp(-pow(abs(t-.51)*17.,2.));
+ float flash=exp(-pow(abs(t-.55)*17.,2.));
  float relax=sin(max(0.,t-.5)*36.)*exp(-max(0.,t-.5)*6.);
  vec2 p=uv*max(viewport.x,viewport.y)/min(viewport.x,viewport.y);
  p=rotate(.34+.09*sin(t*4.)+.12*tilt)*p;
- float scale=zoom*(1.-.18*smoothstep(.14,.87,t));
+ float scale=zoom*(1.+.19*smoothstep(.0,.36,t)-.37*smoothstep(.48,.92,t));
  p/=scale;
- vec2 centers=mix(vec2(-.32,.38)*gather+vec2(-.41,.49)*split,vec2(-.053,.43)*gather+vec2(-.13,.58)*split,alphaMode);
+ vec2 centers=mix(vec2(-.37,.43)*gather+vec2(-.36,.44)*split,vec2(-.053,.43)*gather+vec2(-.13,.37)*split,alphaMode);
  vec2 radii=mix(vec2(.445,.37),vec2(.54,.155),alphaMode);
  float neck=mix(1.02,.013,smoothstep(.08,.58,t));
  float stretch=1.+(.28-.19*alphaMode)*sin(gather*2.5)-.15*split+.09*relax;
  float k=shape(vec3(p,0.),centers,radii,neck,stretch);
  float halo=exp(-abs(k)*7.);
- float seam=exp(-length(p-vec2(mix(.07,.47,alphaMode),0.))*7.)*flash;
+ float seam=exp(-length(p-vec2(mix(.07,.52,alphaMode),0.))*7.)*flash;
  vec3 amber=vec3(1.,.26,.04);
  vec3 blue=vec3(.06,.52,1.);
  vec3 glow=mix(blue,amber,.5-.42*p.x)*(.25*halo+.27*exp(-abs(k)*43.));
@@ -96,11 +96,11 @@ void main(){
 }`;
 
 export function dropStage(t, alpha) {
-  if (t < 0.18) return 'Nuclear density';
-  if (t < 0.48) return alpha ? 'Alpha cluster' : 'The neck narrows.';
-  if (t < 0.63) return alpha ? 'Alpha emission' : 'Scission';
-  if (t < 0.88) return alpha ? 'Daughter recoil' : 'Neutrons and gamma rays';
-  return alpha ? 'Alpha and daughter' : 'Fission products vary.';
+  if (t < 0.2) return alpha ? 'The parent nucleus' : 'The nucleus stretches';
+  if (t < 0.48) return alpha ? 'An alpha cluster forms' : 'The neck narrows';
+  if (t < 0.66) return alpha ? 'The alpha particle separates' : 'Two fragments separate';
+  if (t < 0.86) return alpha ? 'Two protons, two neutrons' : 'Neutrons and gamma rays escape';
+  return alpha ? 'The daughter nucleus recoils' : 'Fission products vary';
 }
 function fallback(c, cx, cy, a, centers, radii, t, alpha) {
   c.save();
@@ -180,9 +180,9 @@ export function drawDrop(c, w, h, view, t, alpha, daughter) {
   const a = -0.34 - 0.09 * Math.sin(t * 4) - pitch * 0.12;
   const gather = ease((t - 0.03) / 0.45);
   const split = ease((t - 0.48) / 0.52) ** 0.8;
-  const scale = r * (1 - 0.18 * ease((t - 0.14) / 0.73));
-  const left = scale * (alpha ? -0.053 * gather - 0.13 * split : -0.32 * gather - 0.41 * split);
-  const right = scale * (alpha ? 0.43 * gather + 0.58 * split : 0.38 * gather + 0.49 * split);
+  const scale = r * (1 + 0.19 * ease(t / 0.36) - 0.37 * ease((t - 0.48) / 0.44));
+  const left = scale * (alpha ? -0.053 * gather - 0.13 * split : -0.37 * gather - 0.36 * split);
+  const right = scale * (alpha ? 0.64 * gather + 0.37 * split : 0.43 * gather + 0.44 * split);
   const local = (x, y = 0) => [
     cx + x * Math.cos(a) - y * Math.sin(a),
     cy + x * Math.sin(a) + y * Math.cos(a),
@@ -211,14 +211,14 @@ export function drawDrop(c, w, h, view, t, alpha, daughter) {
     );
   }
 
-  reactionFlash(c, ...local(scale * (alpha ? 0.47 : 0.07)), r * 1.3, t - 0.48, '#ffb878');
+  reactionFlash(c, ...local(scale * (alpha ? 0.52 : 0.07)), r * 1.3, t - 0.55, '#ffb878');
   if (alpha) {
     const [x, y] = local(right);
     alphaCluster(c, x, y, scale * 0.17, yaw + split * 3.2, t);
     if (t > 0.7) {
       c.save();
       c.globalAlpha = ease((t - 0.7) / 0.16);
-      decayLabel(c, w, h, 'α', x, y + scale * 0.18 + 18, particleColors.alpha);
+      decayLabel(c, w, h, 'α · 2p + 2n', x, y + scale * 0.18 + 18, particleColors.alpha);
       if (daughter) {
         const [dx, dy] = local(left);
         decayLabel(c, w, h, daughter.id, dx, dy + scale * 0.54 + 20, '#ffac86');
@@ -231,8 +231,8 @@ export function drawDrop(c, w, h, view, t, alpha, daughter) {
   // One illustrative outcome. Neutrons and photons depart from excited
   // fragments, and the exact products and multiplicities vary by event.
   for (const [i, heading] of [-2.03, 1.55, 2.02, -1.01, 2.71].entries()) {
-    const start = 0.57 + i * 0.035;
-    const u = clamp((t - start) / (0.33 - i * 0.017));
+    const start = 0.62 + i * 0.032;
+    const u = clamp((t - start) / (0.32 - i * 0.019));
     if (!u) continue;
     const photon = i >= 3;
     const angle = a + heading;

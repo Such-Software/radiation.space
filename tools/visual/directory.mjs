@@ -65,6 +65,11 @@ try {
     await p.fill('#query', 'silicon');
     await audit('search', '#finder');
     assert.ok(await p.locator('#matches a[href*="silicon"]').count());
+    await p.fill('#query', '56-Cu');
+    assert.match(await p.locator('#matches a').first().getAttribute('href'), /isotope=Cu-56$/);
+    await audit('isotope', '#finder');
+    await p.fill('#query', 'periodic table');
+    assert.ok(await p.locator('#matches a[href*="lesson=atom"]').count());
     await p.fill('#query', 'noitemsfound');
     assert.match(await p.innerText('#found'), /No matches/);
     await p.keyboard.press('Escape');
