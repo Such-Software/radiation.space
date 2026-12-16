@@ -211,6 +211,49 @@ export function packing({ a, z }) {
 
 const helium = { id: 'He-4', a: 4, z: 2 };
 
+// One name per occupied subshell. Use empty arc space, dropping labels
+// before they can cover a counting marker, the nucleus or another name.
+function shellLabels(c, w, h, cx, cy, r, core, bands, markers) {
+  const font = Math.min(18, Math.max(14, r * 0.048));
+  const placed = [],
+    named = new Set();
+  c.save();
+  c.font = '600 ' + font + 'px system-ui,sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  for (const { n, l, d, a, angle } of bands) {
+    const label = n + 'spdf'[l];
+    if (named.has(label)) continue;
+    const dx = c.measureText(label).width / 2 + 3,
+      dy = font * 0.58;
+    if (d * r < core + Math.hypot(dx, dy)) continue;
+    for (const shift of [0.46, -0.46, 0.34, -0.34, 0.22, -0.22]) {
+      const az = a + angle * shift,
+        x = cx + d * r * Math.cos(az),
+        y = cy + d * r * Math.sin(az);
+      if (x < dx || x > w - dx || y < dy || y > h - dy) continue;
+      if (placed.some((p) => Math.abs(x - p.x) < dx * 2 + 4 && Math.abs(y - p.y) < dy * 2 + 3)) continue;
+      if (
+        markers.some(
+          (p) =>
+            Math.hypot(Math.max(0, Math.abs(x - p.x) - dx), Math.max(0, Math.abs(y - p.y) - dy)) < p.r + 2,
+        )
+      )
+        continue;
+      c.fillStyle = '#091624';
+      c.beginPath();
+      c.roundRect(x - dx, y - dy, dx * 2, dy * 2, 5);
+      c.fill();
+      c.fillStyle = familyColors[l] + 'da';
+      c.fillText(label, x, y);
+      named.add(label);
+      placed.push({ x, y });
+      break;
+    }
+  }
+  c.restore();
+}
+
 export function drawAtom(c, w, h, t, v, view = {}) {
   const { yaw = 0, pitch = 0, zoom = 1, panX = 0, panY = 0, sample = 0, focus, atom: selected } = view;
   const atom = selected ?? helium;
@@ -271,6 +314,7 @@ export function drawAtom(c, w, h, t, v, view = {}) {
           kind: 'electron',
         });
       }
+      if (!film && !focus) shellLabels(c, w, h, cx, cy, r, size, sampleSet.bands, markers);
     }
   }
 

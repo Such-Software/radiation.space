@@ -39,6 +39,7 @@ export function inspect(canvas, draw, pick) {
     if (!old || !enabled) return;
     if (tap && Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) > 5) tap = null;
     const other = [...touches.values()].find((p) => p.pointerId !== e.pointerId);
+    state.dragging = true;
     const dx = e.clientX - old.clientX,
       dy = e.clientY - old.clientY;
     if (other) {
@@ -54,7 +55,13 @@ export function inspect(canvas, draw, pick) {
     tap = null;
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
-    canvas.addEventListener(type, (e) => touches.delete(e.pointerId));
+    canvas.addEventListener(type, (e) => {
+      touches.delete(e.pointerId);
+      if (state.dragging && !touches.size) {
+        state.dragging = false;
+        if (enabled) draw();
+      }
+    });
   canvas.addEventListener(
     'wheel',
     (e) => {
@@ -88,6 +95,7 @@ export function inspect(canvas, draw, pick) {
       atomic = atom;
       enabled = on;
       touches.clear();
+      state.dragging = false;
       reset();
       canvas.tabIndex = enabled ? 0 : -1;
       canvas.style.touchAction = on ? 'none' : 'auto';

@@ -13,9 +13,12 @@ rows = []
 with source.open(newline='') as stream:
     for r in csv.DictReader(stream):
         z, n = int(r['z']), int(r['n'])
+        # Retain evaluated mass excess and uncertainty (keV), excluding extrapolations.
+        mass = [float(r['massexcess']), float(r['unc_me'])] if (
+            r['me_systematics'] == 'N' and r['massexcess'] and r['unc_me']) else None
         if not z or n < 0:
             continue
         rows.append([z, r['symbol'], z+n, r['abundance'], r['half_life'], r['operator_hl'],
-                     r['unit_hl'], r['half_life_sec'], *[r['decay_'+str(i)] for i in range(1,4)]])
+                     r['unit_hl'], r['half_life_sec'], mass, *[r['decay_'+str(i)] for i in range(1,4)]])
 Path('apps/particles/data/isotopes.json').write_text('[\n' + ',\n'.join(
     json.dumps(row, separators=(',', ':')) for row in rows) + '\n]\n')

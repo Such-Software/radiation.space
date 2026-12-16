@@ -252,7 +252,7 @@ function render(orb, yaw, pitch, size) {
   const field = new Float32Array(size * size),
     phase = { sign: 0 };
   const mean = angularMean(orb);
-  const steps = size < 80 ? 32 : 48;
+  const steps = size < 80 ? 32 : 64;
   for (let j = 1; j < size - 1; j++)
     for (let i = 1; i < size - 1; i++) {
       const u = (2 * i + 1) / size - 1,
@@ -271,20 +271,85 @@ function render(orb, yaw, pitch, size) {
     const nz = 1 / Math.sqrt(1 + dx * dx + dy * dy);
     const key = Math.max(0, (0.44 * dx + 0.65 * dy + 0.62) * nz);
     const shine = Math.max(0, (0.24 * dx + 0.36 * dy + 0.9) * nz) ** 16;
-    const light = 0.52 + 0.51 * key,
-      glint = 62 * shine + 42 * f * f + 46 * (1 - nz);
+    // A thin isodensity contour defines the lobe and its nodal gaps.
+    const rim = Math.exp(-(((f - 0.21) / 0.034) ** 2));
+    const light = 0.49 + 0.57 * key,
+      glint = 62 * shine + 42 * f * f + 46 * (1 - nz) + 70 * rim;
     const t = data[4 * k] / 255;
     data[4 * k] = (255 - 224 * t) * light + glint;
     data[4 * k + 1] = (90 + 114 * t) * light + glint;
     data[4 * k + 2] = (60 + 195 * t) * light + glint;
-    data[4 * k + 3] = 211 * f * (2 - f);
+    data[4 * k + 3] = 225 * f * (2 - f) + 85 * rim;
   }
   c.putImageData(image, 0, 0);
   return canvas;
 }
 
+// A separate, rotatable angular plot. Radius is proportional to |Y|.
+// Trace the front surface so opposite lobes never blend through one another.
+function angularPlot(orb, yaw, pitch, size) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const c = canvas.getContext('2d');
+  const image = c.createImageData(size, size),
+    pixels = image.data;
+  const axis = orb.label.split('_')[1];
+  const top = ['xy', 'x²−y²', 'x(x²−3y²)', 'y(3x²−y²)'].includes(axis);
+  const a = yaw + (['y', 'yz', 'yz²'].includes(axis) ? 1.23 : 0.25);
+  const b = pitch + (top ? 1.26 : 0.24);
+  const ca = Math.cos(a),
+    sa = Math.sin(a),
+    cb = Math.cos(b),
+    sb = Math.sin(b);
+  const step = 2.14 / size;
+  const value = (x, y, z) => {
+    const d = Math.sqrt(x * x + y * y + z * z) || 1e-8;
+    const front = y * sb + z * cb;
+    return orb.angular((x * ca - front * sa) / d, (x * sa + front * ca) / d, (z * sb - y * cb) / d);
+  };
+  const field = (x, y, z) => Math.abs(value(x, y, z)) - Math.sqrt(x * x + y * y + z * z);
+  for (let j = 0; j < size; j++)
+    for (let i = 0; i < size; i++) {
+      const x = (i + 0.5 - size / 2) * step,
+        y = (j + 0.5 - size / 2) * step;
+      const rr = x * x + y * y;
+      if (rr >= 1) continue;
+      const end = Math.sqrt(1 - rr);
+      let z = end;
+      if (orb.l) {
+        const dz = end / 20;
+        while (z >= -end && field(x, y, z) < 0) z -= dz;
+        if (z < -end) continue;
+        let hi = z + dz;
+        for (let k = 0; k < 8; k++) {
+          const mid = (hi + z) / 2;
+          if (field(x, y, mid) >= 0) z = mid;
+          else hi = mid;
+        }
+      }
+      const h = 0.002;
+      const nx = field(x - h, y, z) - field(x + h, y, z);
+      const ny = field(x, y - h, z) - field(x, y + h, z);
+      const nz = field(x, y, z - h) - field(x, y, z + h);
+      const length = Math.hypot(nx, ny, nz) || 1;
+      const key = Math.max(0, (-0.52 * nx - 0.62 * ny + 0.58 * nz) / length);
+      const glow = Math.max(0, 1 - nz / length) ** 2;
+      const shine = Math.max(0, (-0.29 * nx - 0.35 * ny + 0.89 * nz) / length) ** 26;
+      const light = (0.32 + 0.79 * key + 0.5 * glow) * (0.77 + 0.23 * z + 0.17 * Math.sqrt(rr));
+      const edge = 94 * shine + 58 * glow;
+      const positive = value(x, y, z) > 0;
+      const k = (j * size + i) * 4;
+      pixels[k] = (positive ? 28 : 255) * light + edge;
+      pixels[k + 1] = (positive ? 199 : 102) * light + edge;
+      pixels[k + 2] = (positive ? 255 : 78) * light + edge;
+      pixels[k + 3] = 247;
+    }
+  c.putImageData(image, 0, 0);
+  return canvas;
+}
+
 export function orbitalIcon(orb) {
-  const icon = render(orb, 0, 0, 64);
+  const icon = angularPlot(orb, 0, 0, 64);
   icon.setAttribute('aria-hidden', 'true');
   return icon;
 }
@@ -295,10 +360,23 @@ export function drawOrbitals(c, w, h, view, selectedIndex, enlarge = false) {
   const list = orbitals(atom.z),
     orb = list[selectedIndex];
   if (!orb) return;
-  const scale = enlarge ? 1 : orbitalScale(orb, Math.max(...list.map((o) => o.n)));
+  const scale = enlarge ? 0.87 : orbitalScale(orb, Math.max(...list.map((o) => o.n)));
   const r = 0.48 * Math.min(w, h) * zoom * scale;
-  const size = Math.min(144, Math.max(80, 2 * Math.ceil(r / 2)));
-  if (focus?.orb !== orb || focus.yaw !== yaw || focus.pitch !== pitch || focus.size !== size)
-    focus = { orb, yaw, pitch, size, canvas: render(orb, yaw, pitch, size) };
+  const size = Math.min(view.dragging ? 128 : enlarge ? 360 : 176, Math.max(112, 2 * Math.ceil(r)));
+  if (
+    focus?.orb !== orb ||
+    focus.enlarge !== enlarge ||
+    focus.yaw !== yaw ||
+    focus.pitch !== pitch ||
+    focus.size !== size
+  )
+    focus = {
+      orb,
+      yaw,
+      pitch,
+      size,
+      enlarge,
+      canvas: (enlarge ? angularPlot : render)(orb, yaw, pitch, size),
+    };
   c.drawImage(focus.canvas, w / 2 + panX - r, h / 2 + panY - r, 2 * r, 2 * r);
 }

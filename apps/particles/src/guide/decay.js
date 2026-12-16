@@ -2,13 +2,19 @@ import { drawDrop, dropStage } from './drop.js';
 import { bead, glow, matterWave, particleColors as colors } from '../material.js';
 import { spheres } from './atom-gpu.js';
 import { packing } from './helium.js';
-import { decayLabel, ease, reactionFlash, spotlight, wake } from './decay-effects.js';
+import { decayLabel, ease, momentumArrow, reactionFlash, spotlight, wake } from './decay-effects.js';
 
 const event = 0.48;
+// Spend the final three seconds reading the separated products. The
+// normalized scene clock remains shared by drawing, captions and counts.
+export function decayPhase(progress) {
+  if (progress < 0.32) return progress * 1.5;
+  return Math.min(1, event + (progress - 0.32) * (0.52 / 0.5));
+}
 
 export function decayDuration(mode) {
-  if (mode.actor === 'fission' || mode.absorb) return 9200;
-  return mode.from || mode.actor === 'alpha' ? 8600 : 7500;
+  if (mode.actor === 'fission' || mode.absorb) return 16800;
+  return mode.from || mode.actor === 'alpha' ? 16000 : 14800;
 }
 
 export function decayCaption(mode, t) {
@@ -82,7 +88,18 @@ export function drawDecay(c, w, h, view, { progress: t, daughter, mode }) {
   const active = t >= event;
   const dt = t - event;
 
-  const recoil = ease(dt / 0.4);
+  const recoil = ease(dt / 0.48);
+  // Schematic rest-frame momenta. Equal weights give a visible resultant
+  // even in the two-emission illustration. Distances are exaggerated.
+  const directions =
+    mode.emit.length === 1
+      ? [[0.8, -0.6]]
+      : [
+          [0.64, -0.768],
+          [0.64, 0.768],
+        ];
+  const rx = -directions.reduce((sum, p) => sum + p[0], 0);
+  const ry = -directions.reduce((sum, p) => sum + p[1], 0);
   const focus = ease(t / 0.26) * (1 - ease((t - 0.56) / 0.3));
   const { sites, reacted } = nucleusSites(atom, mode);
   const extent = 1 + Math.max(...sites.map(({ x, y, z }) => Math.hypot(x, y, z)));
@@ -108,13 +125,13 @@ export function drawDecay(c, w, h, view, { progress: t, daughter, mode }) {
   const points = reacted.map(rotate);
   const cx =
     w / 2 +
-    panX -
-    size * 0.035 * recoil * zoom -
+    panX +
+    size * rx * 0.091 * recoil * zoom -
     (focus * points.reduce((sum, p) => sum + p.x, 0)) / points.length;
   const cy =
     h / 2 +
     panY +
-    size * 0.025 * recoil * zoom -
+    size * ry * 0.091 * recoil * zoom -
     (focus * points.reduce((sum, p) => sum + p.y, 0)) / points.length;
   const project = (p) => {
     const body = rotate(p);
@@ -183,11 +200,12 @@ export function drawDecay(c, w, h, view, { progress: t, daughter, mode }) {
 
   mode.emit.forEach((symbol, i) => {
     const origin = !mode.from && reacted[i] ? project(reacted[i]) : vertex;
-    const targetX = w / 2 + panX + (i ? -0.37 : 0.38) * size * zoom;
-    const targetY = h / 2 + panY + (i ? 0.24 : -0.29) * size * zoom;
+    const [vx, vy] = directions[i];
+    const targetX = w / 2 + panX + vx * 0.436 * size * zoom;
+    const targetY = h / 2 + panY + vy * 0.436 * size * zoom;
     const dx = targetX - origin.x,
       dy = targetY - origin.y;
-    const u = ease((dt * emitted[symbol].speed) / (1 - event));
+    const u = ease((dt * Math.min(1.12, emitted[symbol].speed)) / (1 - event));
     const x = origin.x + dx * u,
       y = origin.y + dy * u;
     c.save();
@@ -199,13 +217,35 @@ export function drawDecay(c, w, h, view, { progress: t, daughter, mode }) {
     c.globalAlpha = mode.from ? ease(u / 0.2) : ease(u / 0.3);
     packet(c, symbol, x, y, Math.atan2(dy, dx), Math.hypot(dx, dy) * u, size, t, radius);
     c.globalAlpha = ease((u - 0.32) / 0.27);
-    if (c.globalAlpha > 0)
-      decayLabel(c, w, h, symbol, x, y + (i ? 1 : -1) * (size * 0.071 + 13), emitted[symbol].color);
+    if (c.globalAlpha > 0) {
+      // Very short viewports have spare width beside the products.
+      const side = size < 290 && x + 52 < w;
+      decayLabel(
+        c,
+        w,
+        h,
+        symbol,
+        side ? x + 36 : x,
+        side ? y : y + (i ? 1 : -1) * (size * 0.071 + 13),
+        emitted[symbol].color,
+      );
+    }
     c.restore();
+    momentumArrow(c, size, x - size * 0.115, y, vx, vy, emitted[symbol].color, t);
   });
   if (daughter && dt > 0.18) {
     c.save();
     c.globalAlpha = ease((dt - 0.18) / 0.16);
+    momentumArrow(
+      c,
+      size,
+      cx + (rx * rr) / Math.hypot(rx, ry),
+      cy + (ry * rr) / Math.hypot(rx, ry),
+      rx,
+      ry,
+      '#afead9',
+      t,
+    );
     decayLabel(c, w, h, daughter.id, cx, cy + rr + 20, '#b5caff');
     c.restore();
   }

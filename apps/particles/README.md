@@ -86,7 +86,7 @@ Regenerate the offline rows from the Barns & Neutrons snapshot at
 `c58b2eec49df490fb65f78fec9d413eb3c9e8d05` with
 `python3 tools/build-isotopes.py ../barns-and-neutrons/data/fields/raw/iaea_ground_states.csv`
 from this repository root. The importer checks the upstream provenance hash.
-Rows retain Z, symbol, A, abundance (%), half-life, qualifier, unit, seconds and
+Rows retain Z, symbol, A, abundance (%), half-life, qualifier, unit, seconds, evaluated mass excess and its uncertainty in keV (null for extrapolated or missing masses), and
 three reported mode fields. Only positive Z and nonnegative N are included.
 
 `data/decays.json` maps LiveChart codes to portable scene descriptions. The actor

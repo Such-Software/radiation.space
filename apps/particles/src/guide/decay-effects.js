@@ -106,3 +106,27 @@ export function spotlight(c, x, y, r, strength, before, after, turn) {
   }
   c.restore();
 }
+
+// Use a common arrow scale within an event. Fade before the energy readout.
+export function momentumArrow(c, size, x, y, vx, vy, color, t) {
+  if (t < 0.72 || t >= 1) return;
+  c.save();
+  c.globalAlpha *= ease((t - 0.72) / 0.09) * (1 - ease((t - 0.95) / 0.05));
+  c.translate(x, y);
+  c.rotate(Math.atan2(vy, vx));
+  const start = size * 0.033,
+    end = start + size * 0.092 * Math.hypot(vx, vy);
+  const tip = Math.max(4, Math.min(9, size * 0.022));
+  c.beginPath();
+  c.moveTo(start, 0);
+  c.lineTo(end, 0);
+  c.moveTo(end - tip, -tip * 0.6);
+  c.lineTo(end, 0);
+  c.lineTo(end - tip, tip * 0.6);
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  c.lineWidth = Math.max(1.6, size * 0.004);
+  c.strokeStyle = color;
+  c.stroke();
+  c.restore();
+}

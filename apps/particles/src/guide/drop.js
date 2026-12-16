@@ -2,7 +2,7 @@
 // time are art direction, not a prediction of fragment masses or energies.
 import { pass } from './atom-gpu.js';
 import { glow, photonPacket, bead, particleColors } from '../material.js';
-import { clamp, decayLabel, ease, reactionFlash, wake } from './decay-effects.js';
+import { clamp, decayLabel, ease, momentumArrow, reactionFlash, wake } from './decay-effects.js';
 
 const surface = `#version 300 es
 precision highp float;
@@ -215,10 +215,28 @@ export function drawDrop(c, w, h, view, t, alpha, daughter) {
   if (alpha) {
     const [x, y] = local(right);
     alphaCluster(c, x, y, scale * 0.17, yaw + split * 3.2, t);
+    // Equal and opposite momentum, different distances. Offset both
+    // arrows to the same side so neither runs into a product label.
+    for (const [where, dir] of [
+      [left, -1],
+      [right, 1],
+    ]) {
+      const [ax, ay] = local(where - dir * scale * 0.23, -scale * (dir < 0 ? 0.6 : 0.21));
+      momentumArrow(
+        c,
+        r * 2,
+        ax,
+        ay,
+        dir * Math.cos(a),
+        dir * Math.sin(a),
+        dir < 0 ? '#afead9' : '#ffbd79',
+        t,
+      );
+    }
     if (t > 0.7) {
       c.save();
       c.globalAlpha = ease((t - 0.7) / 0.16);
-      decayLabel(c, w, h, 'α · 2p + 2n', x, y + scale * 0.18 + 18, particleColors.alpha);
+      decayLabel(c, w, h, r < 160 ? 'α' : 'α · 2p + 2n', x, y + scale * 0.18 + 18, particleColors.alpha);
       if (daughter) {
         const [dx, dy] = local(left);
         decayLabel(c, w, h, daughter.id, dx, dy + scale * 0.54 + 20, '#ffac86');

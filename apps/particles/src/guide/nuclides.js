@@ -5,7 +5,7 @@ export const elements = new Map();
 export const isotopes = new Map();
 const signs = { LT: '<', GT: '>', GE: '≥', AP: '≈' };
 
-for (const [z, symbol, a, percent, value, op, unit, seconds, ...codes] of rows) {
+for (const [z, symbol, a, percent, value, op, unit, seconds, mass, ...codes] of rows) {
   const id = symbol + '-' + a;
   const modes = codes.filter(Boolean);
   const stable = value === 'STABLE';
@@ -17,7 +17,7 @@ for (const [z, symbol, a, percent, value, op, unit, seconds, ...codes] of rows) 
     ? Number(seconds).toExponential(2) + ' s'
     : value + ' ' + ({ Y: 'yr', m: 'min', us: 'µs' }[unit] ?? unit);
   const life = stable ? '' : Number(seconds) > 0 ? (bound ?? '') + time : 'unknown';
-  const row = { z, symbol, a, id, percent, modes, status, life };
+  const row = { z, symbol, a, id, percent, modes, status, life, mass };
   isotopes.set(id, row);
   if (!elements.has(z)) elements.set(z, { z, symbol, list: [], example: row });
   const element = elements.get(z);

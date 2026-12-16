@@ -239,12 +239,12 @@ try {
       }
       if (width === 390) {
         assert.equal(await p.innerText('#run'), 'Decay');
-        await p.waitForTimeout(3650);
+        await p.waitForTimeout(4900);
         await audit('decay' + i, true);
         await p.waitForFunction(
           () => !document.querySelector('#run').getAttribute('aria-label').startsWith('Pause'),
           null,
-          { timeout: 25000 },
+          { timeout: 40000 },
         );
       }
       assert.equal(await p.innerText('#isotope'), result);
@@ -263,6 +263,13 @@ try {
           }, value);
           assert.equal(await p.innerText('[data-kind=proton] strong'), 'Z=' + expected);
         }
+        await p.evaluate(() => {
+          const input = document.querySelector('#time');
+          input.value = 840;
+          input.dispatchEvent(new Event('input'));
+        });
+        assert.match(await p.innerText('#explain'), /18.6 keV/);
+        await audit('tritiumEnergy', true);
         await p.click('#decay');
       }
       if (i === 3) {

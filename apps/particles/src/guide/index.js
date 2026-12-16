@@ -1,5 +1,6 @@
+import { decayEnergy, energyCaption } from './decay-energy.js';
 import { configuration, familyColors, orbitals, orbitalAt, drawOrbitals, orbitalIcon } from './orbitals.js';
-import { drawDecay, decayCaption, decayDuration } from './decay.js';
+import { drawDecay, decayCaption, decayDuration, decayPhase } from './decay.js';
 import { elements, isotopes, transitions, openPicker } from './nuclides.js';
 import { atomStage } from './timeline.js';
 import { ionCharge } from './helium.js';
@@ -336,7 +337,15 @@ export function startGuide(query) {
         daughter.id +
         ' + ' +
         mode.emit.join(' + ');
-    decay = { origin, mode, daughter, progress: 0, message, duration: decayDuration(mode) };
+    decay = {
+      origin,
+      mode,
+      daughter,
+      budget: decayEnergy(parent, daughter, mode),
+      progress: 0,
+      message,
+      duration: decayDuration(mode),
+    };
     for (const b of $('parts').querySelectorAll('[data-kind]')) b.disabled = true;
     $('scene').append($('explain'));
     $('decay').textContent = 'Exit decay';
@@ -521,21 +530,21 @@ export function startGuide(query) {
     ctx.beginPath();
     const selected = inspected();
     if (decay) {
-      drawDecay(ctx, w, h, viewer.state, decay);
+      drawDecay(ctx, w, h, viewer.state, { ...decay, progress: decayPhase(decay.progress) });
       bodies = null;
     } else {
       ctx.save();
-      if (selected >= 0) ctx.globalAlpha = v === 0 ? 0.85 : 0.56;
+      if (selected >= 0) ctx.globalAlpha = pinned >= 0 ? 0.22 : v === 0 ? 0.56 : 0.36;
       bodies = item.draw(ctx, w, h, t, v, viewer.state);
       ctx.restore();
       if (selected >= 0) {
-        ctx.globalAlpha = v === 0 ? 0.64 : 0.82;
-        drawOrbitals(ctx, w, h, viewer.state, selected);
+        ctx.globalAlpha = pinned >= 0 ? 1 : 0.91;
+        drawOrbitals(ctx, w, h, viewer.state, selected, pinned >= 0);
         ctx.globalAlpha = 1;
         ctx.strokeStyle = '#88ffdc';
         ctx.lineWidth = 2;
         for (const p of bodies)
-          if (p.orbital === selected) {
+          if (p.orbital === selected && pinned < 0) {
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.r + 3, 0, Math.PI * 2);
             ctx.stroke();
@@ -545,12 +554,20 @@ export function startGuide(query) {
     ctx.restore();
     if (decay) {
       const { mode, progress } = decay;
-      const nucleus = progress >= 0.48 && decay.daughter ? decay.daughter : atom;
+      const phase = decayPhase(progress);
+      const nucleus = phase >= 0.48 && decay.daughter ? decay.daughter : atom;
       if (decay.displayed !== nucleus) {
         decay.displayed = nucleus;
         showModel(nucleus);
       }
-      const description = progress === 1 ? decay.message : decayCaption(mode, progress);
+      const description =
+        progress === 1
+          ? decay.message
+          : progress >= 0.82 && decay.budget
+            ? energyCaption(decay.budget, mode)
+            : phase >= 0.76 && phase < 1 && mode.actor !== 'fission'
+              ? 'Total momentum stays zero'
+              : decayCaption(mode, phase);
       if ($('explain').textContent !== description) $('explain').textContent = description;
       $('time').value = Math.round(progress * 1000);
       $('time').setAttribute('aria-valuetext', description);
@@ -585,7 +602,7 @@ export function startGuide(query) {
           true,
         ),
         el('span', orb.electrons + 'e⁻'),
-        el('span', pinned >= 0 ? 'Pinned' : 'Preview'),
+        el('span', pinned >= 0 ? 'Angular shape' : 'Preview'),
       );
       return;
     }
