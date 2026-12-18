@@ -10,24 +10,11 @@
   <body>
     <div class="app">
       <header class="head">
-        <h1>
-          <svg viewBox="0 0 40 40" width="36" height="36" fill="none" aria-hidden="true">
-            <circle cx="20" cy="20" r="12" stroke="currentColor" stroke-width="2" />
-            <ellipse
-              cx="20"
-              cy="20"
-              rx="21"
-              ry="6"
-              transform="rotate(-40 20 20)"
-              stroke="currentColor"
-              stroke-width="1.5"
-            />
-            <circle cx="30" cy="6" r="3.2" fill="currentColor" /></svg
-          >Spectrum explorer
-        </h1>
+        <!--online-->{{siteMenu}}<!--/online-->
+        <h1>Spectrum explorer</h1>
         <!--online-->
         <nav class="sitelinks" aria-label="Site">
-          <a href="{{root}}">3D view</a><a href="{{root}}wiki/">How it works</a>
+          <a href="{{root}}wiki/">How it works</a>
         </nav>
         <!--/online-->
       </header>
@@ -35,7 +22,7 @@
         <section id="spectrum" aria-labelledby="chart-title">
           <div class="toolbar">
             <h2 id="chart-title"><select id="particle" aria-label="Choose a particle"></select></h2>
-            <a class="jump" href="#controls">Settings</a>
+            <a class="jump" href="#controls">Settings ↓</a>
             <div id="chart-menu"></div>
           </div>
           <p id="place"></p>
@@ -47,7 +34,7 @@
           <div id="chart"></div>
           <div id="guide" hidden>
             <label class="probe" for="probe">
-              <span>Explore energy</span>
+              <span>Probe energy</span>
               <input type="range" id="probe" min="0" step="1" />
               <output id="probe-value" for="probe"></output>
             </label>
@@ -119,7 +106,10 @@
         </details>
       </main>
       <aside id="controls" aria-label="Scenario">
-        <h2>Location</h2>
+        <div class="control-head">
+          <h2>Location</h2>
+          <a class="jump" href="#results">View graph ↑</a>
+        </div>
         <div class="seg" role="group" aria-label="Regime">
           <button id="reg-orbit" aria-pressed="true">Earth orbit</button>
           <button id="reg-ip" aria-pressed="false">Interplanetary</button>
@@ -277,7 +267,7 @@
             >
           </fieldset>
         </details>
-        <a class="jump" href="#results">Back to graph</a>
+        <a class="jump" href="#results">View graph ↑</a>
       </aside>
     </div>
     <p class="foot">

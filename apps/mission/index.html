@@ -15,17 +15,17 @@
     <main id="screens">
       <!-- Title -->
       <section id="title" class="screen" aria-labelledby="t-h">
+        <!--online-->
+        <nav class="sitelinks" aria-label="Site">
+          {{siteMenu}}<strong>Mars mission</strong><a href="{{root}}explorer/">Spectra</a
+          ><a href="{{root}}wiki/mission.html">How it works</a>
+        </nav>
+        <!--/online-->
         <div class="title-in">
-          <!--online-->
-          <nav class="sitelinks" aria-label="Site">
-            <a href="{{root}}">3D view</a><a href="{{root}}explorer/">Spectra</a
-            ><a href="{{root}}wiki/mission.html">How it works</a>
-          </nav>
-          <!--/online-->
-          <p class="kicker">radiation.space</p>
+          <p class="kicker">Crewed flight simulator</p>
           <h1 id="t-h">Fly to Mars</h1>
           <p class="lede">
-            Choose a route through a steady rain of cosmic rays. Shelter your crew when a solar storm hits.
+            Choose a route and hull thickness. When a solar storm hits, shield the shelter with water panels.
           </p>
           <figure class="transfer">
             <canvas id="title-bg" aria-hidden="true"></canvas>
@@ -33,7 +33,7 @@
           </figure>
           <p id="challenge" class="challenge" hidden></p>
           <div class="cta">
-            <button id="go-now" class="btn big acc">Launch now</button>
+            <button id="go-now" class="btn big acc">Plan today’s launch</button>
             <p id="now-note" class="note"></p>
             <div class="row">
               <button id="go-pick" class="btn">Pick a window</button>
@@ -42,10 +42,8 @@
           </div>
           <div id="wx" class="wx" hidden></div>
           <p class="foot-links">
-            <button id="open-real" class="link">What is real</button>
-            <span aria-hidden="true">·</span>
+            <button id="open-real" class="link">What’s real?</button>
             <label class="check"><input type="checkbox" id="opt-assist" /> Assist</label>
-            <span aria-hidden="true">·</span>
             <label class="check"><input type="checkbox" id="opt-calm" /> Reduce motion</label>
           </p>
         </div>
@@ -138,7 +136,7 @@
             </details>
             <label class="check"><input type="checkbox" id="pm-assist" /> Assist flies for you</label>
             <label class="check"><input type="checkbox" id="pm-calm" /> Reduce motion</label>
-            <button id="pm-real" class="btn">What is real</button>
+            <button id="pm-real" class="btn">What’s real?</button>
             <button id="pm-quit" class="btn ghost">Abandon the mission</button>
             <p class="keys">
               <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> or <kbd>WASD</kbd> push · <kbd>Space</kbd> drop
@@ -186,8 +184,8 @@
           </div>
           <div class="r-next">
             <button id="r-again" class="btn big acc">Fly again</button>
-            <button id="r-home" class="btn">Title</button>
-            <button id="r-real" class="btn ghost">What is real</button>
+            <button id="r-home" class="btn">Return to title</button>
+            <button id="r-real" class="btn ghost">What’s real?</button>
             <!--online-->
             <a id="r-see" class="btn ghost" href="{{root}}">See it in 3D</a>
             <a class="btn ghost" href="{{root}}wiki/mission.html">How it works</a>
@@ -197,11 +195,11 @@
       </section>
     </main>
 
-    <!-- What is real -->
+    <!-- What’s real? -->
     <div id="real" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="real-h">
       <div class="modal-in">
         <button id="real-close" class="x" aria-label="Close">×</button>
-        <h2 id="real-h">What is real</h2>
+        <h2 id="real-h">What’s real?</h2>
         <div id="real-body"></div>
       </div>
     </div>

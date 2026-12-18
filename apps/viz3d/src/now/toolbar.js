@@ -19,7 +19,7 @@ export function mountToolbar(rs) {
   $('tb-share').addEventListener('click', () => rs.actions.share?.($('tb-share')));
   $('tb-more').addEventListener('click', () => more.toggle($('tb-more')));
   rs.on('panels', ({ left, right }) => {
-    $('tb-layers').setAttribute('aria-pressed', String(!!left));
+    $('tb-layers').setAttribute('aria-pressed', String(left === 'layers'));
     $('tb-dose').setAttribute('aria-pressed', String(!!right));
   });
   // Share: the toolbar's on a desktop, the Now header's on a phone, once the scene has it

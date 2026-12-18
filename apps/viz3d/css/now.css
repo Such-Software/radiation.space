@@ -59,6 +59,9 @@ body.hide-panels #nowcard {
 .now:not(.open):hover {
   border-color: #3a404c;
 }
+.nc-bar {
+  min-height: 48px;
+}
 .nc-bar,
 .nc-grab {
   display: none;
@@ -75,9 +78,17 @@ body.hide-panels #nowcard {
   padding: 13px 16px 10px;
   cursor: pointer;
 }
+.nc-brand svg {
+  fill: none;
+  stroke: var(--mint);
+  stroke-width: 2;
+}
 .nc-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0 0 12px;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--ink);

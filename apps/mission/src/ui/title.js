@@ -34,8 +34,7 @@ export function createTitleArt(canvas) {
     const box = fit(canvas);
     const dpr = box.dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = C.bg;
-    ctx.fillRect(0, 0, box.w, box.h);
+    ctx.clearRect(0, 0, box.w, box.h);
     const tt = still ? 0 : (now - t0) / 1000;
     drawStars(ctx, stars, box.w, box.h, { dx: -tt * 2 });
     const R = Math.min(box.h * 0.46, box.w * 0.44);
@@ -61,10 +60,10 @@ export function createTitleArt(canvas) {
     ctx.arc(cx, cy, R * 0.32, 0, Math.PI * 2);
     ctx.fill();
     ctx.lineWidth = 1;
-    ctx.strokeStyle = rgba(C.ink2, 0.22);
+    ctx.strokeStyle = rgba('#7fb2ff', 0.5);
     path(eo);
     ctx.stroke();
-    ctx.strokeStyle = rgba('#e08a5f', 0.3);
+    ctx.strokeStyle = rgba('#ff9974', 0.5);
     path(mo);
     ctx.stroke();
     ctx.setLineDash([4, 6]);
@@ -75,6 +74,7 @@ export function createTitleArt(canvas) {
     // a ship gliding along, a lap every 14 s
     const f = still ? 0.42 : (tt / 14) % 1;
     const day = Math.floor(f * tr.days) + 1;
+    canvas.parentElement.style.setProperty('--progress', f);
     const label = `Day ${day} of ${tr.days}`;
     if (counter.textContent !== label) counter.textContent = label;
     const ms = dep + (arr - dep) * f;
@@ -83,8 +83,12 @@ export function createTitleArt(canvas) {
     const flown = arc.slice(0, Math.floor(f * (arc.length - 1)) + 1);
     path([...flown, p]);
     ctx.lineWidth = 2.5;
+    ctx.save();
+    ctx.shadowBlur = 10 * dpr;
+    ctx.shadowColor = C.acc;
     ctx.strokeStyle = C.accInk;
     ctx.stroke();
+    ctx.restore();
     const e = earthXYZ(ms),
       m = marsXYZ(ms);
     const dot = (q, col, r) => {
@@ -96,13 +100,17 @@ export function createTitleArt(canvas) {
       ctx.beginPath();
       ctx.arc(X, Y, r * 4, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = col;
+      const disc = ctx.createRadialGradient(X - r / 3, Y - r / 3, 0, X, Y, r);
+      disc.addColorStop(0, '#fff');
+      disc.addColorStop(0.55, col);
+      disc.addColorStop(1, rgba(col, 0.5));
+      ctx.fillStyle = disc;
       ctx.beginPath();
       ctx.arc(X, Y, r, 0, Math.PI * 2);
       ctx.fill();
     };
-    dot(e, '#7fb2ff', 4.5);
-    dot(m, '#e08a5f', 4);
+    dot(e, '#7fb2ff', 6);
+    dot(m, '#ff9974', 5);
     const [X, Y] = P(p[0], p[1]);
     const g = ctx.createRadialGradient(X, Y, 0, X, Y, 16);
     g.addColorStop(0, rgba(C.accInk, 0.95));

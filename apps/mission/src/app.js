@@ -108,8 +108,8 @@ function renderTitle() {
   $('go-now').textContent = !open
     ? 'Plan the next launch'
     : S >= 1
-      ? `Launch into today’s S${S} storm`
-      : 'Launch now';
+      ? `Plan for today’s S${S} storm`
+      : 'Plan today’s launch';
   $('now-note').innerHTML =
     (open
       ? `The ${w.id} Mars window is open: depart today, ${dateText(now)}.`

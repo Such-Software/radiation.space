@@ -11,17 +11,19 @@
     <!-- radiation.space {{version}} ({{revision}}) -->
     <main>
       <header>
-        <!--online--><a href="{{root}}particles/" aria-label="Back to particle primer">←</a><!--/online-->
+        <!--online-->{{siteMenu}}<!--/online-->
         <h1>Silicon lab</h1>
         <button id="learn">Methods</button>
       </header>
       <section>
         <div id="view"><canvas aria-label="Silicon experiment"></canvas></div>
         <div id="transport">
-          <button id="play" aria-label="Play">▶</button
-          ><input id="time" type="range" min="0" max="1000" aria-label="Playback position" /><output
-            id="elapsed"
-          ></output>
+          <button id="play">Play</button>
+          <div id="timeline">
+            <label for="time" id="timelineLabel">Progress</label>
+            <output id="elapsed" for="time"></output>
+            <input id="time" type="range" min="0" max="1000" />
+          </div>
         </div>
       </section>
       <aside>

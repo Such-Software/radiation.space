@@ -52,9 +52,12 @@ summary:focus-visible {
   text-decoration: none;
   letter-spacing: 0.01em;
 }
-.brand img {
-  width: 22px;
-  height: 22px;
+.brand svg {
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: #85f4d0;
+  stroke-width: 1.7;
 }
 .top nav {
   display: flex;
@@ -715,5 +718,32 @@ body:has(#finder[open]) {
   .route .emblem {
     width: 42px;
     height: 28px;
+  }
+}
+.top::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: linear-gradient(90deg, #53bcec, #85f4d0);
+  transform-origin: left;
+  transform: scaleX(var(--read, 0));
+}
+.toc a[aria-current] {
+  color: #95ffdb;
+  background: linear-gradient(90deg, #123638, transparent);
+  box-shadow: inset 3px 0 #85f4d0;
+}
+#activity .route {
+  background: linear-gradient(100deg, #17354a, #0b1a29);
+  border: 1px solid #2d4e61;
+}
+#activity .route:hover,
+#activity .route:focus-visible {
+  border-color: #85f4d0;
+}
+@media (max-width: 370px) {
+  .top nav a[href$='particles/'] {
+    display: none;
   }
 }

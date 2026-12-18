@@ -210,3 +210,45 @@ dialog a {
 [hidden] {
   display: none;
 }
+
+#transport {
+  gap: 14px;
+}
+#play {
+  border-radius: 14px;
+  min-width: 82px;
+}
+#timeline {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+}
+#timelineLabel {
+  color: #bccfe3;
+  font-size: 16px;
+}
+#timeline #time {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+#elapsed {
+  min-width: 0;
+}
+@media (max-width: 420px) {
+  #transport {
+    gap: 10px;
+  }
+  #timelineLabel,
+  #elapsed {
+    font-size: 14px;
+  }
+  header {
+    gap: 8px;
+  }
+  header h1 {
+    font-size: 20px;
+  }
+}

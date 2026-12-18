@@ -1,4 +1,17 @@
 /* Fly to Mars. Tokens (colors, type, touch size) come from site/styles/tokens.css. */
+:root {
+  color-scheme: dark;
+}
+#title,
+#plan,
+#result {
+  --ink: #eaf3ff;
+  --ink2: #bfcee0;
+  --muted: #9cacc2;
+  --line: #29394e;
+  --mint: #84f1ce;
+  background: radial-gradient(ellipse at 69% 42%, #0d213a, #061221 38%, #02060e 78%);
+}
 * {
   box-sizing: border-box;
 }
@@ -183,7 +196,8 @@ canvas:focus-visible,
   position: relative;
   min-height: 100vh;
   min-height: 100dvh;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 .transfer {
   margin: 0;
@@ -196,7 +210,7 @@ canvas:focus-visible,
 #title-bg {
   display: block;
   width: 100%;
-  height: clamp(330px, 45vw, 556px);
+  height: clamp(330px, 43vw, 536px);
 }
 .transfer figcaption,
 .dose-key {
@@ -210,8 +224,18 @@ canvas:focus-visible,
   font-variant-numeric: tabular-nums;
 }
 .transfer figcaption {
-  border-top: 1px solid var(--line);
+  border-top: 2px solid var(--line);
   padding-top: 12px;
+  position: relative;
+}
+.transfer figcaption::before {
+  content: '';
+  position: absolute;
+  inset: -2px 0 auto;
+  height: 2px;
+  background: var(--mint);
+  transform-origin: left;
+  transform: scaleX(var(--progress, 0));
 }
 #flight-day {
   color: var(--acc-ink);
@@ -246,29 +270,63 @@ canvas:focus-visible,
   position: relative;
   max-width: 1200px;
   margin: 0 auto;
-  padding: max(76px, calc(env(safe-area-inset-top) + 64px)) 32px 32px;
-  min-height: 100vh;
-  min-height: 100dvh;
+  padding: 32px;
+  width: 100%;
+  flex: 1;
+  min-height: min(51vw, 612px);
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
 .sitelinks {
-  position: absolute;
-  top: max(16px, env(safe-area-inset-top));
-  left: 32px;
+  padding-top: env(safe-area-inset-top);
+  margin: 0 auto;
+  width: min(1136px, calc(100% - 64px));
   display: flex;
-  gap: 18px;
-  font-size: 14px;
+  align-items: center;
+  gap: 16px;
+  min-height: 76px;
+  border-bottom: 1px solid var(--line);
+}
+.sitelinks strong {
+  margin-right: auto;
 }
 .sitelinks a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
   color: var(--ink2);
   text-decoration: none;
-  padding: 12px 0;
-  min-height: 48px;
 }
 .sitelinks a:hover {
-  color: var(--ink);
+  color: var(--mint);
+}
+#title .kicker {
+  color: var(--mint);
+  font: 500 14px var(--font-mono);
+  letter-spacing: 0.1em;
+  margin-bottom: 12px;
+}
+:is(#title, #plan, #result) .btn {
+  border-radius: 13px;
+  background: #0a1523;
+}
+:is(#title, #plan, #result) .btn:hover {
+  background: #18304a;
+  border-color: #7190ac;
+}
+:is(#title, #plan, #result) .btn.acc {
+  color: #052522;
+  background: var(--mint);
+  border-color: transparent;
+  font-weight: 600;
+}
+:is(#title, #plan, #result) .btn.acc:hover {
+  background: #b1ffe6;
+}
+#go-now::after {
+  content: '→';
+  margin-left: 12px;
 }
 #title h1 {
   font-size: clamp(48px, 7vw, 88px);
@@ -366,7 +424,8 @@ canvas:focus-visible,
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: 8px 18px;
+  margin-bottom: 0;
   color: var(--muted);
 }
 
@@ -1132,10 +1191,23 @@ body[data-screen='plan'] .foot {
   }
   .title-in {
     justify-content: flex-start;
-    padding: max(64px, calc(env(safe-area-inset-top) + 48px)) 16px 28px;
+    padding: 20px 16px 28px;
   }
   .sitelinks {
-    left: 16px;
+    width: calc(100% - 32px);
+    min-height: 64px;
+    gap: 10px;
+    font-size: 14px;
+  }
+  .sitelinks a:first-of-type {
+    display: none;
+  }
+  .foot-links {
+    gap: 8px 12px;
+    font-size: 14px;
+  }
+  .cta .row .btn {
+    padding-inline: 8px;
   }
   .lede {
     font-size: 17px;
@@ -1450,9 +1522,6 @@ body[data-screen='plan'] .foot {
   margin: 14px 0;
 }
 @media (max-height: 530px) and (min-width: 761px) {
-  .title-in {
-    padding-top: 72px;
-  }
   .coach {
     bottom: 10px;
     max-width: calc(100vw - 440px);

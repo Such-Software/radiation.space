@@ -8,17 +8,38 @@
  */
 
 /* ---------------------------------------------------------------- the phone's own pieces */
-#places,
 .nc-share,
 #moremenu .mm-phone {
   display: none;
 }
 
 /* ---------------------------------------------------------------- Places */
+#places .x {
+  height: 48px;
+  width: 48px;
+}
+#places .dr-top {
+  align-items: center;
+}
+#places .pl-follow,
+#places h3 {
+  font-size: 14px;
+}
+.pl-orbit .pl-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 8px;
+}
+.pl-orbit .pl-rm {
+  grid-column: 1/-1;
+  margin: 0;
+  white-space: normal;
+}
+
 .pl-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+  gap: 8px;
   margin: 2px 0 16px;
 }
 .pl-b {
@@ -32,19 +53,21 @@
   padding: 0 2px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #12151b;
+  background: #0c1827;
   color: var(--ink2);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 14px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+.pl-b:hover,
+.pl-row:hover,
 .pl-b:active {
   background: #1a1f27;
 }
 .pl-b[aria-current='true'] {
   background: #1f2838;
-  border-color: #8fb4ea;
+  border-color: var(--mint);
   color: var(--ink);
 }
 .pl-i {
@@ -69,7 +92,7 @@
 .pl-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 8px;
 }
 .pl-row {
   display: flex;
@@ -84,7 +107,7 @@
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -120,18 +143,19 @@
 .pl-orbit {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 .pl-orbit .pl-row {
   flex: 1;
 }
 .pl-follow {
   flex: none;
-  min-width: 82px;
+  min-width: 76px;
+  min-height: 48px;
 }
 .pl-follow[aria-pressed='true'] {
   background: #263042;
-  border-color: #8fb4ea;
+  border-color: var(--mint);
 }
 .pl-cls {
   flex: none;
@@ -200,14 +224,6 @@
 
 /* ---------------------------------------------------------------- phones */
 @media (max-width: 760px), (max-height: 500px) {
-  /* the navigation bar and the probe menu are in Places */
-  #hud > #nav,
-  #hud > #probemenu {
-    display: none;
-  }
-  #places:not([hidden]) {
-    display: block;
-  }
   /* the Places tab's planet is drawn in outline, like the other tabs */
   #tabbar #tab-places svg circle {
     fill: none;
@@ -290,10 +306,10 @@
    sheet as a panel on the right, so the view keeps the middle of a short screen. */
 @media (max-height: 500px) and (orientation: landscape) {
   :root {
-    --tabs-w: 254px;
+    --tabs-w: 280px;
     --row-b: calc(6px + env(safe-area-inset-bottom));
     --side-top: calc(8px + env(safe-area-inset-top));
-    --side-bottom: calc(56px + env(safe-area-inset-bottom));
+    --side-bottom: calc(70px + env(safe-area-inset-bottom));
   }
   :root #tabbar {
     left: auto;
@@ -306,7 +322,7 @@
     background: var(--panel);
   }
   :root #tabbar button {
-    height: 38px;
+    height: 48px;
   }
   /* icons only; the words stay for assistive technology */
   :root #tabbar button span {
@@ -322,12 +338,6 @@
     right: calc(16px + var(--tabs-w) + env(safe-area-inset-right));
     bottom: var(--row-b);
   }
-  :root #timeline {
-    height: 44px;
-  }
-  :root #timeline button {
-    height: 36px;
-  }
 
   /* the Now header in one line: Quiet · R0 S0 G0 · Kp 2-, then Share */
   :root #nowcard {
@@ -337,7 +347,7 @@
   :root .now .nc-bar {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: 48px;
     padding: 0 12px;
   }
   :root .now.can-share .nc-bar {
@@ -361,7 +371,7 @@
   :root #left,
   :root #places,
   :root #drawer,
-  :root #moremenu.as-sheet {
+  :root #moremenu.as-sheet:not([hidden]) {
     left: auto;
     right: calc(8px + env(safe-area-inset-right));
     top: var(--side-top);
@@ -402,5 +412,11 @@
   from {
     opacity: 0.4;
     transform: translateX(24px);
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 780px) {
+  body:is([data-left], [data-right], [data-pop='moremenu']) #nowcard:not(.sheet) {
+    visibility: hidden;
   }
 }

@@ -46,9 +46,7 @@ export function callout() {
     const low = box.bottom + 10;
     const limit =
       document
-        .querySelector(
-          air ? '#stretch' : innerHeight <= 540 ? 'footer' : innerWidth <= 900 ? '#explore' : '#key',
-        )
+        .querySelector(innerHeight <= 540 ? 'footer' : air ? '#stretch' : '#explore')
         .getBoundingClientRect().top -
       10 -
       h;

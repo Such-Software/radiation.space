@@ -61,6 +61,10 @@ export function installKeys(app) {
       // the topmost first: a popover, the help, a drawer or sheet, the Now card's Details, then
       // the tour, the card, the pin, following and the focus (live-ux 12.1)
       if (closePop()) return;
+      if ($('probemenu').classList.contains('open')) {
+        app.probeMenu(false);
+        return document.querySelector('#nav .probes').focus();
+      }
       if (!$('probe-mode').hidden) return app.cancelProbe();
       if ($('help').classList.contains('open')) $('help').classList.remove('open');
       else if (app.drawer.isOpen()) app.drawer.close();

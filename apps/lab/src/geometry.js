@@ -53,6 +53,7 @@ export function geometry() {
   function stop() {
     running = false;
     $('play').setAttribute('aria-label', time() === 1 ? 'Replay pass' : 'Play pass');
+    $('play').querySelector('span').textContent = time() === 1 ? 'Replay pass' : 'Play pass';
     $('play').querySelector('path').setAttribute('d', 'M5 3 21 12 5 21Z');
   }
   function toggle() {
@@ -67,6 +68,7 @@ export function geometry() {
     elapsed = clock.valueAsNumber;
     last = performance.now();
     $('play').setAttribute('aria-label', 'Pause pass');
+    $('play').querySelector('span').textContent = 'Pause';
     $('play').querySelector('path').setAttribute('d', 'M5 3h5v18H5zM14 3h5v18h-5z');
     request();
   }
@@ -343,6 +345,7 @@ export function geometry() {
     r.style.setProperty('--progress', u * 100 + '%');
     const t = drawWall($('slice'), u);
     r.setAttribute('aria-valuetext', t.toFixed(3) + ' nanoseconds');
+    $('wallTime').value = t.toFixed(3) + ' ns';
     $('total').textContent =
       tally.timesNs.filter((v) => v <= t).length.toLocaleString('en-US') + ' secondaries so far';
     $('eventText').textContent =
@@ -355,14 +358,16 @@ export function geometry() {
   function pauseWall() {
     cancelAnimationFrame(wallTick);
     wallTick = 0;
-    $('runWall').textContent = '▶';
+    $('runWall').textContent = $('record').valueAsNumber === 1000 ? 'Replay' : 'Play';
+    $('runWall').setAttribute('aria-label', $('runWall').textContent + ' wall event');
   }
   function playWall() {
     if (wallTick) return pauseWall();
     const r = $('record');
     if (r.valueAsNumber === 1000) r.value = 0;
     const start = performance.now() - r.valueAsNumber * 10;
-    $('runWall').textContent = 'Ⅱ';
+    $('runWall').textContent = 'Pause';
+    $('runWall').setAttribute('aria-label', 'Pause wall event');
     function advance(now) {
       r.value = (now - start) / 10;
       wallFrame();
@@ -467,6 +472,7 @@ export function geometry() {
     if (e.key === '+' || e.key === '=') view.zoom(1.2);
     if (e.key === '-') view.zoom(1 / 1.2);
   });
+  document.addEventListener('site-menu-open', stop);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       stop();

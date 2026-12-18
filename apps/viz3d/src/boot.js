@@ -18,7 +18,6 @@ import { ROWS } from './layers.js';
 import { remember } from './ui.js';
 import { HOME_CAM, sameCam, sameLayers, layersOf } from './state/schema.js';
 import { rsApp } from './now/rsapp.js';
-import { PHONE } from './now/media.js';
 
 /** Legacy boot actions that act after a delay (the dose panel at 300 ms, the pin at 400 ms) are done by then. */
 export const LEGACY_SETTLE_MS = 450;
@@ -197,14 +196,13 @@ export function applyShare(app, share, { instant = false, place = true } = {}) {
     st.pin = share.pin;
     app.probe.setPin(share.pin);
   } else if (st.pin) app.clearPin();
-  // Panels: the Dose and spectra drawer on its tab, Layers or Places (a phone's), the Now card's
+  // Panels: the Dose and spectra drawer on its tab, Layers or Places, the Now card's
   // Details, the help, the time panel.
   if (share.panel === 'dose' || share.panel === 'spectra') {
     app.closeCard();
     app.drawer.open(share.panel);
   } else app.drawer.close();
-  const phone = typeof matchMedia === 'function' && matchMedia(PHONE).matches;
-  app.setLeft(share.panel === 'layers' ? 'layers' : share.panel === 'places' && phone ? 'places' : false);
+  app.setLeft(share.panel === 'layers' ? 'layers' : share.panel === 'places' ? 'places' : false);
   rsApp().actions.setNow?.(share.panel === 'now');
   $('help').classList.toggle('open', share.panel === 'help');
   // the time panel, a popover (the full-height sheet on a phone)

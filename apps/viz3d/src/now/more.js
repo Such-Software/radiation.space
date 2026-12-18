@@ -14,6 +14,7 @@ const $ = (id) => document.getElementById(id);
 export function mountMore(rs) {
   const menu = $('moremenu');
   const phone = matchMedia(PHONE);
+  menu.querySelector('.rs-menu-trigger')?.setAttribute('role', 'menuitem');
   function toggle(anchor) {
     if (isPopOpen(menu)) {
       closePop();

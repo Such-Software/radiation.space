@@ -1,5 +1,5 @@
 /**
- * Places (live-ux 6.2): on a phone, where the navigation bar goes. A sheet from the tab bar with
+ * Places (live-ux 6.2): named destinations on smaller screens. A sheet from the tab bar with
  * the bodies as a grid of named buttons, the deep-space probes with their distance in light
  * hours, the reference spacecraft orbits (a tap puts the probe on one; Follow rides along), and
  * the Mars game ("Play the trip", mars-game 14.7). No dose numbers here: the dose lives in Dose.
@@ -60,7 +60,7 @@ export function installPlaces(app) {
     list.innerHTML =
       `<div class="pl-grid" role="group" aria-label="Fly to">${grid}</div>` +
       `<section class="pl-sec"><h3>Deep-space probes</h3><div class="pl-list">${probes}</div></section>` +
-      `<section class="pl-sec"><h3>Spacecraft orbits</h3><p class="pl-note">A tap puts Dose and spectra on the orbit; Follow rides along.</p><div class="pl-list">${orbits}</div></section>`;
+      `<section class="pl-sec"><h3>Spacecraft orbits</h3><p class="pl-note">Select an orbit to see its dose. Choose Follow to ride along.</p><div class="pl-list">${orbits}</div></section>`;
   }
 
   root.addEventListener('click', (e) => {

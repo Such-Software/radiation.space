@@ -62,6 +62,7 @@ test('the date, with seconds only where they can be read', () => {
   assert.equal(clockText(NOW), 'Sun 22 Nov 2026 · 18:31:05 UTC');
   assert.equal(clockText(NOW, { seconds: false }), 'Sun 22 Nov 2026 · 18:31 UTC');
   assert.equal(clockText(NOW, { short: true }), '22 Nov 18:31:05 UTC');
+  assert.equal(clockText(NOW, { timeOnly: true, seconds: false }), '18:31 UTC');
 });
 
 test('any date: 1800 to 2050, read as UTC', () => {

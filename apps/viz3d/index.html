@@ -72,81 +72,98 @@
       </svg>
     </div>
 
-    <!-- the top center, between the side panels: the places to fly to -->
-    <div id="hud">
-      <nav id="nav" aria-label="Fly to"></nav>
-      <div class="panel" id="probemenu" role="menu" aria-label="Deep-space probes"></div>
-    </div>
+    <div class="desktop-controls">
+      <div id="hud">
+        <button
+          type="button"
+          class="tb"
+          id="tb-places"
+          aria-pressed="false"
+          aria-controls="places"
+          aria-label="Places"
+          data-tip="Fly to planets, probes and orbits"
+        >
+          <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+            <circle cx="16" cy="16" r="9" />
+            <ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-35 16 16)" />
+          </svg>
+          <span>Places</span>
+        </button>
+        <nav id="nav" aria-label="Fly to"></nav>
+        <div class="panel" id="probemenu" role="menu" aria-label="Deep-space probes"></div>
+      </div>
 
-    <!-- the top right: the panels, share and everything else (src/now/toolbar.js) -->
-    <div id="toolbar" role="toolbar" aria-label="Panels">
-      <button
-        class="tb"
-        id="tb-probe"
-        type="button"
-        aria-pressed="false"
-        data-tip="Sample a point, orbit or planet (P)"
-      >
-        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
-          <path d="M3 10a7 7 0 1 1 14 0a7 7 0 1 1-14 0M10 0v5M10 15v5M0 10h5M15 10h5" />
-          <circle cx="10" cy="10" r="1.8" />
-        </svg>
-        <span>Probe</span>
-      </button>
-      <button
-        type="button"
-        class="tb"
-        id="tb-layers"
-        aria-label="Layers"
-        aria-pressed="false"
-        aria-controls="left"
-        data-tip="Views, populations and display"
-      >
-        <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
-          <path d="M9 2.2 16 6 9 9.8 2 6z" />
-          <path d="m2 9.4 7 3.8 7-3.8" />
-          <path d="m2 12.6 7 3.8 7-3.8" />
-        </svg>
-        <span>Layers</span>
-      </button>
-      <button
-        type="button"
-        class="tb"
-        id="tb-dose"
-        aria-label="Dose and spectra"
-        aria-pressed="false"
-        aria-controls="drawer"
-        data-tip="Dose to a person and a chip, and the spectra, where you are <kbd>D</kbd>"
-      >
-        <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
-          <path d="M2.5 15.5h13" />
-          <path d="M3 13.5c1.6-6.5 3.2-9 5-9s2.4 4.2 3.6 6.4 2.2 3.1 3.9 3.1" />
-        </svg>
-        <span>Dose &amp; spectra</span>
-      </button>
-      <button type="button" class="tb tb-i" id="tb-share" aria-label="Share" data-tip="Share" hidden>
-        <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
-          <path d="M9 2.5v9" />
-          <path d="M5.8 5.6 9 2.5l3.2 3.1" />
-          <path d="M4.5 8.5v7h9v-7" />
-        </svg>
-      </button>
-      <button
-        type="button"
-        class="tb tb-i"
-        id="tb-more"
-        aria-label="More"
-        aria-haspopup="menu"
-        aria-expanded="false"
-        aria-controls="moremenu"
-        data-tip="Cosmic ray replays, collision lab, spectra and guides"
-      >
-        <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
-          <circle cx="4" cy="9" r="1.5" />
-          <circle cx="9" cy="9" r="1.5" />
-          <circle cx="14" cy="9" r="1.5" /></svg
-        ><span>Labs &amp; more</span>
-      </button>
+      <!-- the top right: the panels, share and everything else (src/now/toolbar.js) -->
+      <div id="toolbar" role="toolbar" aria-label="Panels">
+        <button
+          class="tb"
+          id="tb-probe"
+          aria-label="Probe"
+          type="button"
+          aria-pressed="false"
+          data-tip="Sample a point, orbit or planet (P)"
+        >
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+            <path d="M3 10a7 7 0 1 1 14 0a7 7 0 1 1-14 0M10 0v5M10 15v5M0 10h5M15 10h5" />
+            <circle cx="10" cy="10" r="1.8" />
+          </svg>
+          <span>Probe</span>
+        </button>
+        <button
+          type="button"
+          class="tb"
+          id="tb-layers"
+          aria-label="Layers"
+          aria-pressed="false"
+          aria-controls="left"
+          data-tip="Views, populations and display"
+        >
+          <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
+            <path d="M9 2.2 16 6 9 9.8 2 6z" />
+            <path d="m2 9.4 7 3.8 7-3.8" />
+            <path d="m2 12.6 7 3.8 7-3.8" />
+          </svg>
+          <span>Layers</span>
+        </button>
+        <button
+          type="button"
+          class="tb"
+          id="tb-dose"
+          aria-label="Dose and spectra"
+          aria-pressed="false"
+          aria-controls="drawer"
+          data-tip="Dose to a person and a chip, and the spectra, where you are <kbd>D</kbd>"
+        >
+          <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
+            <path d="M2.5 15.5h13" />
+            <path d="M3 13.5c1.6-6.5 3.2-9 5-9s2.4 4.2 3.6 6.4 2.2 3.1 3.9 3.1" />
+          </svg>
+          <span>Dose &amp; spectra</span>
+        </button>
+        <button type="button" class="tb tb-i" id="tb-share" aria-label="Share" data-tip="Share" hidden>
+          <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
+            <path d="M9 2.5v9" />
+            <path d="M5.8 5.6 9 2.5l3.2 3.1" />
+            <path d="M4.5 8.5v7h9v-7" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="tb tb-i"
+          id="tb-more"
+          aria-label="Labs and more"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="moremenu"
+          data-tip="Cosmic ray replays, collision lab, spectra and guides"
+        >
+          <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
+            <circle cx="4" cy="9" r="1.5" />
+            <circle cx="9" cy="9" r="1.5" />
+            <circle cx="14" cy="9" r="1.5" /></svg
+          ><span>Labs &amp; more</span>
+        </button>
+      </div>
     </div>
     <!-- the bottom of the view: the timeline, and above it a running simulated event's chip -->
     <div id="dock">
@@ -236,7 +253,8 @@
       <div class="pop pop-wide" id="timepanel" role="dialog" hidden></div>
       <div class="pop" id="legpop" role="dialog" aria-label="Legend" hidden></div>
       <div class="pop" id="sharepop" role="dialog" aria-labelledby="sp-title" hidden></div>
-      <div class="pop" id="moremenu" role="menu" aria-label="More" hidden>
+      <div class="pop" id="moremenu" role="menu" aria-label="Labs and more" hidden>
+        <!--online-->{{siteMenu}}<!--/online-->
         <!--online--><a role="menuitem" class="mm-search" href="{{root}}wiki/#find"
           >Find a lesson or lab <span class="mm-go">↗</span></a
         ><!--/online-->
@@ -290,7 +308,13 @@
         <div class="nc-sheet" id="now-sheet">
           <div class="nc-grab" id="now-grab" aria-hidden="true"><span></span></div>
           <div class="nc-main">
-            <h1 class="nc-brand">radiation.space</h1>
+            <h1 class="nc-brand">
+              <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+                <circle cx="16" cy="16" r="9" />
+                <ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-35 16 16)" />
+              </svg>
+              radiation.space
+            </h1>
             <div class="nc-top">
               <h2 id="now-title">Space weather now</h2>
               <span class="nc-age" id="now-age"></span>
@@ -490,25 +514,24 @@
           </div>
         </details>
       </div>
+      <!-- Named destinations when the planet row cannot fit. -->
+      <section class="panel drawer" id="places" aria-labelledby="places-title" hidden>
+        <div class="dr-top">
+          <h2 id="places-title">Places</h2>
+          <button type="button" class="x" id="places-x" aria-label="Close Places">×</button>
+        </div>
+        <div id="pl-body"></div>
+        <!--online-->
+        <a class="pl-mars" href="{{root}}mission/">
+          <span class="pl-mars-i" aria-hidden="true"></span>
+          <span class="pl-mars-t"
+            ><b>Fly to Mars</b><span>The game: get a crew there with as little dose as you can</span></span
+          >
+          <span class="pl-mars-go">Play the trip <span aria-hidden="true">›</span></span>
+        </a>
+        <!--/online-->
+      </section>
     </div>
-
-    <!-- phones: where the navigation bar goes (src/now/places.js) -->
-    <section class="panel drawer" id="places" aria-labelledby="places-title" hidden>
-      <div class="dr-top">
-        <h2 id="places-title">Places</h2>
-        <button type="button" class="x" id="places-x" aria-label="Close Places">×</button>
-      </div>
-      <div id="pl-body"></div>
-      <!--online-->
-      <a class="pl-mars" href="{{root}}mission/">
-        <span class="pl-mars-i" aria-hidden="true"></span>
-        <span class="pl-mars-t"
-          ><b>Fly to Mars</b><span>The game: get a crew there with as little dose as you can</span></span
-        >
-        <span class="pl-mars-go">Play the trip <span aria-hidden="true">›</span></span>
-      </a>
-      <!--/online-->
-    </section>
 
     <!-- the right side: the numbers about a place (src/hud/panels.js) -->
     <aside class="panel drawer" id="drawer" aria-labelledby="dr-name" hidden>
@@ -575,6 +598,7 @@
       <button
         type="button"
         id="tab-more"
+        aria-label="Labs and more"
         data-tab="more"
         aria-pressed="false"
         aria-haspopup="menu"
@@ -585,7 +609,7 @@
           <circle cx="9" cy="9" r="1.5" />
           <circle cx="14" cy="9" r="1.5" />
         </svg>
-        <span>More</span>
+        <span>Labs</span>
       </button>
     </nav>
 
@@ -631,8 +655,8 @@
           <tr>
             <td><kbd>0</kbd>–<kbd>9</kbd></td>
             <td>
-              fly to the Sun (0), Mercury to Earth (1–3), the Moon (4), Mars to Neptune (5–9); the probes are
-              under the last button
+              fly to the Sun (0), Mercury to Earth (1–3), the Moon (4), Mars to Neptune (5–9); find probes in
+              Places or at the end of the planet row
             </td>
           </tr>
           <tr>
@@ -658,8 +682,8 @@
           <tr>
             <td><kbd>Esc</kbd>, or click the body in focus</td>
             <td>
-              free view: leave the body where the view is; right-drag or Shift-drag moves, a body in the top
-              bar flies back
+              free view: leave the body where the view is; right-drag or Shift-drag moves, choose a
+              destination to fly back
             </td>
           </tr>
           <tr>

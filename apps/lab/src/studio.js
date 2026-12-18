@@ -85,6 +85,7 @@ export function studio(params) {
   function stop() {
     running = false;
     play.setAttribute('aria-label', t === 1 ? 'Replay event' : 'Play event');
+    play.querySelector('span').textContent = t === 1 ? 'Replay' : 'Play';
     play.querySelector('path').setAttribute('d', 'M6 4L20 12 6 20Z');
     save();
     request();
@@ -99,6 +100,7 @@ export function studio(params) {
     last = performance.now();
     running = true;
     play.setAttribute('aria-label', 'Pause event');
+    play.querySelector('span').textContent = 'Pause';
     play.querySelector('path').setAttribute('d', 'M5 4h5v16H5zM14 4h5v16h-5z');
     request();
   }
@@ -117,8 +119,7 @@ export function studio(params) {
     result.products = result.products.map(describe);
     choice.value = runKey(run);
     $('prior').disabled = $('nextEvent').disabled = run.events.length === 1;
-    $('serial').textContent =
-      (run.events[index].id >= 128 ? '#' : 'Event ') + (run.events[index].id + 1) + ' ▾';
+    $('serial').textContent = (run.events[index].id >= 128 ? '#' : 'Event ') + (run.events[index].id + 1);
     $('observerLab').setAttribute('aria-pressed', frame === 'lab');
     $('observerCM').setAttribute('aria-pressed', frame === 'cm');
     const groups = new Map();
@@ -285,6 +286,9 @@ export function studio(params) {
       else request();
     }
     seek.value = Math.round(t * 1000);
+    const phase = t < impact ? 'Approach' : t < impact + 0.06 ? 'Reaction' : 'Products';
+    $('eventProgress').value = Math.round(t * 100) + '%';
+    seek.setAttribute('aria-valuetext', phase + ', ' + $('eventProgress').value + ' of animation');
     seek.style.setProperty('--progress', t * 100 + '%');
     if (flight) {
       const stage = clamp((now - flight.start) / 1400, 1);
@@ -361,6 +365,7 @@ export function studio(params) {
     }
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') change(e.key === 'ArrowRight' ? 1 : -1);
   });
+  document.addEventListener('site-menu-open', stop);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop();
   });

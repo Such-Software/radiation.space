@@ -49,7 +49,16 @@ function frontMatter(source, page) {
   return { meta, body: source.slice(m[0].length) };
 }
 
-export function buildWiki({ root, site, cssHref, jsHref, sharedHead, emit, analytics = null }) {
+export function buildWiki({
+  root,
+  site,
+  siteMenu = '',
+  cssHref,
+  jsHref,
+  sharedHead,
+  emit,
+  analytics = null,
+}) {
   const dir = path.join(root, 'site/wiki');
   const refs = loadRefs(root);
   const models = JSON.parse(fs.readFileSync(path.join(root, 'data/models.json'), 'utf8'));
@@ -281,6 +290,7 @@ export function buildWiki({ root, site, cssHref, jsHref, sharedHead, emit, analy
     const title = id === 'index' ? `Wiki: ${site.title}` : `${meta.title}: ${site.title} wiki`;
 
     const values = {
+      siteMenu,
       head: sharedHead('../', { title, description: meta.summary }),
       title,
       css: `../${cssHref}`,

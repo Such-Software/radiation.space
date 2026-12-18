@@ -10,12 +10,16 @@
   <body>
     <header class="top" id="find">
       <a class="brand" href="{{root}}" aria-label="radiation.space home"
-        ><img src="{{root}}favicon.svg" alt="" /><span>radiation.space</span></a
+        ><svg viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="9" />
+          <ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-35 16 16)" /></svg
+        ><span>radiation.space</span></a
       >
       <nav aria-label="Site">
-        <button id="search" aria-haspopup="dialog">Find</button><a href="{{root}}">3D</a>
+        <button id="search" aria-haspopup="dialog">Find</button>
         <a href="{{root}}particles/">Primer</a>
         <a href="index.html" aria-current="page">Wiki</a>
+        {{siteMenu}}
       </nav>
     </header>
     <div class="shell">

@@ -143,7 +143,9 @@ async function measure(entry) {
 
 const analytics = loadAnalytics(ROOT);
 /** Head elements for a hosted page, with this build's analytics setting applied. */
-const sharedHead = (root, page) => buildHead(root, page, analytics);
+const sharedHead = (root, page) =>
+  buildHead(root, page, analytics) +
+  `\n<link rel="stylesheet" href="${root}${navCss}">\n<script defer src="${root}${navJs}" data-site-root="${root || './'}"></script>`;
 
 function fill(html, values) {
   let out = html;
@@ -226,7 +228,7 @@ async function buildApp({
       `build: ${id}'s first script ${first} is ${(firstGzip / 1024).toFixed(1)} kB gzip, over its ` +
         `${FIRST_SCRIPT_GZIP / 1024} kB budget: move what the first paint does not need into the main script`,
     );
-  const template = read(`${dir}/index.html`);
+  const template = read(`${dir}/index.html`).replaceAll('{{siteMenu}}', siteMenu);
   const values = { root, version: site.version, revision: site.revision, title };
   const engineMeta = usesEngine
     ? `\n<meta name="radiation-space-engine" content="${root}${engine.path}">`
@@ -262,6 +264,9 @@ async function buildApp({
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
+const siteMenu = read('site/templates/menu.html');
+const navCss = emitHashed('navigation', 'css', read('site/styles/navigation.css'));
+const navJs = emitHashed('navigation', 'js', (await bundle('site/scripts/navigation.js')).text);
 
 // The model engine (apps/shared/engine): the model and the shielding table in one script, run as
 // a Web Worker by the apps that use it, so the page stays responsive while an orbit is averaged.
@@ -403,7 +408,16 @@ const wikiCss = emitHashed(
   `${read('site/styles/tokens.css')}\n${read('site/styles/wiki.css')}`,
 );
 const wikiJs = emitHashed('wiki', 'js', (await bundle('site/scripts/wiki.js')).text);
-const wiki = buildWiki({ root: ROOT, site, cssHref: wikiCss, jsHref: wikiJs, sharedHead, emit, analytics });
+const wiki = buildWiki({
+  root: ROOT,
+  site,
+  siteMenu,
+  cssHref: wikiCss,
+  jsHref: wikiJs,
+  sharedHead,
+  emit,
+  analytics,
+});
 
 fs.cpSync(path.join(ROOT, 'site/static'), OUT, { recursive: true });
 emit(

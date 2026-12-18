@@ -8,6 +8,8 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- Open the compass to move between the 3D view, primer, instruments, labs and wiki. Each stop suggests a related experiment or article. Wiki pages track reading progress and highlight the current section.
+
 - Inspect labeled subshells and rotate angular orbital shapes. Slower decays show recoil, momentum arrows and a final energy estimate when evaluated masses support one.
 
 - Watch the reacting nucleon change identity during decay. Scrub across the transition to compare counts, or replay from the parent. The separate Atom tour explains the two density models.

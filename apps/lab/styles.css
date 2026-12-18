@@ -2124,3 +2124,59 @@ dialog strong {
     display: none;
   }
 }
+
+/* Playback actions and measured or illustrative positions share a single row. */
+#play,
+#studio #playEvent,
+#film #runWall {
+  border-radius: 14px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+#clock,
+#seek,
+#record {
+  flex: 1;
+}
+#eventProgress,
+#wallTime {
+  font-variant-numeric: tabular-nums;
+  color: #b8cde1;
+}
+#eventProgress {
+  min-width: 4ch;
+  text-align: right;
+}
+@media (max-width: 660px) {
+  #studio #impactLink {
+    display: none;
+  }
+  #play,
+  #studio #playEvent {
+    padding: 0 9px;
+  }
+  #play svg,
+  #playEvent svg {
+    display: none;
+  }
+}
+.lab-site-nav {
+  display: none;
+}
+@media (max-width: 389px) {
+  body :is(header, .eHead, .bHead) button.rs-menu-trigger {
+    display: none;
+  }
+  #studio #impactLink {
+    display: flex;
+  }
+  .lab-site-nav {
+    display: flex;
+    justify-content: center;
+  }
+}
+
+#serial::after {
+  content: '▾';
+  margin-left: 5px;
+}

@@ -98,9 +98,13 @@ function update() {
 function pause() {
   cancelAnimationFrame(frame);
   frame = 0;
-  $('play').textContent = '▶';
-  $('play').setAttribute('aria-label', 'Play');
+  updatePlayLabel();
   url();
+}
+function updatePlayLabel() {
+  const action = mode === 'sweep' ? 'sweep' : mode === 'deposits' ? 'bins' : 'experiment';
+  $('play').textContent = u >= 1 ? 'Replay' : 'Play';
+  $('play').setAttribute('aria-label', $('play').textContent + ' ' + action);
 }
 function choose(first = false, transfer) {
   if (!first) {
@@ -113,14 +117,15 @@ function choose(first = false, transfer) {
   $('results').setAttribute('aria-live', mode === 'sweep' ? 'off' : 'polite');
   if (mode === 'sweep' && (!first || !q.has('t'))) u = 0;
   if (mode === 'deposits' && (!first || !q.has('t'))) u = 0;
-  $('time').setAttribute(
-    'aria-label',
+  $('timelineLabel').textContent =
     mode === 'sweep'
       ? 'Photon energy'
       : mode === 'deposits'
-        ? 'Select deposited energy interval'
-        : 'Playback position',
-  );
+        ? 'Deposit interval'
+        : mode === 'pulse'
+          ? 'Time'
+          : 'Progress';
+  updatePlayLabel();
   $('time').step = mode === 'deposits' ? 50 : 1;
   canvas.style.cursor = mode === 'deposits' ? 'crosshair' : 'default';
   p = transfer ?? inputs(mode, first ? q : new URLSearchParams());
@@ -174,7 +179,12 @@ $('deposit').onclick = () => {
   $('mode').focus();
   document.querySelector('section').scrollIntoView({ block: 'nearest' });
 };
-$('mode').onchange = () => choose();
+$('mode').onchange = () => {
+  choose();
+  // The new experiment starts at its chart, even after adjusting controls below it.
+  window.scrollTo(0, 0);
+};
+document.addEventListener('site-menu-open', pause);
 $('learn').onclick = () => {
   pause();
   dialog.showModal();
@@ -205,7 +215,7 @@ $('play').onclick = () => {
   if (u >= 1) u = 0;
   const duration = mode === 'sweep' ? 22000 : 8000;
   const start = performance.now() - u * duration;
-  $('play').textContent = 'Ⅱ';
+  $('play').textContent = 'Pause';
   $('play').setAttribute('aria-label', 'Pause');
   function tick(now) {
     u = Math.max(0, Math.min(1, (now - start) / duration));

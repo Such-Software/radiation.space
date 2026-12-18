@@ -16,12 +16,10 @@
   }
 }
 @media (min-width: 2400px) and (min-height: 1300px) {
-  #hud,
-  #toolbar,
+  .desktop-controls,
   #dock,
   #leftcol,
   #drawer,
-  #places,
   #card,
   #spotcap,
   #coach,
@@ -30,11 +28,8 @@
   #popover-root > .pop {
     zoom: var(--z);
   }
-  #hud {
-    max-height: calc(100vh / var(--z) - 20px);
-  }
   #drawer {
-    max-height: calc(100vh / var(--z) - 68px);
+    max-height: calc(100vh / var(--z) - 86px);
   }
   .pop {
     max-height: calc(100dvh / var(--z) - 16px);

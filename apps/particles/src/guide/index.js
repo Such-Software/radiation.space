@@ -1064,12 +1064,16 @@ export function startGuide(query) {
     load(new URLSearchParams(location.search));
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && decay) return pauseDecay();
-    if (document.hidden && frame) {
+    if (document.hidden) pauseLesson();
+  });
+  document.addEventListener('site-menu-open', pauseLesson);
+  function pauseLesson() {
+    if (decay) return pauseDecay();
+    if (frame) {
       stop();
       save();
     }
-  });
+  }
   load(query);
   const ready = document.fonts.ready.then(draw);
   new ResizeObserver(draw).observe(canvas);

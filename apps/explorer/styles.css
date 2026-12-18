@@ -1,27 +1,25 @@
 :root {
   color-scheme: dark;
-  --bg: #080b11;
-  --panel: #10151f;
-  --ink: #f1f4fa;
-  --ink-2: #b3bfd0;
-  --muted: #94a3b8;
-  --line: #263141;
-  --accent: #90c1ff;
-  --accent-wash: #192d46;
+  --bg: #02060e;
+  --panel: #0a1523;
+  --ink: #eaf3ff;
+  --ink-2: #bfcee0;
+  --muted: #9cacc2;
+  --line: #98b3d838;
+  --accent: #84f1ce;
+  --accent-wash: #123735;
   --chart-bg: var(--bg);
   --chart-tick: var(--ink-2);
-  --chart-grid: #253040;
-  --font-body: 'IBM Plex Sans', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --chart-grid: #253448;
 }
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  background: var(--bg);
+  background: radial-gradient(ellipse at 32% 20%, #0b1b2e, var(--bg) 64%);
   color: var(--ink);
-  font: 16px/1.45 var(--font-body);
+  font: 16px/1.45 var(--font-sans);
 }
 h1,
 h2,
@@ -45,12 +43,10 @@ summary,
   gap: 10px;
 }
 h1 {
-  font-size: 21px;
+  margin-right: auto;
+  font-size: 18px;
   font-weight: 600;
   letter-spacing: -0.02em;
-}
-h1 svg {
-  color: var(--accent);
 }
 h2 {
   font-size: 18px;
@@ -161,9 +157,9 @@ details,
 #particle {
   appearance: none;
   field-sizing: content;
-  background: transparent;
-  padding: 0 36px 0 0;
-  border: 0;
+  padding: 0 40px 0 10px;
+  background: var(--panel);
+  border-radius: 13px;
   font-size: clamp(30px, 3vw, 44px);
   font-weight: 600;
   letter-spacing: -0.035em;
@@ -192,14 +188,15 @@ details,
   min-height: 48px;
 }
 #chart-menu .rsc-menu-btn {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   border-radius: 10px;
 }
 #guide {
   margin: 12px 0;
   padding: 14px 18px;
-  background: color-mix(in srgb, var(--source) 9%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--source) 28%, var(--panel));
+  background: linear-gradient(110deg, color-mix(in srgb, var(--source) 12%, var(--panel)), var(--panel));
   border-radius: 12px;
   color: var(--ink-2);
 }
@@ -269,6 +266,11 @@ details p,
 #results[aria-busy='true'] #spectrum {
   opacity: 0.65;
 }
+.control-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 #controls {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -298,7 +300,8 @@ details p,
 }
 .seg [aria-pressed='true'] {
   background: var(--accent-wash);
-  color: #c2dcff;
+  border-color: #84f1ce66;
+  color: var(--accent);
 }
 label {
   display: grid;
@@ -459,6 +462,10 @@ details p,
   }
   .jump {
     display: block;
+    padding-inline: 10px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
     color: var(--accent);
   }
   #controls {
@@ -467,6 +474,7 @@ details p,
     margin-top: 24px;
   }
   #controls .jump {
+    background: var(--bg);
     text-align: center;
   }
   #controls details:last-of-type {
@@ -492,28 +500,25 @@ details p,
     padding: 0 14px;
   }
   h1 {
-    font-size: 17px;
-    gap: 6px;
+    font-size: 16px;
   }
-  h1 svg {
-    width: 26px;
-  }
+
   .head {
     flex-wrap: wrap;
-    gap: 0 12px;
+    gap: 0 8px;
     min-height: 60px;
     margin-bottom: 14px;
   }
-  .sitelinks {
-    gap: 12px;
+  .toolbar {
+    gap: 8px;
   }
   .sitelinks a,
   .jump {
     font-size: 14px;
   }
   #particle {
-    font-size: 26px;
-    padding-right: 28px;
+    font-size: clamp(21px, 6.5vw, 26px);
+    padding-inline: 8px 26px;
   }
   #chart-title::after {
     right: 8px;

@@ -190,30 +190,6 @@ body.sampling #scmark {
   border-radius: 18px;
   border: 1px solid var(--tone);
 }
-#tb-probe {
-  min-height: 44px;
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  :root #tabbar button {
-    min-height: 44px;
-  }
-}
-@media (min-width: 761px) and (min-height: 501px) {
-  :root #drawer {
-    top: 68px;
-    max-height: calc(100vh - 78px);
-  }
-}
-@media (min-width: 761px) and (max-width: 1100px) and (min-height: 501px) {
-  :root #hud {
-    top: 68px;
-  }
-  :root #drawer {
-    top: 128px;
-    max-height: calc(100vh - 138px);
-  }
-}
-
 /* One instrument moves into the open drawer so that it never blocks the sky twice. */
 #probe-mode {
   width: min(328px, calc(100vw - 20px));
@@ -304,12 +280,6 @@ body.sampling[data-right] #sample-marker {
   body.sampling:has(#drawer.sample-left) #dock {
     left: 400px;
     right: 10px;
-  }
-}
-@media (min-width: 761px) and (max-width: 1250px) and (min-height: 501px) {
-  body.sampling[data-right] #hud {
-    left: 10px;
-    right: 400px;
   }
 }
 #sample-reference {

@@ -19,7 +19,6 @@ import { esc } from '../ui.js';
 import { eventFlare, drawnFlare, flareStatus, siteText, eventDate } from '../flares.js';
 import { openPop, closePop, isPopOpen, reflowPop } from './pop.js';
 import { rsApp } from './rsapp.js';
-import { PHONE } from './media.js';
 
 /** The feeds whose record makes a time Recorded (live-ux 7.1). */
 export const RECORD_FEEDS = Object.freeze(['protons', 'xrays', 'kp', 'wind', 'mag']);
@@ -56,10 +55,11 @@ const p2 = (n) => String(n).padStart(2, '0');
  * The timeline's date: "Sun 22 Nov 2026 · 18:31:05 UTC", seconds only at real time and 10×
  * (faster they are a blur), the weekday only where there is room (`short` drops it and the year).
  */
-export function clockText(ms, { seconds = true, short = false } = {}) {
+export function clockText(ms, { seconds = true, short = false, timeOnly = false } = {}) {
   const d = new Date(ms);
   const day = `${d.getUTCDate()} ${MO[d.getUTCMonth()]}${short ? '' : ' ' + d.getUTCFullYear()}`;
   const time = `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}${seconds ? ':' + p2(d.getUTCSeconds()) : ''}`;
+  if (timeOnly) return `${time} UTC`;
   return short ? `${day} ${time} UTC` : `${WD[d.getUTCDay()]} ${day} · ${time} UTC`;
 }
 
@@ -73,7 +73,7 @@ const ICON = {
 export function installTimeline(app) {
   const { st, $ } = app;
   const rs = rsApp();
-  const phone = matchMedia(PHONE);
+  let dockWidth = 0;
   let index = null;
   let indexAsked = false;
   let mode = 'live';
@@ -264,10 +264,19 @@ export function installTimeline(app) {
   }
   let lastClock = '';
   function drawClock(force) {
-    const txt = clockText(st.ms, { seconds: st.rate <= 10, short: phone.matches });
-    if (force || txt !== lastClock) {
-      $('tl-date').textContent = lastClock = txt;
-      $('tl-date').setAttribute('aria-label', `${txt}. Open the time panel`);
+    const full = clockText(st.ms, { seconds: st.rate <= 10 });
+    if (force || full !== lastClock) {
+      lastClock = full;
+      // Keep the full timestamp accessible even when the clock sits beside the landscape tabs.
+      $('tl-date').textContent =
+        dockWidth >= 700
+          ? full
+          : clockText(st.ms, {
+              seconds: dockWidth >= 420 && st.rate <= 10,
+              short: true,
+              timeOnly: dockWidth < 420,
+            });
+      $('tl-date').setAttribute('aria-label', `${full}. Open the time panel`);
     }
     if (st.event.on) {
       const tau = (st.ms - st.event.t0) / 1000;
@@ -281,13 +290,15 @@ export function installTimeline(app) {
     if (tick % 6 === 0) drawClock(false);
     if (tick % 60 === 0) syncMode();
   }
-  phone.addEventListener('change', () => drawClock(true));
   // What sits above the dock (cards, captions, phone sheets) reads its top edge from --dock-top.
-  const dockTop = () =>
+  const dockTop = () => {
+    dockWidth = $('dock').clientWidth;
+    drawClock(true);
     document.body.style.setProperty(
       '--dock-top',
       `${Math.round(innerHeight - $('dock').getBoundingClientRect().top)}px`,
     );
+  };
   if (typeof ResizeObserver === 'function') new ResizeObserver(dockTop).observe($('dock'));
   addEventListener('resize', dockTop);
   dockTop();

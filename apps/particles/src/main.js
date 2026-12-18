@@ -70,6 +70,9 @@ function startLab() {
     $('play').querySelector('path').setAttribute('d', 'M5 4h5v16H5zM14 4h5v16h-5z');
     frame = requestAnimationFrame(tick);
   };
+  document.addEventListener('site-menu-open', () => {
+    if (running) stop();
+  });
   slider.oninput = () => {
     poster = false;
     u = slider.valueAsNumber / 1000;
@@ -250,6 +253,7 @@ function startLab() {
   }
   function experiment(restore = false) {
     mode = select.value;
+    slider.setAttribute('aria-label', select.selectedOptions[0].textContent + ' playback position');
     params = {};
     $('knobs').replaceChildren();
     u =

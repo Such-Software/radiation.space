@@ -230,9 +230,42 @@ if (entry) {
   new IntersectionObserver(([e]) => {
     if (!e.isIntersecting) pause();
   }).observe(canvas);
+  document.addEventListener('site-menu-open', pause);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
   });
 }
 for (const [kind, title, href, pages] of destinations)
   if (pages.split(' ').includes(id)) host.append(route(title, kind, href, kind));
+
+// Follow the heading just below the sticky header while reading.
+const sections = [...document.querySelectorAll('.toc a')]
+  .map((link) => ({
+    link,
+    heading: document.getElementById(decodeURIComponent(link.hash.slice(1))),
+  }))
+  .filter((s) => s.heading);
+const bar = document.querySelector('.top');
+let activeSection,
+  pending = false;
+function readingPosition() {
+  pending = false;
+  const end = document.documentElement.scrollHeight - innerHeight;
+  const progress = end > 0 ? Math.min(1, Math.max(0, scrollY / end)) : 0;
+  bar.style.setProperty('--read', progress);
+  const line = bar.offsetHeight + 100;
+  const current =
+    progress === 1
+      ? sections.at(-1)
+      : sections.findLast((s) => s.heading.getBoundingClientRect().top <= line);
+  if (current === activeSection) return;
+  activeSection?.link.removeAttribute('aria-current');
+  current?.link.setAttribute('aria-current', 'location');
+  activeSection = current;
+}
+function followReading() {
+  if (!pending) requestAnimationFrame(readingPosition);
+  pending = true;
+}
+addEventListener('scroll', followReading, { passive: true });
+new ResizeObserver(followReading).observe(document.body);

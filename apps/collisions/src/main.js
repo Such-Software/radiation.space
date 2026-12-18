@@ -161,7 +161,11 @@ function drawTree(offset) {
   const rows = path.concat(offspring);
   const pager = document.createElement('div');
   pager.className = 'pager';
-  const size = Math.min(6, Math.max(2, Math.floor((innerHeight - (innerHeight < 541 ? 264 : 340)) / 56)));
+  // Reserve space for both page controls, the energy readout and the labeled clock.
+  const size = Math.min(
+    rows.length > 5 ? 3 : 5,
+    Math.max(2, Math.floor((innerHeight - (innerHeight < 541 ? 264 : 340)) / 56)),
+  );
   const start = T.MathUtils.clamp(
     offset ?? path.length - size + (size > 2 ? 1 : 0),
     0,
@@ -278,11 +282,19 @@ const icons = {
   play: 'M6 3v18l15-9z',
   pause: 'M5 4h5v16H5zM14 4h5v16h-5z',
 };
+function playbackLabel() {
+  const label = playing ? 'Pause' : (progress >= 1 ? 'Replay ' : 'Play ') + (pinned ? 'chain' : 'event');
+  if (play.lastElementChild.textContent !== label) play.lastElementChild.textContent = label;
+  play.setAttribute('aria-label', label);
+}
 function playback(on) {
   playing = on;
   if (on) play.classList.remove('invite');
-  play.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + icons[on ? 'pause' : 'play'] + '"/></svg>';
-  play.setAttribute('aria-label', on ? 'Pause replay' : 'Play replay');
+  play.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' +
+    icons[on ? 'pause' : 'play'] +
+    '"/></svg><span></span>';
+  playbackLabel();
   last = performance.now();
   if (on) {
     if (!pinned) clearTrack();
@@ -338,6 +350,7 @@ function render() {
 }
 function seek(value) {
   progress = T.MathUtils.clamp(value, -lead, 1);
+  playbackLabel();
   uniforms.clock.value = progress;
   const ns = event.durationNs * progress;
   cue = lessonAt(ns, uniforms.focus.value === -2);
@@ -551,7 +564,6 @@ function load(data) {
   const types = counts(data);
   const traceName = air ? 'Trace pair production' : 'Trace fragments';
   legend($('#colors'), guided ? [traceName, ...types] : types);
-  legend($('#key'), guided ? [traceName] : types.slice(0, 1));
   if (!preserve) {
     resize();
     reset();
@@ -643,6 +655,7 @@ $('#explain').onclick = () => {
 $('#speed').onclick = () => {
   rate = rate === 1 ? 0.5 : rate === 0.5 ? 0.25 : rate === 0.25 ? 2 : 1;
   $('#speed').textContent = rate + '×';
+  $('#speed').setAttribute('aria-label', 'Change playback speed, currently ' + rate + '×');
 };
 function zoom(f) {
   takeCamera();
@@ -652,6 +665,7 @@ function zoom(f) {
 }
 $('#near').onclick = () => zoom(0.72);
 $('#far').onclick = () => zoom(1 / 0.72);
+document.addEventListener('site-menu-open', () => playback(false));
 play.onclick = toggle;
 slider.oninput = () => manual(+slider.value / 10000);
 let down;
@@ -695,7 +709,7 @@ orbit.addEventListener('start', () => {
 orbit.addEventListener('change', schedule);
 window.addEventListener('resize', resize);
 document.addEventListener('keydown', (e) => {
-  if (lesson.open || dialog.open) return;
+  if (document.querySelector('dialog[open]')) return;
   if (e.key === 'Escape') {
     clearTrack();
     return;

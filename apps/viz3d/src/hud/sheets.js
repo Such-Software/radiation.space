@@ -43,6 +43,7 @@ export function installSheets(app) {
   const { st, $ } = app;
   const phone = matchMedia(PHONE);
   const landscape = matchMedia(LANDSCAPE);
+  const singleDrawer = matchMedia('(width < 1100px), (max-height: 500px)');
   const rs = rsApp();
   const body = document.body;
 
@@ -71,11 +72,14 @@ export function installSheets(app) {
     closePop();
     if (side === 'left') rs.actions.closeNow?.({ focus: false });
     if (side === 'right') setDetent($('drawer'), 'half');
-    if (!phone.matches) return;
+    // A tablet has room for only one drawer and the clock beside it.
+    if (!singleDrawer.matches) return;
     if (side === 'left') app.drawer.close();
     if (side === 'right') setLeft(false);
-    rs.actions.closeNow?.({ focus: false });
-    app.closeCard?.();
+    if (phone.matches) {
+      rs.actions.closeNow?.({ focus: false });
+      app.closeCard?.();
+    }
   }
   /** The older name: a phone sheet by name ('left', 'places', 'probe', 'dose' or '' for none). */
   function setSheet(name) {
@@ -99,6 +103,7 @@ export function installSheets(app) {
   });
   rs.on('now-open', () => setLeft(false));
   $('left-x').onclick = () => setLeft(false);
+  $('tb-places').onclick = () => rs.actions.places();
   $('places-x').onclick = () => setLeft(false);
 
   // ------------------------------------------------------------ detents: half and full
@@ -162,6 +167,7 @@ export function installSheets(app) {
   rs.on('panels', ({ left, right }) => {
     press('layers', left === 'layers');
     press('places', left === 'places');
+    $('tb-places').setAttribute('aria-pressed', String(left === 'places'));
     press('dose', right);
   });
   rs.on('more', (open) => press('more', open));
@@ -174,10 +180,11 @@ export function installSheets(app) {
       app.drawer.close();
     }
   }).observe($('card'), { attributes: true, attributeFilter: ['class'] });
-  phone.addEventListener('change', () => {
-    // one sheet at most when the window narrows; Places is the phone's alone
-    if (phone.matches && body.dataset.left && body.dataset.right) app.drawer.close();
-    if (!phone.matches && body.dataset.left === 'places') setLeft(false);
+  singleDrawer.addEventListener('change', () => {
+    if (singleDrawer.matches && body.dataset.left && body.dataset.right) app.drawer.close();
+  });
+  window.addEventListener('resize', () => {
+    if ($('probemenu').classList.contains('open') && !$('nav').offsetWidth) probeMenu(false);
   });
   $('left').hidden = true;
   $('places').hidden = true;
@@ -188,6 +195,7 @@ export function installSheets(app) {
     m.classList.toggle('open', open);
     document.querySelector('#nav .probes')?.setAttribute('aria-expanded', open);
     if (!open) return;
+    closePop();
     const e = helio('earth', st.ms);
     m.innerHTML = PROBES.map((p) => {
       const q = probePos(p.key, st.ms);
@@ -195,6 +203,10 @@ export function installSheets(app) {
       return `<button data-k="${p.key}"${q ? '' : ' disabled'} aria-current="${st.focus === p.key}"><span class="dot" style="background:${p.color}"></span>${esc(p.name)}<span class="m">${q ? `${Math.hypot(...q).toFixed(1)} AU · ${((d / AU_PER_LIGHT_DAY) * 24).toFixed(1)} light-h` : 'not launched'}</span></button>`;
     }).join('');
   }
+  document.addEventListener('pointerdown', (e) => {
+    if ($('probemenu').classList.contains('open') && !e.target.closest('#probemenu, #nav .probes'))
+      probeMenu(false);
+  });
   $('probemenu').onclick = (e) => {
     const b = e.target.closest('button[data-k]');
     if (!b) return;
