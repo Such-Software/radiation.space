@@ -1,9 +1,16 @@
 import { decayEnergy, energyCaption } from './decay-energy.js';
-import { configuration, familyColors, orbitals, drawOrbitals, orbitalIcon } from './orbitals.js';
+import {
+  configuration,
+  familyColors,
+  orbitals,
+  orbitalSelection,
+  drawOrbitals,
+  orbitalIcon,
+} from './orbitals.js';
 import { drawDecay, decayCaption, decayDuration, decayPhase } from './decay.js';
 import { elements, isotopes, transitions, openPicker } from './nuclides.js';
 import { atomStage } from './timeline.js';
-import { ionCharge } from './helium.js';
+import { highlightElectrons, ionCharge } from './helium.js';
 import { nucleusModel } from './nucleus.js';
 import { anatomy, tasks, retryHint, chargeFor, species, composition } from './investigate.js';
 import { energyBudget, scattering } from './energy.js';
@@ -138,13 +145,13 @@ function detail(item, v, atom) {
       section.append(
         el('h3', 'Model potential energy (MeV)'),
         readout,
-        el('p', 'Nucleons attract at short range and repel up close. Protons also repel electrically.'),
+        el('p', 'Nucleons attract but resist crowding. Protons also repel electrically.'),
       );
       host.append(
         section,
         el(
           'p',
-          'We swap labels and adjust positions to lower this semiclassical potential. It cannot determine the quantum ground state or binding energy.',
+          'We move and swap nucleons to lower this semiclassical potential. It cannot predict binding energy or the quantum ground state.',
         ),
       );
     } else {
@@ -158,8 +165,8 @@ function detail(item, v, atom) {
       el(
         'p',
         pairs
-          ? 'Redder regions contain proportionally more protons.'
-          : 'The density cloud represents one proton.',
+          ? 'Gaussian smoothing of those positions reveals a surface of equal nuclear matter density.'
+          : 'The surface traces the smoothed density of one proton.',
       ),
     );
   } else if (atom && atom.id !== 'He-4') {
@@ -535,17 +542,17 @@ export function startGuide(query) {
     }
   }
   let bodies;
-  let pinned = -1,
-    hover = -1,
+  let pinned = null,
+    hover = null,
     anchor,
-    pending = -1,
+    pending = null,
     dwell;
   const canInspect = () => atom && v !== 1 && !testing && !decay;
-  const inspected = () => (canInspect() ? (hover >= 0 ? hover : pinned) : -1);
+  const inspected = () => (canInspect() ? orbitalSelection(atom.z, hover ?? pinned) : null);
   function clearInspection() {
     clearTimeout(dwell);
-    pending = -1;
-    hover = pinned = -1;
+    pending = null;
+    hover = pinned = null;
     anchor = null;
     delete $('explain').dataset.inspect;
   }
@@ -578,21 +585,37 @@ export function startGuide(query) {
     const orbitList = orbitals(atom.z);
     host.append(
       ledger(atom.z),
-      el('p', 'Each ring counts a shell. Each segment holds one orbital with up to two electrons.'),
+      el(
+        'p',
+        'Select a label for the whole subshell or a picture for one orbital. In a full subshell, the orbital densities add up to a sphere.',
+      ),
     );
     for (const shell of configuration(atom.z).shells) {
       const heading = el('h3', 'Shell ' + shell.n + ' · ' + shell.count + 'e⁻', 'shellTitle');
-      shell.groups.forEach((g) => heading.append(familyBadge(g.l, g.name, g.count, true)));
+      shell.groups.forEach((g) => {
+        const button = el('button');
+        button.append(familyBadge(g.l, g.name, g.count, true));
+        button.setAttribute(
+          'aria-label',
+          'Show ' + g.name + ' subshell, ' + g.count + (g.count === 1 ? ' electron' : ' electrons'),
+        );
+        button.setAttribute('aria-pressed', String(pinned === g.name));
+        button.onclick = () => {
+          $('atlas').close();
+          chooseOrbital(g.name);
+        };
+        heading.append(button);
+      });
       grid.append(heading);
       for (const i of shell.groups.flatMap((g) => g.indices)) {
         const orb = orbitList[i];
         const b = el('button');
         b.append(orbitalIcon(orb, i), orbitalLabel(orb), el('span', orb.electrons + ' e⁻'));
         b.dataset.orbital = i;
-        b.setAttribute('aria-pressed', String(pinned === i));
+        b.setAttribute('aria-pressed', String(pinned === orb.label));
         b.onclick = () => {
           $('atlas').close();
-          chooseOrbital(i);
+          chooseOrbital(orb.label);
         };
         b.style.setProperty('--family', familyColors[orb.l]);
         grid.append(b);
@@ -601,14 +624,14 @@ export function startGuide(query) {
     host.append(grid);
     moreLink(host, 'Show all electrons', () => {
       $('atlas').close();
-      chooseOrbital(-1);
+      chooseOrbital(null);
     });
   }
-  function chooseOrbital(index) {
+  function chooseOrbital(label) {
     stop();
     viewer.state.focus = null;
     clearInspection();
-    pinned = index;
+    pinned = label;
     $('explain').textContent = caption();
     if (v === 2) t = 1;
     showModel();
@@ -637,21 +660,14 @@ export function startGuide(query) {
       bodies = null;
     } else {
       ctx.save();
-      if (selected >= 0) ctx.globalAlpha = v === 0 ? 0.56 : 0.36;
+      if (selected) ctx.globalAlpha = v === 0 ? 0.56 : 0.36;
       bodies = item.draw(ctx, w, h, t, v, viewer.state);
       ctx.restore();
-      if (selected >= 0) {
+      if (selected) {
         ctx.globalAlpha = 0.91;
         drawOrbitals(ctx, w, h, viewer.state, selected);
         ctx.globalAlpha = 1;
-        ctx.strokeStyle = '#88ffdc';
-        ctx.lineWidth = 2;
-        for (const p of bodies)
-          if (!p.label && p.orbital === selected) {
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r + 3, 0, Math.PI * 2);
-            ctx.stroke();
-          }
+        highlightElectrons(ctx, bodies, selected, v === 2);
       }
     }
     ctx.restore();
@@ -682,7 +698,7 @@ export function startGuide(query) {
       if (item.id === 'atom') {
         const { count, caption: description } = atomStage(t, atom);
         $('isotope').textContent =
-          count && selected < 0 && (!custom() || t < 1)
+          count && !selected && (!custom() || t < 1)
             ? count.toLocaleString('en-US') + (count === 1 ? ' sample' : ' samples')
             : atom.id;
         if (!testing && !custom()) $('definition').hidden = t < 1;
@@ -694,19 +710,16 @@ export function startGuide(query) {
       }
     }
     const note = $('explain');
-    if (selected >= 0) {
-      const orb = orbitals(atom.z)[selected];
+    if (selected) {
+      const { l, electrons, indices } = selected;
+      const label = orbitalLabel(selected);
+      label.style.color = familyColors[l];
       note.dataset.inspect = 'true';
       note.replaceChildren(
-        orbitalLabel(orb),
-        familyBadge(
-          orb.l,
-          orb.n + 'spdf'[orb.l],
-          configuration(atom.z).shells[orb.n - 1].groups[orb.l].count,
-          true,
-        ),
-        el('span', orb.electrons + 'e⁻'),
-        el('span', pinned >= 0 ? 'Pinned' : 'Preview'),
+        label,
+        el('span', electrons + 'e⁻'),
+        el('span', indices.length > 1 ? indices.length + ' orbitals' : '1 orbital'),
+        el('span', pinned ? 'Pinned' : 'Preview'),
       );
       return;
     }
@@ -765,6 +778,10 @@ export function startGuide(query) {
     let hit,
       front = -Infinity;
     for (const p of bodies ?? []) {
+      if (p.label) {
+        if (Math.abs(p.x - x) <= p.r && Math.abs(p.y - y) <= p.halfHeight) return p;
+        continue;
+      }
       const d = p.r * p.r - (p.x - x) ** 2 - (p.y - y) ** 2;
       if (d < 0) continue;
       const focus = viewer.state.focus;
@@ -778,29 +795,30 @@ export function startGuide(query) {
     return hit;
   };
   function orbitalHit(x, y) {
-    if (!canInspect() || t < 1 || frame || viewer.state.focus) return -1;
+    if (!canInspect() || t < 1 || frame || viewer.state.focus) return null;
+    const target = (p) => p.label ?? orbitals(atom.z)[p.orbital]?.label ?? null;
     const hit = pick(x, y);
-    if (hit) return hit.kind === 'electron' ? hit.orbital : -1;
+    if (hit) return hit.kind === 'electron' ? target(hit) : null;
     // Tiny markers on a dense shell share a touch neighborhood. Choose the
     // nearest center, and keep the full-size orbital gallery as an alternative.
     let best = 12,
-      index = -1;
+      label = null;
     for (const point of bodies ?? []) {
       if (point.kind !== 'electron') continue;
       const distance = Math.hypot(point.x - x, point.y - y);
       if (distance < best) {
         best = distance;
-        index = point.orbital;
+        label = target(point);
       }
     }
-    return index;
+    return label;
   }
   function leave() {
     clearTimeout(dwell);
-    pending = -1;
+    pending = null;
     anchor = null;
-    if (hover < 0) return;
-    hover = -1;
+    if (!hover) return;
+    hover = null;
     draw();
   }
   for (const event of ['pointerleave', 'pointercancel', 'wheel', 'keydown'])
@@ -816,39 +834,39 @@ export function startGuide(query) {
       canvas.style.cursor = 'grabbing';
       return;
     }
-    const index = orbitalHit(x, y);
-    canvas.style.cursor = pinned >= 0 || index >= 0 || pick(x, y) ? 'pointer' : 'grab';
-    if (pinned >= 0 || !canInspect()) return;
-    if (index === pending && (index >= 0 || hover < 0)) return;
+    const label = orbitalHit(x, y);
+    canvas.style.cursor = pinned || label || pick(x, y) ? 'pointer' : 'grab';
+    if (pinned || !canInspect()) return;
+    if (label === pending && (label || !hover)) return;
     clearTimeout(dwell);
-    pending = index;
-    if (index === hover) {
-      if (index >= 0) anchor = { x, y };
+    pending = label;
+    if (label === hover) {
+      if (label) anchor = { x, y };
       return;
     }
     // Dwell on a target, not on a pixel. Tiny motion within a marker
     // shouldn't restart the timer. Briefly bridge the gap between markers.
     dwell = setTimeout(
       () => {
-        if ($('atlas').open || pinned >= 0 || !canInspect() || frame || t < 1 || viewer.state.focus) return;
-        if (index < 0) return leave();
+        if ($('atlas').open || pinned || !canInspect() || frame || t < 1 || viewer.state.focus) return;
+        if (!label) return leave();
         anchor = { x, y };
-        hover = index;
+        hover = label;
         draw();
       },
-      index < 0 ? 100 : 70,
+      label ? 70 : 100,
     );
   });
   canvas.addEventListener('keydown', (e) => {
-    if (canInspect() && e.key === 'Escape') chooseOrbital(-1);
+    if (canInspect() && e.key === 'Escape') chooseOrbital(null);
   });
   const viewer = inspect(canvas, draw, (x, y) => {
     // Pick the frontmost projected body. A drag must never change the selection.
     if (testing) return;
     if (decay) return play();
-    const candidate = hover >= 0 && near(x, y) ? hover : orbitalHit(x, y);
-    if (candidate >= 0 || pinned >= 0) {
-      chooseOrbital(candidate === pinned ? -1 : candidate);
+    const candidate = hover && near(x, y) ? hover : orbitalHit(x, y);
+    if (candidate || pinned) {
+      chooseOrbital(candidate === pinned ? null : candidate);
       return;
     }
     const hit = pick(x, y);
@@ -936,7 +954,7 @@ export function startGuide(query) {
   function save(push = false) {
     if (offline || film) return;
     const params = new URLSearchParams({ lesson: item.id, v });
-    if (canInspect() && pinned >= 0) params.set('orbital', orbitals(atom.z)[pinned].label);
+    if (canInspect() && pinned) params.set('orbital', pinned);
     if (custom()) params.set('isotope', atom.id);
     if (atom && viewer.state.density) params.set('nucleus', 'density');
     if (!poster && !push) params.set('t', t.toFixed(8));
@@ -1111,7 +1129,7 @@ export function startGuide(query) {
     question(false);
     compare(v, false);
     if (canInspect() && restore?.has('orbital')) {
-      pinned = orbitals(atom.z).findIndex((o) => o.label === restore.get('orbital'));
+      pinned = orbitalSelection(atom.z, restore.get('orbital'))?.label ?? null;
       draw();
     }
     if (!restore) {

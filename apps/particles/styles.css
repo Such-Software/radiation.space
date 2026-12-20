@@ -1539,7 +1539,7 @@ body.film #guide[data-lesson] #scene {
   gap: 8px;
   grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr));
 }
-#atlas .orbitalGrid button {
+#atlas .orbitalGrid > button {
   flex-direction: column;
   font-size: 17px;
   gap: 2px;
@@ -1663,8 +1663,12 @@ body.film #guide[data-lesson] #scene {
 .orbitalGrid .familyBadge {
   font-size: inherit;
 }
-#atlas .orbitalGrid button {
+#atlas .orbitalGrid > button {
   border-top: 2px solid var(--family);
+}
+#atlas .shellTitle button {
+  padding: 0 10px;
+  font-size: inherit;
 }
 
 #guide[data-lesson='atom'] #resample span {

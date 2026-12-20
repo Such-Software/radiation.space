@@ -164,6 +164,15 @@ function cluster(c, cx, cy, radius, project, focus, electrons = [], sites = core
 
 const helium = { id: 'He-4', a: 4, z: 2 };
 
+function drawLabel(c, { label, x, y, r, halfHeight, l }, active = false) {
+  c.fillStyle = active ? familyColors[l] : '#091624';
+  c.beginPath();
+  c.roundRect(x - r, y - halfHeight, r * 2, halfHeight * 2, 5);
+  c.fill();
+  c.fillStyle = active ? '#091624' : familyColors[l] + 'da';
+  c.fillText(label, x, y);
+}
+
 // One name per occupied subshell. Use empty arc space, dropping labels
 // before they can cover a counting marker, the nucleus or another name.
 function shellLabels(c, w, h, cx, cy, r, core, bands, markers) {
@@ -174,7 +183,7 @@ function shellLabels(c, w, h, cx, cy, r, core, bands, markers) {
   c.font = '600 ' + font + 'px system-ui,sans-serif';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  for (const { n, l, d, a, angle, orbital } of bands) {
+  for (const { n, l, d, a, angle } of bands) {
     const label = n + 'spdf'[l];
     if (named.has(label)) continue;
     const dx = c.measureText(label).width / 2 + 3,
@@ -193,14 +202,10 @@ function shellLabels(c, w, h, cx, cy, r, core, bands, markers) {
         )
       )
         continue;
-      c.fillStyle = '#091624';
-      c.beginPath();
-      c.roundRect(x - dx, y - dy, dx * 2, dy * 2, 5);
-      c.fill();
-      c.fillStyle = familyColors[l] + 'da';
-      c.fillText(label, x, y);
+      const tag = { x, y, r: dx, halfHeight: dy, kind: 'electron', label, l, font: c.font };
+      drawLabel(c, tag);
       named.add(label);
-      placed.push({ x, y, z: 0, r: dx, kind: 'electron', orbital, label: true });
+      placed.push(tag);
       break;
     }
   }
@@ -224,6 +229,29 @@ function drawTicks(c, markers, opacity) {
     c.fill();
   }
   c.restore();
+}
+
+// Restore the selected markers over the subdued shell diagram and the
+// projected density. Keep each electron countable even on a crowded ring.
+export function highlightElectrons(c, bodies, selection, cloud) {
+  const markers = bodies.filter((p) => selection.indices.includes(p.orbital));
+  const color = familyColors[selection.l];
+  if (cloud) drawTicks(c, markers, 1);
+  for (const { x, y, r } of markers) {
+    if (!cloud) bead(c, x, y, r, color, -1);
+    c.beginPath();
+    c.arc(x, y, r + (cloud ? Math.min(2.5, r * 0.6) : Math.min(3, r * 0.12)), 0, tau);
+    c.lineWidth = Math.min(2, r * 0.55);
+    c.strokeStyle = color;
+    c.stroke();
+  }
+  const tag = bodies.find((p) => p.label === selection.label);
+  if (tag) {
+    c.font = tag.font;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    drawLabel(c, tag, true);
+  }
 }
 
 export function drawAtom(c, w, h, t, v, view = {}) {

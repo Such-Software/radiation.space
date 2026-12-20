@@ -332,7 +332,18 @@ try {
       '4s1',
     ]);
     await audit('copperLevels', true);
-    await p.keyboard.press('Escape');
+    await p.getByRole('button', { name: 'Show 2p subshell, 6 electrons' }).click();
+    const copper = p.locator('#explain[data-inspect]');
+    assert.match(await copper.innerText(), /2p\s+6e⁻\s+3 orbitals\s+Pinned/);
+    assert.equal(new URL(p.url()).searchParams.get('orbital'), '2p');
+    await audit('copperSubshell', true);
+    await p.reload();
+    assert.match(await copper.innerText(), /6e⁻/);
+    await p.click('[data-kind=electron]');
+    await p.locator('.orbitalGrid [data-orbital]').filter({ hasText: '2p' }).first().click();
+    assert.match(await copper.innerText(), /2e⁻\s+1 orbital/);
+    assert.equal(new URL(p.url()).searchParams.get('orbital'), '2p_x');
+    await p.press('#illustration', 'Escape');
     await p.click('#mass');
     await audit('copper', true);
     assert.ok(await p.locator('.nuclides .rowBand').isVisible());

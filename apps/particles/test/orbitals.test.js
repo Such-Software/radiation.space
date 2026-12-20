@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { orbitalScale, orbitals, sample } from '../src/guide/orbitals.js';
+import { configuration, orbitalScale, orbitalSelection, orbitals, sample } from '../src/guide/orbitals.js';
 
 test('every neutral orbital list conserves charge and limits each orbital to a pair', () => {
   for (let z = 1; z <= 118; z++) {
@@ -11,6 +11,74 @@ test('every neutral orbital list conserves charge and limits each orbital to a p
     );
     assert.equal(new Set(list.map((o) => o.label)).size, list.length);
     assert.ok(list.every((o) => o.l < o.n && [1, 2].includes(o.electrons)));
+  }
+});
+
+test('a subshell label selects every occupied orbital, while each marker selects one', () => {
+  for (let z = 1; z <= 118; z++) {
+    const list = orbitals(z);
+    const selected = [];
+    for (const { groups } of configuration(z).shells) {
+      groups.forEach(({ name, count }) => {
+        const sub = orbitalSelection(z, name);
+        assert.equal(sub.electrons, count);
+        assert.equal(sub.indices.length, Math.min(count, 2 * sub.l + 1));
+        for (const i of sub.indices) {
+          selected.push(i);
+          const orb = orbitalSelection(z, list[i].label);
+          assert.deepEqual(orb.indices, [i]);
+          assert.equal(orb.electrons, list[i].electrons);
+          assert.equal(orb.label.split('_')[0], name);
+        }
+      });
+    }
+    assert.deepEqual(
+      selected.sort((a, b) => a - b),
+      list.map((_, i) => i),
+    );
+  }
+  assert.equal(orbitalSelection(1, '2p'), null);
+  assert.equal(orbitalSelection(29, '3d_bad'), null);
+  assert.equal(orbitalSelection(29, '2p_x').electrons, 2);
+  assert.deepEqual(
+    ['2p', '3p', '3d'].map((s) => orbitalSelection(29, s).electrons),
+    [6, 6, 10],
+  );
+  assert.equal(orbitalSelection(26, '3d').electrons, 6);
+  assert.equal(orbitalSelection(98, '5f').electrons, 10);
+});
+
+test('subshell density sums normalized probabilities with actual occupations', () => {
+  for (const [z, name] of [
+    [7, '2p'],
+    [29, '2p'],
+    [29, '3d'],
+    [70, '4f'],
+  ]) {
+    const sub = orbitalSelection(z, name);
+    assert.equal(sub.density(1, 0, 0), 1);
+    assert.equal(sub.density(2 / 7, 3 / 7, 6 / 7), 1);
+  }
+  // The representative oxygen 2p configuration pairs x and singly fills y and z.
+  const { density } = orbitalSelection(8, '2p');
+  assert.equal(density(1, 0, 0), 1.5);
+  assert.equal(density(0, 1, 0), 0.75);
+  assert.equal(density(0, 0, -1), 0.75);
+  assert.equal(orbitalSelection(6, '2p').density(0, 0, 1), 0);
+  // A spherical quadrature checks the different angular normalizations for d and f.
+  for (const [z, name] of [
+    [26, '3d'],
+    [98, '5f'],
+  ]) {
+    const sub = orbitalSelection(z, name);
+    let average = 0;
+    for (let i = 0; i < 4096; i++) {
+      const t = (i + 0.5) / 2048 - 1,
+        r = Math.sqrt(1 - t * t),
+        a = i * Math.PI * (3 - Math.sqrt(5));
+      average += sub.density(r * Math.cos(a), r * Math.sin(a), t) / 4096;
+    }
+    assert.ok(Math.abs(average - 1) < 1e-5);
   }
 });
 test('single filling precedes pairing and neutral occupations include exceptions', () => {

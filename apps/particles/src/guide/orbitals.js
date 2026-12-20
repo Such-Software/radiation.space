@@ -167,6 +167,39 @@ const means = [
 function angularMean(orb) {
   return means[orb.l][basis[orb.l].findIndex(([, fn]) => fn === orb.angular)];
 }
+
+// A label such as 2p denotes a subshell. Only a specific spatial orbital
+// such as 2p_x has a single signed wavefunction. An s subshell is both.
+export function orbitalSelection(z, label) {
+  if (!label) return null;
+  const list = orbitals(z);
+  const index = list.findIndex((orb) => orb.label === label);
+  if (index >= 0) return { ...list[index], indices: [index] };
+  const group = configuration(z)
+    .shells.flatMap((shell) => shell.groups)
+    .find((g) => g?.name === label);
+  if (!group) return null;
+  const { l, indices, count: electrons } = group;
+  const n = list[indices[0]].n;
+  // Sum occupancy-weighted probabilities, never amplitudes. Normalize per
+  // electron for display. Equal occupation across all 2l+1 orientations
+  // gives a spherical density by the spherical harmonic addition theorem.
+  const fullSet =
+    indices.length === 2 * l + 1 && (electrons === indices.length || electrons === 2 * indices.length);
+  const terms = indices.map((i) => {
+    const orb = list[i];
+    return { angular: orb.angular, weight: orb.electrons / (electrons * angularMean(orb)) };
+  });
+  const density = fullSet
+    ? () => 1
+    : (x, y, z) => {
+        let sum = 0;
+        for (const { angular, weight } of terms) sum += weight * angular(x, y, z) ** 2;
+        return sum;
+      };
+  return { label, n, l, indices, electrons, density };
+}
+
 function camera(yaw = 0, pitch = 0) {
   return {
     ca: Math.cos(yaw + 0.58),
@@ -195,11 +228,11 @@ function integrate(u, v, cam, table, angular, steps, phase) {
     const d = v * sb + t * cb;
     const Y = angular((u * ca - d * sa) * inv, (u * sa + d * ca) * inv, (t * sb - v * cb) * inv);
     const R = density[Math.floor(radius * fit)];
-    const weight = Y * Y * Math.abs(R) * (1 + 0.92 * t);
+    const weight = (phase ? Y * Y * (1 + 0.92 * t) : Y) * Math.abs(R);
     sum += weight;
-    signed += R * Y > 0 ? weight : -weight;
+    if (phase) signed += R * Y > 0 ? weight : -weight;
   }
-  phase.sign = sum ? signed / sum : 0;
+  if (phase) phase.sign = sum ? signed / sum : 0;
   return sum * dt;
 }
 
@@ -214,18 +247,22 @@ function render(orb, yaw, pitch, size) {
   const cam = camera(yaw, pitch),
     table = radial(orb.n, orb.l);
   const field = new Float32Array(size * size),
-    phase = { sign: 0 };
-  const mean = angularMean(orb);
+    phase = orb.density ? null : { sign: 0 };
+  const mean = phase ? angularMean(orb) : 1;
+  const tint = familyColors[orb.l]
+    .slice(1)
+    .match(/../g)
+    .map((s) => parseInt(s, 16));
   const steps = size < 80 ? 32 : 64;
   for (let j = 1; j < size - 1; j++)
     for (let i = 1; i < size - 1; i++) {
       const u = (2 * i + 1) / size - 1,
         v = (2 * j + 1) / size - 1;
       const k = j * size + i;
-      const value = integrate(u, v, cam, table, orb.angular, steps, phase) / mean;
+      const value = integrate(u, v, cam, table, orb.density ?? orb.angular, steps, phase) / mean;
       if (value <= 0) continue;
       field[k] = value / (value + 2.8);
-      data[4 * k] = 127.5 * (1 + Math.tanh(phase.sign * 1.75));
+      if (phase) data[4 * k] = 127.5 * (1 + Math.tanh(phase.sign * 1.75));
     }
   for (let k = size; k < field.length - size; k++) {
     const f = field[k];
@@ -240,9 +277,9 @@ function render(orb, yaw, pitch, size) {
     const light = 0.49 + 0.57 * key,
       glint = 62 * shine + 42 * f * f + 46 * (1 - nz) + 70 * rim;
     const t = data[4 * k] / 255;
-    data[4 * k] = (255 - 224 * t) * light + glint;
-    data[4 * k + 1] = (90 + 114 * t) * light + glint;
-    data[4 * k + 2] = (60 + 195 * t) * light + glint;
+    data[4 * k] = (phase ? 255 - 224 * t : tint[0]) * light + glint;
+    data[4 * k + 1] = (phase ? 90 + 114 * t : tint[1]) * light + glint;
+    data[4 * k + 2] = (phase ? 60 + 195 * t : tint[2]) * light + glint;
     data[4 * k + 3] = 225 * f * (2 - f) + 85 * rim;
   }
   c.putImageData(image, 0, 0);
@@ -321,14 +358,12 @@ export function orbitalIcon(orb) {
 // Hover and tap use exactly the same projected density. Cache recent views
 // so pinning or returning to a marker doesn't repeat line-of-sight integration.
 const previews = new Map();
-export function drawOrbitals(c, w, h, view, selectedIndex) {
+export function drawOrbitals(c, w, h, view, orb) {
   const { atom, yaw = 0, pitch = 0, zoom = 1, panX = 0, panY = 0 } = view;
-  const list = orbitals(atom.z),
-    orb = list[selectedIndex];
-  if (!orb) return;
+  const list = orbitals(atom.z);
   const r = 0.48 * Math.min(w, h) * zoom * orbitalScale(orb, Math.max(...list.map((o) => o.n)));
   const size = Math.min(view.dragging ? 96 : 176, Math.max(112, 2 * Math.ceil(r)));
-  const key = [orb.label, yaw, pitch, size].join('/');
+  const key = [orb.label, orb.electrons, yaw, pitch, size].join('/');
   let image = previews.get(key);
   if (!image) {
     image = render(orb, yaw, pitch, size);
