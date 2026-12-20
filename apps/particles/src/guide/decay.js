@@ -1,7 +1,7 @@
 import { drawDrop, dropStage } from './drop.js';
 import { bead, glow, matterWave, particleColors as colors } from '../material.js';
 import { spheres } from './atom-gpu.js';
-import { packing } from './helium.js';
+import { packing } from './nucleus.js';
 import { decayLabel, ease, momentumArrow, reactionFlash, spotlight, wake } from './decay-effects.js';
 
 const event = 0.48;

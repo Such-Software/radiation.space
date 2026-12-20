@@ -6,9 +6,8 @@ const ball = 1.7;
 const iso = 0.7;
 const cutoff = 2.25 * ball;
 const stride = grid * grid;
-// A fixed raster lets the entire pullback reuse one shaded image.
-const pixels = 224;
-let volume, surface, context, lastCamera, lastMerge;
+// Use the smaller raster during rotation and the tour's pullback.
+let volume, surface, context, lastCamera, lastMerge, lastFocus;
 
 const same = (a, b) => a?.length === b.length && a.every((value, i) => value === b[i]);
 
@@ -89,12 +88,18 @@ function sample(data, x, y, z) {
   return (a * (1 - v) + b * v) * (1 - w) + (d * (1 - v) + e * v) * w;
 }
 
-function paint(camera, merge) {
+function paint(camera, merge, focus, pixels) {
   const { density: sum, peak, field: density, protons, spacing } = volume;
   // A single Gaussian crosses iso at one bead radius. The maximum over
   // sites therefore traces the original spheres. Add the neighbors'
   // contributions continuously until this is the summed nuclear field.
-  for (let i = 0; i < sum.length; i++) density[i] = peak[i] + merge * (sum[i] - peak[i]);
+  for (let i = 0; i < sum.length; i++)
+    density[i] =
+      focus === 'proton'
+        ? protons[i]
+        : focus === 'neutron'
+          ? sum[i] - protons[i]
+          : peak[i] + merge * (sum[i] - peak[i]);
   const [xx, xy, xz, yx, yy, yz, zx, zy, zz] = camera;
   const midpoint = (grid - 1) / 2;
   const step = 0.94;
@@ -139,7 +144,12 @@ function paint(camera, merge) {
         const lit = Math.max(0, -0.47 * screenX - 0.55 * screenY + 0.69 * facing);
         const specular = Math.max(0, -0.26 * screenX - 0.3 * screenY + 0.92 * facing) ** 18;
         const rim = (1 - facing) ** 2.4;
-        const proton = Math.min(1, sample(protons, x, y, z) / Math.max(iso, sample(sum, x, y, z)));
+        const proton =
+          focus === 'proton'
+            ? 1
+            : focus === 'neutron'
+              ? 0
+              : Math.min(1, sample(protons, x, y, z) / Math.max(iso, sample(sum, x, y, z)));
         const shade = 0.36 + 0.72 * lit;
         data[i] = (232 - 12 * proton) * shade + 42 * specular + 19 * rim;
         data[i + 1] = (211 - 111 * proton) * shade + 44 * specular + 32 * rim;
@@ -161,7 +171,7 @@ function paint(camera, merge) {
   context.putImageData(image, 0, 0);
 }
 
-export function drawNuclearDensity(c, cx, cy, r, sites, project, merge = 1) {
+export function drawNuclearDensity(c, cx, cy, r, sites, project, merge = 1, focus = null, pixels = 224) {
   if (!sites.length || !(r > 0)) return;
   const key = sites.flatMap(({ x, y, z, kind }) => [x, y, z, kind]);
   if (!same(volume?.key, key)) {
@@ -176,11 +186,15 @@ export function drawNuclearDensity(c, cx, cy, r, sites, project, merge = 1) {
   if (sites.length === 1) merge = 1;
   if (!surface) {
     surface = document.createElement('canvas');
-    surface.width = surface.height = pixels;
     context = surface.getContext('2d');
   }
-  if (merge !== lastMerge || !same(lastCamera, camera)) {
-    paint(camera, merge);
+  if (surface.width !== pixels) {
+    surface.width = surface.height = pixels;
+    lastCamera = undefined;
+  }
+  if (focus !== lastFocus || merge !== lastMerge || !same(lastCamera, camera)) {
+    paint(camera, merge, focus, pixels);
+    lastFocus = focus;
     lastMerge = merge;
     lastCamera = camera;
   }

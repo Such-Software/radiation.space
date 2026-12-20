@@ -2,16 +2,28 @@ import { shells } from '../src/guide/shells.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chartBranches, elements, isotopes, lookup, transitions } from '../src/guide/nuclides.js';
-import { packing } from '../src/guide/helium.js';
+import { packing } from '../src/guide/nucleus.js';
+import { Worker } from 'node:worker_threads';
+import { availableParallelism } from 'node:os';
+import { once } from 'node:events';
 
-test('every ground state has the selected nucleon counts', () => {
+test('every ground state preserves nucleon counts while lowering the potential or holding it fixed', async () => {
   assert.equal(elements.size, 118);
   assert.equal(isotopes.size, 3383);
-  for (const row of isotopes.values()) {
-    const sites = packing(row);
-    assert.equal(sites.length, row.a);
-    assert.equal(sites.filter((p) => p.kind === 'proton').length, row.z);
-  }
+  const stride = Math.min(6, availableParallelism());
+  const results = await Promise.all(
+    Array.from({ length: stride }, async (_, offset) => {
+      const worker = new Worker(new URL('./nucleus-catalog.js', import.meta.url), {
+        workerData: { offset, stride },
+      });
+      const [count] = await once(worker, 'message');
+      return count;
+    }),
+  );
+  assert.equal(
+    results.reduce((total, count) => total + count, 0),
+    isotopes.size,
+  );
 });
 test('default isotope, stability and time bounds', () => {
   assert.equal(elements.get(6).example.id, 'C-12');

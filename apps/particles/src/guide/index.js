@@ -4,6 +4,7 @@ import { drawDecay, decayCaption, decayDuration, decayPhase } from './decay.js';
 import { elements, isotopes, transitions, openPicker } from './nuclides.js';
 import { atomStage } from './timeline.js';
 import { ionCharge } from './helium.js';
+import { nucleusModel } from './nucleus.js';
 import { anatomy, tasks, retryHint, chargeFor, species, composition } from './investigate.js';
 import { energyBudget, scattering } from './energy.js';
 import { photoemission } from './sodium.js';
@@ -120,7 +121,48 @@ export function openIndex(current, go) {
 }
 function detail(item, v, atom) {
   const host = panel(item.title);
-  if (atom && atom.id !== 'He-4') {
+  if (atom && v === 1) {
+    $('atlasTitle').textContent = atom.id + ' nucleus';
+    const model = nucleusModel(atom);
+    const energy = (v) => v.toFixed(1).replace('-', '−');
+    const pairs = atom.a > 1;
+    const section = el('section', '', 'reading');
+    if (pairs) {
+      const readout = el('div', '', 'modelEnergy');
+      const value = (label, number) => {
+        const column = el('div');
+        column.append(el('small', label), el('strong', energy(number)));
+        return column;
+      };
+      readout.append(value('Initial', model.start), el('span', '→'), value('Relaxed', model.energy));
+      section.append(
+        el('h3', 'Model potential energy (MeV)'),
+        readout,
+        el('p', 'Nucleons attract at short range and repel up close. Protons also repel electrically.'),
+      );
+      host.append(
+        section,
+        el(
+          'p',
+          'We swap labels and adjust positions to lower this semiclassical potential. It cannot determine the quantum ground state or binding energy.',
+        ),
+      );
+    } else {
+      section.append(
+        el('h3', 'One proton'),
+        el('p', 'Hydrogen-1 has no neutrons. A single proton has no pair interaction to minimize.'),
+      );
+      host.append(section);
+    }
+    host.append(
+      el(
+        'p',
+        pairs
+          ? 'Redder regions contain proportionally more protons.'
+          : 'The density cloud represents one proton.',
+      ),
+    );
+  } else if (atom && atom.id !== 'He-4') {
     $('atlasTitle').textContent = atom.id;
     const example = elements.get(atom.z).example;
     host.append(
@@ -165,9 +207,16 @@ function detail(item, v, atom) {
   moreLink(host, 'Sources', () => {
     const list = panel('Sources');
     moreLink(list, '← ' + item.short, () => detail(item, v, atom));
-    for (const [name, url] of atom && atom.id !== 'He-4'
-      ? [['IAEA · LiveChart data', 'https://www-nds.iaea.org/relnsd/vcharthtml/api_v0_guide.html']]
-      : item.refs) {
+    const sources =
+      atom && atom.id !== 'He-4'
+        ? [['IAEA · LiveChart data', 'https://www-nds.iaea.org/relnsd/vcharthtml/api_v0_guide.html']]
+        : [...item.refs];
+    if (atom && v === 1)
+      sources.push([
+        'Horowitz et al. · Pair potential, Eqs. 1–3 and Table I',
+        'https://arxiv.org/pdf/astro-ph/0401079#page=2',
+      ]);
+    for (const [name, url] of sources) {
       const a = el('a', name);
       a.href = url;
       a.rel = 'noopener noreferrer';
@@ -226,7 +275,19 @@ export function startGuide(query) {
   let atom;
   const custom = () => atom && atom.id !== 'He-4';
   const caption = () =>
-    custom() ? ['Select an electron to inspect.', 'A = Z + N.', 'Select an orbital.'][v] : item.caption[v];
+    atom && v === 1
+      ? viewer.state.density
+        ? atom.a === 1
+          ? 'The cloud represents one proton.'
+          : 'Redder areas have proportionally more protons.'
+        : atom.a === 1
+          ? 'One proton forms this nucleus.'
+          : item.caption[v]
+      : custom()
+        ? v === 0
+          ? 'Select an electron to inspect.'
+          : 'Select an orbital.'
+        : item.caption[v];
   const moving = () => item.id === 'ion' || (item.id === 'atom' && v === 2);
   const scrub = document.querySelector('.scrub');
   let lastCharge;
@@ -234,6 +295,7 @@ export function startGuide(query) {
     answered = false;
   function introduction() {
     if (item.id === 'ion' && v === 2) return 'An ion can regain neutrality.';
+    if (atom && v === 1) return 'Protons and neutrons are nucleons.';
     if (atom && v === 2) return item.caption[v];
     return item.body;
   }
@@ -368,6 +430,7 @@ export function startGuide(query) {
       message,
       duration: decayDuration(mode),
     };
+    $('nuclearViews').hidden = true;
     for (const b of $('parts').querySelectorAll('[data-kind]')) b.disabled = true;
     $('scene').append($('explain'));
     $('challenge').hidden = true;
@@ -420,6 +483,17 @@ export function startGuide(query) {
     }
     frame = requestAnimationFrame(animate);
   }
+  for (const style of ['schematic', 'density']) {
+    $(style).onclick = () => {
+      if (!atom || v !== 1 || decay || testing) return;
+      viewer.state.density = style === 'density';
+      viewer.state.focus = null;
+      showModel();
+      $('explain').textContent = caption();
+      draw();
+      save();
+    };
+  }
   function showModel(nucleus = atom) {
     const q = item.id === 'ion' ? ionCharge(t, v) : 0;
     lastCharge = q;
@@ -428,6 +502,9 @@ export function startGuide(query) {
       : { ...composition(item.id, v), electron: 2 - q };
     counts.nucleon = counts.proton + counts.neutron;
     const core = item.id === 'atom' && v === 1;
+    $('nuclearViews').hidden = !core || testing || !!decay;
+    $('schematic').setAttribute('aria-pressed', String(!viewer.state.density));
+    $('density').setAttribute('aria-pressed', String(!!viewer.state.density));
     $('isotope').textContent = custom() ? atom.id : core ? '⁴He nucleus' : species[q];
     $('resample').hidden = core || !counts.electron;
     const action = atom && v === 0 ? 'Rotate shell diagram' : 'Resample electron positions';
@@ -461,11 +538,13 @@ export function startGuide(query) {
   let pinned = -1,
     hover = -1,
     anchor,
+    pending = -1,
     dwell;
   const canInspect = () => atom && v !== 1 && !testing && !decay;
   const inspected = () => (canInspect() ? (hover >= 0 ? hover : pinned) : -1);
   function clearInspection() {
     clearTimeout(dwell);
+    pending = -1;
     hover = pinned = -1;
     anchor = null;
     delete $('explain').dataset.inspect;
@@ -558,17 +637,17 @@ export function startGuide(query) {
       bodies = null;
     } else {
       ctx.save();
-      if (selected >= 0) ctx.globalAlpha = pinned >= 0 ? 0.22 : v === 0 ? 0.56 : 0.36;
+      if (selected >= 0) ctx.globalAlpha = v === 0 ? 0.56 : 0.36;
       bodies = item.draw(ctx, w, h, t, v, viewer.state);
       ctx.restore();
       if (selected >= 0) {
-        ctx.globalAlpha = pinned >= 0 ? 1 : 0.91;
-        drawOrbitals(ctx, w, h, viewer.state, selected, pinned >= 0);
+        ctx.globalAlpha = 0.91;
+        drawOrbitals(ctx, w, h, viewer.state, selected);
         ctx.globalAlpha = 1;
         ctx.strokeStyle = '#88ffdc';
         ctx.lineWidth = 2;
         for (const p of bodies)
-          if (!p.label && p.orbital === selected && pinned < 0) {
+          if (!p.label && p.orbital === selected) {
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.r + 3, 0, Math.PI * 2);
             ctx.stroke();
@@ -627,7 +706,7 @@ export function startGuide(query) {
           true,
         ),
         el('span', orb.electrons + 'e⁻'),
-        el('span', pinned >= 0 ? 'Angular shape' : 'Preview'),
+        el('span', pinned >= 0 ? 'Pinned' : 'Preview'),
       );
       return;
     }
@@ -718,6 +797,7 @@ export function startGuide(query) {
   }
   function leave() {
     clearTimeout(dwell);
+    pending = -1;
     anchor = null;
     if (hover < 0) return;
     hover = -1;
@@ -731,28 +811,33 @@ export function startGuide(query) {
     if (!model() || testing || e.pointerType !== 'mouse') return;
     const x = e.offsetX,
       y = e.offsetY;
-    clearTimeout(dwell);
     if (e.buttons) {
       leave();
       canvas.style.cursor = 'grabbing';
       return;
     }
-    canvas.style.cursor = pinned >= 0 || pick(x, y) ? 'pointer' : 'grab';
-    if (pinned >= 0 || viewer.state.focus || frame || t < 1 || !canInspect()) return;
-    if (near(x, y)) {
-      canvas.style.cursor = 'pointer';
+    const index = orbitalHit(x, y);
+    canvas.style.cursor = pinned >= 0 || index >= 0 || pick(x, y) ? 'pointer' : 'grab';
+    if (pinned >= 0 || !canInspect()) return;
+    if (index === pending && (index >= 0 || hover < 0)) return;
+    clearTimeout(dwell);
+    pending = index;
+    if (index === hover) {
+      if (index >= 0) anchor = { x, y };
       return;
     }
-    dwell = setTimeout(() => {
-      if ($('atlas').open || pinned >= 0) return;
-      const index = orbitalHit(x, y);
-      if (index < 0) return leave();
-      canvas.style.cursor = 'pointer';
-      anchor = { x, y };
-      if (index === hover) return;
-      hover = index;
-      draw();
-    }, 280);
+    // Dwell on a target, not on a pixel. Tiny motion within a marker
+    // shouldn't restart the timer. Briefly bridge the gap between markers.
+    dwell = setTimeout(
+      () => {
+        if ($('atlas').open || pinned >= 0 || !canInspect() || frame || t < 1 || viewer.state.focus) return;
+        if (index < 0) return leave();
+        anchor = { x, y };
+        hover = index;
+        draw();
+      },
+      index < 0 ? 100 : 70,
+    );
   });
   canvas.addEventListener('keydown', (e) => {
     if (canInspect() && e.key === 'Escape') chooseOrbital(-1);
@@ -761,13 +846,9 @@ export function startGuide(query) {
     // Pick the frontmost projected body. A drag must never change the selection.
     if (testing) return;
     if (decay) return play();
-    if (pinned >= 0) {
-      chooseOrbital(-1);
-      return;
-    }
     const candidate = hover >= 0 && near(x, y) ? hover : orbitalHit(x, y);
-    if (candidate >= 0) {
-      chooseOrbital(candidate);
+    if (candidate >= 0 || pinned >= 0) {
+      chooseOrbital(candidate === pinned ? -1 : candidate);
       return;
     }
     const hit = pick(x, y);
@@ -841,6 +922,15 @@ export function startGuide(query) {
               ][item.id === 'ion' ? ionCharge(t, v) : 0],
             }[kind]
           : caption();
+      if (atom && v === 1 && viewer.state.density && focus)
+        $('explain').textContent =
+          focus === 'proton'
+            ? 'Proton density'
+            : focus === 'neutron'
+              ? atom.a === atom.z
+                ? 'This nucleus has no neutrons.'
+                : 'Neutron density'
+              : 'Total nucleon density';
       draw();
     };
   function save(push = false) {
@@ -848,6 +938,7 @@ export function startGuide(query) {
     const params = new URLSearchParams({ lesson: item.id, v });
     if (canInspect() && pinned >= 0) params.set('orbital', orbitals(atom.z)[pinned].label);
     if (custom()) params.set('isotope', atom.id);
+    if (atom && viewer.state.density) params.set('nucleus', 'density');
     if (!poster && !push) params.set('t', t.toFixed(8));
     history[push ? 'pushState' : 'replaceState'](null, '', '?' + params);
   }
@@ -977,6 +1068,7 @@ export function startGuide(query) {
     atom =
       !film && item.id === 'atom' ? (isotopes.get(restore?.get('isotope')) ?? isotopes.get('He-4')) : null;
     viewer.state.atom = atom;
+    viewer.state.density = restore?.get('nucleus') === 'density';
     if (atom) updatePicker();
     viewer.enable(model() || (!film && item.id === 'visible'), model());
     Object.assign(viewer.state, { sample: 0, shellTurn: 0, focus: null });

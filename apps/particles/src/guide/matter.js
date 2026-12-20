@@ -38,7 +38,7 @@ export const matter = [
     variants: ['Shells', 'Nucleus', 'Cloud'],
     caption: [
       'Two electrons share the 1s orbital.',
-      'Two protons plus two neutrons.',
+      'Attraction draws nucleons together. Repulsion limits crowding.',
       'The cloud maps electron probability.',
     ],
     duration: atomDuration,

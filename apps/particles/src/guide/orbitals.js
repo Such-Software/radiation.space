@@ -318,29 +318,22 @@ export function orbitalIcon(orb) {
   return icon;
 }
 
-let focus;
-export function drawOrbitals(c, w, h, view, selectedIndex, enlarge = false) {
+// Hover and tap use exactly the same projected density. Cache recent views
+// so pinning or returning to a marker doesn't repeat line-of-sight integration.
+const previews = new Map();
+export function drawOrbitals(c, w, h, view, selectedIndex) {
   const { atom, yaw = 0, pitch = 0, zoom = 1, panX = 0, panY = 0 } = view;
   const list = orbitals(atom.z),
     orb = list[selectedIndex];
   if (!orb) return;
-  const scale = enlarge ? 0.87 : orbitalScale(orb, Math.max(...list.map((o) => o.n)));
-  const r = 0.48 * Math.min(w, h) * zoom * scale;
-  const size = Math.min(view.dragging ? 128 : enlarge ? 360 : 176, Math.max(112, 2 * Math.ceil(r)));
-  if (
-    focus?.orb !== orb ||
-    focus.enlarge !== enlarge ||
-    focus.yaw !== yaw ||
-    focus.pitch !== pitch ||
-    focus.size !== size
-  )
-    focus = {
-      orb,
-      yaw,
-      pitch,
-      size,
-      enlarge,
-      canvas: (enlarge ? angularPlot : render)(orb, yaw, pitch, size),
-    };
-  c.drawImage(focus.canvas, w / 2 + panX - r, h / 2 + panY - r, 2 * r, 2 * r);
+  const r = 0.48 * Math.min(w, h) * zoom * orbitalScale(orb, Math.max(...list.map((o) => o.n)));
+  const size = Math.min(view.dragging ? 96 : 176, Math.max(112, 2 * Math.ceil(r)));
+  const key = [orb.label, yaw, pitch, size].join('/');
+  let image = previews.get(key);
+  if (!image) {
+    image = render(orb, yaw, pitch, size);
+    if (previews.size >= 12) previews.delete(previews.keys().next().value);
+    previews.set(key, image);
+  }
+  c.drawImage(image, w / 2 + panX - r, h / 2 + panY - r, 2 * r, 2 * r);
 }

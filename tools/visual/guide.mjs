@@ -370,7 +370,29 @@ try {
       await p.locator('#illustration').press('ArrowRight');
       await audit('iron' + name, width === 390 || width === 1270);
       const image = await p.evaluate(() => document.querySelector('#illustration').toDataURL());
-      if (i === 1) continue;
+      if (i === 1) {
+        assert.equal(await p.getAttribute('#schematic', 'aria-pressed'), 'true');
+        await p.click('#density');
+        assert.equal(await p.getAttribute('#density', 'aria-pressed'), 'true');
+        assert.equal(new URL(p.url()).searchParams.get('nucleus'), 'density');
+        const density = await p.locator('#illustration').evaluate((c) => c.toDataURL());
+        assert.ok(image !== density);
+        await audit('ironDensity', width === 390 || width === 1280);
+        await p.click('[data-kind=proton]');
+        assert.equal(await p.innerText('#explain'), 'Proton density');
+        assert.ok(density !== (await p.locator('#illustration').evaluate((c) => c.toDataURL())));
+        await p.click('#schematic');
+        assert.ok(image === (await p.locator('#illustration').evaluate((c) => c.toDataURL())));
+        await p.click('#deeper');
+        assert.match(await p.innerText('#pages .reading h3'), /MeV/);
+        const energies = (await p.locator('.modelEnergy strong').allTextContents()).map((s) =>
+          Number(s.replace('−', '-')),
+        );
+        assert.ok(energies[1] < energies[0]);
+        await audit('ironPotential', width === 390 || width === 1280);
+        await p.keyboard.press('Escape');
+        continue;
+      }
       await p.click('[data-kind=electron]');
       await audit('orbitals', i === 2 && width === 390);
       await p.locator('.orbitalGrid button').filter({ hasText: '3d' }).last().click();
@@ -397,6 +419,17 @@ try {
         await p.locator('#illustration').hover({ position: { ...point, x: point.x + 2 } });
         await p.waitForTimeout(310);
         assert.equal(await info.innerText(), label);
+        if (deviceScaleFactor !== 3) {
+          const beforePin = await p.locator('#illustration').evaluate((c) => c.toDataURL());
+          await p.locator('#illustration').click({ position: point });
+          assert.ok(
+            beforePin === (await p.locator('#illustration').evaluate((c) => c.toDataURL())),
+            'Pinning must retain the preview',
+          );
+        }
+        assert.match(await info.innerText(), /Pinned/);
+        await p.locator('#illustration').click({ position: { x: 6, y: 6 } });
+        await p.waitForSelector('.shellKey');
       }
     }
     await p.goto(base + 'particles/?lesson=atom');

@@ -1,3 +1,4 @@
+import { packing } from './nucleus.js';
 import { familyColors } from './orbitals.js';
 import { drawNuclearDensity } from './nuclear-density.js';
 import { spheres, mist } from './atom-gpu.js';
@@ -161,57 +162,6 @@ function cluster(c, cx, cy, radius, project, focus, electrons = [], sites = core
   return bodies;
 }
 
-// Relax a seeded, isotropic cluster under a weak central pull. Pairwise
-// contact corrections preserve individual spheres without rows of aligned sites.
-const clusters = new Map();
-function relax(a) {
-  const sites = Array.from({ length: a }, (_, i) => {
-    const t = i * 2.399963,
-      u = 2 * ((i * 0.754877666 + 0.5) % 1) - 1;
-    const r = Math.cbrt(i) * 1.22,
-      d = r * Math.sqrt(1 - u * u);
-    return { x: d * Math.cos(t), y: d * Math.sin(t), z: r * u };
-  });
-  for (let step = 0; step < 80; step++) {
-    const pull = step < 55 ? 0.987 : 1;
-    for (const p of sites) {
-      p.x *= pull;
-      p.y *= pull;
-      p.z *= pull;
-    }
-    for (let i = 1; i < a; i++) {
-      const p = sites[i];
-      for (let j = 0; j < i; j++) {
-        const q = sites[j],
-          x = p.x - q.x,
-          y = p.y - q.y,
-          z = p.z - q.z;
-        const d = x * x + y * y + z * z;
-        if (d >= 4) continue;
-        const k = 1 / Math.sqrt(d) - 0.5;
-        p.x += x * k;
-        p.y += y * k;
-        p.z += z * k;
-        q.x -= x * k;
-        q.y -= y * k;
-        q.z -= z * k;
-      }
-    }
-  }
-  for (const key of ['x', 'y', 'z']) {
-    const mean = sites.reduce((sum, p) => sum + p[key], 0) / a;
-    for (const p of sites) p[key] -= mean;
-  }
-  return sites;
-}
-export function packing({ a, z }) {
-  if (!clusters.has(a)) clusters.set(a, relax(a));
-  return clusters.get(a).map((p, i) => ({
-    ...p,
-    kind: Math.round(((i + 1) * z) / a) > Math.round((i * z) / a) ? 'proton' : 'neutron',
-  }));
-}
-
 const helium = { id: 'He-4', a: 4, z: 2 };
 
 // One name per occupied subshell. Use empty arc space, dropping labels
@@ -289,7 +239,7 @@ export function drawAtom(c, w, h, t, v, view = {}) {
     yaw + 0.72 * (turn - 1) + (film ? 0.58 * turn : 0),
     pitch + 0.22 * Math.sin(Math.PI * turn) + (film ? 0.37 * turn : 0),
   );
-  const sites = atom.id === helium.id ? [...core] : packing(atom);
+  const sites = packing(atom);
   const extent = 1 + Math.max(...sites.map((p) => Math.hypot(p.x, p.y, p.z)));
   const scale = overviewScale(atom.z);
   // Logarithmic zoom keeps the apparent speed even across different elements.
@@ -348,6 +298,10 @@ export function drawAtom(c, w, h, t, v, view = {}) {
   }
 
   glow(c, cx, cy, size * 1.22, '#fe9059', '58');
+  if (v === 1 && view.density) {
+    drawNuclearDensity(c, cx, cy, size, sites, project, 1, focus, view.dragging ? 224 : 384);
+    return [];
+  }
   if (!film || !stage.merge || (focus && focus !== 'electron'))
     return cluster(c, cx, cy, size / extent, project, focus, markers, sites).concat(labels);
 
