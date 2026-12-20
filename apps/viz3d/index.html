@@ -168,6 +168,7 @@
     <!-- the bottom of the view: the timeline, and above it a running simulated event's chip -->
     <div id="dock">
       <div id="legrow">
+        <div id="leg-preview" role="tooltip" hidden></div>
         <div id="legend" aria-label="Populations shown"></div>
         <button
           type="button"
@@ -374,16 +375,23 @@
           </div>
           <div class="nc-details" id="now-details" hidden>
             <section class="nd-sec">
-              <h3>NOAA scales</h3>
-              <table class="nd-tab" id="nd-scales"></table>
-              <div class="nd-fc" id="nd-forecast"></div>
-            </section>
-            <section class="nd-sec">
               <h3 id="nd-meas-h">Measured, last 24 h</h3>
+              <select id="nd-choice" aria-label="Measurement to plot">
+                <option value="protons">Solar protons</option>
+                <option value="xrays">X-rays</option>
+                <option value="kp">Geomagnetic activity · Kp</option>
+                <option value="wind">Solar wind</option>
+                <option value="mag">Magnetic field · Bz</option>
+              </select>
               <div id="nd-measured"></div>
             </section>
-            <section class="nd-sec" id="nd-model-sec">
-              <h3 id="nd-model">What the model uses now</h3>
+            <details class="nd-sec">
+              <summary>NOAA scales and forecast</summary>
+              <table class="nd-tab" id="nd-scales"></table>
+              <div class="nd-fc" id="nd-forecast"></div>
+            </details>
+            <details class="nd-sec" id="nd-model-sec">
+              <summary id="nd-model">Model inputs and dose</summary>
               <ul class="nd-inputs" id="nd-inputs"></ul>
               <div class="nd-dose" id="nd-dose"></div>
               <button
@@ -428,11 +436,11 @@
                   ><input type="range" id="bz" min="-20" max="10" step="1" value="0"
                 /></label>
               </div>
-            </section>
-            <section class="nd-sec">
-              <h3>SWPC messages, last 48 h</h3>
+            </details>
+            <details class="nd-sec">
+              <summary>SWPC messages · 48 h</summary>
               <div class="nd-msgs" id="nd-msgs"></div>
-            </section>
+            </details>
             <p class="nd-src" id="nd-src">Data: NOAA SWPC, fetched by this site every 5 min.</p>
             <div class="nd-close"><button class="btn sm" id="now-close" type="button">Close ▴</button></div>
           </div>

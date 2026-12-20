@@ -307,20 +307,106 @@ export function installControls(app) {
     }
     return [...groups.values()];
   }
-  /**
-   * The legend: on the view, the names of the populations shown (not interactive); "Legend" opens
-   * the full legend, with each population's bands and fluxes, where hovering one makes it step
-   * forward and a click hides it.
-   */
+  // Keep buttons mounted across live flux updates so hover and focus stay put.
+  const legendBox = $('legend');
+  let preview = null;
+  function clearPreview() {
+    if (preview && app.emph === preview) app.emphasize(null);
+    preview = null;
+    $('leg-preview').hidden = true;
+    $('leg-preview').removeAttribute('style');
+  }
+  const brief = {
+    sw: 'A stream of charged particles flowing outward from the Sun.',
+    gcr_p: 'Fast hydrogen nuclei arriving from across the galaxy.',
+    gcr_he: 'Helium nuclei crossing the solar system from all directions.',
+    gcr_hz: 'Heavy cosmic rays, from carbon to nickel, leave dense trails of ionization.',
+    acr: 'Interstellar atoms become charged and accelerate in the outer heliosphere.',
+    jov: 'Electrons escaping Jupiter follow the solar magnetic field.',
+    sep: 'Solar storms accelerate protons along the spiral magnetic field.',
+    flare: 'Light from a solar flare reaches Earth in about eight minutes.',
+    sn: 'Neutrons fly straight from the Sun. Many decay before reaching Earth.',
+    tp: 'Protons bounce along magnetic field lines in the inner radiation belt.',
+    te: 'Earth’s magnetic field traps electrons in two radiation belts.',
+    alb: 'Cosmic rays hitting the atmosphere send neutrons back into space.',
+    gcre: 'Earth’s field deflects more incoming cosmic rays near the equator.',
+  };
+  function previewRow(e) {
+    const button = e.target.closest('.ln');
+    if (!button || app.tour || app.storm?.active || e.pointerType === 'touch') return;
+    const id = button.dataset.row;
+    if (preview && app.emph === preview && preview.ids.has(id)) return;
+    app.endHighlight?.();
+    app.emphasize([id], { dim: 0.12, strength: 1 });
+    preview = app.emph;
+    const tip = $('leg-preview');
+    tip.textContent = brief[id];
+    tip.style.borderColor = button.style.getPropertyValue('--dot');
+    tip.hidden = false;
+  }
+  // The weather feeds measure solar particles. Never substitute the galactic layer.
+  const weather = $('now-rows');
+  const feeds = {
+    speed: ['sw', brief.sw],
+    protons: ['sep', 'GOES measures energetic protons near Earth. The solar event layer shows a simulation.'],
+    xrays: ['flare', 'X-rays brighten during solar flares. Open the chart to see recent peaks.'],
+    kp: [null, 'Kp measures global magnetic disturbance on a scale from 0 to 9.'],
+    bz: [null, 'Bz is the north-south magnetic field. Negative values point south.'],
+  };
+  function weatherPreview(e) {
+    const row = e.target.closest('.nc-row');
+    const feed = feeds[row?.dataset.id];
+    if (!feed || app.tour || app.storm?.active || e.pointerType === 'touch') return;
+    const [id, description] = feed;
+    const layer = ROWS.find((r) => r.id === id);
+    if (layer && app.rowOn(layer) && (!layer.event || st.event.on)) {
+      app.endHighlight?.();
+      app.emphasize([id], { dim: 0.12, strength: 1 });
+      preview = app.emph;
+    }
+    const tip = $('leg-preview');
+    const rect = row.getBoundingClientRect();
+    const dock = $('legrow').getBoundingClientRect();
+    const scale = dock.width / $('legrow').offsetWidth;
+    if (scale) {
+      tip.style.left = (rect.right + 28 - dock.left) / scale + 'px';
+      tip.style.bottom = (dock.bottom - rect.bottom) / scale + 'px';
+    }
+    tip.textContent = description;
+    tip.style.borderColor = layer?.color || 'var(--mint)';
+    tip.hidden = false;
+  }
+  for (const type of ['pointerover', 'focusin']) weather.addEventListener(type, weatherPreview);
+  for (const type of ['pointerout', 'focusout', 'click']) weather.addEventListener(type, clearPreview, true);
+  legendBox.addEventListener('pointerover', previewRow);
+  legendBox.addEventListener('focusin', previewRow);
+  for (const type of ['pointerout', 'focusout'])
+    legendBox.addEventListener(type, (e) => {
+      const button = e.target.closest('.ln');
+      if (button && !button.contains(e.relatedTarget)) clearPreview();
+    });
+  legendBox.onclick = (e) => {
+    const button = e.target.closest('.ln');
+    if (!button) return;
+    clearPreview();
+    app.spotlight(ROWS.find((r) => r.id === button.dataset.row));
+  };
+  window.addEventListener('blur', clearPreview);
+  window.addEventListener('resize', clearPreview);
+  $('now-sheet').addEventListener('scroll', clearPreview);
   function legend() {
     const groups = legendGroups();
-    const row = groups
-      .map(
-        ({ row }) =>
-          `<span class="ln"><i style="background:${row.color}"></i>${esc(row.short || row.name)}</span>`,
-      )
-      .join('');
-    if ($('legend').innerHTML !== row) $('legend').innerHTML = row;
+    const ids = groups.map(({ row }) => row.id).join(' ');
+    if (legendBox.dataset.ids !== ids) {
+      clearPreview();
+      legendBox.dataset.ids = ids;
+      legendBox.innerHTML = groups
+        .map(
+          ({ row }) =>
+            `<button type="button" class="ln" data-row="${row.id}" style="--dot:${row.color}" aria-label="${esc(row.name)}. ${esc(brief[row.id])}"><i></i>${esc(row.short || row.name)}</button>`,
+        )
+        .join('');
+    }
     $('legrow').classList.toggle('empty', !groups.length);
     if (isPopOpen($('legpop'))) fullLegend(groups);
   }

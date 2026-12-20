@@ -128,10 +128,12 @@ export function mountDetails(rs, state) {
     load();
   }
 
+  $('nd-choice').onchange = render;
   function render() {
     const { s, now, off, c } = view();
+    $('nd-choice').hidden = !s;
     $('nd-meas-h').textContent = off ? `Measured, 24 h to ${whenText(now)}` : 'Measured, last 24 h';
-    $('nd-model').textContent = off ? 'What the model uses at this time' : 'What the model uses now';
+    $('nd-model').textContent = off ? 'Model inputs and dose then' : 'Model inputs and dose';
     if (!s) {
       if (off !== 'modeled') return;
       $('nd-scales').innerHTML = '';
@@ -201,10 +203,13 @@ export function mountDetails(rs, state) {
       const e = s.feeds[id];
       return e && e.newest ? `late, last ${utcTime(e.newest)}` : 'no data';
     };
-    const box = (k) => `<div class="nd-chart" id="nd-c-${k}"></div>`;
-    const item = (label, ok, value, t, chart = '') =>
-      `<div class="nd-m${ok ? '' : ' stale'}"><div class="nd-mh"><span>${label}</span><span class="t">${esc(t)}</span></div>` +
-      `<div class="nd-mv">${value}</div>${chart}</div>`;
+    const key = $('nd-choice').value;
+    const box = (k) => (k === key ? `<div class="nd-chart" id="nd-c-${k}"></div>` : '');
+    const item = (label, ok, value, t, chart) =>
+      !chart
+        ? ''
+        : `<div class="nd-m${ok ? '' : ' stale'}"><div class="nd-mh"><span>${label}</span><span class="t">${esc(t)}</span></div>` +
+          `<div class="nd-mv">${value}</div>${chart}</div>`;
     const kpEnd = kp ? String((+kp.t.slice(11, 13) + 3) % 24).padStart(2, '0') : '';
     const html =
       item(
@@ -255,9 +260,14 @@ export function mountDetails(rs, state) {
       CHARTS.map((k) => [k, charts[k] && charts[k].el.parentNode ? charts[k].el : null]),
     );
     el.innerHTML = html;
+    if (!['wind', 'mag'].includes(key)) el.querySelector('.nd-note')?.remove();
     for (const [k, node] of Object.entries(keep)) {
       const slot = $(`nd-c-${k}`);
       if (node && slot) slot.replaceWith(node);
+      else if (charts[k] && !slot) {
+        charts[k].chart.destroy?.();
+        delete charts[k];
+      }
     }
     loadRows(now);
     drawCharts(now);
@@ -266,18 +276,24 @@ export function mountDetails(rs, state) {
   /** The five charts, once the chart component and their rows are here. */
   function drawCharts(t1) {
     const live = !view().off;
-    if (!ser.protons && !ser.xrays && !ser.kp && !ser.wind && !ser.mag) return;
+    const key = $('nd-choice').value;
+    if (!ser[key]) {
+      const slot = $('nd-c-' + key);
+      if (slot && ser[key] === null) slot.innerHTML = '<p class="nd-none">Could not load the record.</p>';
+      return;
+    }
     rs.when('createChart', (createChart) => {
       const t0 = t1 - DAY_MS;
       const x = { type: 'time', domain: [t0, t1] };
       const make = (k, opts) => {
+        if (k !== $('nd-choice').value) return null;
         if (charts[k] && charts[k].el.isConnected) return charts[k].chart;
         // a chart whose box was replaced: let go of it (its ResizeObserver) before a new one
         charts[k]?.chart?.destroy?.();
         const slot = $(`nd-c-${k}`);
         if (!slot) return null;
         slot.innerHTML = '';
-        const chart = createChart(slot, { menu: false, zoom: false, height: 112, readout: 'auto', ...opts });
+        const chart = createChart(slot, { menu: false, zoom: false, height: 155, readout: 'auto', ...opts });
         charts[k] = { chart, el: slot };
         return chart;
       };

@@ -207,7 +207,7 @@ export function mountNow(rs) {
       dl.innerHTML = list
         .map(
           (r) =>
-            `<div class="nc-row" data-id="${r.id}"><dt>${esc(r.label)}<span class="nc-late"></span></dt>` +
+            `<div class="nc-row" data-id="${r.id}"><dt><button type="button" aria-label="Plot ${esc(r.label)}">${esc(r.label)}<span class="nc-late"></span></button></dt>` +
             `<dd><span class="v"></span><span class="u"></span></dd>` +
             `<canvas width="${SPARK_W}" height="${SPARK_H}" aria-hidden="true"></canvas></div>`,
         )
@@ -396,8 +396,22 @@ export function mountNow(rs) {
     e.stopPropagation();
     setOpen(!isOpen());
   });
+  $('now-rows').addEventListener('click', (e) => {
+    const row = e.target.closest('.nc-row[data-id]');
+    if (!row) return;
+    e.stopPropagation();
+    const key = row.dataset.id;
+    const picker = $('nd-choice');
+    picker.value = { speed: 'wind', bz: 'mag' }[key] || key;
+    if (!picker.value) picker.value = 'protons';
+    if (!isOpen()) setOpen(true);
+    else details.render();
+    picker.focus({ preventScroll: true });
+    scrollToSection('nd-meas-h');
+  });
   $('now-why').addEventListener('click', (e) => {
     e.stopPropagation();
+    $('nd-model-sec').open = true;
     setOpen(true, { at: 'nd-model' });
   });
   $('now-close').addEventListener('click', () => setOpen(false, { focus: true }));

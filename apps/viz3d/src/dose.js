@@ -6,7 +6,7 @@ import * as SR from '../../../model/index.js';
 import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
 import { showTipAt, hideTip, esc, wikiLink } from './ui.js';
 
-const { BODY, HABITATS, mmAl: mm, wallText } = SR;
+const { BODY, HABITATS, wallText } = SR;
 export { wallText };
 
 /** Dose strip summary behind `wall`: {mGy, mSv} per day (model/src/targets.js orbitDose). */
@@ -163,16 +163,21 @@ export class DosePanel {
     el.innerHTML = `
       <p class="dr-fail" id="d-fail" role="status" hidden></p>
       <div class="dctl">
-        <label class="dsel" data-tip="How long the exposure lasts at a constant rate. During a solar event, 'Whole event' gives the event-integrated dose instead.">For<select id="d-dur"></select></label>
-        <label class="dsel" data-tip="Aluminum wall of the spacecraft, as a spherical shell (Geant4 responses from 0.3 to 100 g/cm²). ISS interior: the as-built shielding distribution at a typical point inside the station, median 55 g/cm² (Koontz et al. 2005), folded direction by direction.">Wall<select id="d-wall">${WALLS.map((t) => `<option value="${t}"${t === 10 ? ' selected' : ''}>${HABITATS[t] ? wallText(t) : `${t} g/cm² Al · ${mm(t)} mm`}</option>`).join('')}</select></label>
+        <label class="dsel" data-tip="How long the exposure lasts at a constant rate. During a solar event, 'Whole event' gives the event-integrated dose instead.">For<select aria-label="Exposure duration" id="d-dur"></select></label>
+        <label class="dsel" data-tip="Aluminum wall of the spacecraft, as a spherical shell (Geant4 responses from 0.3 to 100 g/cm²). ISS interior: the as-built shielding distribution at a typical point inside the station, median 55 g/cm² (Koontz et al. 2005), folded direction by direction.">Wall<select aria-label="Wall shielding" id="d-wall">${WALLS.map((t) => `<option value="${t}"${t === 10 ? ' selected' : ''}>${HABITATS[t] ? 'ISS interior' : `${t} g/cm² Al`}</option>`).join('')}</select></label>
       </div>
+      <div id="d-compare"></div>
+      <p class="drec" id="d-rec" hidden></p>
+      <div class="dctx" id="d-ctx"></div>
+      <details class="d-extra"><summary>Particle contributions</summary>
       <div class="dleg" id="d-leg"></div>
       <div class="drows" id="d-rows"></div>
+      </details>
+      <details class="d-extra" id="d-refs"><summary>Reference doses and measurements</summary>
       <div class="dlad"><div class="dlt">People <span class="m">dose equivalent, beside everyday and regulatory references</span></div><svg id="d-hum"></svg></div>
       <div class="dlad"><div class="dlt">Chips <span class="m">total ionizing dose in silicon, beside MIL-PRF-38535 hardness levels</span></div><svg id="d-chip"></svg></div>
       <div class="dcheck" id="d-check" hidden></div>
-      <div class="dctx" id="d-ctx"></div>
-      <p class="drec" id="d-rec" hidden></p>
+      </details>
       <div class="dnote" id="d-note"></div>`;
     el.querySelector('#d-dur').onchange = (e) => {
       this.dur = e.target.value === 'event' ? 'event' : +e.target.value;
@@ -180,6 +185,9 @@ export class DosePanel {
     };
     el.querySelector('#d-ctx').onclick = (e) => {
       if (e.target.closest('#d-start') && this.onStartEvent) this.onStartEvent();
+    };
+    el.querySelector('#d-refs').ontoggle = (e) => {
+      if (e.target.open) this.render();
     };
     this.durOptions();
     el.querySelector('#d-wall').onchange = (e) => {
@@ -303,7 +311,7 @@ export class DosePanel {
         ? `<b>Solar particle event, measured:</b> the solar-proton part is the spectrum fitted to GOES at this moment${ev.measured.since ? ` (the event began ${esc(String(ev.measured.since).slice(0, 16).replace('T', ' '))} UTC)` : ''}, held at that rate for the period chosen; a real event changes within hours. Measured at Earth; elsewhere the model scales it with distance from the Sun.`
         : ev.on
           ? `<b>Solar event running:</b> the estimate holds the event’s ${ev.average ? 'average' : 'peak'} proton flux constant for the selected duration. Pick “Whole event” for the integrated solar dose.`
-          : `<b>Quiet conditions.</b> Sunlight and the ~1 keV solar wind are stopped within micrometers of a suit or hull; the dose here is from galactic cosmic rays${ev.inside ? ' and the trapped belts' : ''}. Solar particle events scale as r⁻² or steeper inside 1 AU. <button type="button" class="btn sm acc" id="d-start" data-tip="Starts the chosen reference event at the clock's time; the camera and the date stay where they are">Simulate a solar event here</button>`;
+          : `Quiet conditions <button type="button" class="btn sm acc" id="d-start" data-tip="Starts the chosen reference event at the clock's time; the camera and the date stay where they are">Simulate solar event</button>`;
     const present = CATS.filter((c) => T.some((x) => x.cats[c.k] > 1e-3 * x.perDay));
     el.querySelector('#d-leg').innerHTML = present
       .map((c) => `<span><i style="background:${c.color}"></i>${c.name}</span>`)
@@ -333,52 +341,58 @@ export class DosePanel {
     }).join('');
     const H = T.filter((x) => x.kind === 'human'),
       C = T.filter((x) => x.kind === 'chip');
-    this.ladder(
-      el.querySelector('#d-hum'),
-      [-8, 1],
-      HUMAN_REF,
-      H.map((x) => [x.perDay * d, x]),
-      fmtSv,
-      (v) => {
-        const e = Math.round(Math.log10(v));
-        return [
-          '10 nSv',
-          '100 nSv',
-          '1 µSv',
-          '10 µSv',
-          '100 µSv',
-          '1 mSv',
-          '10 mSv',
-          '100 mSv',
-          '1 Sv',
-          '10 Sv',
-        ][e + 8];
-      },
-    );
-    this.ladder(
-      el.querySelector('#d-chip'),
-      [-4, 7],
-      CHIP_REF,
-      C.map((x) => [x.perDay * d, x]),
-      (v) => fmtRad(v) + '(Si)',
-      (v) => {
-        const e = Math.round(Math.log10(v));
-        return [
-          '100 µrad',
-          '1 mrad',
-          '10 mrad',
-          '100 mrad',
-          '1 rad',
-          '10 rad',
-          '100 rad',
-          '1 krad',
-          '10 krad',
-          '100 krad',
-          '1 Mrad',
-          '10 Mrad',
-        ][e + 4];
-      },
-    );
+    el.querySelector('#d-compare').innerHTML =
+      compareDose(H, d, 'Astronaut', 'Spacewalk', fmtSv) +
+      compareDose(C, d, 'Silicon', 'Exposed', (v) => fmtRad(v) + '(Si)') +
+      (T.some((x) => x.capped) ? `<p>Shielding capped at ${SR.maxShell(SHIELD)} g/cm².</p>` : '');
+    if (el.querySelector('#d-refs').open) {
+      this.ladder(
+        el.querySelector('#d-hum'),
+        [-8, 1],
+        HUMAN_REF,
+        H.map((x) => [x.perDay * d, x]),
+        fmtSv,
+        (v) => {
+          const e = Math.round(Math.log10(v));
+          return [
+            '10 nSv',
+            '100 nSv',
+            '1 µSv',
+            '10 µSv',
+            '100 µSv',
+            '1 mSv',
+            '10 mSv',
+            '100 mSv',
+            '1 Sv',
+            '10 Sv',
+          ][e + 8];
+        },
+      );
+      this.ladder(
+        el.querySelector('#d-chip'),
+        [-4, 7],
+        CHIP_REF,
+        C.map((x) => [x.perDay * d, x]),
+        (v) => fmtRad(v) + '(Si)',
+        (v) => {
+          const e = Math.round(Math.log10(v));
+          return [
+            '100 µrad',
+            '1 mrad',
+            '10 mrad',
+            '100 mrad',
+            '1 rad',
+            '10 rad',
+            '100 rad',
+            '1 krad',
+            '10 krad',
+            '100 krad',
+            '1 Mrad',
+            '10 Mrad',
+          ][e + 4];
+        },
+      );
+    }
     // the check against measurement (the ISS: DOSIS, absorbed dose inside the station)
     const chk = el.querySelector('#d-check');
     const m = ev.place && MEASURED[ev.place];
@@ -405,7 +419,7 @@ export class DosePanel {
     rec.hidden = !why;
     rec.textContent = why ? `Not the Now value: ${why}.` : '';
     el.querySelector('#d-note').innerHTML =
-      `Accuracy: a factor of 2 to 3. <span class="meth" data-tip="${esc(METHODS)}">Method</span> · hover a bar segment or a reference for details. ${wikiLink('dose', 'Method and sources')}`;
+      `<span class="meth" data-tip="${esc(METHODS)}">Model uncertainty ×2–3</span> · ${wikiLink('dose', 'Method and sources')}`;
   }
 
   // Log ladder: references as icons (or short letters) above the axis, hover for name, value and source;
@@ -497,4 +511,27 @@ export class DosePanel {
       e.clientY,
     );
   }
+}
+
+// Each pair shares a linear scale. Human and silicon doses have different units.
+function compareDose([outer, inner], days, title, label, format) {
+  const a = outer.perDay * days,
+    b = inner.perDay * days;
+  const max = Math.max(a, b);
+  const delta = a > 0 ? 100 * (b / a - 1) : null;
+  const change =
+    delta === null
+      ? ''
+      : delta === 0
+        ? 'Equal'
+        : (Math.abs(delta) < 1
+            ? '&lt;1'
+            : delta < -99 && delta > -100
+              ? '&gt;99'
+              : Math.round(Math.abs(delta))) +
+          '% ' +
+          (delta < 0 ? 'lower' : 'higher') +
+          ' inside';
+  return `<section class="dose-pair"><div><strong>${title}</strong><span>${change}</span></div>
+ ${[a, b].map((v, i) => `<div class="dose-reading"><span>${i ? 'Inside' : label}</span><i aria-hidden="true"><i style="width:${max ? (100 * v) / max : 0}%"></i></i><b>${format(v)}</b></div>`).join('')}</section>`;
 }

@@ -298,11 +298,21 @@ export class Probe {
     this.trkChart?.destroy?.();
     this.trkChart = null;
     if (this.loc === 'earth') {
-      w.innerHTML = `<div class="ochips" id="p-orbs" role="group" aria-label="Spacecraft orbit">${ORBIT_DEFS.map((o) => `<button type="button" class="chip oc" data-k="${o.key}" aria-pressed="${o.key === this.orbit}" data-tip="<b>${o.label}</b><br>${o.info}">${o.name}</button>`).join('')}</div>
-        <div class="p-follow"><span class="m">Hover a name to find its ring.</span><button type="button" class="btn sm" id="t-follow" aria-pressed="${!!this.following}" data-tip="Chase camera on the spacecraft; the clock slows to about one to two minutes per orbit <kbd>F</kbd>">${this.following ? 'Stop following' : 'Follow'}</button></div>`;
+      w.innerHTML = `<div class="p-follow"><button type="button" class="btn" id="choose-orbit" aria-controls="p-orbs" aria-expanded="false">Change orbit ▾</button><div hidden id="orbit-wrap"><div class="ochips" id="p-orbs" role="group" aria-label="Spacecraft orbit">${ORBIT_DEFS.map((o) => `<button type="button" class="chip oc" data-k="${o.key}" aria-pressed="${o.key === this.orbit}" data-tip="<b>${o.label}</b><br>${o.info}">${o.name}</button>`).join('')}</div></div>
+        <button type="button" class="btn sm" id="t-follow" aria-pressed="${!!this.following}" data-tip="Chase camera on the spacecraft; the clock slows to about one to two minutes per orbit <kbd>F</kbd>">${this.following ? 'Stop following' : 'Follow'}</button></div>`;
+      const choose = w.querySelector('#choose-orbit');
+      const wrap = w.querySelector('#orbit-wrap');
+      choose.onclick = () => {
+        wrap.hidden = !wrap.hidden;
+        choose.setAttribute('aria-expanded', String(!wrap.hidden));
+        choose.textContent = wrap.hidden ? 'Change orbit ▾' : 'Change orbit ▴';
+        if (wrap.hidden) this.onOrbitHover?.(null);
+      };
       w.querySelector('#p-orbs').onclick = (e) => {
         const b = e.target.closest('.oc');
         if (b) {
+          choose.click();
+          choose.focus();
           this.setOrbit(b.dataset.k);
           this.onOrbitSelect && this.onOrbitSelect(b.dataset.k);
         }
