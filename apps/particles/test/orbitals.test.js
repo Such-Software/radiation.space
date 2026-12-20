@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { orbitalAt, orbitalScale, orbitals, sample } from '../src/guide/orbitals.js';
+import { orbitalScale, orbitals, sample } from '../src/guide/orbitals.js';
 
 test('every neutral orbital list conserves charge and limits each orbital to a pair', () => {
   for (let z = 1; z <= 118; z++) {
@@ -52,24 +52,8 @@ test('resampling preserves the radial phase reversals of s states', () => {
   }
 });
 
-test('projected orbital picking follows the camera and ignores stochastic samples', () => {
-  const view = { atom: { z: 8 }, sample: 0 };
-  assert.equal(orbitalAt(0, 0, 400, 400, view), -1);
+test('the outer shell fills the sampling radius while inner shells stay smaller', () => {
   const oxygen = orbitals(8);
   assert.equal(orbitalScale(oxygen[0], 2), 1.6 / 2.6);
   assert.equal(orbitalScale(oxygen.at(-1), 2), 1);
-  for (let x = 292; x <= 352; x += 3) {
-    const selected = orbitalAt(x, 164, 400, 400, view);
-    assert.equal(oxygen[selected].label, '2p_x');
-    assert.equal(
-      orbitalAt(200 + (x - 200) * 1.5 + 12, 200 - 36 * 1.5 - 7, 400, 400, {
-        ...view,
-        zoom: 1.5,
-        panX: 12,
-        panY: -7,
-        sample: 18,
-      }),
-      selected,
-    );
-  }
 });

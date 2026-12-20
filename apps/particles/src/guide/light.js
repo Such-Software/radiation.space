@@ -291,6 +291,7 @@ const levels = figure(({ c, w, h, label, line, glow, charge, free, photon }, t, 
     label(text, 0.8 * w, y(e) - 0.056 * h, color);
   }
   label('13.6 eV', 0.2 * w, y(13.6) - 0.056 * h, mint);
+  label('10.2 eV', 0.2 * w, y(10.2) - 0.056 * h, blue);
   const end = v === 2 ? [0.92 * w, y(0)] : start;
   photon([0.08 * w, y(0)], end, 0.12 + 0.88 * clamp(t / (v === 2 ? 0.82 : 0.38)), violet);
   label(energy + ' eV', 0.2 * w, y(0) - 0.105 * h, violet);
@@ -437,15 +438,15 @@ export const light = [
     id: 'photon',
     title: 'What is a photon?',
     short: 'Photons',
-    body: 'A photon is one packet of light. A shorter wavelength means more energy per photon.',
+    body: 'A photon is a packet of light. The curve shows the electric field.',
     detail:
       'From radio waves to gamma rays, light carries electromagnetic energy. The curve shows its electric field. Every color travels straight ahead at the same speed in a vacuum. We measure wavelength, the distance between peaks, in nanometers (nm) and photon energy in electron volts (eV).',
     refs: [lightAndMatter, photoelectric],
     variants: ['Red', 'Green', 'Blue'],
     caption: [
-      'Four red waves fit across this distance.',
-      'Five green waves fit across the same distance.',
-      'Six blue waves fit across the same distance.',
+      'Wavelength is the distance between peaks.',
+      'Five green cycles fit where four red ones fit.',
+      'Shorter waves mean more energy per photon.',
     ],
     describe: (v) => wavelengths[v] + ' nm, ' + photonEnergy[v],
     before: (t, v) => t < 0.25 && 'Count the waves over the same distance.',
@@ -455,7 +456,7 @@ export const light = [
     id: 'infrared',
     title: 'Infrared vibrations',
     short: 'Infrared',
-    body: 'A carbon dioxide molecule can absorb an infrared photon when its energy matches a vibration.',
+    body: 'Carbon dioxide absorbs infrared light at energies matching its vibrations.',
     detail:
       'Dashed circles show resting positions. At wavelengths near 15 micrometers (µm), the molecule can bend. Near 4.26 µm, one bond stretches while the other shortens. Both motions shift the distribution of electric charge, which lets the light drive the vibration. We exaggerate the motion.',
     refs: [
@@ -469,7 +470,7 @@ export const light = [
       ],
     ],
     variants: ['Bend', 'Stretch'],
-    caption: ['The two bonds change angle.', 'One bond lengthens as the other shortens.'],
+    caption: ['The angle changes as the molecule bends.', 'One bond lengthens as the other shortens.'],
     describe: (v) => (v ? '4.26 μm' : '15 μm'),
     before: (t) => t < 0.27 && 'The photon approaches a straight molecule.',
     draw: vibration,
@@ -478,7 +479,7 @@ export const light = [
     id: 'visible',
     title: 'The photoelectric effect',
     short: 'Visible light',
-    body: 'Can light free an electron from sodium? Drag to rotate.',
+    body: 'Here an electron needs 2.46 eV to escape sodium.',
     detail:
       'The work function is the minimum energy an electron needs to escape. We use 2.46 eV for sodium. Actual surfaces vary. We show possible outcomes of single photons. The spheres mark sites in a room-temperature crystal. Their sizes and the waves are illustrative.',
     refs: [
@@ -489,12 +490,12 @@ export const light = [
         'https://www.winter.group.shef.ac.uk/webelements/sodium/crystal_structure.html',
       ],
     ],
-    variants: ['Red', 'More red', 'Blue', 'Unit cell'],
+    variants: ['Red', 'Brighter red', 'Blue', 'Unit cell'],
     caption: [
       'Red photons lack enough energy.',
-      'More photons, same energy per photon.',
+      'Each red photon still carries too little energy.',
       'Blue light can eject an electron.',
-      'Eight corners surround one central atom.',
+      'Eight corner sites surround one central sodium atom.',
     ],
     describe: (v) =>
       v === 3
@@ -502,13 +503,21 @@ export const light = [
         : photonEnergy[v === 2 ? 2 : 0] +
           ' per photon, sodium threshold 2.46 eV. ' +
           (v === 2 ? 'Maximum electron kinetic energy 0.36 eV.' : 'No electron escapes.'),
+    before: (t, v) =>
+      t < 0.35 &&
+      [
+        'Compare one photon with the escape energy.',
+        'Does each photon carry more energy?',
+        'Can this photon free an electron?',
+        'Look between the eight corners.',
+      ][v],
     draw: sodium,
   },
   {
     id: 'ultraviolet',
     title: 'Ultraviolet light',
     short: 'Ultraviolet',
-    body: 'Ultraviolet light can excite an electron in hydrogen or free it.',
+    body: 'Height shows energy. Hydrogen’s ground-state electron needs 13.6 eV to escape.',
     detail:
       'Height represents energy. Starting at the lowest level, hydrogen can absorb 10.2 eV to reach its first excited state. Ionization takes about 13.6 eV. A 4 eV photon cannot do either here. Other targets differ. In DNA, ultraviolet excitation can link neighboring bases without first removing an electron.',
     refs: [
@@ -520,11 +529,11 @@ export const light = [
     ],
     variants: ['10.2 eV', '15 eV', '4 eV'],
     caption: [
-      'The excited electron stays bound.',
+      'The electron rises one level and stays bound.',
       'The electron escapes, leaving a positive ion.',
-      'This photon passes through.',
+      '4 eV cannot reach the first excited level.',
     ],
-    before: (t, v) => t < 0.38 && 'Can the photon reach the free level?',
+    before: (t, v) => t < 0.38 && 'Which energy level can this photon reach?',
     describe: (v) => describeBudget('ultraviolet', v),
     draw: withBudget('ultraviolet', levels, 0.38),
   },
@@ -532,7 +541,7 @@ export const light = [
     id: 'xray-gamma',
     title: 'X-rays and gamma rays',
     short: 'X-rays',
-    body: 'Both are photons. Their names often tell us where they came from.',
+    body: 'Both are photons. Look for the source of each flash.',
     detail:
       'An electron filling an inner vacancy can emit a characteristic X-ray. A fast electron deflected near a nucleus can emit an X-ray too. A nucleus can emit a gamma ray. At equal energy, both photons have the same chances of interacting in a given material. Only selected electrons appear here.',
     refs: [
@@ -561,7 +570,7 @@ export const light = [
     id: 'interactions',
     title: 'Photon interactions',
     short: 'Interactions',
-    body: 'An energetic photon can eject an electron, scatter or create two particles.',
+    body: 'Follow the energy of one photon through three possible interactions.',
     detail:
       'One photon carries 2,000 keV. Absorption leaves a silicon inner vacancy. We neglect recoil here. Compton scattering shares energy with a free electron initially at rest. Pair production requires just over 1,022 keV. Motion includes silicon recoil. Only the Compton angles are calculated.',
     refs: [0, 1, 2, 3, 4, 5, 6].map((i) => [photonSources[i].title, photonSources[i].url]),
@@ -569,7 +578,7 @@ export const light = [
     caption: [
       'Photoelectric absorption ejects a bound electron.',
       'Compton scattering leaves the photon with less energy.',
-      'Pair production creates an electron and its antiparticle, a positron.',
+      'The photon becomes an electron and a positron.',
     ],
     before: (t) => t < 0.37 && 'Follow the same incoming energy.',
     describe: (v) => describeBudget('interactions', v),

@@ -130,7 +130,7 @@ const identity = diagram(({ c, w, h, s, label }, t, v) => {
   if (v !== 2) {
     const probe = (u) => x + 0.27 * w * separation(z, u);
     const at = probe(t);
-    label('Test charge', 0.75 * w, h * 0.33, gold);
+    label('Positive test charge', 0.75 * w, h * 0.33, gold);
     line(c, probe(0), y, 0.95 * w, y, gold + '66', 1.4 * s);
     line(c, probe(0), y, at, y, gold, 2 * s);
     for (let i = 0; i <= 5 * t; i++) disk(c, probe(i / 5), y, 2.5 * s, ivory);
@@ -465,9 +465,9 @@ export const ions = [
     id: 'protons',
     title: 'What is a proton?',
     short: 'Protons',
-    body: 'A proton is a particle with one positive charge. Every atomic nucleus contains protons.',
+    body: 'Each proton adds one positive charge to a nucleus.',
     detail:
-      'The gold test charge starts at rest, equally far from each fixed nucleus. Dots mark equal time steps. Two protons give twice the initial push. Neutrons add mass without changing the charge. Iron-56 has 56 protons and neutrons in all, grouped here in fives.',
+      'Arrows show the electric field. The test charge starts at rest, equally far from each fixed nucleus. Dots mark equal time steps. Two protons double the initial push. Neutrons add mass without changing charge. Iron-56’s protons and neutrons appear in groups of five.',
     refs: [
       ['DOE nuclei', 'https://www.energy.gov/science/doe-explainsnuclei'],
       [
@@ -480,17 +480,20 @@ export const ions = [
     ],
     variants: ['Proton', 'Alpha', 'Iron-56'],
     caption: [
-      'One proton repels the positive test charge.',
+      'Like charges repel. The test charge moves away.',
       'The alpha particle gives twice the initial push.',
       'Count 26 protons and 30 neutrons.',
     ],
+    before: (t, v) =>
+      t < 0.32 &&
+      (v === 2 ? 'How many particles make up iron-56?' : 'Watch the gold test charge start from rest.'),
     draw: identity,
   },
   {
     id: 'beams',
     title: 'How to make a beam',
     short: 'Beams',
-    body: 'Accelerators use electric fields to speed up particles and magnets to steer them.',
+    body: 'Electric fields can speed up charged particles. Magnets can steer them.',
     detail:
       'An ion source can supply protons by removing one electron from each hydrogen-1 atom. For an alpha beam, it strips both electrons from each helium-4 atom. Timed electric fields push the particles forward. Dots mark equal time steps. Crosses mark a magnetic field pointing into the screen.',
     refs: [
@@ -498,19 +501,21 @@ export const ions = [
       ['NIST helium', 'https://physics.nist.gov/PhysRefData/Handbook/Tables/heliumtable1.htm'],
       ['Brookhaven ion beams', 'https://www.bnl.gov/nsrl/userguide/beam-ion-species-and-energies.php'],
     ],
-    variants: ['Source', 'Boost', 'Steer'],
+    variants: ['Source', 'Accelerate', 'Steer'],
     caption: [
-      'Remove one electron for protons, two for alphas.',
-      'Equal time steps cover more distance.',
+      'Strip the electrons to make positive ions.',
+      'Wider dot spacing means higher speed.',
       'The path bends. Dot spacing stays constant.',
     ],
+    before: (t, v) =>
+      t < 0.33 && (v ? 'Dots mark equal time steps.' : 'Start with neutral hydrogen and helium.'),
     draw: accelerator,
   },
   {
     id: 'alpha-sources',
     title: 'Inside an alpha source',
     short: 'Alpha decay',
-    body: 'A nucleus in a solid source can emit an alpha particle, changing the element.',
+    body: 'An alpha particle carries away two protons and two neutrons.',
     detail:
       'A sealed source holds radioactive material in a capsule or binds it into a solid. We zoom in on one decay. The alpha carries away two protons and two neutrons. The remaining nucleus recoils. Each isotope has its own decay rate.',
     refs: [
@@ -524,25 +529,25 @@ export const ions = [
     ],
     variants: ['Am-241', 'Th-232', 'Po-210'],
     caption: decays.map(([parent, daughter]) => parent + ' becomes ' + daughter.toLowerCase() + '.'),
-    before: (t) => t <= 0.23 && 'Count the protons and neutrons before decay.',
+    before: (t) => t <= 0.23 && 'Watch the counts change as the alpha escapes.',
     draw: decay,
   },
   {
     id: 'stopping',
     title: 'Where the energy goes',
     short: 'Stopping',
-    body: 'A proton loses energy as it knocks electrons loose.',
+    body: 'A moving proton transfers energy to electrons along its path.',
     detail:
       'A slowing proton generally leaves more energy per unit distance near the end of its path. Across a beam of similar protons this produces a dose maximum called the Bragg peak. The dashed line shows the other beam energy. Both curves are schematic.',
     refs: [
       ['Brookhaven Bragg curves', 'https://www.bnl.gov/nsrl/userguide/bragg-curves-and-peaks.php'],
       ['NIST stopping powers', 'https://physics.nist.gov/PhysRefData/Star/Text/intro.html'],
     ],
-    variants: ['One atom', 'Lower energy', 'More energy'],
+    variants: ['One atom', 'Lower energy', 'Higher energy'],
     caption: [
       'The departing electron leaves a positive ion behind.',
-      'Dose peaks near the track’s end.',
-      'More energy moves the peak deeper.',
+      'The Bragg peak marks the highest dose.',
+      'More starting energy moves the peak deeper.',
     ],
     before: (t, v) =>
       v
@@ -554,7 +559,7 @@ export const ions = [
     id: 'fragments',
     title: 'When nuclei collide',
     short: 'Fragments',
-    body: 'Fast ions can ionize aluminum or break apart in nuclear collisions.',
+    body: 'A fast iron nucleus can ionize aluminum and sometimes break apart.',
     detail:
       'At the same high speed in aluminum, alphas ionize more densely than protons. Bare iron nuclei leave even denser tracks. In one possible collision, iron-56 loses one proton and one neutron, leaving manganese-54. Angles and track densities are illustrative.',
     refs: [
@@ -567,8 +572,8 @@ export const ions = [
     ],
     variants: ['Breakup', 'Pass', 'Compare'],
     caption: [
-      'A proton and a neutron separate from iron.',
-      'Iron can also pass intact while knocking electrons loose.',
+      'Iron loses a proton and a neutron, leaving manganese.',
+      'Iron knocks electrons loose and stays intact.',
       'Greater charge leaves denser ionization at the same speed.',
     ],
     before: (t, v) => v !== 2 && t <= 0.42 && 'Will the iron nucleus stay intact?',

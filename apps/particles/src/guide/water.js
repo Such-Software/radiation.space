@@ -175,13 +175,13 @@ export const water = {
   id: 'water',
   title: 'Energy loss in water',
   short: 'Water',
-  body: 'At similar speeds, which nucleus loses the most energy per micrometer?',
+  body: 'Compare how much energy each beam loses over one micrometer.',
   variants: ['Proton', 'Alpha', 'Iron-56'],
   position: () => 0.5,
   caption: [
-    'Move the slider to change beam energy.',
+    'Each chart step means ten times the energy loss.',
     'Alphas lose about four times as much as protons.',
-    'Iron transfers the most energy to electrons.',
+    'Iron’s greater charge produces the largest loss here.',
   ],
   detail:
     'We match kinetic energy per nucleon (proton or neutron). Geant4 calculates mean loss to electrons per micrometer at that energy. Each chart tick multiplies loss by ten. The paths are schematic. Electrons can carry energy away, so this does not measure dose.',

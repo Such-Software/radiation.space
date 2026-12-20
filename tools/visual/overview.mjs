@@ -1,4 +1,5 @@
 import { launch, serveSite } from './browser.mjs';
+import { FIXTURE_NOW } from './views.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -35,7 +36,8 @@ try {
     p.setDefaultTimeout(20000);
     const shot = (name) => p.screenshot({ path: out + '/' + width + '-' + name + '.png', scale: 'css' });
     try {
-      await p.goto(base + '?v=2&f=iss&shot=1', { timeout: 25000 });
+      if (!rev) await p.clock.setFixedTime(new Date(FIXTURE_NOW));
+      await p.goto(base + '?v=2&shot=1', { timeout: 25000 });
       if (rev)
         assert.ok(
           await p.evaluate(
@@ -53,6 +55,11 @@ try {
         await p.locator('#legend [data-row=tp]').blur();
         await p.mouse.move(width / 2, height / 2);
         await p.waitForSelector('#leg-preview', { state: 'hidden' });
+        await p.click('#legend [data-row=sw]');
+        await p.mouse.move(width / 2, height / 2);
+        await p.waitForFunction(() => parseFloat(document.getElementById('scale').textContent) > 35);
+        await p.click('#c-ok');
+        await p.waitForFunction(() => parseFloat(document.getElementById('scale').textContent) === 30);
         await p.click('#legend [data-row=gcr_p]');
         await p.click('#c-ok');
       }
@@ -68,11 +75,24 @@ try {
       for (const feed of ['mag', 'kp', 'xrays', 'wind']) {
         await p.selectOption('#nd-choice', feed);
         await p.waitForSelector('#nd-c-' + feed + ' canvas');
+        await p.mouse.move(width / 2, height / 2);
+        const key = p.locator('#field-key');
+        assert.equal(await key.isVisible(), ['wind', 'mag'].includes(feed));
+        if (feed === 'wind') assert.equal(await key.getAttribute('data-direction'), 'wind');
+        if (feed === 'mag') {
+          const direction = await key.getAttribute('data-direction');
+          if (!rev) assert.equal(direction, 'south');
+          else assert.match(direction, /^(north|south|zero|missing)$/);
+          await shot('magnetic');
+        }
         assert.equal(await p.locator('.nd-chart').count(), 1);
       }
       await p.waitForSelector('#nd-c-wind canvas');
+      if (!phone)
+        await p.waitForFunction(() => parseFloat(document.getElementById('scale').textContent) > 35);
       await shot('weather');
       await p.click('#now-close');
+      assert.equal(await p.isVisible('#field-key'), false);
       await p.goto(base + '?v=2&f=iss&u=dose&shot=1', { timeout: 25000 });
       await p.waitForSelector('.dose-reading');
       await p.waitForTimeout(350);

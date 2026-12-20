@@ -135,6 +135,7 @@ export function mountDetails(rs, state) {
     $('nd-meas-h').textContent = off ? `Measured, 24 h to ${whenText(now)}` : 'Measured, last 24 h';
     $('nd-model').textContent = off ? 'Model inputs and dose then' : 'Model inputs and dose';
     if (!s) {
+      rs.emit('weather-field', null);
       if (off !== 'modeled') return;
       $('nd-scales').innerHTML = '';
       $('nd-forecast').innerHTML = '';
@@ -204,6 +205,7 @@ export function mountDetails(rs, state) {
       return e && e.newest ? `late, last ${utcTime(e.newest)}` : 'no data';
     };
     const key = $('nd-choice').value;
+    if (state.sheet || state.open) rs.emit('weather-field', { key, bz: m?.bz });
     const box = (k) => (k === key ? `<div class="nd-chart" id="nd-c-${k}"></div>` : '');
     const item = (label, ok, value, t, chart) =>
       !chart

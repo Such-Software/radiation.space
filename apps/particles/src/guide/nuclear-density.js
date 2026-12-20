@@ -110,13 +110,16 @@ function paint(camera, merge) {
       const x0 = midpoint + xx * u + xy * v;
       const y0 = midpoint + yx * u + yy * v;
       const z0 = midpoint + zx * u + zy * v;
-      let prior = 0;
+      let prior = 0,
+        haze = 0;
+      const i = 4 * (row * pixels + col);
       for (let depth = edge; depth > -edge; depth -= step) {
         let x = x0 + xz * depth,
           y = y0 + yz * depth,
           z = z0 + zz * depth;
         const densityHere = sample(density, x, y, z);
         if (densityHere < iso) {
+          haze = Math.max(haze, densityHere);
           prior = densityHere;
           continue;
         }
@@ -138,12 +141,20 @@ function paint(camera, merge) {
         const rim = (1 - facing) ** 2.4;
         const proton = Math.min(1, sample(protons, x, y, z) / Math.max(iso, sample(sum, x, y, z)));
         const shade = 0.36 + 0.72 * lit;
-        const i = 4 * (row * pixels + col);
         data[i] = (232 - 12 * proton) * shade + 42 * specular + 19 * rim;
         data[i + 1] = (211 - 111 * proton) * shade + 44 * specular + 32 * rim;
         data[i + 2] = (169 - 89 * proton) * shade + 48 * specular + 63 * rim;
-        data[i + 3] = Math.min(255, 155 + facing * 400);
+        data[i + 3] = Math.min(255, 155 + facing * 400 - merge * rim * 50);
         break;
+      }
+      // Let the diffuse nuclear surface fade into its own Gaussian tails.
+      // Use the peak along this sight line, so the halo follows the shape
+      // on rotation and does not duplicate the rendered density inside.
+      if (!data[i + 3] && haze && merge) {
+        data[i] = 255;
+        data[i + 1] = 174;
+        data[i + 2] = 122;
+        data[i + 3] = 88 * merge * (haze / iso) ** 2;
       }
     }
   }

@@ -195,48 +195,12 @@ function integrate(u, v, cam, table, angular, steps, phase) {
     const d = v * sb + t * cb;
     const Y = angular((u * ca - d * sa) * inv, (u * sa + d * ca) * inv, (t * sb - v * cb) * inv);
     const R = density[Math.floor(radius * fit)];
-    const weight = Y * Y * Math.abs(R) * (phase ? 1 + 0.92 * t : 1);
+    const weight = Y * Y * Math.abs(R) * (1 + 0.92 * t);
     sum += weight;
-    if (phase) signed += R * Y > 0 ? weight : -weight;
+    signed += R * Y > 0 ? weight : -weight;
   }
-  if (phase) phase.sign = sum ? signed / sum : 0;
+  phase.sign = sum ? signed / sum : 0;
   return sum * dt;
-}
-
-// Pure density picking: no dependence on random seeds, animation frame,
-// which orbital is highlighted, or which particles are in front.
-export function orbitalAt(x, y, w, h, view) {
-  const { atom, yaw, pitch, zoom = 1, panX = 0, panY = 0 } = view;
-  const list = orbitals(atom.z);
-  const outer = Math.max(...list.map((o) => o.n));
-  const cam = camera(yaw, pitch);
-  const radius = 0.48 * Math.min(w, h) * zoom;
-  const u = (x - w / 2 - panX) / radius,
-    v = (y - h / 2 - panY) / radius;
-  let best = 0.36,
-    index = -1;
-  for (const [i, orb] of list.entries()) {
-    const scale = orbitalScale(orb, outer);
-    if (u * u + v * v >= scale * scale) continue;
-    // Smooth over the pointer neighborhood so tight radial nodes
-    // and competing inner shells do not create pixel-wide hover bands.
-    const table = radial(orb.n, orb.l);
-    const delta = Math.min(0.05, 8 / radius);
-    let density = 0;
-    for (let a = -1; a <= 1; a++)
-      for (let b = -1; b <= 1; b++) {
-        const weight = ((a === 0 ? 2 : 1) * (b === 0 ? 2 : 1)) / 16;
-        density +=
-          weight *
-          integrate((u + a * delta) / scale, (v + b * delta) / scale, cam, table, orb.angular, 64, null);
-      }
-    const score = (density * orb.electrons) / (scale * scale * angularMean(orb));
-    if (score > best) {
-      best = score;
-      index = i;
-    }
-  }
-  return index;
 }
 
 // Map column density to translucent color. Light the gradient of the

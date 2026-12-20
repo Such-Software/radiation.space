@@ -1,5 +1,6 @@
 import { launch, serveSite } from './browser.mjs';
-import { tasks } from '../../apps/particles/src/guide/investigate.js';
+import { shells } from '../../apps/particles/src/guide/shells.js';
+import { tasks, retryHint } from '../../apps/particles/src/guide/investigate.js';
 import { lessons } from '../../apps/particles/src/guide/index.js';
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -154,13 +155,35 @@ try {
       }
       const [, answer, why] = tasks[l.id];
       await p.evaluate(() => document.querySelector('#challenge').click());
+      assert.equal(await p.locator('#variants [aria-pressed=true]').count(), 0);
+      assert.equal(await p.locator('.choices #definition + #variants + #explain').count(), 1);
+      if (l.id !== 'atom') {
+        await p.evaluate(() => {
+          document.querySelector('#run').click();
+          document.querySelector('#time').dispatchEvent(new Event('input'));
+        });
+        assert.equal(await p.getAttribute('#challenge', 'aria-pressed'), 'true');
+        assert.equal(await p.locator('#variants [aria-pressed=true]').count(), 0);
+      }
       for (const k of [...l.variants.keys()]) {
+        if (await p.locator('#variants button').nth(k).isHidden()) {
+          assert.ok((l.id === 'visible' && k === 3) || (l.id === 'fragments' && k === 2));
+          continue;
+        }
         await p.evaluate((k) => document.querySelector('#variants').children[k].click(), k);
         assert.equal(await p.getAttribute('#explain', 'data-result'), k === answer ? 'correct' : 'retry');
         if (k === answer) assert.ok((await p.innerText('#explain')).includes(why));
-        await audit(l.id + 'Challenge' + k);
+        else assert.ok((await p.innerText('#explain')).includes(retryHint(l.id, k)));
+        assert.equal(await p.locator('#variants [aria-pressed=true]').count(), 1);
+        await audit(l.id + 'Challenge' + k, l.id === 'atom' && [390, 1280].includes(width));
+      }
+      if (l.id === 'spectrum' || l.id === 'silicon') {
+        await p.locator('#time').press('Home');
+        assert.equal(await p.locator('#variants [aria-pressed=true]').count(), 0);
+        assert.equal(await p.innerText('#explain'), 'Choose an answer.');
       }
       await p.evaluate(() => document.querySelector('#challenge').click());
+      assert.equal(await p.getAttribute('#challenge', 'aria-label'), 'Quiz completed');
       await p.evaluate(() => document.querySelector('#deeper').click());
       await audit(l.id + 'Detail', l.id === 'atom');
       await p.evaluate(() => document.querySelector('#pages button').click());
@@ -290,7 +313,14 @@ try {
     await p.goto(base + 'particles/?lesson=atom&isotope=Cu-63');
     assert.equal(await p.innerText('.shellKey > span:first-child'), 'Shells 2·8·18·1');
     assert.deepEqual(await p.locator('.familyBadge').allTextContents(), ['s7', 'p12', 'd10']);
-    await audit('copperBalls', true);
+    await audit('copperShells', true);
+    if (width === 844) assert.ok((await p.locator('#illustration').boundingBox()).height >= 230);
+    await p.click('#challenge');
+    await p.locator('#variants button').last().click();
+    assert.equal(await p.getAttribute('#explain', 'data-result'), 'correct');
+    await p.click('#challenge');
+    assert.match(await p.innerText('#mass'), /Cu-63/);
+    await p.locator('#variants button').first().click();
     await p.click('[data-kind=electron]');
     assert.deepEqual(await p.locator('.shellTitle .familyBadge').allTextContents(), [
       '1s2',
@@ -333,7 +363,7 @@ try {
     }
     await p.goto(base + 'particles/?lesson=atom&isotope=Fe-56');
     await p.waitForSelector('#element');
-    for (const [i, name] of ['Balls', 'Nucleus', 'Cloud'].entries()) {
+    for (const [i, name] of ['Shells', 'Nucleus', 'Cloud'].entries()) {
       const button = p.locator('#variants button').nth(i);
       assert.equal(await button.innerText(), name);
       await button.click();
@@ -350,7 +380,14 @@ try {
       await p.press('#illustration', 'Escape');
       if (i === 2) {
         const box = await p.locator('#illustration').boundingBox();
-        const point = { x: box.width / 2 + Math.min(box.width, box.height) * 0.13, y: box.height / 2 };
+        const r = Math.min(box.width, box.height) * 0.48;
+        await p
+          .locator('#illustration')
+          .hover({ position: { x: box.width / 2 + r * 0.13, y: box.height / 2 } });
+        await p.waitForTimeout(330);
+        assert.equal(await p.locator('#explain[data-inspect]').count(), 0);
+        const marker = shells(26, 0).markers[0];
+        const point = { x: box.width / 2 + marker.x * r, y: box.height / 2 + marker.y * r };
         if (deviceScaleFactor === 3) await p.locator('#illustration').tap({ position: point });
         else await p.locator('#illustration').hover({ position: point });
         const info = p.locator('#explain[data-inspect]');

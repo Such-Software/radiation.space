@@ -40,14 +40,29 @@ export function installRenderer(app) {
   controls.dampingFactor = 0.08;
   // OrbitControls applies wheel deltas in one step. Integrate them in log distance
   // instead, while leaving touch pinch directly coupled to finger separation.
-  let zoom = 0;
+  let zoom = 0,
+    weatherHome = null;
+  // Use the wheel's damping for a temporary wider shot. Any camera input or
+  // flight relinquishes the saved distance, so closing a chart never fights it.
+  app.frameWeather = (distance) => {
+    const here = camera.position.length();
+    if (distance && distance > here && !zoom) {
+      weatherHome = here;
+      zoom = Math.log(distance / here);
+    } else if (!distance && weatherHome) {
+      zoom = Math.log(weatherHome / here);
+      weatherHome = null;
+    }
+  };
   app.cancelZoom = () => {
     zoom = 0;
+    weatherHome = null;
   };
   canvas.addEventListener(
     'wheel',
     (event) => {
       app.interruptFlight();
+      if (weatherHome) app.cancelZoom();
       if (!controls.enabled || !controls.enableZoom) return;
       event.preventDefault();
       event.stopImmediatePropagation();

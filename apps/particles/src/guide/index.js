@@ -1,10 +1,10 @@
 import { decayEnergy, energyCaption } from './decay-energy.js';
-import { configuration, familyColors, orbitals, orbitalAt, drawOrbitals, orbitalIcon } from './orbitals.js';
+import { configuration, familyColors, orbitals, drawOrbitals, orbitalIcon } from './orbitals.js';
 import { drawDecay, decayCaption, decayDuration, decayPhase } from './decay.js';
 import { elements, isotopes, transitions, openPicker } from './nuclides.js';
 import { atomStage } from './timeline.js';
 import { ionCharge } from './helium.js';
-import { anatomy, tasks, chargeFor, species, composition } from './investigate.js';
+import { anatomy, tasks, retryHint, chargeFor, species, composition } from './investigate.js';
 import { energyBudget, scattering } from './energy.js';
 import { photoemission } from './sodium.js';
 import { wafer, probePosition } from './wafer.js';
@@ -234,21 +234,42 @@ export function startGuide(query) {
     answered = false;
   function introduction() {
     if (item.id === 'ion' && v === 2) return 'An ion can regain neutrality.';
-    if (item.id === 'atom' && v === 1) return 'Almost all the mass is here.';
+    if (atom && v === 2) return item.caption[v];
     return item.body;
+  }
+  const solved = new Set();
+  function placeCaption() {
+    if (atom && v !== 1 && !testing) $('scene').append($('explain'));
+    else $('variants').after($('explain'));
   }
   function question(on) {
     testing = on;
     answered = false;
+    $('guide').classList.toggle('quiz', on);
     $('atomPicker').hidden = !atom || on;
-    $('definition').hidden = !!atom && !on;
-    $('challenge').hidden = !!custom();
-    $('challenge').textContent = on ? 'Explore' : 'Challenge';
+    const definition = $('definition');
+    definition.hidden = !!custom() && !on;
+    if (on) $('variants').before(definition);
+    else $('lessonTitle').after(definition);
+    $('challenge').hidden = false;
+    $('challenge').textContent = on ? 'Back to lesson' : 'Quiz';
+    $('challenge').classList.toggle('solved', !on && solved.has(item.id));
+    $('challenge').setAttribute(
+      'aria-label',
+      on ? 'Back to lesson' : solved.has(item.id) ? 'Quiz completed' : 'Quiz',
+    );
     $('challenge').setAttribute('aria-pressed', String(on));
-    $('definition').textContent = on ? tasks[item.id][0] : introduction();
+    definition.textContent = on ? tasks[item.id][0] : introduction();
     $('deeper').hidden = on;
-    $('explain').textContent = on ? 'Choose an example.' : item.caption[v];
+    placeCaption();
+    $('explain').textContent = on ? 'Choose an answer.' : caption();
     delete $('explain').dataset.result;
+    $('variants').setAttribute('aria-label', on ? 'Choose an answer' : 'Compare examples');
+    for (const [i, b] of [...$('variants').children].entries()) {
+      // Unit cell and Compare are reference views, not possible answers.
+      b.hidden = on && ((item.id === 'visible' && i === 3) || (item.id === 'fragments' && i === 2));
+      b.setAttribute('aria-pressed', String(!on && v === i));
+    }
   }
   function updatePicker() {
     const mass = $('mass');
@@ -261,7 +282,8 @@ export function startGuide(query) {
     $('decay').hidden = !choices.length;
     if (choices.length > 1) $('decay').setAttribute('aria-haspopup', 'dialog');
     else $('decay').removeAttribute('aria-haspopup');
-    $('decay').textContent = choices.length > 1 ? 'Play decay ▾' : '▶ Play decay';
+    $('decay').innerHTML = icon('M6 3v18l15-9z') + 'Decay' + (choices.length > 1 ? ' ▾' : '');
+    $('decay').setAttribute('aria-label', choices.length > 1 ? 'Choose decay mode' : 'Play decay');
     if (atom.status === 'Radioactive' && !choices.length) status.append(el('small', 'No animation'));
   }
   function selectAtom(row, variant = v) {
@@ -301,7 +323,7 @@ export function startGuide(query) {
     const run = $('run');
     run.setAttribute('aria-label', name ? verb + ' ' + name.toLowerCase() : verb);
     run.innerHTML = icon(playing ? 'M5 4h5v16H5zM14 4h5v16h-5z' : 'M6 3v18l15-9z');
-    if (name) run.append(el('span', name));
+    if (name || (item && !model())) run.append(el('span', name || verb));
   }
   $('decay').onclick = () => {
     if (decay) {
@@ -348,6 +370,8 @@ export function startGuide(query) {
     };
     for (const b of $('parts').querySelectorAll('[data-kind]')) b.disabled = true;
     $('scene').append($('explain'));
+    $('challenge').hidden = true;
+    $('decay').removeAttribute('aria-label');
     $('decay').textContent = 'Exit decay';
     $('decay').removeAttribute('aria-haspopup');
     scrub.hidden = false;
@@ -544,7 +568,7 @@ export function startGuide(query) {
         ctx.strokeStyle = '#88ffdc';
         ctx.lineWidth = 2;
         for (const p of bodies)
-          if (p.orbital === selected && pinned < 0) {
+          if (!p.label && p.orbital === selected && pinned < 0) {
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.r + 3, 0, Math.PI * 2);
             ctx.stroke();
@@ -582,6 +606,7 @@ export function startGuide(query) {
           count && selected < 0 && (!custom() || t < 1)
             ? count.toLocaleString('en-US') + (count === 1 ? ' sample' : ' samples')
             : atom.id;
+        if (!testing && !custom()) $('definition').hidden = t < 1;
         if (!testing && t < 1 && !viewer.state.focus) {
           if ($('explain').textContent !== description) $('explain').textContent = description;
           $('time').setAttribute('aria-valuetext', description);
@@ -640,10 +665,20 @@ export function startGuide(query) {
     } else if (item.reading) $('time').setAttribute('aria-valuetext', item.reading(t, v));
     else $('time').setAttribute('aria-valuetext', Math.round(t * 100) + '%');
     if (testing) {
+      // An energy sweep changes the example itself on these two plots.
+      if ((item.id === spectrum.id || item.id === 'silicon') && Math.abs(t - item.position(v)) >= 1e-6)
+        answered = false;
       const [, answer, why] = tasks[item.id];
       const correct = answered && v === answer;
       $('explain').dataset.result = correct ? 'correct' : answered ? 'retry' : '';
-      const feedback = correct ? '✓ ' + why : answered ? 'Retry. ' + item.caption[v] : 'Choose an example.';
+      if (correct) solved.add(item.id);
+      for (const [i, b] of [...$('variants').children].entries())
+        b.setAttribute('aria-pressed', String(answered && v === i));
+      const feedback = correct
+        ? '✓ ' + why
+        : answered
+          ? 'Try again. ' + retryHint(item.id, v)
+          : 'Choose an answer.';
       if ($('explain').textContent !== feedback) $('explain').textContent = feedback;
     }
   };
@@ -665,7 +700,6 @@ export function startGuide(query) {
   };
   function orbitalHit(x, y) {
     if (!canInspect() || t < 1 || frame || viewer.state.focus) return -1;
-    if (v === 2) return orbitalAt(x, y, canvas.clientWidth, canvas.clientHeight, viewer.state);
     const hit = pick(x, y);
     if (hit) return hit.kind === 'electron' ? hit.orbital : -1;
     // Tiny markers on a dense shell share a touch neighborhood. Choose the
@@ -692,9 +726,9 @@ export function startGuide(query) {
   for (const event of ['pointerleave', 'pointercancel', 'wheel', 'keydown'])
     canvas.addEventListener(event, leave);
   window.addEventListener('blur', leave);
-  const near = (x, y) => anchor && Math.hypot(x - anchor.x, y - anchor.y) < (v === 2 ? 18 : 5);
+  const near = (x, y) => anchor && Math.hypot(x - anchor.x, y - anchor.y) < 5;
   canvas.addEventListener('pointermove', (e) => {
-    if (!model() || e.pointerType !== 'mouse') return;
+    if (!model() || testing || e.pointerType !== 'mouse') return;
     const x = e.offsetX,
       y = e.offsetY;
     clearTimeout(dwell);
@@ -725,6 +759,7 @@ export function startGuide(query) {
   });
   const viewer = inspect(canvas, draw, (x, y) => {
     // Pick the frontmost projected body. A drag must never change the selection.
+    if (testing) return;
     if (decay) return play();
     if (pinned >= 0) {
       chooseOrbital(-1);
@@ -759,6 +794,7 @@ export function startGuide(query) {
     question(!testing);
     if (model()) showModel();
     draw();
+    if (testing) $('definition').focus({ preventScroll: true });
   };
   $('resetModel').onclick = () => {
     clearInspection();
@@ -767,7 +803,7 @@ export function startGuide(query) {
     t = 1;
     save();
     viewer.reset();
-    Object.assign(viewer.state, { sample: 0, focus: null });
+    Object.assign(viewer.state, { sample: 0, shellTurn: 0, focus: null });
     compare(v, false);
   };
   $('resample').onclick = () => {
@@ -776,7 +812,8 @@ export function startGuide(query) {
     poster = true;
     t = 1;
     save();
-    viewer.state.sample++;
+    if (atom && v === 0) viewer.state.shellTurn++;
+    else viewer.state.sample++;
     viewer.state.focus = null;
     compare(v, false);
     if (!testing && !atom) $('explain').textContent = 'New positions, same electron count.';
@@ -822,6 +859,7 @@ export function startGuide(query) {
     }
     if (decay) {
       decay = null;
+      $('challenge').hidden = false;
       for (const b of $('parts').querySelectorAll('[data-kind]')) b.disabled = false;
       showModel();
       updatePicker();
@@ -851,6 +889,7 @@ export function startGuide(query) {
       return;
     }
     clearInspection();
+    if (testing && atom) return;
     if (atom && v === 0) {
       compare(2, false);
       save();
@@ -860,7 +899,6 @@ export function startGuide(query) {
       viewer.state.focus = null;
       showModel();
     }
-    if (testing) question(false);
     if (frame) {
       stop();
       save();
@@ -877,8 +915,11 @@ export function startGuide(query) {
     clearInspection();
     v = k;
 
-    if (animate) answered = true;
-    if (!testing && model()) $('definition').textContent = introduction();
+    if (testing && animate) answered = true;
+    if (!testing && model()) {
+      $('definition').hidden = !!custom();
+      $('definition').textContent = introduction();
+    }
     if (model()) {
       if (animate || !moving()) {
         poster = true;
@@ -898,8 +939,7 @@ export function startGuide(query) {
       if (animate) save();
     }
 
-    if (atom && v !== 1) $('scene').append($('explain'));
-    else $('variants').after($('explain'));
+    placeCaption();
     for (const [i, a] of [...$('variants').children].entries())
       a.setAttribute('aria-pressed', String(v === i));
     $('explain').textContent = caption();
@@ -939,7 +979,7 @@ export function startGuide(query) {
     viewer.state.atom = atom;
     if (atom) updatePicker();
     viewer.enable(model() || (!film && item.id === 'visible'), model());
-    Object.assign(viewer.state, { sample: 0, focus: null });
+    Object.assign(viewer.state, { sample: 0, shellTurn: 0, focus: null });
     $('parts').hidden = $('modelHead').hidden = !model();
     $('guide').insertBefore(scrub, $('steps'));
     scrub.hidden = model();
@@ -964,7 +1004,6 @@ export function startGuide(query) {
     $('lessonTitle').textContent = item.title;
     $('chapter').innerHTML = icon(paths[item.group]);
     $('chapter').append(item.name);
-    question(false);
     $('prev').disabled = j === 0;
     $('position').textContent = pad(j + 1) + '/' + pad(lessons.length);
     $('next').textContent = lessons[j + 1]?.short ?? 'Labs';
@@ -977,6 +1016,7 @@ export function startGuide(query) {
       }),
     );
     $('variants').hidden = item.variants.length < 2;
+    question(false);
     compare(v, false);
     if (canInspect() && restore?.has('orbital')) {
       pinned = orbitals(atom.z).findIndex((o) => o.label === restore.get('orbital'));
@@ -990,7 +1030,6 @@ export function startGuide(query) {
   }
   canvas.onclick = (e) => {
     if (item.id === 'silicon' && e.offsetY >= 0.71 * canvas.clientHeight) {
-      if (testing) question(false);
       t = probePosition(canvas, e.offsetX);
       poster = false;
       stop();
@@ -1004,7 +1043,6 @@ export function startGuide(query) {
       e.offsetY > 0.56 * canvas.clientHeight
     )
       return;
-    if (testing) question(false);
     t = Math.min(1, Math.max(0, (e.offsetX / canvas.clientWidth - 0.07) / 0.86));
     poster = false;
     stop();
@@ -1020,7 +1058,6 @@ export function startGuide(query) {
       draw();
       return;
     }
-    if (testing) question(false);
     if (model()) {
       viewer.state.focus = null;
       showModel();

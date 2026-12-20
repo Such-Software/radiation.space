@@ -13,8 +13,8 @@ test('count markers clear the nucleus, frame and one another across the periodic
       occupied.map((_, i) => first.filter((p) => p.orbital === i).length),
       occupied.map((o) => o.electrons),
     );
-    for (const seed of [0, 1, 2]) {
-      const points = shells(z, seed).markers;
+    for (const turn of [0, 1, 2]) {
+      const points = shells(z, 0, turn).markers;
       assert.equal(new Set(points.map((p) => p.r)).size, 1, 'marker size at Z=' + z);
       for (const [i, p] of points.entries()) {
         const d = Math.hypot(p.x, p.y);
@@ -27,6 +27,20 @@ test('count markers clear the nucleus, frame and one another across the periodic
       }
     }
     assert.deepEqual(shells(z, 0).markers, first);
+  }
+});
+
+test('resampling the cloud leaves the shell diagram still and turning the diagram preserves the cloud', () => {
+  for (const z of [1, 29, 98]) {
+    const initial = shells(z, 0);
+    const resampled = shells(z, 1);
+    assert.deepEqual(resampled.markers, initial.markers);
+    assert.deepEqual(resampled.bands, initial.bands);
+    assert.notDeepEqual(resampled.points[0], initial.points[0]);
+    const turned = shells(z, 1, 1);
+    assert.notDeepEqual(turned.markers[0], resampled.markers[0]);
+    assert.notEqual(turned.bands[0].a, resampled.bands[0].a);
+    assert.deepEqual(turned.points, resampled.points);
   }
 });
 

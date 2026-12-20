@@ -18,6 +18,7 @@ import {
   flarePhotons,
   solarNeutrons,
 } from '../helio.js';
+import { installWeatherField } from './weather-field.js';
 import { GLOW } from './renderer.js';
 
 const D2R = Math.PI / 180;
@@ -30,6 +31,7 @@ export const smooth = (k) => k * k * (3 - 2 * k);
 export function installPopulations(app) {
   const { st } = app;
   const { camera, canvas } = app.three;
+  const weather = installWeatherField(app);
   const layers = {}; // id|band -> {obj, kind, ...}
   function bandKey(row, b) {
     return row.id + '|' + b;
@@ -165,7 +167,13 @@ export function installPopulations(app) {
     const lonSrc = st.event.lonSrc || 0,
       src = new THREE.Vector3(Math.cos(lonSrc), Math.sin(lonSrc), 0);
     if (app.emph && now >= app.emph.until) app.emph = null;
-    app.idleHighlight(now, camDist, sE);
+    const field = weather(F);
+    // A transient hover wins until the pointer leaves. Then resume the open
+    // population card or the selected solar wind chart.
+    const card = app.spotId && ROWS.find((row) => row.id === app.spotId);
+    let held = field === 'wind' ? 'sw' : null;
+    if (card && !app.tour && !app.storm.active && rowOn(card)) held = card.id;
+    if (!field) app.idleHighlight(now, camDist, sE);
     const eAge = app.emph ? (now - app.emph.t0) / 1000 : 0,
       eOut = app.emph && app.emph.until < Infinity ? Math.min(1, (app.emph.until - now) / 900) : 1;
     // Particles are sized in pixels; on a large canvas they grow with it (about as the square root
@@ -181,9 +189,9 @@ export function installPopulations(app) {
       u.uTau.value = tau;
       u.uHole.value.set(eP[0], eP[1], eP[2], holeR);
       // emphasis: a burst on arrival that settles to a steady glow; the others dim
-      const feat = app.emph && app.emph.ids.has(L.row.id);
-      const gT = feat ? (0.6 + 0.4 * Math.exp(-eAge / 1.1)) * eOut * app.emph.strength : 0,
-        dT = app.emph && !feat ? 1 - (1 - app.emph.dim) * eOut : 1;
+      const feat = app.emph ? app.emph.ids.has(L.row.id) : L.row.id === held;
+      const gT = feat ? (0.6 + 0.4 * Math.exp(-eAge / 1.1)) * eOut * (app.emph?.strength ?? 0.6) : 0,
+        dT = app.emph && !feat ? 1 - (1 - app.emph.dim) * eOut : held && !feat && !app.emph ? 0.2 : 1;
       L.glow = (L.glow || 0) + (gT - (L.glow || 0)) * Math.min(1, dt * 6);
       L.dimK = (L.dimK ?? 1) + (dT - (L.dimK ?? 1)) * Math.min(1, dt * 3);
       if (u.uGlow) {

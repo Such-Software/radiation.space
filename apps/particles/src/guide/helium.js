@@ -81,6 +81,9 @@ function cloud(c, cx, cy, r, project, points, n, emphasis, diffuse = false) {
   c.globalAlpha *= emphasis * (volume ? 0.24 : 1);
   glow(c, cx, cy, 1.16 * r, '#2561d7', 'a4');
   glow(c, cx, cy, 0.68 * r, '#47baff', '9c');
+  // Without the GPU haze pass, keep the glow but soften the sample points
+  // so they don't overpower the much smaller shell markers on phones.
+  if (diffuse && !volume) c.globalAlpha *= 0.52;
   c.globalCompositeOperation = 'lighter';
   const tints = ['#2656d7', '#3682eb', '#61bfff', '#cceaff'];
   const layers = tints.map(() => new Path2D());
@@ -221,7 +224,7 @@ function shellLabels(c, w, h, cx, cy, r, core, bands, markers) {
   c.font = '600 ' + font + 'px system-ui,sans-serif';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  for (const { n, l, d, a, angle } of bands) {
+  for (const { n, l, d, a, angle, orbital } of bands) {
     const label = n + 'spdf'[l];
     if (named.has(label)) continue;
     const dx = c.measureText(label).width / 2 + 3,
@@ -247,9 +250,28 @@ function shellLabels(c, w, h, cx, cy, r, core, bands, markers) {
       c.fillStyle = familyColors[l] + 'da';
       c.fillText(label, x, y);
       named.add(label);
-      placed.push({ x, y });
+      placed.push({ x, y, z: 0, r: dx, kind: 'electron', orbital, label: true });
       break;
     }
+  }
+  c.restore();
+  return placed;
+}
+
+// A shell is a counting key, not a path through the probability samples.
+// As samples take over, shrink the electron symbols to small, still-selectable
+// marks. The diagram and the markers share exactly the same hit coordinates.
+function drawTicks(c, markers, opacity) {
+  c.save();
+  c.globalAlpha *= opacity;
+  for (const p of markers) {
+    c.beginPath();
+    c.arc(p.x, p.y, p.r, 0, tau);
+    c.fillStyle = familyColors[p.l];
+    c.strokeStyle = '#071527';
+    c.lineWidth = Math.min(2, 0.7 * p.r);
+    c.stroke();
+    c.fill();
   }
   c.restore();
 }
@@ -263,20 +285,26 @@ export function drawAtom(c, w, h, t, v, view = {}) {
   const film = v === 2;
   const stage = atomStage(t);
   const turn = film ? stage.turn : t;
-  const project = camera(yaw + 0.72 * (turn - 1), pitch + 0.22 * Math.sin(Math.PI * turn));
+  const project = camera(
+    yaw + 0.72 * (turn - 1) + (film ? 0.58 * turn : 0),
+    pitch + 0.22 * Math.sin(Math.PI * turn) + (film ? 0.37 * turn : 0),
+  );
   const sites = atom.id === helium.id ? [...core] : packing(atom);
   const extent = 1 + Math.max(...sites.map((p) => Math.hypot(p.x, p.y, p.z)));
   const scale = overviewScale(atom.z);
   // Logarithmic zoom keeps the apparent speed even across different elements.
   let size = 0.92 * r;
-  if (film) size *= ((0.17 * scale) / 0.92) ** stage.pullback;
+  if (film) size *= ((0.24 * scale) / 0.92) ** stage.pullback;
   else if (v === 0) size = r * (atom.id === helium.id ? 0.213 * extent : 0.34 * scale);
-  const markers = [];
-  if (v !== 1 && (!film || stage.reveal > 0)) {
-    const sampleSet = shells(atom.z, sample);
+  const markers = [],
+    labels = [];
+  const dissolve = film ? stage.dissolve : 0;
+  const reveal = film ? stage.reveal : 1;
+  if (v !== 1 && reveal > 0) {
+    const sampleSet = shells(atom.z, sample, view.shellTurn);
     const count = film ? stage.count : 0;
     if (count) {
-      const brightness = 0.88 * Math.sqrt(stage.dissolve);
+      const brightness = 0.54 * Math.sqrt(dissolve);
       cloud(
         c,
         cx,
@@ -289,38 +317,39 @@ export function drawAtom(c, w, h, t, v, view = {}) {
         film,
       );
     }
-    const visibility = film ? stage.reveal * (1 - stage.dissolve) : 1;
-    if (visibility > 0) {
-      c.save();
-      c.globalAlpha *= visibility * (focus ? 0.12 : 0.52);
-      c.lineCap = 'round';
-      for (const { d, a, angle, l } of sampleSet.bands) {
-        c.beginPath();
-        c.strokeStyle = familyColors[l];
-        c.lineWidth = Math.max(1, r * 0.004);
-        const half = angle * 0.46;
-        c.arc(cx, cy, d * r, a - half, a + half);
-        c.stroke();
-      }
-      c.restore();
-      for (const p of sampleSet.markers) {
-        markers.push({
-          orbital: p.orbital,
-          l: p.l,
-          x: cx + p.x * r,
-          y: cy + p.y * r,
-          z: p.z * r,
-          r: p.r * r * Math.sqrt(visibility),
-          kind: 'electron',
-        });
-      }
-      if (!film && !focus) shellLabels(c, w, h, cx, cy, r, size, sampleSet.bands, markers);
+    c.save();
+    c.globalAlpha *= reveal * (focus ? 0.12 : 0.52 - 0.19 * dissolve);
+    c.lineCap = 'round';
+    for (const { d, a, angle, l } of sampleSet.bands) {
+      c.beginPath();
+      c.strokeStyle = familyColors[l];
+      c.lineWidth = Math.max(1, r * 0.004);
+      const half = angle * 0.46;
+      c.arc(cx, cy, d * r, a - half, a + half);
+      c.stroke();
     }
+    c.restore();
+    for (const p of sampleSet.markers) {
+      const radius = p.r * r;
+      const tick = Math.min(3.6, radius * 0.62);
+      markers.push({
+        orbital: p.orbital,
+        l: p.l,
+        x: cx + p.x * r,
+        y: cy + p.y * r,
+        z: p.z * r,
+        r: Math.sqrt(reveal) * (radius + (tick - radius) * dissolve),
+        kind: 'electron',
+      });
+    }
+    if (dissolve) drawTicks(c, markers, dissolve * (focus ? 0.25 : 0.92));
+    if (!focus && (!film || t === 1))
+      labels.push(...shellLabels(c, w, h, cx, cy, r, size, sampleSet.bands, markers));
   }
 
   glow(c, cx, cy, size * 1.22, '#fe9059', '58');
   if (!film || !stage.merge || (focus && focus !== 'electron'))
-    return cluster(c, cx, cy, size / extent, project, focus, markers, sites);
+    return cluster(c, cx, cy, size / extent, project, focus, markers, sites).concat(labels);
 
   // Hand off the lighting to the density surface while it still hugs
   // individual nucleons. The field itself then fills in the gaps.
@@ -335,6 +364,7 @@ export function drawAtom(c, w, h, t, v, view = {}) {
   c.globalAlpha *= opacity * (focus ? 0.24 : 1);
   drawNuclearDensity(c, cx, cy, size, sites, project, stage.merge);
   c.restore();
+  if (dissolve === 1) return markers.concat(labels);
   if (!markers.length) return [];
   c.save();
   c.globalAlpha *= stage.reveal * (1 - stage.dissolve);

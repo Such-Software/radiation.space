@@ -1132,3 +1132,33 @@ details.nd-sec summary::before,
 #nd-choice[hidden] {
   display: none;
 }
+#field-key:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 0 0 12px;
+  background: linear-gradient(115deg, #122b40, #0d1826);
+  color: #bdd5e7;
+  font-size: 14px;
+  line-height: 1.4;
+  --field: #77deff;
+}
+#field-key[data-direction='wind'] {
+  --field: #ff8875;
+}
+#field-key[data-direction='south'] {
+  --field: #ffac77;
+}
+#field-key b {
+  color: var(--field);
+  font-size: 16px;
+}
+#field-key svg {
+  color: var(--field);
+  width: 30%;
+  max-width: 104px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, currentColor 36%, transparent));
+}

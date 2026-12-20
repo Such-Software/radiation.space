@@ -72,16 +72,18 @@ export const radiation = {
   id: 'radiation',
   title: 'Radiation',
   short: 'Radiation',
-  body: 'Radiation carries energy away from a source. The Sun sends us light and fast particles.',
+  body: 'Radiation carries energy away from a source as light or particles.',
   detail:
     'Light includes visible sunlight and invisible X-rays. It carries energy in packets called photons. The Sun can also accelerate protons, which have mass and positive charge. The colors and paths here are illustrative. We slow the motion by different amounts.',
   refs: [epa, nasa, ['NASA · Solar storms', 'https://science.nasa.gov/sun/solar-storms-and-flares/']],
   variants: ['Sunlight', 'X-rays', 'Protons'],
   caption: [
-    'Visible photons travel at light speed.',
-    'X-rays travel just as fast, carrying more energy per photon.',
-    'Fast protons follow curved paths through magnetic fields.',
+    'Sunlight travels in straight lines through space.',
+    'X-rays travel just as fast as visible light.',
+    'Magnetic fields bend the paths of charged protons.',
   ],
+  before: (t, v) =>
+    t < 0.34 && (v === 2 ? 'Follow the curved proton tracks.' : 'Follow a photon away from the Sun.'),
   draw(c, w, h, t, v) {
     const size = Math.min(w, h * 1.4),
       r = size * 0.46,
@@ -211,9 +213,9 @@ export const spectrum = {
   id: 'spectrum',
   title: 'One spectrum',
   short: 'Spectrum',
-  body: 'Infrared, visible, ultraviolet, X-rays and gamma rays are all light.',
+  body: 'As photon energy rises, the distance between wave peaks shrinks.',
   detail:
-    'Each step across the scale multiplies photon energy by ten. Wavelength shrinks by the same factor. The markers are examples. A nanometer (nm) is a billionth of a meter. A picometer (pm) is a thousandth of a nanometer. An X-ray and a gamma ray can have the same energy.',
+    'Each step multiplies photon energy by ten and divides wavelength by ten. Colors outside visible light are illustrative. A nanometer (nm) is a billionth of a meter. A picometer (pm) is a thousandth of a nanometer. X-rays and gamma rays can overlap in energy.',
   refs: [nasa, constants, epa],
   position: (v) => (Math.log10(bands[v][1]) + 2) / 9,
   variants: bands.map(([name]) => name),
@@ -221,8 +223,8 @@ export const spectrum = {
     'Infrared wavelengths exceed those of visible red light.',
     'Green light has a wavelength around 550 nanometers.',
     'Ultraviolet photons carry more energy than visible photons.',
-    'One keV is a thousand electron volts.',
-    'One MeV is a million electron volts.',
+    'This X-ray’s wavelength is shorter than ultraviolet.',
+    'This gamma ray has the shortest wavelength here.',
   ],
   draw(c, w, h, t, v) {
     const fs = Math.max(14, Math.min(25, w / 36, h / 18)),

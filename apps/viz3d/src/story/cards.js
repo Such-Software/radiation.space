@@ -19,6 +19,7 @@ export function installCards(app) {
   const seen = new Set(JSON.parse(remember.get('seen') || '[]'));
   function closeCard() {
     if (spotId) app.store.touch('spot');
+    if (spotId && app.emph?.ids.has(spotId) && app.emph.ids.size === 1) app.emphasize(null);
     spotId = null;
     card.classList.remove('open');
     card.innerHTML = '';
@@ -107,7 +108,7 @@ export function installCards(app) {
         applyView(row.view);
       };
     if (auto) applyView(row.view);
-    if (app.rowOn(row)) app.emphasize([row.id], { ms: 7000, strength: 0.6 });
+    if (app.rowOn(row)) app.emphasize([row.id], { strength: 0.6 });
     seen.add(row.id);
     remember.set('seen', JSON.stringify([...seen]));
   }

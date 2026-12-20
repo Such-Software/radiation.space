@@ -572,6 +572,12 @@ body.film :is(header, aside, footer, #reset) {
   border-radius: 50%;
   color: var(--mint);
 }
+#guide > .scrub #run {
+  border-radius: 14px;
+  padding-inline: 12px;
+  gap: 4px;
+  min-width: 102px;
+}
 #run svg {
   fill: currentColor;
   stroke: none;
@@ -986,6 +992,14 @@ body.film #guide[data-lesson] #scene {
   font-size: 24px;
   padding: 0;
 }
+#challenge.solved::after {
+  content: '✓';
+}
+#decay svg {
+  fill: currentColor;
+  stroke: none;
+  width: 17px;
+}
 #challenge {
   color: var(--mint);
 }
@@ -994,7 +1008,24 @@ body.film #guide[data-lesson] #scene {
   color: var(--mint);
   border-color: currentColor;
 }
-#guide:has(#challenge[aria-pressed='true']) #definition {
+#guide.quiz #parts,
+#guide.quiz[data-lesson='atom'] #modelHead {
+  display: none;
+}
+#guide.quiz[data-lesson='atom'] #illustration {
+  height: 100%;
+}
+#guide.quiz #variants:has(+ [data-result='retry']) [aria-pressed='true'] {
+  color: #ffdc9a;
+  background: #302317;
+  border-color: #d3a157;
+}
+#guide.quiz #explain {
+  grid-column: 1/-1;
+}
+#guide.quiz #definition {
+  grid-column: 1/-1;
+  margin-bottom: 10px;
   color: #ffe4ad;
   font-weight: 600;
 }
@@ -1155,6 +1186,9 @@ body.film #guide[data-lesson] #scene {
     gap: 3px;
     font-size: 14px;
   }
+}
+#definition:not([hidden]) + #atomPicker {
+  margin-top: clamp(10px, 1.2vw, 20px);
 }
 #atomPicker {
   display: grid;
@@ -1704,5 +1738,36 @@ body.film #guide[data-lesson] #scene {
   }
   #lab footer {
     gap: 8px;
+  }
+}
+
+/* Park the shell key and tour beside the atom on a phone held sideways. */
+@media (min-width: 741px) and (max-height: 560px) {
+  #guide[data-lesson='atom']:not(.quiz) #scene:has(.scrub.ready[data-track='tour']) {
+    --rail: 156px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--rail);
+    align-content: center;
+    gap: 10px;
+  }
+  #guide[data-lesson='atom']:not(.quiz) #scene:has(.scrub.ready[data-track='tour']) #illustration {
+    width: calc(100% - var(--rail) - 10px);
+    height: 100%;
+  }
+  #guide[data-lesson='atom']:not(.quiz)
+    #scene:has(.scrub.ready[data-track='tour'])
+    :is(#modelHead, #explain) {
+    position: static;
+    grid-column: 2;
+    width: 100%;
+    height: auto;
+    padding: 0;
+    margin: 0;
+    transform: none;
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  #guide[data-lesson='atom']:not(.quiz) #scene:has(.scrub.ready[data-track='tour']) #explain {
+    grid-row: 1;
   }
 }

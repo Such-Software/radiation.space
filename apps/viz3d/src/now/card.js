@@ -343,6 +343,7 @@ export function mountNow(rs) {
   // ---------------------------------------------------------------- opening and closing
   function setOpen(open, { focus = false, at = null } = {}) {
     if (phoneQuery.matches) return setSheet(open, { at });
+    if (!open) rs.emit('weather-field', null);
     state.open = open;
     card.classList.toggle('open', open);
     document.body.classList.toggle('now-open', open);
@@ -362,6 +363,7 @@ export function mountNow(rs) {
       if (open && at) scrollToSection(at);
       return;
     }
+    if (!open) rs.emit('weather-field', null);
     state.sheet = open;
     card.classList.toggle('sheet', open);
     document.body.classList.toggle('now-sheet', open);

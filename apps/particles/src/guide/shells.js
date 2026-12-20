@@ -4,8 +4,8 @@ import { sampleCount } from './timeline.js';
 // Use the same occupied orbitals for count markers, density and inspection.
 // Shuffle the samples so the animated buildup represents every subshell.
 let cache;
-export function shells(z, sample) {
-  if (cache?.z === z && cache.sample === sample) return cache;
+export function shells(z, sample, shellTurn = 0) {
+  if (cache?.z === z && cache.sample === sample && cache.shellTurn === shellTurn) return cache;
   let seed = 4357 + Math.imul(sample, 374761393);
   const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) + 0.5) / 4294967296;
   const list = orbitals(z);
@@ -41,7 +41,8 @@ export function shells(z, sample) {
   });
   const r = Math.min(0.084, step * 0.3, ...rings.map(({ d, angle }) => (d * Math.sin(angle / 8)) / 1.33));
   for (const { n, d, slots, angle } of rings) {
-    let a = -Math.PI / 2 + sample * 0.63;
+    // Keep the counting diagram still when the cloud is resampled.
+    let a = -Math.PI / 2 + shellTurn * 0.63;
     for (const orbital of slots) {
       const { l, electrons } = list[orbital];
       const offset = electrons === 2 ? Math.asin((1.13 * r) / d) : 0;
@@ -53,7 +54,7 @@ export function shells(z, sample) {
       a += angle;
     }
   }
-  return (cache = { points, markers, bands, sample, z });
+  return (cache = { points, markers, bands, sample, shellTurn, z });
 }
 
 // The outer cloud stays framed as the enlarged nucleus recedes.

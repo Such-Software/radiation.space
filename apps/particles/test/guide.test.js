@@ -60,12 +60,17 @@ test('scrub cues resolve to the final explanation for every lesson poster', () =
   }
 });
 
-import { tasks, composition, chargeFor } from '../src/guide/investigate.js';
+import { tasks, composition, chargeFor, retryHint } from '../src/guide/investigate.js';
 test('each challenge has a selectable answer and an explanation', () => {
   assert.deepEqual(Object.keys(tasks).sort(), lessons.map((l) => l.id).sort());
   for (const lesson of lessons) {
     const [prompt, k, why] = tasks[lesson.id];
     assert.ok(prompt && lesson.variants[k] && why, lesson.id);
+    for (const i of lesson.variants.keys()) {
+      const hint = retryHint(lesson.id, i);
+      if (i === k) assert.equal(hint, null, lesson.id);
+      else assert.ok(hint && hint !== why, lesson.id);
+    }
   }
 });
 test('helium retains both protons and neutrons when electrons escape', () => {

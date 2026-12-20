@@ -23,7 +23,7 @@ export const matter = [
     id: 'atom',
     title: 'Inside an atom',
     short: 'Atoms',
-    body: 'Balls show counts. Clouds show probability.',
+    body: 'Electrons surround a dense nucleus.',
     detail:
       'Protons carry positive charge. Electrons carry equal negative charge. Neutrons have no charge. Almost all the mass sits in the nucleus, enlarged here for clarity. The blue pair represents two electrons sharing the 1s orbital. The cloud approximates the pattern across many measurements using a spherical 1s orbital.',
     refs: [
@@ -35,8 +35,12 @@ export const matter = [
         'https://bohr.physics.berkeley.edu/classes/221/notes/helium.pdf#page=23',
       ],
     ],
-    variants: ['Balls', 'Nucleus', 'Cloud'],
-    caption: ['Blue balls mark two electrons.', 'Mass number A = Z + N.', 'One cloud, two electrons.'],
+    variants: ['Shells', 'Nucleus', 'Cloud'],
+    caption: [
+      'Two electrons share the 1s orbital.',
+      'Two protons plus two neutrons.',
+      'The cloud maps electron probability.',
+    ],
     duration: atomDuration,
     before: (t, v) => v === 2 && t < 1 && atomStage(t).caption,
     reading(t, v) {
@@ -48,7 +52,7 @@ export const matter = [
     id: 'ion',
     title: 'Helium ions',
     short: 'Ions',
-    body: 'Electron loss raises the charge.',
+    body: 'An ion has a net charge.',
     detail:
       'Removing helium’s first electron takes about 24.6 eV and the second about 54.4 eV, starting from each ground state. Blue waves represent free electrons. He⁺ can capture one and emit a photon. This is radiative recombination.',
     refs: [
@@ -62,9 +66,9 @@ export const matter = [
     ],
     variants: ['Lose one', 'Lose both', 'Recombine'],
     caption: [
-      'One electron escapes, leaving He⁺.',
-      'Both escape, leaving an alpha particle.',
-      'Helium captures an electron, emitting light.',
+      'Losing one electron leaves charge +1.',
+      'Losing both leaves a +2 nucleus.',
+      'He⁺ captures an electron, emitting light.',
     ],
     before(t, v) {
       const charge = ionCharge(t, v);
@@ -93,7 +97,7 @@ export const matter = [
     caption: [
       'The escaping electron carries about 0.4 eV.',
       'The faster electron carries about 25.4 eV.',
-      'This photon cannot ionize helium.',
+      '3 eV falls below the 24.6 eV threshold.',
     ],
     before: (t, v) =>
       t < 0.44 && (v === 2 ? 'Can 3 eV free an electron?' : 'How much energy will the electron take?'),
@@ -107,23 +111,30 @@ export const plasma = [
     id: 'plasma',
     title: 'What is plasma?',
     short: 'Plasma',
-    body: 'Plasma contains ions and free electrons that act together through electromagnetic fields.',
+    body: 'In plasma, free electrons and ions respond together to electric and magnetic fields.',
     detail:
       'Start with hydrogen gas. Energetic collisions can separate electrons from protons. The mixture can still balance electrically overall. Apply an electric field and opposite charges accelerate in opposite directions, producing a current. The Sun and its solar wind are plasma.',
     refs: [['DOE · Plasma', 'https://www.energy.gov/science/doe-explainsplasma'], fields],
     variants: ['Plasma', 'Neutral gas', 'Current'],
     caption: [
-      'Equal numbers of protons and free electrons balance overall.',
+      'Opposite charges balance across this plasma.',
       'Each hydrogen atom holds one electron close.',
       'Electrons drift left. Positive ions drift right.',
     ],
+    before: (t, v) =>
+      t < 0.38 &&
+      [
+        'Watch the blue electrons move independently.',
+        'Watch each electron stay with its proton.',
+        'Which charges move with the electric field?',
+      ][v],
     draw: drawPlasma,
   },
   {
     id: 'acceleration',
     title: 'How plasma radiates',
     short: 'Acceleration',
-    body: 'Reconnecting magnetic fields heat plasma and accelerate particles. Fast electrons can emit X-rays.',
+    body: 'Magnetic fields can release energy into plasma as they reconnect.',
     detail:
       'During magnetic reconnection, electric fields transfer energy to charged particles. Jets of plasma stream away in opposite directions. A fast electron passing an ion can change direction and give up energy as an X-ray photon. This is called bremsstrahlung.',
     refs: [
@@ -137,8 +148,8 @@ export const plasma = [
     variants: ['Reconnect', 'Jets', 'X-rays'],
     caption: [
       'Opposing magnetic fields change how they connect.',
-      'Some magnetic energy goes into these fast flows.',
-      'A passing electron bends and emits a photon.',
+      'Two jets carry energy away from the center.',
+      'A passing electron bends and emits an X-ray.',
     ],
     before: (t, v) =>
       !v && t < 0.45
@@ -162,11 +173,17 @@ export const plasma = [
     ],
     variants: ['Flare', 'Shock wave', 'At Earth'],
     caption: [
-      'A flare releases light, including X-rays.',
-      'A shock ahead of escaping plasma accelerates protons.',
+      'Light travels outward from a solar flare.',
+      'The moving shock speeds up protons.',
       'Flare light arrives before the energetic particles.',
     ],
-    before: (t, v) => v === 2 && t < 1 / 3.2 && 'Which reaches Earth first?',
+    before: (t, v) =>
+      t < 1 / 3.2 &&
+      [
+        'Watch the bright spot on the Sun.',
+        'Find the arc ahead of the plasma.',
+        'Which reaches Earth first?',
+      ][v],
     draw: drawSun,
   },
 ];

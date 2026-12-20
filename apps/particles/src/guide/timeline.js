@@ -8,12 +8,13 @@ function ease(t, start, end) {
 }
 
 const stages = [
-  [0.12, 'Each ball represents one nucleon.', 'One ball per nucleon.'],
+  [0.12, 'Each sphere represents one nucleon.', 'One sphere per nucleon.'],
   [0.36, 'Shading reveals the nuclear density.', 'Nuclear density'],
   [0.46, 'The nucleus is shown enlarged.', 'Nucleus enlarged'],
-  [0.69, 'Each marker represents one electron.', 'One marker per electron.'],
+  [0.59, 'Each marker represents one electron.', 'One marker per electron.'],
+  [0.69, 'Rings group electrons by shell.', 'One ring per shell.'],
   [0.84, 'Samples show possible positions.', 'Possible electron positions'],
-  [Infinity, 'Density indicates higher probability.', 'Density shows probability.'],
+  [Infinity, 'Denser regions mean higher electron probability.', 'Density shows probability.'],
 ];
 
 export function atomStage(t, atom) {
@@ -21,7 +22,7 @@ export function atomStage(t, atom) {
   if (atom?.a === 1 && t < 0.12) {
     caption = 'One proton forms the nucleus.';
     shortCaption = 'One proton';
-  } else if (atom?.z === 1 && t >= 0.46 && t < 0.69) {
+  } else if (atom?.z === 1 && t >= 0.46 && t < 0.59) {
     caption = 'The blue marker represents one electron.';
     shortCaption = 'One electron';
   }
