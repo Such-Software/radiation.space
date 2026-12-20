@@ -52,3 +52,14 @@ the paper and, after 2016, as updated by the Oulu Cosmic Ray Station
 (https://cosmicrays.oulu.fi/phi/). The proton flux table under
 engine/validation/ is from the AMS Collaboration (2015). They remain the work of
 their authors.
+
+The atom lesson uses deformation coefficients from the RIPL-3 finite-range
+droplet model table by Möller, Nix, Myers and Świątecki. We fit separate
+Woods–Saxon profiles to BSkG3 neutron and proton densities distributed with
+TALYS. The source revisions and fitting procedure are in
+tools/build-nuclear-density.py.
+
+- IAEA-NDS/ripl3_json, Copyright (c) 2022 Nuclear Data Section/IAEA
+- arjankoning1/talys, Copyright (c) 2026 Arjan Koning
+
+Both source distributions use the MIT License (see LICENSE).

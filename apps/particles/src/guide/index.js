@@ -12,6 +12,7 @@ import { elements, isotopes, transitions, openPicker } from './nuclides.js';
 import { atomStage } from './timeline.js';
 import { highlightElectrons, ionCharge } from './helium.js';
 import { nucleusModel } from './nucleus.js';
+import { nuclearProfile } from './woods-saxon.js';
 import { anatomy, tasks, retryHint, chargeFor, species, composition } from './investigate.js';
 import { energyBudget, scattering } from './energy.js';
 import { photoemission } from './sodium.js';
@@ -126,9 +127,49 @@ export function openIndex(current, go) {
   });
   moreLink(host, 'Explore the labs ↗', labs);
 }
-function detail(item, v, atom) {
+function densityCaption(atom) {
+  if (atom.a === 1) return 'The cloud represents one proton.';
+  const profile = nuclearProfile(atom);
+  if (!profile) return 'Redder areas have proportionally more protons.';
+  const { beta2, beta4 } = profile;
+  const form =
+    Math.abs(beta2) < 0.04
+      ? Math.abs(beta4) < 0.04
+        ? 'Nearly spherical'
+        : 'Deformed'
+      : beta2 > 0
+        ? 'Elongated'
+        : 'Flattened';
+  return form + ' · Woods–Saxon model';
+}
+
+function detail(item, v, atom, density) {
   const host = panel(item.title);
-  if (atom && v === 1) {
+  const profile = atom && v === 1 && nuclearProfile(atom);
+  if (profile && density) {
+    $('atlasTitle').textContent = atom.id + ' density';
+    const section = el('section', '', 'reading');
+    const readout = el('div', '', 'modelEnergy');
+    for (const [name, value] of [
+      ['Elongation β₂', profile.beta2],
+      ['Contour β₄', profile.beta4],
+    ]) {
+      const column = el('div');
+      column.append(el('small', name), el('strong', value.toFixed(3).replace('-', '−')));
+      if (readout.childElementCount) readout.append(el('span', '·'));
+      readout.append(column);
+    }
+    section.append(
+      el('h3', 'Woods–Saxon model'),
+      readout,
+      el('p', 'Positive β₂ stretches the poles. Negative β₂ flattens them. β₄ adjusts the outline.'),
+    );
+    host.append(
+      section,
+      el('p', 'The surface marks half density. Curves mark latitude. The glow shows the diffuse edge.'),
+      el('p', 'This prediction combines FRDM shapes with separate BSkG3 proton and neutron fits.'),
+    );
+  } else if (atom && v === 1) {
     $('atlasTitle').textContent = atom.id + ' nucleus';
     const model = nucleusModel(atom);
     const energy = (v) => v.toFixed(1).replace('-', '−');
@@ -164,9 +205,11 @@ function detail(item, v, atom) {
     host.append(
       el(
         'p',
-        pairs
-          ? 'Gaussian smoothing of those positions reveals a surface of equal nuclear matter density.'
-          : 'The surface traces the smoothed density of one proton.',
+        profile
+          ? 'Nuclear density shows a separate Woods–Saxon prediction for this isotope.'
+          : pairs
+            ? 'Gaussian smoothing of those positions reveals a surface of equal nuclear matter density.'
+            : 'The surface traces the smoothed density of one proton.',
       ),
     );
   } else if (atom && atom.id !== 'He-4') {
@@ -213,12 +256,22 @@ function detail(item, v, atom) {
   }
   moreLink(host, 'Sources', () => {
     const list = panel('Sources');
-    moreLink(list, '← ' + item.short, () => detail(item, v, atom));
+    moreLink(list, '← ' + item.short, () => detail(item, v, atom, density));
     const sources =
       atom && atom.id !== 'He-4'
         ? [['IAEA · LiveChart data', 'https://www-nds.iaea.org/relnsd/vcharthtml/api_v0_guide.html']]
         : [...item.refs];
-    if (atom && v === 1)
+    if (profile && density)
+      sources.push(
+        ['IAEA · FRDM deformation coefficients', 'https://www-nds.iaea.org/RIPL-3/masses/mass-frdm95.readme'],
+        [
+          'TALYS · BSkG3 radial densities',
+          'https://github.com/arjankoning1/talys/tree/e1d91f41d2e11248866343ff957b92244c9f2062/structure/optical/jlm/bskg3',
+        ],
+        ['BSkG3 nuclear model', 'https://arxiv.org/abs/2307.14276'],
+        ['Deformed Woods–Saxon profiles', 'https://arxiv.org/abs/1409.8375'],
+      );
+    else if (atom && v === 1)
       sources.push([
         'Horowitz et al. · Pair potential, Eqs. 1–3 and Table I',
         'https://arxiv.org/pdf/astro-ph/0401079#page=2',
@@ -284,9 +337,7 @@ export function startGuide(query) {
   const caption = () =>
     atom && v === 1
       ? viewer.state.density
-        ? atom.a === 1
-          ? 'The cloud represents one proton.'
-          : 'Redder areas have proportionally more protons.'
+        ? densityCaption(atom)
         : atom.a === 1
           ? 'One proton forms this nucleus.'
           : item.caption[v]
@@ -587,7 +638,7 @@ export function startGuide(query) {
       ledger(atom.z),
       el(
         'p',
-        'Select a label for the whole subshell or a picture for one orbital. In a full subshell, the orbital densities add up to a sphere.',
+        'Select a label for a subshell or a picture for one orbital. Outlines trace the outer lobes. The glow shows combined density, spherical for a full subshell.',
       ),
     );
     for (const shell of configuration(atom.z).shells) {
@@ -1195,7 +1246,7 @@ export function startGuide(query) {
   $('deeper').onclick = () => {
     stop();
     save();
-    detail(item, v, atom);
+    detail(item, v, atom, viewer.state.density);
   };
   function load(q) {
     go(

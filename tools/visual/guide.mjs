@@ -340,6 +340,12 @@ try {
     await p.reload();
     assert.match(await copper.innerText(), /6e⁻/);
     await p.click('[data-kind=electron]');
+    await p.getByRole('button', { name: 'Show 3d subshell, 10 electrons' }).click();
+    assert.match(await copper.innerText(), /10e⁻\s+5 orbitals/);
+    await audit('copper3d', true);
+    await p.locator('#illustration').press('ArrowRight');
+    assert.match(await copper.innerText(), /5 orbitals\s+Pinned/);
+    await p.click('[data-kind=electron]');
     await p.locator('.orbitalGrid [data-orbital]').filter({ hasText: '2p' }).first().click();
     assert.match(await copper.innerText(), /2e⁻\s+1 orbital/);
     assert.equal(new URL(p.url()).searchParams.get('orbital'), '2p_x');
@@ -389,6 +395,10 @@ try {
         const density = await p.locator('#illustration').evaluate((c) => c.toDataURL());
         assert.ok(image !== density);
         await audit('ironDensity', width === 390 || width === 1280);
+        await p.click('#deeper');
+        assert.match(await p.innerText('#pages .reading h3'), /Woods–Saxon/);
+        await audit('ironProfile', width === 390 || width === 1280);
+        await p.keyboard.press('Escape');
         await p.click('[data-kind=proton]');
         assert.equal(await p.innerText('#explain'), 'Proton density');
         assert.ok(density !== (await p.locator('#illustration').evaluate((c) => c.toDataURL())));

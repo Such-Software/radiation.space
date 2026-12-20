@@ -197,7 +197,7 @@ export function orbitalSelection(z, label) {
         for (const { angular, weight } of terms) sum += weight * angular(x, y, z) ** 2;
         return sum;
       };
-  return { label, n, l, indices, electrons, density };
+  return { label, n, l, indices, electrons, density, terms, fullSet };
 }
 
 function camera(yaw = 0, pitch = 0) {
@@ -209,10 +209,67 @@ function camera(yaw = 0, pitch = 0) {
   };
 }
 
+// The density image integrates all occupied orbitals. For an outline keep
+// the maximum of each individual |R Y|² along that same sight line. Its
+// level curve is the silhouette of a 3D isosurface, including the d_z² belt.
+// Use the outer radial lobe only so inner nodes don't obscure the shapes.
+function contours(orb, table, size) {
+  if (!orb.density) return null;
+  const { density, fit } = table;
+  let start = Math.floor(fit),
+    peak = 0;
+  while (start > 0 && density[start] * density[start - 1] >= 0) start--;
+  for (let k = start; k <= fit; k++) peak = Math.max(peak, Math.abs(density[k]));
+  const level = (orb.l === 3 ? 0.32 : 0.185) * peak;
+  const layers = orb.terms.map(({ angular, weight }) => ({
+    angular,
+    weight,
+    highest: new Float32Array(size * size),
+    depth: new Float32Array(size * size),
+  }));
+  return {
+    start,
+    level,
+    layers,
+    fullSet: orb.fullSet,
+  };
+}
+
+function traceContours(outline, size) {
+  const { level, layers } = outline;
+  // Interpolate the crossings in pixel space. Stroke the paths on the
+  // display canvas to keep edges sharp at high device pixel ratios.
+  const lines = [new Path2D(), new Path2D(), new Path2D()];
+  for (const { highest: f, depth } of layers) {
+    for (let k = 0; k < f.length - size; k++) {
+      const a = f[k],
+        b = f[k + 1],
+        d = f[k + size],
+        e = f[k + size + 1];
+      if (Math.max(a, b, d, e) < level || Math.min(a, b, d, e) >= level) continue;
+      const x = (k % size) + 0.5,
+        y = Math.floor(k / size) + 0.5;
+      const z = depth[k] + depth[k + 1] + depth[k + size] + depth[k + size + 1];
+      const path = lines[z < -0.35 ? 0 : z > 0.35 ? 2 : 1];
+      let move = true;
+      const point = (u, v) => {
+        if (move) path.moveTo(x + u, y + v);
+        else path.lineTo(x + u, y + v);
+        move = !move;
+      };
+      if (a < level !== b < level) point((level - a) / (b - a), 0);
+      if (b < level !== e < level) point(1, (level - b) / (e - b));
+      if (e < level !== d < level) point((level - d) / (e - d), 1);
+      if (a < level !== d < level) point(0, (level - a) / (d - a));
+    }
+  }
+  return lines;
+}
+
 // Integrate on a line of sight through a sphere of unit display radius.
 // Undo the shell camera transform before evaluating the real harmonic.
 // In the image only, attenuate the far side to separate overlapping phases.
-function integrate(u, v, cam, table, angular, steps, phase) {
+function integrate(u, v, cam, table, angular, steps, phase, outline, pixel) {
   const rr = u * u + v * v;
   if (rr >= 1) return 0;
   const { ca, sa, cb, sb } = cam;
@@ -226,8 +283,26 @@ function integrate(u, v, cam, table, angular, steps, phase) {
     const radius = Math.sqrt(rr + t * t),
       inv = 1 / radius;
     const d = v * sb + t * cb;
-    const Y = angular((u * ca - d * sa) * inv, (u * sa + d * ca) * inv, (t * sb - v * cb) * inv);
-    const R = density[Math.floor(radius * fit)];
+    const x = (u * ca - d * sa) * inv,
+      y = (u * sa + d * ca) * inv,
+      z = (t * sb - v * cb) * inv;
+    const bin = Math.floor(radius * fit);
+    const R = density[bin];
+    const trace = outline && bin >= outline.start && Math.abs(R) >= outline.level * 0.7;
+    if (outline && (trace || !outline.fullSet)) {
+      let combined = 0;
+      for (const layer of outline.layers) {
+        const value = Math.abs(R) * layer.angular(x, y, z) ** 2;
+        combined += value * layer.weight;
+        if (trace && value > layer.highest[pixel]) {
+          layer.highest[pixel] = value;
+          layer.depth[pixel] = t;
+        }
+      }
+      sum += outline.fullSet ? Math.abs(R) : combined;
+      continue;
+    }
+    const Y = angular(x, y, z);
     const weight = (phase ? Y * Y * (1 + 0.92 * t) : Y) * Math.abs(R);
     sum += weight;
     if (phase) signed += R * Y > 0 ? weight : -weight;
@@ -249,17 +324,18 @@ function render(orb, yaw, pitch, size) {
   const field = new Float32Array(size * size),
     phase = orb.density ? null : { sign: 0 };
   const mean = phase ? angularMean(orb) : 1;
+  const outline = contours(orb, table, size);
   const tint = familyColors[orb.l]
     .slice(1)
     .match(/../g)
     .map((s) => parseInt(s, 16));
-  const steps = size < 80 ? 32 : 64;
+  const steps = !outline ? 64 : size <= 96 ? 36 : 56;
   for (let j = 1; j < size - 1; j++)
     for (let i = 1; i < size - 1; i++) {
       const u = (2 * i + 1) / size - 1,
         v = (2 * j + 1) / size - 1;
       const k = j * size + i;
-      const value = integrate(u, v, cam, table, orb.density ?? orb.angular, steps, phase) / mean;
+      const value = integrate(u, v, cam, table, orb.density ?? orb.angular, steps, phase, outline, k) / mean;
       if (value <= 0) continue;
       field[k] = value / (value + 2.8);
       if (phase) data[4 * k] = 127.5 * (1 + Math.tanh(phase.sign * 1.75));
@@ -274,16 +350,29 @@ function render(orb, yaw, pitch, size) {
     const shine = Math.max(0, (0.24 * dx + 0.36 * dy + 0.9) * nz) ** 16;
     // A thin isodensity contour defines the lobe and its nodal gaps.
     const rim = Math.exp(-(((f - 0.21) / 0.034) ** 2));
-    const light = 0.49 + 0.57 * key,
+    let light = 0.49 + 0.57 * key,
       glint = 62 * shine + 42 * f * f + 46 * (1 - nz) + 70 * rim;
+    if (outline) {
+      // A submerged lobe stays visible through the front lobe. Keep the
+      // density in the alpha channel and use the highlights as depth cues.
+      let sheen = 0;
+      for (const layer of outline.layers) {
+        const band = layer.highest[k] / outline.level;
+        if (band < 0.45) continue;
+        const edge = Math.exp(-((band - 1.1) ** 2) * 12);
+        sheen = Math.max(sheen, (0.55 + layer.depth[k]) * (edge + 0.21 * Math.min(1, band / 2)));
+      }
+      light = 0.48 * light + 0.82 * sheen;
+      glint = 0.42 * glint + 51 * sheen;
+    }
     const t = data[4 * k] / 255;
     data[4 * k] = (phase ? 255 - 224 * t : tint[0]) * light + glint;
     data[4 * k + 1] = (phase ? 90 + 114 * t : tint[1]) * light + glint;
     data[4 * k + 2] = (phase ? 60 + 195 * t : tint[2]) * light + glint;
-    data[4 * k + 3] = 225 * f * (2 - f) + 85 * rim;
+    data[4 * k + 3] = (outline ? 198 : 225) * f * (2 - f) + 85 * rim;
   }
   c.putImageData(image, 0, 0);
-  return canvas;
+  return { canvas, lines: outline && traceContours(outline, size) };
 }
 
 // A separate, rotatable angular plot. Radius is proportional to |Y|.
@@ -370,5 +459,21 @@ export function drawOrbitals(c, w, h, view, orb) {
     if (previews.size >= 12) previews.delete(previews.keys().next().value);
     previews.set(key, image);
   }
-  c.drawImage(image, w / 2 + panX - r, h / 2 + panY - r, 2 * r, 2 * r);
+  c.save();
+  c.translate(w / 2 + panX - r, h / 2 + panY - r);
+  c.drawImage(image.canvas, 0, 0, 2 * r, 2 * r);
+  if (image.lines) {
+    const scale = (2 * r) / size;
+    const stroke = Math.max(0.85, Math.min(1.6, r * 0.009)) / scale;
+    c.scale(scale, scale);
+    c.lineCap = 'round';
+    const base = c.globalAlpha;
+    for (const [i, line] of image.lines.entries()) {
+      c.globalAlpha = base * [0.33, 0.62, 0.95][i] * (orb.l === 3 ? 0.78 : 1);
+      c.strokeStyle = i === 2 ? '#fffcf3' : familyColors[orb.l];
+      c.lineWidth = stroke * (i === 2 ? 1.1 : 0.92);
+      c.stroke(line);
+    }
+  }
+  c.restore();
 }

@@ -40,3 +40,4 @@ site/static/silicon-check.json
 # Geant4 electronic stopping powers from engine/scripts/build_stopping.py
 site/static/water-stopping.json
 apps/particles/data/isotopes.json
+apps/particles/data/nuclear-density.json

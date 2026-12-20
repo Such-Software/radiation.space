@@ -1,4 +1,7 @@
-// Adapted from the Gaussian isosurface in Barns & Neutrons' nucleus_metaball shader.
+import { nuclearProfile } from './woods-saxon.js';
+
+// The starting surface and light nuclei use the Gaussian isosurface from
+// Barns & Neutrons. The bulk model uses two fitted Woods–Saxon fields.
 // Work in bead-radius units. Cache the volume in object space so orbiting the
 // camera only resamples it, and cache that image while the camera is still.
 const grid = 48;
@@ -6,13 +9,20 @@ const ball = 1.7;
 const iso = 0.7;
 const cutoff = 2.25 * ball;
 const stride = grid * grid;
+// Intrinsic axis tilted relative to the camera at rest. Both yaw and pitch
+// reveal the deformation without changing the underlying density.
+const axisLength = Math.hypot(0.72, -0.62, 0.31);
+const polarCosine = (x, y, z) =>
+  (0.72 * x - 0.62 * y + 0.31 * z) / (Math.sqrt(x * x + y * y + z * z) * axisLength || 1);
 // Use the smaller raster during rotation and the tour's pullback.
 let volume, surface, context, lastCamera, lastMerge, lastFocus;
 
 const same = (a, b) => a?.length === b.length && a.every((value, i) => value === b[i]);
 
-function makeVolume(sites, key) {
-  const extent = Math.max(...sites.map(({ x, y, z }) => Math.hypot(x, y, z))) + 2.35;
+function makeVolume(sites, key, profile) {
+  const radius = Math.max(...sites.map(({ x, y, z }) => Math.hypot(x, y, z))) + 1;
+  const fm = profile && profile.radius / radius;
+  const extent = radius + (profile ? (3 * Math.max(profile.ap, profile.an)) / fm : 1.35);
   const spacing = (2 * extent) / (grid - 1);
   const density = new Float32Array(grid ** 3);
   const peak = new Float32Array(density.length);
@@ -41,23 +51,40 @@ function makeVolume(sites, key) {
         for (let i = 0; i < x.values.length; i++) {
           const weight = yz * x.values[i];
           peak[base + i] = Math.max(peak[base + i], weight);
-          density[base + i] += weight;
-          if (isProton) protons[base + i] += weight;
+          if (!profile) {
+            density[base + i] += weight;
+            if (isProton) protons[base + i] += weight;
+          }
         }
       }
+    }
+  }
+  if (profile) {
+    // Convert grid distances to fm. At half the reference density the field
+    // reaches the same display threshold as the initial schematic spheres.
+    const factor = (2 * iso) / (profile.p0 + profile.n0);
+    const mid = (grid - 1) / 2;
+    for (let i = 0; i < density.length; i++) {
+      const x = (i % grid) - mid;
+      const y = (Math.floor(i / grid) % grid) - mid;
+      const z = Math.floor(i / stride) - mid;
+      const length = Math.sqrt(x * x + y * y + z * z);
+      const r = length * spacing * fm;
+      const scale = profile.shape(polarCosine(x, y, z));
+      protons[i] = factor * profile.proton(r, scale);
+      density[i] = protons[i] + factor * profile.neutron(r, scale);
     }
   }
   // Use the outermost occupied sample to compensate for the extra width
   // of overlapping tails. This keeps framing independent of the camera.
   let radiusSquared = 0;
-  for (let i = 0; i < density.length; i++) {
+  for (let i = 0; !profile && i < density.length; i++) {
     if (density[i] < iso) continue;
     const x = (i % grid) * spacing - extent;
     const y = (Math.floor(i / grid) % grid) * spacing - extent;
     const z = Math.floor(i / stride) * spacing - extent;
     radiusSquared = Math.max(radiusSquared, x * x + y * y + z * z);
   }
-  const radius = extent - 1.35;
   const spread = Math.max(0, Math.sqrt(radiusSquared) - radius);
   return {
     key,
@@ -68,6 +95,7 @@ function makeVolume(sites, key) {
     density,
     peak,
     protons,
+    profile,
     field: new Float32Array(density.length),
   };
 }
@@ -89,16 +117,18 @@ function sample(data, x, y, z) {
 }
 
 function paint(camera, merge, focus, pixels) {
-  const { density: sum, peak, field: density, protons, spacing } = volume;
-  // A single Gaussian crosses iso at one bead radius. The maximum over
-  // sites therefore traces the original spheres. Add the neighbors'
-  // contributions continuously until this is the summed nuclear field.
+  const { density: sum, peak, field: density, protons, spacing, profile } = volume;
+  // Trace half the reference density for the selected species or their sum.
+  const pScale = profile ? (profile.p0 + profile.n0) / profile.p0 : 1;
+  const nScale = profile ? (profile.p0 + profile.n0) / profile.n0 : 1;
+  // The maximum over Gaussian sites traces the initial schematic spheres.
+  // The tour interpolates between two illustrations, not physical motion.
   for (let i = 0; i < sum.length; i++)
     density[i] =
       focus === 'proton'
-        ? protons[i]
+        ? protons[i] * pScale
         : focus === 'neutron'
-          ? sum[i] - protons[i]
+          ? (sum[i] - protons[i]) * nScale
           : peak[i] + merge * (sum[i] - peak[i]);
   const [xx, xy, xz, yx, yy, yz, zx, zy, zz] = camera;
   const midpoint = (grid - 1) / 2;
@@ -149,22 +179,32 @@ function paint(camera, merge, focus, pixels) {
             ? 1
             : focus === 'neutron'
               ? 0
-              : Math.min(1, sample(protons, x, y, z) / Math.max(iso, sample(sum, x, y, z)));
-        const shade = 0.36 + 0.72 * lit;
-        data[i] = (232 - 12 * proton) * shade + 42 * specular + 19 * rim;
-        data[i + 1] = (211 - 111 * proton) * shade + 44 * specular + 32 * rim;
-        data[i + 2] = (169 - 89 * proton) * shade + 48 * specular + 63 * rim;
+              : Math.min(1, sample(protons, x, y, z) / Math.max(1e-6, sample(sum, x, y, z)));
+        // Faint latitude guides follow the actual half-density surface. They
+        // give the eye a fixed equator to follow when turning the nucleus.
+        const bulk = profile ? merge : 0;
+        let guide = 0;
+        if (bulk && pixels >= 224) {
+          const u = Math.abs(polarCosine(x - midpoint, y - midpoint, z - midpoint));
+          const band = Math.min(u, Math.abs(u - 0.5), Math.abs(u - Math.sqrt(0.75)));
+          guide = (u < 0.25 ? 62 : 32) * bulk * Math.sqrt(facing) * Math.exp(-(((band * pixels) / 2.6) ** 2));
+        }
+        const shade = 0.3 + 0.77 * lit;
+        const glow = bulk * (1 - facing) ** 1.4;
+        data[i] = (240 - 12 * proton) * shade + 56 * specular + 32 * rim + 135 * glow + guide;
+        data[i + 1] = (223 - 130 * proton - bulk * 30) * shade + 61 * specular + 45 * rim + 53 * glow + guide;
+        data[i + 2] = (185 - 114 * proton - bulk * 23) * shade + 67 * specular + 78 * rim + 22 * glow + guide;
         data[i + 3] = Math.min(255, 155 + facing * 400 - merge * rim * 50);
         break;
       }
-      // Let the diffuse nuclear surface fade into its own Gaussian tails.
+      // Let the diffuse nuclear surface fade into its own tails.
       // Use the peak along this sight line, so the halo follows the shape
       // on rotation and does not duplicate the rendered density inside.
       if (!data[i + 3] && haze && merge) {
         data[i] = 255;
-        data[i + 1] = 174;
-        data[i + 2] = 122;
-        data[i + 3] = 88 * merge * (haze / iso) ** 2;
+        data[i + 1] = focus === 'neutron' ? 223 : 148;
+        data[i + 2] = focus === 'neutron' ? 185 : 110;
+        data[i + 3] = 104 * merge * (haze / iso) ** 2;
       }
     }
   }
@@ -175,7 +215,8 @@ export function drawNuclearDensity(c, cx, cy, r, sites, project, merge = 1, focu
   if (!sites.length || !(r > 0)) return;
   const key = sites.flatMap(({ x, y, z, kind }) => [x, y, z, kind]);
   if (!same(volume?.key, key)) {
-    volume = makeVolume(sites, key);
+    const profile = nuclearProfile({ a: sites.length, z: sites.filter((p) => p.kind === 'proton').length });
+    volume = makeVolume(sites, key, profile);
     lastCamera = undefined;
   }
   const camera = [
