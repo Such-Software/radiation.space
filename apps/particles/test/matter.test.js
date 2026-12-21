@@ -1,9 +1,46 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ionCharge, ionEquation, ionLight } from '../src/guide/helium.js';
+import { ionCharge, ionEquation, ionLight, ionReading } from '../src/guide/helium.js';
+import { fieldAt, fieldLine } from '../src/guide/ion-field.js';
 import { heliumTransfer, electronPc } from '../src/guide/energy.js';
 import { arrival } from '../src/guide/matter.js';
 import { lightSeconds, spectrum, spectrumReading } from '../src/guide/radiation.js';
+
+test('spherical 1s screening leaves an isotropic far field set by net charge', () => {
+  const neutral = { charge: 0, shell: 1 };
+  const one = { charge: 1, shell: 0.85 };
+  const bare = { charge: 2, shell: 0.85 };
+  assert.ok(fieldAt(4, 0, neutral)[0] < 1e-9);
+  assert.ok(fieldAt(0.3, 0, neutral)[0] > 0);
+  const [x, y] = fieldAt(4, 0, one);
+  assert.equal(y, 0);
+  assert.deepEqual(fieldAt(0, 4, one), [0, x]);
+  assert.ok(Math.abs(x - 1 / 16) < 1e-10);
+  assert.ok(Math.abs(fieldAt(4, 0, bare)[0] - 2 * x) < 1e-10);
+});
+
+test('a separated He⁺ and electron bend field lines toward the electron and give a dipole far field', () => {
+  const pair = { charge: 1, shell: 0.85, free: { x: 1.6, y: 0, weight: 1 } };
+  assert.ok(fieldAt(0, 0.9, pair)[0] > 0);
+  const [x, y] = fieldLine(0.4, pair).at(-1);
+  assert.ok(Math.hypot(x - pair.free.x, y - pair.free.y) < 0.09);
+  // On the perpendicular bisector the far field falls as 1/r³.
+  const near = fieldAt(0.8, 40, pair);
+  const far = fieldAt(0.8, 80, pair);
+  assert.equal(near[1], 0);
+  assert.ok(Math.abs(near[0] / far[0] - 8) < 0.01);
+});
+
+test('energy and field readouts follow the free electron through loss and capture', () => {
+  assert.match(ionReading(0, 0), /screened/);
+  assert.match(ionReading(0.465, 0), /0.4 eV electron kinetic energy.*dipole field/);
+  assert.match(ionReading(0.728, 0), /He⁺ · \+e · radial field/);
+  assert.match(ionReading(1, 1), /He²⁺ · \+2e · radial field/);
+  assert.match(ionReading(0.085, 2), /He²⁺ \+ e⁻ · net \+e/);
+  assert.match(ionReading(0.405, 2), /He⁺ · \+e · radial field/);
+  assert.match(ionReading(0.558, 2), /dipole field/);
+  assert.match(ionReading(1, 2), /54.4 eV binding, 0.6 eV.*24.6 eV binding, 0.4 eV.*screened/);
+});
 
 test('the two radiative captures reverse the sequence of helium ionization steps', () => {
   for (const u of [0, 0.36, 0.5, 0.64, 1]) assert.equal(ionCharge(u, 1) + ionCharge(u, 2), 2);

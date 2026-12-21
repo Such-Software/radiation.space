@@ -112,15 +112,13 @@ export function anatomy(id, v) {
     return [
       [
         'Electric field',
-        q === 0
-          ? 'Two electrons screen the nucleus. The distant field nearly vanishes.'
-          : 'Amber arrows show the ion’s field alone. At equal distance far outside the cloud, He²⁺ gives twice the field of He⁺.',
+        'Bound markers sample a spherical 1s cloud. He⁺ alone has no permanent dipole. Arrows bend toward the free electron.',
       ],
       [
         q ? 'Photoionization' : 'Radiative recombination',
         q
-          ? 'Extreme UV frees each electron. Ground-state thresholds are 24.6 and 54.4 eV. Recoil is enlarged.'
-          : 'Direct ground-state capture reverses photoionization. Each extreme ultraviolet photon carries binding plus kinetic energy, less tiny recoil. Other electron speeds give different energies.',
+          ? 'After binding and recoil, the remaining photon energy becomes electron kinetic energy. Recoil is exaggerated.'
+          : 'Direct capture reverses photoionization. Photon energy equals binding plus electron kinetic energy, less recoil. Faster electrons release more energetic photons.',
       ],
     ];
   return [

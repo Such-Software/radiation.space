@@ -402,7 +402,7 @@ export function startGuide(query) {
   let testing = false,
     answered = false;
   function introduction() {
-    if (item.id === 'ion' && v === 2) return 'Capture releases light.';
+    if (item.id === 'ion' && v === 2) return 'Slowing ions can capture electrons.';
     if (atom && v === 1) return 'Protons and neutrons are nucleons.';
     if (atom && v === 2) return item.caption[v];
     return item.body;

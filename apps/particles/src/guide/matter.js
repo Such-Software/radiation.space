@@ -3,7 +3,7 @@ import { solarSurface, earthDisk, lightSeconds } from './radiation.js';
 import { hcEVnm } from './photon-field.js';
 import { energyBudget, describeBudget, electronPc, heliumTransfer } from './energy.js';
 import { bead, matterWave, photonPacket, particleColors } from '../material.js';
-import { drawAtom, drawIon, ionCharge, ionEquation, ionLight, cloudCount, heliumTarget } from './helium.js';
+import { drawAtom, drawIon, ionCharge, ionEquation, ionReading, cloudCount, heliumTarget } from './helium.js';
 // Schematic scenes. No orbit, cross section or elapsed physical time is inferred from a frame.
 const blue = '#89c9ff',
   mint = '#88f7d5',
@@ -54,12 +54,14 @@ export const matter = [
     title: 'Helium ions',
     short: 'Ions',
     body: 'Electrons (e⁻) carry negative charge.',
-    duration: 14800,
+    duration: 21000,
     detail:
       'Ionization removes electrons. As an alpha particle slows in matter, it can pick up electrons from its surroundings. Here each captured electron releases energy as a photon (γ).',
     refs: [
       electrons,
       helium,
+      ['Princeton · 1s symmetry', 'https://bernevig.lab.princeton.edu/teaching/phy505-week07.pdf#page=61'],
+      ['Georgia Tech · Electric dipole', 'https://physicsbook.gatech.edu/Electric_Dipole'],
       ['NOAA · Extreme UV', 'https://www.swpc.noaa.gov/phenomena/solar-euv-irradiance'],
       ['EPA · Alpha particles', 'https://www.epa.gov/radiation/radiation-basics'],
       [
@@ -69,26 +71,26 @@ export const matter = [
     ],
     variants: ['Lose one e⁻', 'Lose both e⁻', 'Recombine'],
     caption: [
-      'One electron remains. The ion recoils.',
-      'Bare He²⁺ is an alpha particle.',
-      'Two extreme UV photons carry away energy.',
+      'He⁺ has no permanent dipole.',
+      'He²⁺ doubles the distant field of He⁺.',
+      'Two electrons screen the nucleus.',
     ],
     before(t, v) {
       const charge = ionCharge(t, v);
-      if (v === 2)
-        return t < 0.24
-          ? 'A slowing alpha captures a nearby electron.'
-          : t < 0.5
-            ? '54.4 eV binding + 0.6 eV motion → 55 eV.'
-            : t < 0.59
-              ? 'A second electron approaches He⁺.'
-              : t < 0.76 && '24.6 eV binding + 0.4 eV motion → 25 eV.';
+      if (v === 2) {
+        if (charge === 2) return 'Field lines bend toward the incoming electron.';
+        if (charge === 1)
+          return t < 0.5 ? 'One electron screens half the charge.' : 'He⁺ and e⁻ form a dipole.';
+        return t < 0.76 && 'The second capture releases light.';
+      }
       if (charge === 0) return 'A photon with sufficient energy ejects an electron.';
-      if (t < 0.5) return '24.6 eV frees it, leaving 0.4 eV.';
-      if (v === 0) return t < 0.76 && 'The ion recoils to balance momentum.';
-      return charge === 1
-        ? 'The second electron needs 54.4 eV.'
-        : t < 0.76 && '55 eV leaves about 0.6 eV for motion.';
+      if (v === 0) {
+        if (t < 0.56) return 'He⁺ and the free electron form a dipole.';
+        return t < 0.76 && 'The remaining 1s cloud is spherical.';
+      }
+      if (charge === 1)
+        return t < 0.5 ? 'He⁺ and e⁻ form a dipole.' : 'Another photon frees the last electron.';
+      return t < 0.76 && 'The ion recoils as the electron leaves.';
     },
     reading(t, v) {
       return (
@@ -96,7 +98,7 @@ export const matter = [
         '. ' +
         ionEquation(t, v).join(' ') +
         '. ' +
-        ionLight(t, v)
+        ionReading(t, v)
       );
     },
     draw: drawIon,
