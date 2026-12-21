@@ -34,8 +34,8 @@ const paths = [
   'M12 6a6 6 0 1 0 .01 0M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2',
 ];
 export const chapters = [
-  ['Matter', [matter[0], matter[1], radiation]],
-  ['Light', [light[0], spectrum, matter[2], ...light.slice(1), wafer]],
+  ['Matter', [...matter, radiation]],
+  ['Light', [light[0], spectrum, ...light.slice(1), wafer]],
   ['Ion beams', [...ions.slice(0, 4), water, ions[4]]],
   ['Space plasma', plasma],
 ];
@@ -93,7 +93,7 @@ function labs() {
   host.append(grid);
   for (const entry of experiments) addLab(grid, entry);
 }
-export function openIndex(current, go) {
+export function openIndex(current, go, solved = new Set()) {
   const host = panel('Chapters');
   const grid = el('div', '', 'routes groups');
   host.append(grid);
@@ -101,18 +101,24 @@ export function openIndex(current, go) {
     const a = el('button', '', 'route');
     a.append(emblem(name));
     const summary = el('span', name);
-    summary.append(el('small', items.length + ' lessons'));
+    const done = items.filter((x) => solved.has(x.id)).length;
+    summary.append(el('small', items.length + ' lessons' + (done ? ' · ' + done + ' solved' : '')));
     a.append(summary, el('span', '→', 'arrow'));
     if (lessons[current]?.group === i) a.setAttribute('aria-current', 'true');
     a.onclick = () => {
       const list = panel(name);
-      moreLink(list, '← All chapters', () => openIndex(current, go));
+      moreLink(list, '← All chapters', () => openIndex(current, go, solved));
       for (const item of items) {
         const j = lessons.findIndex((x) => x.id === item.id);
         const link = el('a', '', 'route');
         link.href = '?lesson=' + item.id;
         if (j === current) link.setAttribute('aria-current', 'page');
         link.append(el('span', pad(j + 1), 'ordinal'), el('span', item.title));
+        if (solved.has(item.id)) {
+          const tick = el('span', '✓', 'completed');
+          tick.setAttribute('aria-label', 'Quiz completed');
+          link.append(tick);
+        }
         if (go)
           link.onclick = (e) => {
             if (e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -290,14 +296,14 @@ function detail(item, v, atom, density) {
     addLab(host, ['Change wafer thickness', '../silicon/?mode=sweep&t=' + $('time').value / 1000, 1]);
   const related = {
     atom: ['Change helium’s charge', '?lesson=ion', 0],
-    ion: ['Ionize helium with light', '?lesson=ionization', 1],
+    ion: ['Ionize helium with light', '?lesson=ionization', 0],
     radiation: experiments[12],
     ionization: ['Compare ultraviolet photons', '?lesson=ultraviolet', 1],
     photon: ['Explore the spectrum', '?lesson=spectrum', 1],
     spectrum: experiments[10],
     infrared: ['Compare photon energies', '?lesson=spectrum', 1],
-    visible: experiments[10],
-    ultraviolet: ['Try helium', '?lesson=ionization', 1],
+    visible: ['Compare photon energies', '?lesson=photon', 1],
+    ultraviolet: ['Try helium', '?lesson=ionization', 0],
     'xray-gamma': ['Compare photon interactions', '?lesson=interactions', 1],
     interactions: [
       experiments[1],
@@ -350,11 +356,26 @@ export function startGuide(query) {
         : item.caption[v];
   const moving = () => item.id === 'ion' || (item.id === 'atom' && v === 2);
   const scrub = document.querySelector('.scrub');
+  const wavelengthSweep = () => item.id === 'visible' && v === 0;
+  const sweepsEnergy = () => item.id === spectrum.id || item.id === 'silicon';
+  const sweep = () => item && (sweepsEnergy() || item.id === 'water' || wavelengthSweep());
+  function parameter() {
+    viewer.state.control = $('tune').valueAsNumber;
+    const text = item.control.format(viewer.state.control);
+    $('tuned').textContent = text;
+    $('tune').setAttribute('aria-valuetext', text);
+  }
+  $('tune').oninput = () => {
+    parameter();
+    describe();
+    draw();
+    save();
+  };
   let lastCharge;
   let testing = false,
     answered = false;
   function introduction() {
-    if (item.id === 'ion' && v === 2) return 'An ion can regain neutrality.';
+    if (item.id === 'ion' && v === 2) return 'A slowing alpha can capture nearby electrons.';
     if (atom && v === 1) return 'Protons and neutrons are nucleons.';
     if (atom && v === 2) return item.caption[v];
     return item.body;
@@ -362,7 +383,7 @@ export function startGuide(query) {
   const solved = new Set();
   function placeCaption() {
     if (atom && v !== 1 && !testing) $('scene').append($('explain'));
-    else $('variants').after($('explain'));
+    else $('parameter').after($('explain'));
   }
   function question(on) {
     testing = on;
@@ -383,13 +404,13 @@ export function startGuide(query) {
     $('challenge').setAttribute('aria-pressed', String(on));
     definition.textContent = on ? tasks[item.id][0] : introduction();
     $('deeper').hidden = on;
+    $('parameter').hidden = !item.control || on;
     placeCaption();
     $('explain').textContent = on ? 'Choose an answer.' : caption();
     delete $('explain').dataset.result;
     $('variants').setAttribute('aria-label', on ? 'Choose an answer' : 'Compare examples');
     for (const [i, b] of [...$('variants').children].entries()) {
-      // Unit cell and Compare are reference views, not possible answers.
-      b.hidden = on && ((item.id === 'visible' && i === 3) || (item.id === 'fragments' && i === 2));
+      b.hidden = on && item.id === 'fragments' && i === 2;
       b.setAttribute('aria-pressed', String(!on && v === i));
     }
   }
@@ -440,12 +461,13 @@ export function startGuide(query) {
     const name = decay ? 'Decay' : atom && v !== 1 ? 'Atom tour' : '';
     const finished = decay ? decay.progress >= 1 : t >= 1;
     const verb = !playing && finished && (decay || !poster) ? 'Replay' : action;
+    const label = !playing && sweep() && (poster || finished) ? 'Sweep' : verb;
     scrub.dataset.track = decay ? 'decay' : name ? 'tour' : '';
     scrub.classList.toggle('ready', !!name && !decay && finished && !playing);
     const run = $('run');
-    run.setAttribute('aria-label', name ? verb + ' ' + name.toLowerCase() : verb);
+    run.setAttribute('aria-label', name ? verb + ' ' + name.toLowerCase() : label);
     run.innerHTML = icon(playing ? 'M5 4h5v16H5zM14 4h5v16h-5z' : 'M6 3v18l15-9z');
-    if (name || (item && !model())) run.append(el('span', name || verb));
+    if (name || (item && !model())) run.append(el('span', name || label));
   }
   $('decay').onclick = () => {
     if (decay) {
@@ -577,7 +599,7 @@ export function startGuide(query) {
       button.hidden = core && kind === 'electron';
       const notation = { proton: 'Z', neutron: 'N', nucleon: 'A' };
       if (kind === 'electron') {
-        button.textContent = q === 2 ? '2 free e⁻' : q === 1 ? '1 bound e⁻' : counts.electron + 'e⁻';
+        button.textContent = counts.electron + 'e⁻';
         if (atom) {
           button.title = 'Inspect occupied orbitals';
         } else button.removeAttribute('title');
@@ -736,15 +758,19 @@ export function startGuide(query) {
           ? decay.message
           : progress >= 0.82 && decay.budget
             ? energyCaption(decay.budget, mode)
-            : phase >= 0.76 && phase < 1 && mode.actor !== 'fission'
-              ? 'Recoil balances the outgoing momentum'
-              : decayCaption(mode, phase, atom);
+            : progress >= 0.82 && mode.actor === 'fission' && atom.id === 'Cf-252'
+              ? 'Mean fragment kinetic energy ≈ 181 MeV total'
+              : phase >= 0.76 && phase < 1 && mode.actor !== 'fission'
+                ? 'Recoil balances the outgoing momentum'
+                : decayCaption(mode, phase, atom);
       if ($('explain').textContent !== description) $('explain').textContent = description;
       $('time').value = Math.round(progress * 1000);
+      $('time').style.setProperty('--position', progress * 100 + '%');
       $('time').setAttribute('aria-valuetext', description);
       return;
     }
     $('time').value = Math.round(t * 1000);
+    $('time').style.setProperty('--position', t * 100 + '%');
     if (model() && moving()) {
       if (item.id === 'ion' && lastCharge !== ionCharge(t, v)) showModel();
       if (item.id === 'atom') {
@@ -789,29 +815,36 @@ export function startGuide(query) {
       if (!testing && $('explain').textContent !== message) $('explain').textContent = message;
       $('time').setAttribute(
         'aria-valuetext',
-        (item.reading?.(t, v) ?? Math.round(t * 100) + '%') + '. ' + message,
+        (item.reading?.(t, v, viewer.state.control) ?? Math.round(t * 100) + '%') + '. ' + message,
       );
     } else if (item.id === spectrum.id) {
-      const { value, wavelength } = spectrumReading(t);
+      const { value, wavelength, frequency, example, index } = spectrumReading(t);
       const selected = Math.abs(t - item.position(v)) < 1e-6;
-      $('time').setAttribute('aria-valuetext', value + ', ' + wavelength);
-      $('variants').children[v].setAttribute('aria-pressed', String(selected));
-      const message = selected ? item.caption[v] : 'Higher energy means a shorter wavelength.';
+      $('time').setAttribute(
+        'aria-valuetext',
+        [value, wavelength, frequency, example].filter(Boolean).join(', '),
+      );
+      if (!testing)
+        for (const [i, b] of [...$('variants').children].entries()) {
+          b.setAttribute('aria-pressed', String(i === index));
+        }
+      const message = selected ? item.caption[v] : example;
       if (!testing && $('explain').textContent !== message) $('explain').textContent = message;
-    } else if (item.id === 'silicon') {
-      const description = item.reading(t);
+    } else if (item.message) {
+      const description = item.reading(t, v);
       $('time').setAttribute('aria-valuetext', description);
       canvas.setAttribute('aria-label', item.title + '. ' + description);
-      const msg = item.message(t);
+      const msg = item.message(t, v);
       if (!testing && $('explain').textContent !== msg) $('explain').textContent = msg;
-      for (const [i, b] of [...$('variants').children].entries())
-        b.setAttribute('aria-pressed', String(Math.abs(t - item.position(i)) < 1e-6));
-    } else if (item.reading) $('time').setAttribute('aria-valuetext', item.reading(t, v));
+      if (sweepsEnergy())
+        for (const [i, b] of [...$('variants').children].entries())
+          b.setAttribute('aria-pressed', String(Math.abs(t - item.position(i)) < 1e-6));
+    } else if (item.reading)
+      $('time').setAttribute('aria-valuetext', item.reading(t, v, viewer.state.control));
     else $('time').setAttribute('aria-valuetext', Math.round(t * 100) + '%');
     if (testing) {
       // An energy sweep changes the example itself on these two plots.
-      if ((item.id === spectrum.id || item.id === 'silicon') && Math.abs(t - item.position(v)) >= 1e-6)
-        answered = false;
+      if ((sweepsEnergy() || wavelengthSweep()) && Math.abs(t - item.position(v)) >= 1e-6) answered = false;
       const [, answer, why] = tasks[item.id];
       const correct = answered && v === answer;
       $('explain').dataset.result = correct ? 'correct' : answered ? 'retry' : '';
@@ -987,8 +1020,8 @@ export function startGuide(query) {
               nucleon: 'A counts protons and neutrons.',
               electron: [
                 'Electrons carry negative charge.',
-                'One bound, one free.',
-                'Both electrons escaped.',
+                'One electron is bound to He⁺.',
+                'He²⁺ has no bound electrons.',
               ][item.id === 'ion' ? ionCharge(t, v) : 0],
             }[kind]
           : caption();
@@ -1008,6 +1041,7 @@ export function startGuide(query) {
     const params = new URLSearchParams({ lesson: item.id, v });
     if (canInspect() && pinned) params.set('orbital', pinned);
     if (custom()) params.set('isotope', atom.id);
+    if (item.control && viewer.state.control !== item.control.default) params.set('nm', viewer.state.control);
     if (atom && viewer.state.density) params.set('nucleus', 'density');
     if (!poster && !push) params.set('t', t.toFixed(8));
     history[push ? 'pushState' : 'replaceState'](null, '', '?' + params);
@@ -1072,6 +1106,17 @@ export function startGuide(query) {
     transport(true);
     frame = requestAnimationFrame(tick);
   }
+  function describe() {
+    canvas.setAttribute(
+      'aria-label',
+      item.title +
+        '. ' +
+        (custom() ? atom.id + ' ' + caption() : item.variants[v]) +
+        '. ' +
+        (item.describe?.(v, viewer.state.control) ?? '') +
+        (model() ? ' Arrow keys rotate, Shift and arrows pan, plus and minus zoom, Home resets.' : ''),
+    );
+  }
   function compare(k, animate) {
     clearInspection();
     v = k;
@@ -1104,17 +1149,10 @@ export function startGuide(query) {
     for (const [i, a] of [...$('variants').children].entries())
       a.setAttribute('aria-pressed', String(v === i));
     $('explain').textContent = caption();
-    canvas.setAttribute(
-      'aria-label',
-      item.title +
-        '. ' +
-        (custom() ? atom.id + ' ' + caption() : item.variants[v]) +
-        '. ' +
-        (item.describe?.(v) ?? '') +
-        (item.id === 'visible' || model()
-          ? ' Arrow keys rotate, Shift and arrows pan, plus and minus zoom, Home resets.'
-          : ''),
-    );
+    describe();
+    $('time').classList.toggle('wavelength', wavelengthSweep());
+    if (item.id === 'visible')
+      $('time').setAttribute('aria-label', wavelengthSweep() ? 'Wavelength' : 'Animation position');
     if (animate && model() && !atom && moving() && !testing && !reduce.matches) play();
     if (animate && !model()) {
       const hold = !testing && !frame && !poster && !item.position;
@@ -1126,7 +1164,8 @@ export function startGuide(query) {
         t = item.position?.(v) ?? 0.86;
       }
       save();
-      if (!testing && !hold && !reduce.matches && !item.position) play();
+      transport(false);
+      if (!testing && !hold && !reduce.matches && !sweep()) play();
     }
     draw();
   }
@@ -1140,7 +1179,14 @@ export function startGuide(query) {
     viewer.state.atom = atom;
     viewer.state.density = restore?.get('nucleus') === 'density';
     if (atom) updatePicker();
-    viewer.enable(model() || (!film && item.id === 'visible'), model());
+    viewer.enable(model(), model());
+    if (item.control) {
+      const { label, min, max, step, default: initial } = item.control;
+      $('parameterName').textContent = label;
+      const nm = Number(restore?.get('nm'));
+      Object.assign($('tune'), { min, max, step, value: nm >= min && nm <= max ? nm : initial });
+      parameter();
+    } else viewer.state.control = undefined;
     Object.assign(viewer.state, { sample: 0, shellTurn: 0, focus: null });
     $('parts').hidden = $('modelHead').hidden = !model();
     $('guide').insertBefore(scrub, $('steps'));
@@ -1167,6 +1213,8 @@ export function startGuide(query) {
     $('chapter').innerHTML = icon(paths[item.group]);
     $('chapter').append(item.name);
     $('prev').disabled = j === 0;
+    $('prev').title = lessons[j - 1]?.title ?? '';
+    $('next').title = lessons[j + 1]?.title ?? 'Explore labs';
     $('position').textContent = pad(j + 1) + '/' + pad(lessons.length);
     $('next').textContent = lessons[j + 1]?.short ?? 'Labs';
     $('steps').style.setProperty('--progress', (100 * (j + 1)) / lessons.length + '%');
@@ -1237,7 +1285,7 @@ export function startGuide(query) {
   $('topics').onclick = () => {
     stop();
     save();
-    openIndex(j, go);
+    openIndex(j, go, solved);
   };
   $('labs').onclick = () => {
     stop();
@@ -1249,23 +1297,50 @@ export function startGuide(query) {
       pauseDecay();
       const host = panel(atom.id + ' · ' + decay.mode.label);
       host.append(el('p', decayExplanation(decay.mode, atom)));
-      if (decay.budget?.endpoint) {
-        const { share } = flight(decay.mode, decay.budget);
-        const split = el('div', '', 'modelEnergy betaEnergy');
+      const budget = decay.budget;
+      if (budget?.endpoint) {
+        const { share } = flight(decay.mode, budget);
         const [charged, neutral] = decay.mode.emit;
-        for (const [name, value] of [
-          [charged, share.kinetic],
-          [neutral, share.neutral],
-          ['Recoil', share.recoil],
+        const table = el('table', '', 'energyRanges');
+        const header = table.insertRow();
+        for (const label of ['Product', 'Example', 'Range']) header.append(el('th', label));
+        for (const [name, value, maximum] of [
+          [charged, share.kinetic, budget.endpoint],
+          [neutral, share.neutral, budget.maxNeutral],
+          ['Recoil', share.recoil, budget.maxRecoil],
         ]) {
-          const column = el('div');
-          column.append(el('small', name), el('strong', energy(value, decay.budget.digits)));
-          split.append(column);
+          const row = table.insertRow();
+          const label = el('th', name);
+          label.scope = 'row';
+          row.append(
+            label,
+            el('td', energy(value, budget.digits)),
+            el('td', '0–' + energy(maximum, budget.digits)),
+          );
         }
+        host.append(el('h3', 'Ground-state kinetic energies', 'splitTitle'), table);
+      } else if (budget?.line) {
+        const { line } = budget;
+        host.append(el('p', 'Strongest line · ' + energyCaption(budget, decay.mode)));
+        if (line.excitation) host.append(el('p', 'Daughter excitation ≈ ' + energy(line.excitation, 3)));
+        const source = el('a', 'DDEP · ' + atom.id);
+        source.href = line.source;
+        source.target = '_blank';
+        source.rel = 'noopener noreferrer';
+        host.append(source);
+      } else if (budget) {
+        host.append(el('p', energyCaption(budget, decay.mode)));
+      } else if (atom.id === 'Cf-252' && decay.mode.actor === 'fission') {
+        // Representative measured means, not a mass/energy assignment
+        // to this individual split. Post-neutron fragment kinetic energy:
+        // https://doi.org/10.1016/0029-554X(81)90213-5
+        // https://nds.iaea.org/publications/tecdocs/iaea-tecdoc-0351.pdf#page=21
+        // https://publications.jrc.ec.europa.eu/repository/handle/JRC75036
         host.append(
-          el('h3', 'Example energy split', 'splitTitle'),
-          split,
-          el('p', energyCaption(decay.budget, decay.mode) + ' (ground state)'),
+          el(
+            'p',
+            'Averages after neutron emission · fragments together ≈ 181 MeV. Each neutron averages 2.1 MeV, each prompt γ about 0.8 MeV.',
+          ),
         );
       }
       host.append(el('p', 'Sizes, distances and timing are schematic.'));
@@ -1315,12 +1390,13 @@ export function startGuide(query) {
           revision: __REVISION__,
           lesson: item.id,
           variant: item.id === 'silicon' ? 'Energy sweep' : item.variants[v],
+          ...(item.control ? { wavelengthNm: viewer.state.control } : {}),
           fraction: t,
           description: item.body,
           caption: $('explain').textContent,
           result:
             item.id === 'visible'
-              ? photoemission(v)
+              ? photoemission(v, t)
               : item.id === 'silicon'
                 ? response(t)
                 : item.id === spectrum.id

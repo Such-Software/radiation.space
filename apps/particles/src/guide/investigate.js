@@ -2,12 +2,16 @@
 export const tasks = {
   atom: ['Which view maps likely electron positions?', 2, 'Denser dots mean a higher probability.'],
   ion: ['How can helium-4 become an alpha particle?', 1, 'Removing both electrons leaves the bare nucleus.'],
-  radiation: ['Which radiation carries electric charge?', 2, 'Each proton carries one positive charge.'],
-  photon: ['Which color has the shortest wavelength?', 2, 'Six blue cycles fit across the same distance.'],
+  radiation: ['Which traveler has electric charge?', 2, 'Each proton carries charge +e.'],
+  photon: [
+    'Where do individual hits build up fringes?',
+    2,
+    'Interference shapes the probability of each detection.',
+  ],
   spectrum: ['Which example has the longest wavelength?', 0, 'Lower photon energy means longer wavelength.'],
   ionization: ['Which photon frees the fastest electron?', 1, '50 eV leaves 25.4 eV for motion.'],
-  infrared: ['Which vibration absorbs the longer wavelength?', 0, 'Bending absorbs 15 µm light.'],
-  visible: ['Which light can free an electron here?', 2, 'Blue exceeds the 2.46 eV escape threshold.'],
+  infrared: ['Which CO₂ motion absorbs near 15 µm?', 0, 'Bending changes the angle between bonds.'],
+  visible: ['Which preset starts above the escape threshold?', 2, 'Each blue photon exceeds 2.46 eV.'],
   ultraviolet: [
     'Which photon excites hydrogen without ionizing it?',
     0,
@@ -32,31 +36,45 @@ export const tasks = {
   fragments: ['Which single iron track stays intact?', 1, 'Iron ionizes aluminum without losing nucleons.'],
   plasma: ['Where are electrons bound to individual atoms?', 1, 'Each hydrogen atom holds one electron.'],
   acceleration: ['Where does an electron radiate near an ion?', 2, 'The electron bends and emits an X-ray.'],
-  sun: ['What speeds up protons ahead of the plasma?', 1, 'The expanding shock transfers energy to protons.'],
+  sun: [
+    'Which structure can accelerate solar protons?',
+    1,
+    'Scattering across the shock can increase their energy.',
+  ],
 };
 
 // A wrong choice is a chance to inspect evidence in that scene. Keep the
 // correct slot empty so hints cannot accidentally reveal the next choice.
 const hints = {
   atom: ['The rings group electrons by shell.', 'The nucleus contains protons and neutrons.', null],
-  ion: ['One electron still surrounds helium.', null, 'Recombination restores a missing electron.'],
-  radiation: ['Visible photons have no charge.', 'X-ray photons have no charge.', null],
-  photon: ['Four red cycles span the screen.', 'Can more than five cycles fit?', null],
+  ion: ['He⁺ still binds one electron.', null, 'Capturing electrons reduces the positive charge.'],
+  radiation: [
+    'Visible photons have no charge.',
+    'X-ray photons have no charge.',
+    null,
+    'Gravity bends light even though photons have no charge.',
+  ],
+  photon: [
+    'Look for a pattern of individual hits.',
+    'A single detection tells you where one photon arrived.',
+    null,
+  ],
   spectrum: [
     null,
-    'Look below visible light in energy.',
+    'Try a lower frequency than this microwave.',
+    'Look beyond infrared toward lower frequencies.',
+    'Red light is only hundreds of nanometers long.',
     'UV wavelengths are shorter than visible wavelengths.',
-    'Find a wavelength measured in micrometers.',
-    'These photons have the highest energy.',
+    'Look for much lower photon energy.',
+    'These photons have the highest energy here.',
   ],
   ionization: ['Only 0.4 eV remains for motion.', null, '3 eV cannot free this electron.'],
-  infrared: [null, 'Stretching absorbs 4.26 µm light. Compare bending.'],
-  visible: [
-    'One red photon falls short.',
-    'Each red photon still falls short.',
+  infrared: [
     null,
-    'This shows the crystal’s structure.',
+    'This stretch absorbs near 4.26 µm.',
+    'FTIR measures a spectrum. Choose the matching vibration.',
   ],
+  visible: ['The sweep starts below threshold in red light.', 'Each red photon still falls short.', null],
   ultraviolet: [null, '15 eV frees the electron.', '4 eV cannot reach the next level.'],
   'xray-gamma': ['A shell transition releases an X-ray.', 'The slowing electron releases an X-ray.', null],
   interactions: [
@@ -67,14 +85,14 @@ const hints = {
   silicon: [
     'About half pass. Can more get through?',
     'Almost none cross the wafer.',
-    'The surface absorbs most of this UV.',
+    'Most of this UV reflects.',
     'Most of these X-rays interact.',
     null,
   ],
   protons: ['Hydrogen-1 has no neutrons.', null, 'Iron-56 has 30 neutrons.'],
   beams: ['The source strips electrons.', 'Wider dot spacing means increasing speed.', null],
   'alpha-sources': ['Americium leaves neptunium-237.', 'Thorium leaves radium-228.', null],
-  stopping: ['Compare the two beam energies.', 'Compare the solid peak with the dashed peak.', null],
+  stopping: ['Look at energy loss across many atoms.', 'The lower energy beam stops sooner.', null],
   water: ['Find the marker farthest right.', 'Another beam loses even more energy.', null],
   fragments: ['Iron loses two nucleons here.', null, 'Compare shows three different beams.'],
   plasma: ['These electrons move freely.', null, 'Free electrons drift against the field.'],
@@ -95,16 +113,16 @@ export function anatomy(id, v) {
       [
         'Charge',
         q === 0
-          ? 'Two electrons balance two protons. The atom is neutral.'
+          ? 'He²⁺ → He⁺ → He. Two electrons balance two protons.'
           : q === 1
-            ? 'Two protons and one bound electron give He⁺ a net charge of +1.'
-            : 'Removing both electrons leaves an alpha particle with charge +2.',
+            ? 'Two protons and one electron give He⁺ a net charge of +e.'
+            : 'Without electrons, helium-4 is an alpha particle with charge +2e.',
       ],
       [
         q ? 'Photoionization' : 'Radiative recombination',
         q
-          ? 'Blue waves mark free electrons. Removing the first requires about 24.6 eV and the second 54.4 eV.'
-          : 'He⁺ can bind a free electron and release energy as light. An isolated ion can stay charged indefinitely.',
+          ? 'Blue waves mark free electrons. Removing the first takes at least 24.6 eV and the second 54.4 eV, starting from each ground state.'
+          : 'A slowing alpha can capture electrons from its surroundings, even while moving. Here each capture of a free electron emits a photon.',
       ],
     ];
   return [

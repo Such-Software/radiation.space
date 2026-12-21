@@ -4,22 +4,25 @@ export const wafer = {
   id: 'silicon',
   title: 'Light through silicon',
   short: 'Silicon',
-  body: 'Green shows the fraction of photons crossing the wafer unchanged.',
+  body: 'Green shows how much light gets through.',
   variants: ['Infrared', 'Visible', 'UV', 'X-ray', 'Gamma'],
   position: (i) => markers[i],
   duration: 22000,
   caption: [
-    'About half pass through at this energy.',
-    'Silicon reflects or absorbs these visible photons.',
-    'Silicon absorbs UV near the surface.',
-    'Most X-rays interact at this energy.',
-    'Over 99% pass through at this energy.',
+    'Half pass through. Most others reflect.',
+    'Most visible photons here are absorbed.',
+    'Most UV here reflects. The rest barely enters.',
+    'About 9 in 10 interact in this wafer.',
+    'Over 99% cross without interacting.',
   ],
   detail:
-    'Percentages describe many photons at normal incidence. The cutaway exaggerates thickness. Below 1 keV we include repeated reflections. From 1 keV we count first interactions, including scattering. A photon can scatter and escape. The horizontal scale expands visible light.',
+    'At one attenuation length (1/e), about 37% of the direct beam remains inside silicon. The model includes internal reflections below 1 keV. From 1 keV, scattering counts as an interaction. The energy axis expands visible light.',
   refs: sweepSources,
-  reading: (t) => spoken(response(t)),
-  draw: (c, w, h, t) => drawWafer(c, w, h, t, response(t)),
+  reading(t) {
+    const r = response(t);
+    return spoken(r) + ', attenuation length ' + attenuationLength(r);
+  },
+  draw: (c, w, h, t) => drawWafer(c, w, h, t, response(t), true),
   message(t) {
     const i = markers.findIndex((x) => Math.abs(t - x) < 1e-6);
     if (i >= 0) return this.caption[i];
@@ -28,24 +31,40 @@ export const wafer = {
       return r.transmitted > 0.5
         ? 'Most photons cross without interacting.'
         : 'An interaction can scatter or absorb a photon.';
-    return r.transmitted > 0.15
-      ? 'Light exits both sides of the wafer.'
-      : r.reflected > r.absorbed
-        ? 'Most light reflects back toward the source.'
-        : 'Most light is absorbed inside the wafer.';
+    if (r.transmitted > 0.5) return 'More than half of the light gets through.';
+    if (r.absorbed > 0.5) return 'Most light is absorbed inside silicon.';
+    if (r.reflected > 0.5) return 'Most light reflects toward the source.';
+    return 'Light divides between reflection, absorption and transmission.';
   },
 };
+// Single-pass e-folding depth in bulk silicon, after entry. Optical
+// reflection losses are applied separately in the population readout.
+export function attenuationLength(r) {
+  const um = 1 / r.alphaPerUm;
+  if (!Number.isFinite(um)) return '∞';
+  const [scale, unit] =
+    um < 1
+      ? [1e-3, 'nm']
+      : um < 1000
+        ? [1, 'µm']
+        : um < 1e4
+          ? [1e3, 'mm']
+          : um < 1e6
+            ? [1e4, 'cm']
+            : [1e6, 'm'];
+  return Number((um / scale).toPrecision(3)) + ' ' + unit;
+}
 let cache;
 function curve(thicknessUm) {
   if (cache?.thicknessUm !== thicknessUm)
     cache = { thicknessUm, rows: Array.from({ length: 301 }, (_, i) => response(i / 300, thicknessUm)) };
   return cache.rows;
 }
-export function drawWafer(c, w, h, t, r) {
+export function drawWafer(c, w, h, t, r, showLength = false) {
   const fs = Math.max(14, Math.min(w / 25, h / 18, 35)),
     pad = Math.max(20, 0.067 * w);
   function label(str, x, y, color = '#e4f2ff', size = 1, align = 'center') {
-    c.font = '600 ' + Math.max(14, fs * size) + 'px system-ui';
+    c.font = '600 ' + Math.max(15, fs * size) + 'px system-ui';
     c.textAlign = align;
     c.textBaseline = 'middle';
     c.fillStyle = color;
@@ -77,7 +96,9 @@ export function drawWafer(c, w, h, t, r) {
     mint = '#73f6d2',
     blue = '#a6bbff';
   label(fmtEnergy(r.energyEv), pad, h * 0.065, '#f1f8ff', 1.18, 'left');
-  label('Si · ' + r.thicknessUm + ' µm', w - pad, h * 0.065, '#b9d7ed', 1, 'right');
+  label('Si ' + r.thicknessUm + ' µm', w - pad, h * 0.065, '#b9d7ed', 1, 'right');
+  // The standalone silicon lab already reports this length in its results.
+  if (showLength) label('1/e  ' + attenuationLength(r), w * 0.48, h * 0.065, amber, 0.95);
   const a = w * 0.395,
     b = w * 0.605,
     y = h * 0.34,
@@ -129,6 +150,29 @@ export function drawWafer(c, w, h, t, r) {
     g,
     '#96b3cb',
   );
+  // A faint profile shows the surviving direct beam on the first pass.
+  // Retain the sharp entrance edge even for sub-pixel UV attenuation.
+  const depth = r.alphaPerUm * r.thicknessUm;
+  const profile = c.createLinearGradient(a, 0, b, 0);
+  for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
+    const pos = Math.min(1, 5 / depth) * fraction;
+    profile.addColorStop(pos, 'rgba(255,196,95,' + 0.27 * Math.exp(-depth * pos) + ')');
+  }
+  profile.addColorStop(1, 'rgba(255,196,95,' + 0.27 * Math.exp(-depth) + ')');
+  c.fillStyle = profile;
+  c.fillRect(a, y - H, b - a, H * 2);
+  if (depth >= 1) {
+    const marker = a + (b - a) / depth;
+    line(marker, y - H, marker, y + H, amber + 'ba', 1.5);
+    fill(
+      [
+        [marker - 4, y - H - 4],
+        [marker + 4, y - H - 4],
+        [marker, y - H + 2],
+      ],
+      amber,
+    );
+  }
   for (let i = 1; i < 12; i++)
     line(a + ((b - a) * i) / 12, y - H, a + ((b - a) * i) / 12, y + H, '#c4edff13');
   for (let j = 0; j <= 6; j++) {
@@ -181,8 +225,7 @@ export function drawWafer(c, w, h, t, r) {
     }
     // Illustrate the first absorption pass with conditional exponential
     // depth quantiles. Optical paths do not resolve internal bounces.
-    const fraction = (i * 0.381966 + 0.51) % 1,
-      depth = r.alphaPerUm * r.thicknessUm;
+    const fraction = (i * 0.381966 + 0.51) % 1;
     const end = a + (b - a) * (depth === 0 ? fraction : -Math.log1p(-fraction * -Math.expm1(-depth)) / depth);
     beam(a, end, Y, amber, phase + 0.13);
     c.shadowColor = amber;
@@ -231,7 +274,8 @@ export function drawWafer(c, w, h, t, r) {
     [1, '10 MeV'],
   ]) {
     line(px(u), top, px(u), base, '#b5cede55');
-    label(text, px(u), 0.955 * h, '#ccdbeb', 0.9, u === 1 ? 'right' : 'center');
+    if (u === 0.2 && w < 345) continue;
+    label(text, px(u), Math.min(0.951 * h, h - 10), '#ccdbeb', 0.9, u === 1 ? 'right' : 'center');
   }
   const x = px(t);
   line(x, top - 4, x, base + 4, '#effaff', 1.4);

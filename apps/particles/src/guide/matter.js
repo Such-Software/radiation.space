@@ -1,8 +1,8 @@
 import { atomDuration, atomStage } from './timeline.js';
-import { solarSurface } from './radiation.js';
-import { withBudget, describeBudget } from './energy.js';
+import { solarSurface, earthDisk, lightSeconds } from './radiation.js';
+import { energyBudget, describeBudget } from './energy.js';
 import { bead, matterWave, photonPacket, particleColors } from '../material.js';
-import { drawAtom, drawIon, ionCharge, cloudCount, heliumTarget } from './helium.js';
+import { drawAtom, drawIon, ionCharge, ionEquation, cloudCount, heliumTarget } from './helium.js';
 // Schematic scenes. No orbit, cross section or elapsed physical time is inferred from a frame.
 const blue = '#89c9ff',
   mint = '#88f7d5',
@@ -12,7 +12,7 @@ const blue = '#89c9ff',
   tau = Math.PI * 2;
 
 const electrons = ['DOE · Electrons', 'https://www.energy.gov/science/doe-explainselectrons'];
-const helium = ['NIST · Helium', 'https://physics.nist.gov/PhysRefData/Handbook/Tables/heliumtable1.htm'];
+const helium = ['NIST · Helium', 'https://physics.nist.gov/PhysRefData/Handbook/Tables/heliumtable1_a.htm'];
 const fields = [
   'NASA · Particle acceleration',
   'https://www.nasa.gov/solar-system/three-ways-to-travel-at-nearly-the-speed-of-light/',
@@ -52,9 +52,10 @@ export const matter = [
     id: 'ion',
     title: 'Helium ions',
     short: 'Ions',
-    body: 'An ion has a net charge.',
+    body: 'An electron (e⁻) carries negative charge.',
+    duration: 12400,
     detail:
-      'Removing helium’s first electron takes about 24.6 eV and the second about 54.4 eV, starting from each ground state. Blue waves represent free electrons. He⁺ can capture one and emit a photon. This is radiative recombination.',
+      'Ionization removes electrons. As an alpha particle slows in matter, it can pick up electrons from its surroundings. Here each captured electron releases energy as a photon (γ).',
     refs: [
       electrons,
       helium,
@@ -64,27 +65,38 @@ export const matter = [
         'https://heasarc.gsfc.nasa.gov/docs/xrayschool-2007/smith_emissionI.pdf#page=23',
       ],
     ],
-    variants: ['Lose one', 'Lose both', 'Recombine'],
+    variants: ['Lose one e⁻', 'Lose both e⁻', 'Recombine'],
     caption: [
-      'Losing one electron leaves charge +1.',
-      'Losing both leaves a +2 nucleus.',
-      'He⁺ captures an electron, emitting light.',
+      'Two protons and one electron leave He⁺.',
+      'Bare He²⁺ is an alpha particle.',
+      'Two captures restore neutral helium.',
     ],
     before(t, v) {
       const charge = ionCharge(t, v);
-      if (v === 2) return charge === 1 && 'A free electron approaches He⁺.';
-      if (charge === 0) return 'A photon approaches neutral helium.';
-      return v === 1 && charge === 1 && 'A second photon approaches He⁺.';
+      if (v === 2)
+        return charge === 2
+          ? 'An electron approaches the bare nucleus.'
+          : charge === 1 && 'The first capture releases light (γ).';
+      if (charge === 0) return 'A photon (γ) can eject an electron.';
+      return v === 1 && charge === 1 && 'Losing the last electron takes 54.4 eV.';
+    },
+    reading(t, v) {
+      return (
+        ['Neutral helium', 'Helium charge +1', 'Helium charge +2'][ionCharge(t, v)] +
+        '. ' +
+        ionEquation(t, v).join(' ')
+      );
     },
     draw: drawIon,
   },
   {
     id: 'ionization',
-    title: 'Ionization by light',
-    short: 'Ionization',
-    body: 'Freeing helium’s first electron takes about 24.6 electronvolts (eV).',
+    title: 'The ionization threshold',
+    short: 'Threshold',
+    body: 'Test photon energy in electronvolts (eV).',
+    duration: 9600,
     detail:
-      'This is photoionization. We start with helium in its lowest energy state. When it absorbs a photon above the threshold, the departing electron takes almost all the extra energy as motion. Some photons pass through without interacting.',
+      'Removing one electron from ground-state helium costs 24.6 eV. In the events shown, the remaining electron stays in its ground state. The departing electron gets almost all the excess energy as motion. A little goes into recoil.',
     refs: [
       helium,
       electrons,
@@ -95,14 +107,14 @@ export const matter = [
     ],
     variants: ['25 eV', '50 eV', '3 eV'],
     caption: [
-      'The escaping electron carries about 0.4 eV.',
-      'The faster electron carries about 25.4 eV.',
+      'Electron kinetic energy is about 0.4 eV.',
+      'The faster electron takes about 25.4 eV.',
       '3 eV falls below the 24.6 eV threshold.',
     ],
     before: (t, v) =>
       t < 0.44 && (v === 2 ? 'Can 3 eV free an electron?' : 'How much energy will the electron take?'),
     describe: (v) => describeBudget('ionization', v),
-    draw: withBudget('ionization', drawIonization, 0.44),
+    draw: drawIonization,
   },
 ];
 
@@ -111,15 +123,15 @@ export const plasma = [
     id: 'plasma',
     title: 'What is plasma?',
     short: 'Plasma',
-    body: 'In plasma, free electrons and ions respond together to electric and magnetic fields.',
+    body: 'Plasma contains mobile charges that respond collectively.',
     detail:
-      'Start with hydrogen gas. Energetic collisions can separate electrons from protons. The mixture can still balance electrically overall. Apply an electric field and opposite charges accelerate in opposite directions, producing a current. The Sun and its solar wind are plasma.',
+      'Ionizing hydrogen releases electrons. A plasma can be nearly neutral on large scales. In an electric field, negative charges accelerate against the field and positive charges along it. Both contribute to conventional current. The motion is exaggerated.',
     refs: [['DOE · Plasma', 'https://www.energy.gov/science/doe-explainsplasma'], fields],
-    variants: ['Plasma', 'Neutral gas', 'Current'],
+    variants: ['Plasma', 'Neutral gas', 'Apply field'],
     caption: [
-      'Opposite charges balance across this plasma.',
+      'Free charges can still balance overall.',
       'Each hydrogen atom holds one electron close.',
-      'Electrons drift left. Positive ions drift right.',
+      'Opposite drifts add to the same current.',
     ],
     before: (t, v) =>
       t < 0.38 &&
@@ -132,13 +144,14 @@ export const plasma = [
   },
   {
     id: 'acceleration',
-    title: 'How plasma radiates',
+    title: 'Energy in plasma',
     short: 'Acceleration',
-    body: 'Magnetic fields can release energy into plasma as they reconnect.',
+    body: 'Reconnection transfers magnetic energy to plasma.',
     detail:
-      'During magnetic reconnection, electric fields transfer energy to charged particles. Jets of plasma stream away in opposite directions. A fast electron passing an ion can change direction and give up energy as an X-ray photon. This is called bremsstrahlung.',
+      'During magnetic reconnection, electric fields do work on charges. Plasma heats up and jets form. A fast electron deflected by an ion can also radiate an X-ray, losing kinetic energy. This is bremsstrahlung, or braking radiation.',
     refs: [
       fields,
+      ['NASA · Magnetic reconnection', 'https://science.nasa.gov/learn/heat/big-ideas/big-idea-3-1/'],
       [
         'NASA · Plasma jets',
         'https://www.nasa.gov/solar-system/studying-magnetic-space-explosions-with-nasa-missions/',
@@ -149,7 +162,7 @@ export const plasma = [
     caption: [
       'Opposing magnetic fields change how they connect.',
       'Two jets carry energy away from the center.',
-      'A passing electron bends and emits an X-ray.',
+      'The electron radiates as it bends.',
     ],
     before: (t, v) =>
       !v && t < 0.45
@@ -161,10 +174,13 @@ export const plasma = [
     id: 'sun',
     title: 'Solar eruptions',
     short: 'Solar storms',
-    body: 'Eruptions can send light, plasma and fast particles toward Earth.',
+    body: 'Compare arrival times for one example eruption.',
+    duration: 10400,
     detail:
-      'The cloud is a coronal mass ejection. Its shock can accelerate particles ahead of it. Flare light reaches Earth in about eight minutes. Some of the fastest particles arrive within half an hour. Their paths follow the interplanetary magnetic field.',
+      'A flare releases light. A coronal mass ejection (CME) expels magnetized plasma. Its shock can accelerate protons that follow magnetic field lines. Arrival times vary. Here the clock speeds up after each arrival.',
     refs: [
+      ['NASA · Energetic particles', 'https://sdo.gsfc.nasa.gov/mission/spaceweather/radiation.php'],
+      ['NOAA · Solar ejecta', 'https://www.swpc.noaa.gov/phenomena/coronal-mass-ejections'],
       ['NASA · Solar storms', 'https://science.nasa.gov/sun/solar-storms-and-flares/'],
       [
         'NASA · Shock waves',
@@ -175,15 +191,16 @@ export const plasma = [
     caption: [
       'Light travels outward from a solar flare.',
       'The moving shock speeds up protons.',
-      'Flare light arrives before the energetic particles.',
+      'Flare light arrives first. Plasma can take days.',
     ],
     before: (t, v) =>
-      t < 1 / 3.2 &&
-      [
-        'Watch the bright spot on the Sun.',
-        'Find the arc ahead of the plasma.',
-        'Which reaches Earth first?',
-      ][v],
+      v === 2
+        ? t < 0.26
+          ? 'Which reaches Earth first?'
+          : t < 0.54
+            ? 'Flare light arrives in about eight minutes.'
+            : t < 0.74 && 'Fast protons can arrive within tens of minutes.'
+        : t < 0.34 && ['Watch the bright spot on the Sun.', 'Find the arc ahead of the plasma.'][v],
     draw: drawSun,
   },
 ];
@@ -233,7 +250,7 @@ function photon(c, x, y, length, cycles, angle = 0) {
 
 function label(c, w, h, text, x, y, color) {
   c.save();
-  const size = Math.min(22, Math.max(14, Math.min(w / 34, h / 20)));
+  const size = Math.min(24, Math.max(15, Math.min(w / 30, h / 16)));
   c.font = '600 ' + size + 'px "IBM Plex Sans", sans-serif';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
@@ -260,57 +277,84 @@ function boundElectron(c, x, y, r) {
 }
 
 function drawIonization(c, w, h, t, v) {
-  const x = w * 0.5,
-    y = h * 0.59,
-    r = Math.min(w * 0.23, h * 0.35);
-  const a = x - r * 0.14,
-    b = y - r * 0.41,
-    length = Math.min(r * 0.82, w * 0.17);
-  const hit = v !== 2 && t >= 0.44;
+  const { incoming, portions } = energyBudget('ionization', v);
+  const canIonize = v !== 2;
+  const hit = canIonize && t >= 0.44;
+  const energy = hit ? portions[1][1] : 0;
+  const x = w * 0.4,
+    y = h * 0.37,
+    r = Math.min(w * 0.22, h * 0.29);
+  const a = x - r * 0.41,
+    b = y - r * 0.39;
+  const size = Math.min(w, h);
   heliumTarget(c, x, y, r, hit);
-  boundElectron(c, x + r * 0.39, y + r * 0.29, r);
-  if (v === 2) boundElectron(c, x - r * 0.5, y - r * 0.09, r);
-  else if (!hit) boundElectron(c, a, b, r);
-  path(c, hit ? mint : '#88f7d555', hit ? Math.max(1.7, r * 0.02) : 1, [
-    [w * 0.05, b],
-    [v === 2 ? w * 0.95 : a, b],
+  boundElectron(c, x + r * 0.4, y + r * 0.34, r);
+  if (!hit) boundElectron(c, a, b, r);
+  const tail = w * 0.04;
+  const head = canIonize ? mix(w * 0.2, a, clamp(t / 0.44)) : mix(w * 0.2, w * 0.95, t);
+  path(c, mint + '83', 1.25, [
+    [tail, b],
+    [head, b],
   ]);
   if (!hit) {
-    const head = v === 2 ? mix(w * 0.22, w * 0.95, t) : mix(w * 0.22, a, t / 0.44);
-    photon(c, head, b, length, [3, 6, 1][v]);
+    photon(c, head, b, Math.min(head - tail, r * 1.08), [3, 6, 1][v]);
   } else {
-    const u = clamp((t - 0.44) / (v ? 0.26 : 0.54));
-    const end = mix(a, w * (v ? 0.9 : 0.8), u),
-      ey = mix(b, h * (v ? 0.255 : 0.3), u);
-    glow(
-      c,
-      a,
-      b,
-      r * 0.66,
-      mint +
-        Math.round(210 * (1 - u) ** 5)
-          .toString(16)
-          .padStart(2, '0'),
-    );
-    path(c, blue + '69', Math.max(1.3, r * 0.01), [
+    // For the same elapsed time, displacement scales with sqrt(K).
+    const u = Math.min(1, ((0.65 * (t - 0.44)) / 0.54) * Math.sqrt(energy / 0.4));
+    const end = mix(a, w * 0.91, u),
+      ey = mix(b, h * 0.15, u);
+    c.save();
+    c.globalAlpha = clamp(1 - (t - 0.44) / 0.18);
+    glow(c, a, b, r, mint + 'd0');
+    c.restore();
+    beam(c, '#67bfff', Math.max(1, size / 220), [
       [a, b],
       [end, ey],
     ]);
-    const length = Math.min(r * 0.89, w * 0.17);
     matterWave(
       c,
       end,
       ey,
       Math.atan2(ey - b, end - a),
-      length,
+      Math.min(r * 0.84, w * 0.16),
       particleColors.electron,
       t * tau * 3,
       v ? 4 : 2,
     );
-    label(c, w, h, 'Electron', w * 0.82, h * 0.16, blue);
+    particle(c, end, ey, Math.max(7, r * 0.09), blue);
+    label(c, w, h, 'e⁻', end, ey - size * 0.08, blue);
   }
-  label(c, w, h, 'Photon', w * 0.17, h * 0.27, mint);
-  label(c, w, h, hit ? 'Helium ion' : 'Helium atom', x, h * 0.9, gold);
+  label(c, w, h, hit ? 'He⁺' : 'He', x, y + r * 0.83, gold);
+  if (!hit) label(c, w, h, 'γ', Math.max(tail, head - w * 0.08), b - size * 0.1, mint);
+
+  // The ruler is identical in all three experiments. Ionization costs the
+  // same amount whether the incident photon is at 25 or 50 eV.
+  const at = (energy) => w * (0.065 + (0.87 * energy) / 50);
+  const base = h * 0.835;
+  const height = Math.max(9, Math.min(20, h * 0.035));
+  const threshold = 24.6;
+  const drawBar = (lo, hi, color) => {
+    c.fillStyle = color;
+    c.fillRect(at(lo), base - height / 2, at(hi) - at(lo), height);
+  };
+  drawBar(0, 50, '#25364b');
+  drawBar(0, hit ? threshold : incoming, hit ? gold : mint);
+  if (hit) drawBar(threshold, incoming, blue);
+  path(c, ivory, 1.5, [
+    [at(threshold), base - height / 2 - 6],
+    [at(threshold), base + height / 2 + 6],
+  ]);
+  label(c, w, h, 'Threshold · 24.6 eV', at(threshold), h * 0.72, gold);
+  label(c, w, h, incoming + ' eV in', at(4), h * 0.94, mint);
+  label(
+    c,
+    w,
+    h,
+    hit ? 'e⁻ · ' + energy.toFixed(1) + ' eV' : canIonize ? 'Photon' : '3 eV out',
+    at(44),
+    h * 0.94,
+    hit ? blue : mint,
+  );
 }
 
 function arrow(c, x, y, angle, size, color) {
@@ -327,33 +371,77 @@ function arrow(c, x, y, angle, size, color) {
   c.restore();
 }
 
+// A finite patch of hydrogen. The drifting case isolates the field response
+// from random motion. Displacements are enlarged for the slow protons.
 function drawPlasma(c, w, h, t, v) {
   const r = Math.min(w / 29, h / 22);
   const gas = v === 1,
     current = v === 2;
   if (current) {
-    path(c, mint, 1.5, [
-      [w * 0.32, h * 0.19],
-      [w * 0.68, h * 0.19],
+    const y = h * 0.185;
+    beam(c, mint, 1.5, [
+      [w * 0.18, y],
+      [w * 0.82, y],
     ]);
-    arrow(c, w * 0.68, h * 0.19, 0, r * 0.6, mint);
+    arrow(c, w * 0.82, y, 0, r * 0.58, mint);
+    c.save();
+    c.globalAlpha = 0.17;
+    for (let i = 0; i < 5; i++) {
+      const height = h * (0.245 + i * 0.135);
+      path(c, mint, 1, [
+        [w * 0.07, height],
+        [w * 0.93, height],
+      ]);
+      arrow(c, w * 0.93, height, 0, r * 0.38, mint);
+    }
+    c.restore();
   }
-  // Keep the number of protons and electrons constant in all three views.
+  if (!gas && !current) {
+    glow(c, w * 0.45, h * 0.54, Math.min(w, h) * 0.55, '#2f60b535');
+    // Split the otherwise regular array into two independent populations.
+    // Elliptical displacements are schematic thermal motions.
+    for (let i = 0; i < 16; i++) {
+      const [a, b, d] = grain[53 + i];
+      const positive = (i + Math.floor(i / 4)) % 2 === 1;
+      const col = i % 4;
+      const row = Math.floor(i / 4);
+      const x = w * (0.16 + col * 0.227 + (a - 0.5) * 0.058);
+      const y = h * (0.24 + row * 0.174 + (b - 0.5) * 0.036);
+      const color = positive ? coral : blue;
+      const size = r * (positive ? 0.97 : 0.8);
+      const at = (u) => [
+        x + w * (positive ? 0.025 : 0.068) * Math.sin(tau * (u * (positive ? 0.7 : 1.6) + d)),
+        y + h * (positive ? 0.018 : 0.034) * Math.sin(tau * (u * (positive ? 1.1 : 2.4) + b)),
+      ];
+      const position = at(t);
+      for (let j = 0; j < 12; j++) {
+        c.save();
+        c.globalAlpha = (1 - j / 12) * 0.57;
+        path(c, color, size * 0.4, [at(t - j / 140), at(t - (j + 1) / 140)]);
+        c.restore();
+      }
+      glow(c, ...position, size * 3.6, color + '79');
+      particle(c, ...position, size, color);
+    }
+    label(c, w, h, '8 free electrons', w / 2, h * 0.09, blue);
+    label(c, w, h, '8 protons', w / 2, h * 0.92, coral);
+    return;
+  }
   for (let i = 0; i < 8; i++) {
-    const [a, b, d] = grain[i];
-    const column = 0.17 + (i % 4) * 0.22;
-    const row = i < 4 ? 0.35 : 0.68;
-    const x = w * column + r * 0.7 * Math.cos((t + a) * tau);
-    const y = h * row + r * Math.cos((t + b) * tau);
+    const [a, b] = grain[i];
+    const column = 0.17 + (i % 4) * 0.22,
+      row = i < 4 ? 0.37 : 0.685;
     if (gas) {
-      glow(c, x, y, r * 3.1, '#4dacf5cc');
-      for (let j = 0; j < 96; j++) {
-        const [angle, value] = grain[j + i * 96];
+      const x = w * column + r * 0.7 * Math.cos((t + a) * tau);
+      const y = h * row + r * Math.cos((t + b) * tau);
+      glow(c, x, y, r * 3.2, '#4dacf5cc');
+      for (let j = 0; j < 154; j++) {
+        const [angle, value] = grain[j + i * 154];
         disc(
           c,
           x + Math.cos(angle * tau) * r * 2.6 * value,
           y + Math.sin(angle * tau) * r * 2.6 * value,
-          r * 0.075,
+          r * 0.068,
           '#9be1ff95',
         );
       }
@@ -364,32 +452,32 @@ function drawPlasma(c, w, h, t, v) {
     for (const sign of [1, -1]) {
       const color = sign > 0 ? coral : blue;
       const size = r * (sign > 0 ? 0.95 : 0.77);
-      const drift = (t * t - 0.5) * (sign > 0 ? 0.08 : -0.14);
-      const px = current ? w * (column + drift) : x + sign * r * (0.7 + d) * Math.sin((d + t * 1.4) * tau);
-      const py = current ? h * (row + sign * 0.078) : y + sign * r * (1.35 + 0.36 * Math.cos(tau * (a + t)));
-      if (current) {
-        const head = px + sign * r * 2.1;
-        path(c, color, 1.5, [
-          [px, py],
-          [head, py],
-        ]);
-        arrow(c, head, py, sign > 0 ? 0 : Math.PI, r * 0.45, color);
-      }
+      const shift = (t * t - 0.5) * (sign > 0 ? 0.07 : -0.125);
+      const px = w * (column + shift),
+        py = h * (row + sign * 0.073);
+      const head = px + sign * r * (1.45 + t * (sign > 0 ? 0.62 : 1.08));
+      c.save();
+      c.globalAlpha = clamp(t * 7);
+      beam(c, color, 1.35, [
+        [px, py],
+        [head, py],
+      ]);
+      arrow(c, head, py, sign > 0 ? 0 : Math.PI, r * 0.41, color);
+      c.restore();
       glow(c, px, py, size * 3, color + '66');
       particle(c, px, py, size, color);
     }
   }
+  label(c, w, h, current ? 'Electric field' : 'Hydrogen atoms', w / 2, h * 0.09, current ? mint : ivory);
   label(
     c,
     w,
     h,
-    ['Free electrons', 'Hydrogen atoms', 'Electric field'][v],
+    current ? 'Conventional current →' : '8 bound electrons',
     w / 2,
-    h * 0.1,
-    [blue, ivory, mint][v],
+    h * 0.91,
+    current ? mint : blue,
   );
-  if (!gas)
-    label(c, w, h, current ? 'Current flows right →' : 'Protons', w / 2, h * 0.91, current ? mint : coral);
 }
 
 // Two branches of a hyperbola show the field before and after it reconnects.
@@ -400,6 +488,16 @@ function drawAcceleration(c, w, h, t, v) {
     y = h / 2,
     s = Math.min(w / 320, h / 255);
   const phase = v ? 1 : (t - 0.45) * 2;
+  const burst = Math.exp(-Math.abs(phase) * 9);
+  glow(c, x, y, 0.44 * Math.min(w, h), v ? '#9959e52e' : '#1185e234');
+  if (v)
+    for (const sign of [-1, 1]) {
+      c.save();
+      c.translate(x, y);
+      c.scale(1, (h * 0.32) / w);
+      glow(c, sign * w * 0.2, 0, w * 0.28, '#8d78ff63');
+      c.restore();
+    }
   for (const sign of [-1, 1]) {
     for (let j = 0; j < 8; j++) {
       const field = 0.12 * phase - j * 0.055;
@@ -413,6 +511,12 @@ function drawAcceleration(c, w, h, t, v) {
       }
       path(c, color + (v ? '09' : '17'), 5.5 * s, points);
       path(c, color + (v ? '44' : j % 2 ? '85' : 'c0'), Math.max(1, s * 1.25), points);
+      if (!v) {
+        const p = (100 * (sign === 1 ? 1 - t : t) + j * 18) % 100;
+        const [a, b] = points[Math.floor(p)];
+        glow(c, a, b, 6 * s, color + 'c8');
+        disc(c, a, b, 1.48 * s, color);
+      }
       if (j === 0 || j === 4) {
         const k = field < 0 ? 50 - 20 * sign : 50;
         const [a, b] = points[k],
@@ -435,9 +539,18 @@ function drawAcceleration(c, w, h, t, v) {
       disc(c, px, py, s * 1.9, color);
     }
   }
-  glow(c, x, y, h * (0.13 + 0.14 * Math.exp(-Math.abs(phase) * 9)), '#a9efffaf');
+  glow(c, x, y, h * (0.13 + 0.14 * burst), '#a9efffaf');
   glow(c, x, y, h * 0.048, ivory);
-  label(c, w, h, 'Magnetic field', x, h * 0.1, mint);
+  if (v)
+    for (const sign of [-1, 1]) {
+      const y0 = y - h * 0.175;
+      beam(c, mint, 1.7 * s, [
+        [x + sign * w * 0.2, y0],
+        [x + sign * w * 0.35, y0],
+      ]);
+      arrow(c, x + sign * w * 0.35, y0, sign > 0 ? 0 : Math.PI, s * 5, mint);
+    }
+  label(c, w, h, v ? 'Outflow' : 'Magnetic field', x, h * 0.1, mint);
   label(c, w, h, v ? 'Plasma jets' : phase > 0 ? 'Reconnected field' : 'Opposing fields', x, h * 0.9, gold);
 }
 
@@ -446,7 +559,7 @@ function drawXray(c, w, h, t) {
     y = h * 0.45,
     s = Math.min(w / 320, h / 255);
   // A positive ion attracts the passing electron, bending its path down.
-  const electron = (u) => [x + w * 0.4 * u, y + h * 0.32 * Math.max(0, u) ** 1.2];
+  const electron = (u) => [x + w * 0.4 * u, y + h * 0.16 * (u + Math.hypot(u, 0.1) - 0.1)];
   const points = Array.from({ length: 81 }, (_, i) => electron(i / 40 - 1));
   const u = t < 0.4 ? t / 0.4 - 1 : (t - 0.4) / 0.6;
   const end = electron(u);
@@ -468,6 +581,7 @@ function drawXray(c, w, h, t) {
   }
   glow(c, ...end, 35 * s, blue);
   particle(c, ...end, 10 * s, blue);
+  label(c, w, h, 'Bremsstrahlung', w * 0.31, h * 0.1, ivory);
   label(c, w, h, 'Electron', w * 0.2, h * 0.32, blue);
   label(c, w, h, 'Ion', x, h * 0.8, coral);
 }
@@ -535,7 +649,21 @@ function drawSun(c, w, h, t, v) {
   } else if (v === 1) {
     const front = mix(w * 0.58, w * 0.8, t);
     const edge = (u) => front - 0.12 * w * u * u;
-    for (let i = 0; i < 460; i++) {
+    const height = h * 0.32;
+    c.save();
+    c.translate(front, y);
+    c.scale(1, height / (w * 0.31));
+    glow(c, -w * 0.135, 0, w * 0.24, '#4859cd5d');
+    c.restore();
+    for (let i = 0; i < 6; i++) {
+      const line = Array.from({ length: 62 }, (_, j) => {
+        const a = (j / 61 - 0.5) * 2.3;
+        const d = 0.12 + 0.018 * i;
+        return [front - w * 0.23 + w * d * Math.cos(a), y + height * (0.6 + i * 0.07) * Math.sin(a)];
+      });
+      path(c, blue + '45', s * 1.5, line);
+    }
+    for (let i = 0; i < 880; i++) {
       const [a, b, d] = grain[i];
       const u = (a - 0.5) * 1.75;
       const px = mix(start, edge(u) - w * 0.04, 1 - b * b * 0.81);
@@ -559,32 +687,75 @@ function drawSun(c, w, h, t, v) {
       ]);
       particle(c, px, py, Math.max(6.5, 6.5 * s), coral);
     }
-    label(c, w, h, 'Plasma cloud', w * 0.4, h * 0.1, ivory);
-    label(c, w, h, 'Shock', w * 0.78, h * 0.1, gold, [edge(-0.84), y - h * 0.269]);
+    label(c, w, h, 'CME plasma', w * 0.36, h * 0.1, ivory);
+    label(c, w, h, 'Shock', w * 0.78, h * 0.1, gold);
     label(c, w, h, 'Protons', w * 0.81, h * 0.89, coral);
   } else {
-    const earth = w * 0.86,
-      radius = Math.min(w * 0.059, h * 0.1);
-    const point = (u) => [mix(start, earth - radius, u), y + h * 0.22 * Math.sin(Math.PI * u)];
-    const arc = Array.from({ length: 81 }, (_, i) => point(i / 80));
-    path(c, '#ff988667', s * 1.7, arc);
-    beam(c, coral, 1.7 * s, [...arc.slice(0, Math.ceil(80 * t)), point(t)]);
-    const end = mix(start, earth - radius, clamp(t * 3.2));
-    path(c, mint, 1.5 * s, [
+    const earth = w * 0.88,
+      radius = Math.min(w * 0.062, h * 0.1);
+    const { light, proton, plasma } = arrival(t);
+    const dest = earth - radius;
+    const p = (u) => [mix(start, dest, u), y + h * 0.215 * Math.sin(Math.PI * u)];
+    const arc = Array.from({ length: 81 }, (_, i) => p(i / 80));
+    path(c, coral + '55', s * 1.6, arc);
+    beam(c, coral, 1.45 * s, [...arc.slice(0, Math.ceil(80 * proton)), p(proton)]);
+    const end = mix(start, dest, light);
+    path(c, mint, 1.4 * s, [
       [start, y],
       [end, y],
     ]);
-    if (t < 1 / 3.2 && t > 0) photon(c, end, y, Math.min(end - start, 52 * s), 3);
-    glow(c, earth, y, radius * 1.8, blue);
-    const g = c.createRadialGradient(earth - radius * 0.87, y, 0, earth, y, radius);
-    g.addColorStop(0, '#dcfff8');
-    g.addColorStop(0.39, '#439ce4');
-    g.addColorStop(0.9, '#112940');
-    g.addColorStop(1, '#5ab4ff');
-    disc(c, earth, y, radius, g);
-    particle(c, ...point(t), 7.5 * s, coral);
-    label(c, w, h, 'Earth', earth, h * 0.28, ivory);
-    label(c, w, h, t >= 1 / 3.2 ? 'Light · ~8 min' : 'Light', w * 0.57, h * 0.41, mint);
-    label(c, w, h, t >= 1 ? 'Proton arrives later' : 'Proton', w * 0.61, h * 0.84, coral);
+    if (light < 1 && light > 0) photon(c, end, y, Math.min(end - start, s * 43), 3);
+    const front = mix(start, dest, plasma);
+    c.save();
+    c.globalAlpha = clamp(plasma * 14);
+    const edge = (u) => front - (front - start) * 0.19 * u * u;
+    for (let i = 0; i < 430; i++) {
+      const [a, b, d] = grain[i];
+      const u = 2 * a - 1;
+      const px = mix(start, edge(u), 0.93 - 0.44 * b * b);
+      disc(c, px, y + h * 0.094 * u, s * (0.45 + d), i % 2 ? '#ffa978ce' : '#89c9ffa8');
+    }
+    beam(
+      c,
+      gold,
+      s * 1.4,
+      Array.from({ length: 41 }, (_, i) => [edge(i / 20 - 1), y + h * 0.117 * (i / 20 - 1)]),
+    );
+    c.restore();
+    earthDisk(c, earth, y, radius);
+    particle(c, ...p(proton), 6.7 * s, coral);
+    const pulse = arrivalTimes.map((time) => Math.max(0, 1 - Math.abs(t - time) / 0.08));
+    for (const [i, amount] of pulse.entries())
+      if (amount > 0) {
+        c.save();
+        c.globalAlpha = amount;
+        glow(c, dest, y, radius * 2.1, [mint, coral, gold][i]);
+        c.restore();
+      }
+    label(c, w, h, 'Earth', earth, h * 0.34, ivory);
+    label(c, w, h, 'Light · 8 min 19 s', w * 0.51, h * 0.1, light === 1 ? mint : ivory);
+    label(c, w, h, 'Proton · 25 min', w * 0.6, h * 0.87, proton === 1 ? coral : ivory);
+    label(c, w, h, 'CME · 2 days', w * 0.56, h * 0.32, plasma === 1 ? gold : ivory);
   }
+}
+
+// One Earth-directed event. Piecewise interpolation keeps each arrival
+// readable. Travel times are illustrative and this clock is shared by
+// every trajectory. Later intervals are deliberately compressed.
+const arrivalTimes = [0.26, 0.54, 0.86];
+const protonTime = 25 * 60;
+const cmeTime = 2 * 24 * 3600;
+export function arrival(t) {
+  const [l, p, c] = arrivalTimes;
+  const seconds =
+    t < l
+      ? (lightSeconds * t) / l
+      : t < p
+        ? mix(lightSeconds, protonTime, (t - l) / (p - l))
+        : mix(protonTime, cmeTime, (t - p) / (c - p));
+  return {
+    light: clamp(seconds / lightSeconds),
+    proton: clamp(seconds / protonTime),
+    plasma: clamp(seconds / cmeTime),
+  };
 }

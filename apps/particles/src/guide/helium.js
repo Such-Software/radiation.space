@@ -357,35 +357,81 @@ export function drawAtom(c, w, h, t, v, view = {}) {
 
 // Fractions of the playback, shared by the model and its charge readout.
 const first = 0.36,
-  second = 0.64,
-  capture = 0.5;
+  second = 0.64;
 export function ionCharge(t, v) {
-  if (v === 2) return t < capture ? 1 : 0;
-  if (t < first) return 0;
-  return v === 1 && t >= second ? 2 : 1;
+  const exchanged = Number(t >= first) + Number(t >= second);
+  if (v === 2) return 2 - exchanged;
+  return v === 1 ? exchanged : Math.min(1, exchanged);
 }
 
 const clamp = (u) => Math.max(0, Math.min(1, u));
 
+// At the final hold, show the sum of the two sequential reactions.
+// During the animation name the current step so both captures are explicit.
+export function ionEquation(t, v) {
+  const recombine = v === 2;
+  const both = v !== 0 && t >= 0.86;
+  const q = ionCharge(t, v);
+  const stage = recombine ? Math.max(1, q) : v === 1 && q >= 1 ? 1 : 0;
+  const names = ['He', 'He⁺', 'He²⁺'];
+  const source = both ? (recombine ? 'He²⁺' : 'He') : names[stage];
+  const product = both ? (recombine ? 'He' : 'He²⁺') : names[stage + (recombine ? -1 : 1)];
+  const electron = both ? '2e⁻' : 'e⁻',
+    photon = both ? '2γ' : 'γ';
+  return [source, '+', recombine ? electron : photon, '→', product, '+', recombine ? photon : electron];
+}
+
+function reaction(c, w, h, t, v) {
+  const size = Math.min(24, Math.max(15, Math.min(w / 25, h / 16)));
+  const formula = ionEquation(t, v);
+  const y = h - size * 1.2;
+  c.save();
+  c.font = '600 ' + size + 'px "IBM Plex Sans",sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  const widths = formula.map((symbol) => c.measureText(symbol).width + size * 0.42);
+  const span = widths.reduce((a, b) => a + b, 0);
+  let x = (w - span) / 2;
+  c.beginPath();
+  c.roundRect(x - size * 0.5, y - size, span + size, size * 2, size);
+  c.fillStyle = '#081427e6';
+  c.fill();
+  c.strokeStyle = '#274160';
+  c.lineWidth = 1;
+  c.stroke();
+  for (const [i, symbol] of formula.entries()) {
+    c.fillStyle = symbol.endsWith('e⁻')
+      ? '#91cdff'
+      : symbol.endsWith('γ')
+        ? '#88f7d5'
+        : i % 2
+          ? '#96acc7'
+          : '#fff1d8';
+    c.fillText(symbol, x + widths[i] / 2, y);
+    x += widths[i];
+  }
+  c.restore();
+}
+
 export function drawIon(c, w, h, t, v, view = {}) {
   const { yaw = 0, pitch = 0, zoom = 1, panX = 0, panY = 0, sample = 0, focus } = view;
   const project = camera(yaw, pitch);
-  const r = Math.min(w * 0.31, h * 0.44) * zoom;
-  const cx = w / 2 + panX - w * 0.145 * zoom,
-    cy = h / 2 + panY;
+  const r = Math.min(w * 0.3, h * 0.37) * zoom;
+  const cx = w / 2 + panX - w * 0.17 * zoom,
+    cy = h * 0.44 + panY;
   const { points, markers } = measurements(sample);
   const recombine = v === 2;
   const q = ionCharge(t, v);
-  // The remaining 1s electron is held more tightly without screening.
-  // Ease the change of scale, keeping the same sample and nucleus.
-  const contraction = recombine ? 1 - clamp((t - capture) / 0.09) : clamp((t - first) / 0.09);
+  // Screening weakens the attraction to the nucleus when a second
+  // electron binds. Keep the same orientation and realization throughout.
+  const contraction = recombine ? 1 - clamp((t - second) / 0.09) : clamp((t - first) / 0.09);
   const shell = r * (1 - 0.15 * contraction);
   if (q < 2) {
-    const opacity = focus && focus !== 'electron' ? 0.09 : q ? 0.32 : 0.45;
-    cloud(c, cx, cy, shell, project, points, q ? 1400 : 2400, opacity);
+    const opacity = focus && focus !== 'electron' ? 0.09 : q ? 0.48 : 0.65;
+    cloud(c, cx, cy, shell, project, points, q ? 2200 : 4000, opacity, true);
   } else glow(c, cx, cy, r, colors.alpha, '55');
-  // Align each interaction with its projected electron marker. As in the
-  // photoionization diagram, packet travel is in the picture plane.
+  // The first electron removed is the last to be captured. Its site
+  // corresponds to neutral helium. The other contracts with the cloud.
   const sites = [markers[1], markers[0]].map((p, i) => {
     const { x, y, z } = project(p);
     const size = i ? shell : r;
@@ -395,10 +441,12 @@ export function drawIon(c, w, h, t, v, view = {}) {
   c.save();
   if (focus && focus !== 'electron') c.globalAlpha *= 0.24;
   const phase = t * tau * 5;
-  for (let i = 0; i < (v === 1 ? 2 : 1); i++) {
+  for (let i = 0; i < (v === 0 ? 1 : 2); i++) {
     const site = sites[i];
-    const dt = t - (recombine ? capture : i ? second : first);
-    if (i && t < first) continue;
+    const later = recombine ? !i : !!i;
+    const dt = t - (later ? second : first);
+    const incoming = dt < 0;
+    const span = incoming ? (later ? second - first : first) : v === 0 ? 0.46 : 0.32;
     const flash = clamp(1 - Math.abs(dt) / 0.08);
     if (flash) {
       c.save();
@@ -407,30 +455,42 @@ export function drawIon(c, w, h, t, v, view = {}) {
       glow(c, site.x, site.y, r * 0.18, '#ffffff', 'ff');
       c.restore();
     }
-    if (i < q) {
-      const dx = cx + w * zoom * 0.46 - site.x;
-      const dy = cy + r * (i ? -0.74 : 0.68) - site.y;
-      const u = clamp(Math.abs(dt) / (recombine ? capture : i ? 0.32 : 0.54));
-      const x = site.x + dx * u,
-        y = site.y + dy * u;
-      const angle = Math.atan2(dy, dx) + (recombine ? Math.PI : 0);
-      matterWave(c, x, y, angle, r * 0.86, colors.electron, phase);
+    // Both ambient electrons are present before capture. The second
+    // incident photon only enters after the first electron has escaped.
+    if (later && t < first && !recombine) continue;
+    const electron = i < q;
+    const dx = cx + w * zoom * (electron ? 0.5 : 0.6) - site.x;
+    const dy = cy + r * (electron ? (i ? -0.65 : 0.63) : i ? -0.83 : 0.15) - site.y;
+    const angle = Math.atan2(dy, dx) + (incoming ? Math.PI : 0);
+    const distance = Math.hypot(dx, dy);
+    const length = Math.min(r * 0.84, distance * 0.68);
+    const u = clamp(Math.abs(dt) / span) * (incoming && !electron ? 1 - length / distance : 1);
+    const x = site.x + dx * u,
+      y = site.y + dy * u;
+    const glowColor = electron ? '#89c9ff' : '#88f7d5';
+    c.save();
+    const beam = c.createLinearGradient(site.x, site.y, site.x + dx, site.y + dy);
+    beam.addColorStop(0, glowColor + '10');
+    beam.addColorStop(1, glowColor + 'ac');
+    c.lineWidth = Math.max(1, r * 0.009);
+    c.strokeStyle = beam;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(site.x + (incoming ? dx : 0), site.y + (incoming ? dy : 0));
+    c.stroke();
+    c.restore();
+    if (electron) {
+      matterWave(c, x, y, angle, length, colors.electron, phase);
+      bead(c, x, y, Math.max(6, r * 0.09), colors.electron, -1);
       bodies.push({ x, y, r: r * 0.23, kind: 'electron', free: true });
     } else {
-      const dx = cx + w * zoom * 0.595 - site.x;
-      const dy = cy - r * (i ? 0.89 : 0.27) - site.y;
-      const angle = Math.atan2(dy, dx) + (recombine ? 0 : Math.PI);
-      // Anchor the leading tip. Keep the crest spacing fixed as a new
-      // photon emerges, and fit the incoming packet inside the canvas.
-      const distance = Math.hypot(dx, dy);
-      const length = r * 0.82;
-      const u = recombine ? clamp(dt / 0.4) : (-dt / (i ? second - first : first)) * (1 - length / distance);
-      const size = recombine ? Math.min(length, u * distance) : length;
-      const cycles = (i ? 6 : 3) * (size / length);
-      photonPacket(c, site.x + u * dx, site.y + u * dy, angle, size, colors.gamma, cycles, phase);
+      const size = incoming ? length : Math.min(length, u * distance);
+      const cycles = (i ? 5 : 2.5) * (size / length);
+      photonPacket(c, x, y, angle, size, colors.gamma, cycles, phase);
     }
   }
   c.restore();
+  if (!focus) reaction(c, w, h, t, v);
   return bodies;
 }
 

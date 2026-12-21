@@ -106,8 +106,12 @@ function apparatus(c, w, h, t, v, label, scale) {
   line([start, y], [end, y], color + '35', u * 11);
   line([start, y], [end, y], color + '99', u * 4);
   line([start, y], [end, y], '#fffbf1', u * 1.55);
-  for (let i = 0; i < 13; i++) {
-    const a = x1 + span * ((i + 0.7) / 14),
+  // Keep the three densities distinguishable across a >600-fold range.
+  // The absolute intensity is read from the chart, never by counting flecks.
+  const losses = waterReading(t);
+  const count = Math.round(8 + Math.log10(losses[keys[v]] / losses.proton) * 8);
+  for (let i = 0; i < count; i++) {
+    const a = x1 + span * 0.91 * ((i + 0.7) / count),
       sign = i % 2 === 0 ? 1 : -1,
       phase = (i * 7.53 + t * 6) % 1;
     const b = a + span * 0.085,
@@ -175,16 +179,17 @@ export const water = {
   id: 'water',
   title: 'Energy loss in water',
   short: 'Water',
-  body: 'Compare how much energy each beam loses over one micrometer.',
+  body: 'Compare ions at equal kinetic energy per nucleon.',
   variants: ['Proton', 'Alpha', 'Iron-56'],
   position: () => 0.5,
+  duration: 16000,
   caption: [
-    'Each chart step means ten times the energy loss.',
+    'Each tick means ten times the energy loss.',
     'Alphas lose about four times as much as protons.',
-    'Iron’s greater charge produces the largest loss here.',
+    'Iron’s +26e charge makes a dense track.',
   ],
   detail:
-    'We match kinetic energy per nucleon (proton or neutron). Geant4 calculates mean loss to electrons per micrometer at that energy. Each chart tick multiplies loss by ten. The paths are schematic. Electrons can carry energy away, so this does not measure dose.',
+    'Geant4 estimates mean energy lost to electrons per micrometer of water. MeV/u expresses kinetic energy per nucleon. Ticks multiply loss by ten. The tracks are schematic. Ejected electrons can carry energy out of the water, so loss alone cannot determine dose.',
   refs: [
     ['NIST stopping power', 'https://physics.nist.gov/PhysRefData/Star/Text/appendix.html'],
     [
@@ -206,16 +211,24 @@ export const water = {
       left = Math.max(6, w * 0.027),
       right = w - left;
     function label(text, u, y, color, align = 'left', size = 16) {
-      c.font = '600 ' + Math.max(14, s * size) + 'px system-ui';
+      c.font = '600 ' + Math.max(15, s * size) + 'px system-ui';
       c.textAlign = align;
       c.textBaseline = 'middle';
       c.fillStyle = color;
       c.fillText(text, u, y);
       return c.measureText(text).width;
     }
-    const top = Math.min(h * 0.09, 26 * s);
-    label(water.variants[v] + ' beam', left, top, colors[v], 'left', 18);
-    label(row.energyMeVPerNucleon + ' MeV per nucleon', right, top, '#d2efff', 'right', 18);
+    const top = Math.min(h * 0.065, 21 * s);
+    const ratio = number(row[keys[v]] / row.proton);
+    label(v === 0 ? 'Proton beam' : ratio + '× proton loss', left, top, colors[v], 'left', 18);
+    label(
+      row.energyMeVPerNucleon + (w < 390 ? ' MeV/u' : ' MeV per nucleon'),
+      right,
+      top,
+      '#d2efff',
+      'right',
+      18,
+    );
     c.save();
     c.translate(0, top * 1.42);
     apparatus(c, w, h * 0.54 - top * 1.42, t, v, label, s);
@@ -230,7 +243,7 @@ export const water = {
     for (const k of [1, 10, 100, 1000]) {
       c.fillStyle = '#c2dfff30';
       c.fillRect(x(k), y0 + 11 * s, 1, h * 0.39 - 11 * s);
-      label(k, x(k), y0, '#adc9df', 'center', 14);
+      label(w < 365 && k === 1000 ? '1k' : k, x(k), y0, '#adc9df', 'center', 14);
     }
     keys.forEach((key, i) => {
       const y = y0 + step * (i + 1),
@@ -275,7 +288,9 @@ export const water = {
       row.energyMeVPerNucleon +
       ' MeV per nucleon, ' +
       this.variants[v] +
-      ' beam. Mean loss in keV per micrometer. ' +
+      ' beam. ' +
+      number(row[keys[v]] / row.proton) +
+      ' times the proton loss. Mean loss in keV per micrometer. ' +
       keys.map((key, i) => this.variants[i] + ' ' + number(row[key])).join(', ')
     );
   },

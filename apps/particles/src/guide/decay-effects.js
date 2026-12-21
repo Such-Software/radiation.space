@@ -130,19 +130,34 @@ export function momentumArrow(c, size, x, y, vx, vy, color, t) {
   c.globalAlpha *= ease((t - 0.72) / 0.09) * (1 - ease((t - 0.95) / 0.05));
   c.translate(x, y);
   c.rotate(Math.atan2(vy, vx));
-  const start = size * 0.033,
-    end = start + size * 0.092 * Math.hypot(vx, vy);
-  const tip = Math.min((end - start) * 0.65, Math.max(4, Math.min(9, size * 0.022)));
+  const scale = Math.hypot(vx, vy);
+  const start = size * 0.014;
+  const length = size * 0.116 * scale;
+  const tip = Math.min(length * 0.66, Math.max(6, Math.min(14, size * 0.027)));
+  const thickness = Math.min(tip * 0.46, Math.max(2.5, size * 0.006));
+  c.translate(start, 0);
+  // One filled silhouette with a dark keyline stays legible over a
+  // bright trail. Preserve relative lengths even for soft neutrinos.
+  const paint = c.createLinearGradient(0, 0, length, 0);
+  paint.addColorStop(0, color + 'a0');
+  paint.addColorStop(0.68, color);
+  paint.addColorStop(1, '#ffffff');
   c.beginPath();
-  c.moveTo(start, 0);
-  c.lineTo(end, 0);
-  c.moveTo(end - tip, -tip * 0.6);
-  c.lineTo(end, 0);
-  c.lineTo(end - tip, tip * 0.6);
-  c.lineCap = 'round';
+  c.moveTo(0, -thickness / 2);
+  c.lineTo(length - tip * 0.8, -thickness / 2);
+  c.lineTo(length - tip, -tip * 0.56);
+  c.lineTo(length, 0);
+  c.lineTo(length - tip, tip * 0.56);
+  c.lineTo(length - tip * 0.8, thickness / 2);
+  c.lineTo(0, thickness / 2);
+  c.closePath();
   c.lineJoin = 'round';
-  c.lineWidth = Math.max(1.6, size * 0.004);
-  c.strokeStyle = color;
+  c.lineWidth = Math.min(3, tip * 0.38);
+  c.strokeStyle = '#05101df0';
   c.stroke();
+  c.shadowBlur = Math.min(11, size * 0.022);
+  c.shadowColor = color;
+  c.fillStyle = paint;
+  c.fill();
   c.restore();
 }

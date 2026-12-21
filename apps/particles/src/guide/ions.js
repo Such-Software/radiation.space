@@ -1,4 +1,9 @@
-import { bead, matterWave, nucleus, particleColors } from '../material.js';
+import { bead, matterWave, particleColors } from '../material.js';
+import { alphaLines } from './alpha-lines.js';
+import { drawDrop } from './drop.js';
+import { isotopes, transitions } from './nuclides.js';
+import { packing } from './nucleus.js';
+import { spheres } from './atom-gpu.js';
 
 // These are explanatory diagrams. Time, track density, radii and angles
 // are chosen for visibility and do not come from a transport calculation.
@@ -58,7 +63,7 @@ function arrow(c, x, y, radians, size, color) {
 function diagram(paint) {
   return (c, w, h, t, v) => {
     const s = Math.min(w / 320, h / 246);
-    const size = Math.max(14, Math.min(24, 13 * s));
+    const size = Math.max(16, Math.min(24, 14 * s));
     c.save();
     c.lineCap = 'round';
     c.font = '600 ' + size + 'px "IBM Plex Sans", sans-serif';
@@ -67,6 +72,7 @@ function diagram(paint) {
     function label(text, x, y, color = pearl) {
       const half = c.measureText(text).width / 2 + 6;
       x = Math.max(half, Math.min(w - half, x));
+      y = Math.max(size * 0.65, Math.min(h - size * 0.65, y));
       c.strokeStyle = '#071323';
       c.lineWidth = 4;
       c.lineJoin = 'round';
@@ -77,6 +83,47 @@ function diagram(paint) {
     paint({ c, w, h, s, label }, t, v);
     c.restore();
   };
+}
+
+// Use the atom viewer’s relaxed sites and lighting. Cache the few isotopes
+// in this lesson so an encounter with two nuclei never reruns the solver.
+const models = new Map();
+function nucleus(c, x, y, radius, z, a, turn, spread = 0) {
+  if (a === 1) return bead(c, x, y, radius, particleColors.proton, 1);
+  const key = z + '-' + a;
+  if (!models.has(key)) {
+    const sites = packing({ z, a });
+    const extent = 1 + Math.max(...sites.map((p) => Math.hypot(p.x, p.y, p.z)));
+    models.set(key, { sites, extent });
+  }
+  const { sites, extent } = models.get(key);
+  const angle = a === 4 ? 1.1 + Math.sin(turn) * 0.26 : turn;
+  const co = Math.cos(angle),
+    si = Math.sin(angle),
+    r = radius / extent;
+  const next = { proton: 0, neutron: 0 };
+  const bodies = sites.map((p) => {
+    const index = next[p.kind]++;
+    const step = radius * 0.342;
+    const column = (index % 5) + (p.kind === 'proton' ? -5.25 : 1.25);
+    const row = Math.floor(index / 5) - 2.5;
+    return {
+      x: x + (p.x * co + p.z * si) * r * (1 - spread) + column * step * spread,
+      y: y + p.y * r * (1 - spread) + row * step * spread,
+      z: (p.z * co - p.x * si) * r * (1 - spread),
+      kind: p.kind,
+      r: r * (1 - spread) + step * 0.435 * spread,
+    };
+  });
+  glow(c, x, y, 1.64 * radius, a === 4 ? gold : iris);
+  // Once separated into counting grids, fade away occlusion shading.
+  const shaded = spread < 1 && spheres(c, bodies, x, y);
+  if (shaded && spread <= 0.8) return;
+  c.save();
+  if (shaded) c.globalAlpha *= (spread - 0.8) / 0.2;
+  for (const b of bodies.sort((p, q) => p.z - q.z))
+    bead(c, b.x, b.y, b.r, b.kind === 'proton' ? particleColors.boundProton : particleColors.boundNeutron);
+  c.restore();
 }
 
 // Release the same positive probe from rest beside each fixed nucleus.
@@ -92,6 +139,13 @@ function separation(z, t) {
     speed += (0.5 * dt * z) / (r * r);
   }
   return r;
+}
+
+// Coulomb force on a +e probe, with r₀ = 100 pm in vacuum.
+// k e² ≈ 2.30708 × 10⁻²⁸ N m².
+export function probeReading(z, t) {
+  const r = separation(z, t);
+  return { distancePm: 100 * r, forceNn: (23.0708 * z) / (r * r) };
 }
 
 const identity = diagram(({ c, w, h, s, label }, t, v) => {
@@ -130,27 +184,46 @@ const identity = diagram(({ c, w, h, s, label }, t, v) => {
   if (v !== 2) {
     const probe = (u) => x + 0.27 * w * separation(z, u);
     const at = probe(t);
-    label('Positive test charge', 0.75 * w, h * 0.33, gold);
+    const { distancePm, forceNn } = probeReading(z, t);
+    label('+e probe', 0.73 * w, 0.275 * h, gold);
+    label(Math.round(distancePm) + ' pm', 0.73 * w, 0.67 * h, pearl);
+    label(forceNn.toFixed(1) + ' nN', 0.73 * w, 0.756 * h, gold);
     line(c, probe(0), y, 0.95 * w, y, gold + '66', 1.4 * s);
     line(c, probe(0), y, at, y, gold, 2 * s);
     for (let i = 0; i <= 5 * t; i++) disk(c, probe(i / 5), y, 2.5 * s, ivory);
+    // Draw the force on a separate rail, proportional to 1/r².
+    const start = probe(0),
+      tip = start + (0.34 * w * forceNn) / 46.1416;
+    const rail = y - 0.12 * h;
+    line(c, start, rail, tip, rail, gold, Math.max(2, 2 * s));
+    arrow(c, tip, rail, 0, Math.min(10 * s, (tip - start) / 2), gold);
     glow(c, at, y, 33 * s, gold, 'ad');
     bead(c, at, y, 12 * s, gold, 1);
   }
-  label(symbol + '   ·   Charge +' + z, w / 2, h * 0.105, mint);
+  label(symbol + ' nucleus   ·   +' + (z === 1 ? '' : z) + 'e', w / 2, h * 0.105, mint);
   label(z + (z === 1 ? ' proton' : ' protons'), w * 0.29, h * 0.895, coral);
   label(a - z + ' neutrons', w * 0.71, h * 0.895, ivory);
 });
 
 function atomCloud(c, x, y, radius) {
   glow(c, x, y, radius, blue, '7e');
-  for (let i = 0; i < 210; i++) {
-    const d = radius * Math.sqrt((i + 1) / 210);
+  for (let i = 0; i < 380; i++) {
+    const d = radius * ((i + 1) / 380) ** 0.8;
     const angle = i * 2.39996;
     disk(c, x + Math.cos(angle) * d, y + Math.sin(angle) * d, radius / 86, blue + '55');
   }
 }
 
+// One proton starts at 250 keV and gains 1 MeV in a 1 MV drop.
+// Uniform electric field along the motion, so dp/dt is constant.
+// Perpendicular entry into the next, 1 T, magnetic field gives r=p/eB.
+const restMev = 938.272;
+const pc = (kinetic) => Math.sqrt(kinetic * (kinetic + 2 * restMev));
+export function beamReading(t) {
+  const momentum = pc(0.25) + (pc(1.25) - pc(0.25)) * t;
+  const kinetic = momentum ** 2 / (Math.hypot(momentum, restMev) + restMev);
+  return { kinetic, progress: clamp(kinetic - 0.25), radiusCm: (100 * pc(1.25)) / 299.792458 };
+}
 const accelerator = diagram(({ c, w, h, s, label }, t, v) => {
   const y = h * 0.5;
   if (v === 0) {
@@ -187,14 +260,14 @@ const accelerator = diagram(({ c, w, h, s, label }, t, v) => {
       nucleus(c, xp, row, (z === 1 ? 14 : 22) * s, z, z === 1 ? 1 : 4, t * tau);
     }
     label('Hydrogen-1', x, h * 0.09);
-    label('Proton', w * 0.81, h * 0.09, coral);
+    label('H⁺', w * 0.81, h * 0.09, coral);
     label('Electrons', w * 0.16, h * 0.47, blue);
     label('Helium-4', x, h * 0.91);
-    label('Alpha', w * 0.81, h * 0.91, gold);
+    label('He²⁺', w * 0.81, h * 0.91, gold);
     return;
   }
   const bend = v === 2;
-  const distance = (u) => (bend ? u : u * (0.55 + 0.45 * u));
+  const distance = (u) => (bend ? u : beamReading(u).progress);
   const progress = distance(t);
   const turn = Math.min(1.2, 2 * Math.atan((0.48 * h) / (0.84 * w)));
   const radius = (0.84 * w) / Math.sin(turn);
@@ -216,8 +289,8 @@ const accelerator = diagram(({ c, w, h, s, label }, t, v) => {
         line(c, px - a, py + a, px + a, py - a, blue + '85', 1.5 * s);
       }
     }
-    label('Magnetic field', w * 0.5, h * 0.1, blue);
-    label('Same speed', w * 0.5, h * 0.9, coral);
+    label('×  1 T into the screen', w * 0.5, h * 0.1, blue);
+    label('1.25 MeV   ·   r ≈ ' + beamReading(1).radiusCm.toFixed(1) + ' cm', w * 0.5, h * 0.9, coral);
   } else {
     for (let i = 0; i < 3; i++) {
       const x = (0.23 + i * 0.27) * w;
@@ -242,8 +315,8 @@ const accelerator = diagram(({ c, w, h, s, label }, t, v) => {
         arrow(c, b - 10 * s, (y1 + y0) / 2, 0, 8 * s, color);
       }
     }
-    label('Electric field', w * 0.5, h * 0.1, mint);
-    label('Increasing speed', w * 0.5, h * 0.9, coral);
+    label('1 MV potential drop', w * 0.5, h * 0.1, mint);
+    label('Proton   ·   ' + beamReading(t).kinetic.toFixed(2) + ' MeV', w * 0.5, h * 0.9, coral);
   }
   for (const [extent, color, thickness] of [
     [1, pearl + '70', 1],
@@ -264,45 +337,48 @@ const accelerator = diagram(({ c, w, h, s, label }, t, v) => {
   }
   arrow(c, ...point(1), bend ? -turn : 0, 9 * s, pearl);
   const [x, py] = point(progress);
+  if (bend) {
+    const a = -turn * progress - Math.PI / 2;
+    const u = x + Math.cos(a) * 40 * s,
+      v = py + Math.sin(a) * 40 * s;
+    line(c, x, py, u, v, mint, 2 * s);
+    arrow(c, u, v, a, 9 * s, mint);
+    label('F', u + 15 * s * Math.cos(turn * progress), v - 15 * s * Math.sin(turn * progress), mint);
+  }
   glow(c, x, py, 25 * s, coral);
   bead(c, x, py, 8 * s, particleColors.proton, 1);
 });
 
-const decays = [
-  ['Americium-241', 'Neptunium-237', 95, 241],
-  ['Thorium-232', 'Radium-228', 90, 232],
-  ['Polonium-210', 'Lead-206', 84, 210],
-];
-
-const decay = diagram(({ c, w, h, s, label }, t, v) => {
-  const [parent, daughter, z, a] = decays[v];
-  const y = h / 2,
-    x = w * 0.29;
-  // The entire scene is a magnified region inside a solid. No boundary
-  // or external transmission through a sealed source is depicted.
-  for (let i = 0; i < 9; i++) {
-    for (let j = 0; j < 5; j++) {
-      const px = (0.05 + 0.11 * i + 0.03 * (j % 2)) * w,
-        py = (0.24 + 0.13 * j) * h;
-      glow(c, px, py, s * 11, blue, '24');
-      disk(c, px, py, s * 2, blue + '40');
-    }
-  }
-  const q = clamp((t - 0.23) / 0.68);
-  const recoil = 6 * s * (1 - Math.exp(-q * 20));
-  if (q > 0) {
-    const end = x + 0.55 * w * q;
-    track(c, x, y, end, y, gold, s);
-    glow(c, x + 40 * s, y, s * (16 + 56 * Math.exp(-q * 8)), gold);
-    nucleus(c, end, y, 17 * s, 2, 4, t * tau);
-    label('Alpha', 0.81 * w, h * 0.16, gold);
-    label('2 p + 2 n', 0.81 * w, h * 0.84, gold);
-  }
-  nucleus(c, x - recoil, y, 54 * s, q ? z - 2 : z, q ? a - 4 : a, 0.33 * t);
-  label(q ? daughter : parent, x, h * 0.16, mint);
-  label((q ? z - 2 : z) + ' p + ' + (q ? a - z - 2 : a - z) + ' n', x, h * 0.84, ivory);
+const decays = ['Am-241', 'Th-232', 'Po-210'].map((id) => {
+  const atom = isotopes.get(id);
+  const { daughter } = transitions(atom).find(({ mode }) => mode.actor === 'alpha');
+  const { kinetic, recoil, excitation, source } = alphaLines[id];
+  return {
+    atom,
+    daughter,
+    source,
+    excitation,
+    label: 'α ' + (kinetic / 1000).toFixed(3) + ' MeV   ·   Recoil ≈ ' + recoil.toPrecision(3) + ' keV',
+  };
+});
+const decay = diagram(({ c, w, h, label }, t, v) => {
+  const { atom, daughter, excitation, label: energies } = decays[v];
+  const phase = Math.min(1, t / 0.9);
+  drawDrop(c, w, h, { atom, zoom: 0.84 }, phase, true, daughter);
+  const split = phase >= 0.48;
+  const current = split ? daughter : atom;
+  const symbol = current.id + (split && excitation ? '*' : '');
+  label(symbol + '   ·   ' + current.z + ' p + ' + (current.a - current.z) + ' n', w / 2, 0.085 * h, mint);
+  label(phase < 0.48 ? 'Half-life   ·   ' + atom.life : energies, w / 2, 0.92 * h, gold);
 });
 
+// NIST PSTAR ranges in liquid water at 1 g/cm³. The shared distance
+// scale is quantitative. The normalized Bragg envelopes are illustrative.
+export const protonRanges = [
+  { mev: 100, cm: 7.718 },
+  { mev: 150, cm: 15.77 },
+];
+const penetration = (t) => 1 - (1 - clamp(t / 0.86)) ** 1.4;
 const stopping = diagram(({ c, w, h, s, label }, t, v) => {
   const x0 = w * 0.07,
     x = w * 0.47;
@@ -343,10 +419,30 @@ const stopping = diagram(({ c, w, h, s, label }, t, v) => {
   // represents many protons, separate from the single animated track.
   const y = h * 0.36,
     base = h * 0.8;
-  const length = (v === 1 ? 0.47 : 0.8) * w;
-  const f = 1 - (1 - clamp(t / 0.91)) ** 1.65;
+  const { cm, mev } = protonRanges[v - 1];
+  const pixelsPerCm = (0.86 * w) / 18;
+  const length = cm * pixelsPerCm;
+  const comparison = protonRanges[2 - v].cm * pixelsPerCm;
+  const f = penetration(t);
   const end = x0 + f * length;
   const n = v === 1 ? 31 : 50;
+  const water = c.createLinearGradient(0, 0.18 * h, 0, 0.535 * h);
+  water.addColorStop(0, '#369ac83b');
+  water.addColorStop(0.47, '#104d7877');
+  water.addColorStop(1, '#0f294366');
+  c.fillStyle = water;
+  c.beginPath();
+  c.roundRect(x0, h * 0.18, w * 0.86, h * 0.355, s * 8);
+  c.fill();
+  c.lineWidth = 1;
+  c.strokeStyle = blue + '3a';
+  c.stroke();
+  for (const cm of [0, 5, 10, 15]) {
+    const x = x0 + cm * pixelsPerCm;
+    line(c, x, h * 0.18, x, base, blue + '26');
+    line(c, x, base, x, base + s * 4, pearl);
+    label(cm + '', x, 0.89 * h);
+  }
   line(c, x0, y, 0.92 * w, y, blue + '45');
   track(c, x0, y, end, y, coral, s);
   for (let i = 1; i <= n; i++) {
@@ -362,7 +458,7 @@ const stopping = diagram(({ c, w, h, s, label }, t, v) => {
   }
   glow(c, end, y, 24 * s, coral);
   bead(c, end, y, 7 * s, particleColors.proton, 1);
-  label('Proton in water', w / 2, h * 0.1, coral);
+  label(mev + ' MeV   ·   Range ≈ ' + Number(cm.toPrecision(3)) + ' cm', w / 2, h * 0.095, coral);
   line(c, x0, base, w * 0.93, base, pearl + 'b0');
   arrow(c, w * 0.93, base, 0, 7 * s, pearl);
   const curveY = (u) => {
@@ -373,7 +469,7 @@ const stopping = diagram(({ c, w, h, s, label }, t, v) => {
   };
   for (const active of [false, true]) {
     c.beginPath();
-    const span = active ? length : (v === 1 ? 0.8 : 0.47) * w;
+    const span = active ? length : comparison;
     for (let i = 0; i <= 140; i++) {
       const u = (i * 1.06) / 140;
       c.lineTo(x0 + u * span, curveY(u));
@@ -391,27 +487,27 @@ const stopping = diagram(({ c, w, h, s, label }, t, v) => {
   line(c, end, y + 8 * s, end, curveY(f), coral + 'aa', 1.5 * s);
   glow(c, end, curveY(f), 13 * s, coral);
   disk(c, end, curveY(f), 4 * s, coral);
-  label('Beam dose', w * 0.22, h * 0.62, mint);
-  label('Depth', w * 0.84, h * 0.89);
+  label('Relative dose', w * 0.227, h * 0.607, mint);
+  label('cm', w * 0.935, h * 0.89);
 });
 
 const fragments = diagram(({ c, w, h, s, label }, t, v) => {
   if (v === 2) {
     label('Same speed in aluminum', w / 2, h * 0.09);
-    const start = w * 0.29,
-      end = start + 0.62 * w * t;
+    const start = w * 0.315,
+      end = start + 0.6 * w * t;
     // Relative density only. The display deliberately compresses the
     // large range of ionization densities into three visible tracks.
     for (const [name, row, count, z, a, color] of [
-      ['Proton', 0.29, 9, 1, 1, coral],
-      ['Alpha', 0.55, 23, 2, 4, gold],
-      ['Iron-56', 0.81, 90, 26, 56, iris],
+      ['p⁺   +e', 0.29, 9, 1, 1, coral],
+      ['α   +2e', 0.55, 23, 2, 4, gold],
+      ['Fe   +26e', 0.81, 90, 26, 56, iris],
     ]) {
       const y = h * row;
       label(name, w * 0.126, y, color);
       track(c, start, y, end, y, color, s);
       for (let i = 0; i < count * t; i++) {
-        const px = start + w * 0.62 * (i / count);
+        const px = start + w * 0.6 * (i / count);
         const py = y + (i % 2 ? -1 : 1) * (4 + Math.sin(i * 4.1) ** 2 * 16) * s;
         line(c, px, y, px + s * 6, py, blue + '70', s);
         disk(c, px + s * 6, py, s * 1.6, blue);
@@ -425,9 +521,9 @@ const fragments = diagram(({ c, w, h, s, label }, t, v) => {
   const hit = v === 0,
     q = clamp((t - 0.42) / 0.58);
   const beamY = hit ? y : y - s * 42;
-  const end = w * 0.09 + (x - w * 0.09) * clamp(t / 0.42) + (hit ? 0.285 : 0.445) * w * q;
-  const alY = y + (hit ? 28 * s * q : 15 * s);
-  const alX = x + (hit ? 22 * s * q : 0);
+  const end = w * 0.09 + (x - w * 0.09) * clamp(t / 0.42) + (hit ? 0.245 : 0.445) * w * q;
+  const alY = y + (hit ? 38 * s * q : 15 * s);
+  const alX = x + (hit ? 18 * s * q : 0);
   atomCloud(c, x, y, 78 * s);
   nucleus(c, alX, alY, 19 * s, 13, 27, 0.2 * t);
   track(c, w * 0.09, beamY, end, beamY, iris, s);
@@ -450,6 +546,15 @@ const fragments = diagram(({ c, w, h, s, label }, t, v) => {
     line(c, x, y, end, ny, pearl + 'ce', 1.4 * s);
     c.setLineDash([]);
     bead(c, end, ny, 6.5 * s, particleColors.neutron);
+    for (const [y2, target, color] of [
+      [py, 0.31, coral],
+      [ny, 0.69, ivory],
+      [y, 0.5, mint],
+    ]) {
+      const rx = w * 0.89;
+      const half = c.measureText('Neutron').width / 2;
+      line(c, end + 8 * s, y2, rx - half - 4, target * h, color + '60');
+    }
     label('Proton', w * 0.89, h * 0.31, coral);
     label('Neutron', w * 0.89, h * 0.69, ivory);
     label('Mn-54', w * 0.89, h * 0.5, mint);
@@ -457,7 +562,7 @@ const fragments = diagram(({ c, w, h, s, label }, t, v) => {
   const split = hit && q > 0;
   nucleus(c, end, beamY, 24 * s, split ? 25 : 26, split ? 54 : 56, t * 1.5);
   label(split ? 'Fe-56  →  Mn-54 + p + n' : 'Iron-56', split ? w / 2 : w * 0.19, h * 0.13, iris);
-  label('Aluminum', w * 0.39, h * 0.88, blue);
+  label(split ? 'Al-27 recoil' : 'Al-27', w * 0.39, h * 0.88, blue);
 });
 
 export const ions = [
@@ -465,9 +570,10 @@ export const ions = [
     id: 'protons',
     title: 'What is a proton?',
     short: 'Protons',
-    body: 'Each proton adds one positive charge to a nucleus.',
+    body: 'A proton is the hydrogen-1 nucleus. Its charge is +e.',
+    duration: 8600,
     detail:
-      'Arrows show the electric field. The test charge starts at rest, equally far from each fixed nucleus. Dots mark equal time steps. Two protons double the initial push. Neutrons add mass without changing charge. Iron-56’s protons and neutrons appear in groups of five.',
+      'Field arrows point outward. A +e probe starts at rest 100 picometers from each fixed light nucleus. Dots mark equal times. Double the separation and the force falls to one quarter. Force is in nanonewtons. Nuclei are enlarged.',
     refs: [
       ['DOE nuclei', 'https://www.energy.gov/science/doe-explainsnuclei'],
       [
@@ -479,87 +585,122 @@ export const ions = [
       ['NASA heavy ions', 'https://osdr.nasa.gov/bio/repo/data/payloads/Heavy_Ion_HZE_Irradiation'],
     ],
     variants: ['Proton', 'Alpha', 'Iron-56'],
+    reading(t, v) {
+      if (v === 2) return 'Iron-56, 26 protons and 30 neutrons in groups of five.';
+      const { distancePm, forceNn } = probeReading(v + 1, t);
+      return Math.round(distancePm) + ' picometers, repulsive force ' + forceNn.toFixed(1) + ' nanonewtons';
+    },
     caption: [
-      'Like charges repel. The test charge moves away.',
-      'The alpha particle gives twice the initial push.',
+      'Repulsion weakens as the gap widens.',
+      'Twice the charge doubles the initial force.',
       'Count 26 protons and 30 neutrons.',
     ],
     before: (t, v) =>
-      t < 0.32 &&
-      (v === 2 ? 'How many particles make up iron-56?' : 'Watch the gold test charge start from rest.'),
+      t < 0.32 && (v === 2 ? 'How many nucleons make up iron-56?' : 'Watch the gold probe start from rest.'),
     draw: identity,
   },
   {
     id: 'beams',
     title: 'How to make a beam',
     short: 'Beams',
-    body: 'Electric fields can speed up charged particles. Magnets can steer them.',
+    body: 'Strip electrons, accelerate the ions, then steer them.',
+    duration: 8500,
     detail:
-      'An ion source can supply protons by removing one electron from each hydrogen-1 atom. For an alpha beam, it strips both electrons from each helium-4 atom. Timed electric fields push the particles forward. Dots mark equal time steps. Crosses mark a magnetic field pointing into the screen.',
+      'A proton gains 1 MeV across a 1 MV potential drop. It then enters a 1 tesla magnetic field at right angles. The force F stays perpendicular to velocity, bending the path without changing kinetic energy. Dots mark equal time intervals.',
     refs: [
+      [
+        'OpenStax · Magnetic force and radius',
+        'https://openstax.org/books/university-physics-volume-2/pages/11-3-motion-of-a-charged-particle-in-a-magnetic-field',
+      ],
       ['CERN accelerators', 'https://home.cern/science/accelerators/how-accelerator-works'],
       ['NIST helium', 'https://physics.nist.gov/PhysRefData/Handbook/Tables/heliumtable1.htm'],
       ['Brookhaven ion beams', 'https://www.bnl.gov/nsrl/userguide/beam-ion-species-and-energies.php'],
     ],
     variants: ['Source', 'Accelerate', 'Steer'],
+    reading(t, v) {
+      if (!v)
+        return t < 0.15
+          ? 'Neutral hydrogen and helium'
+          : t < 0.87
+            ? 'Removing electrons'
+            : 'Proton and alpha particle';
+      if (v === 1) return 'Proton kinetic energy ' + beamReading(t).kinetic.toFixed(2) + ' MeV';
+      return '1.25 MeV proton, bending radius ' + beamReading(1).radiusCm.toFixed(1) + ' centimeters';
+    },
     caption: [
-      'Strip the electrons to make positive ions.',
-      'Wider dot spacing means higher speed.',
-      'The path bends. Dot spacing stays constant.',
+      'Hydrogen gives a proton, helium an alpha.',
+      'The proton gains 1 MeV across 1 MV.',
+      'A sideways force bends the path at constant speed.',
     ],
     before: (t, v) =>
-      t < 0.33 && (v ? 'Dots mark equal time steps.' : 'Start with neutral hydrogen and helium.'),
+      t < 0.43 && (v ? 'Dots mark equal time steps.' : 'Remove one electron from H and two from He.'),
     draw: accelerator,
   },
   {
     id: 'alpha-sources',
     title: 'Inside an alpha source',
     short: 'Alpha decay',
-    body: 'An alpha particle carries away two protons and two neutrons.',
+    body: 'An alpha particle is a helium-4 nucleus.',
+    duration: 14200,
     detail:
-      'A sealed source holds radioactive material in a capsule or binds it into a solid. We zoom in on one decay. The alpha carries away two protons and two neutrons. The remaining nucleus recoils. Each isotope has its own decay rate.',
+      'An alpha tunnels out. The daughter recoils with equal and opposite momentum. We show the strongest alpha line for each source. An asterisk marks excited neptunium-237, which still has 59.54 keV to release. Size and timing are illustrative.',
     refs: [
       ['IAEA sealed sources', 'https://www.iaea.org/sites/default/files/gc/gc56inf-3-att6_en.pdf'],
-      ['EPA americium', 'https://semspub.epa.gov/work/HQ/176297.pdf'],
-      [
-        'EPA thorium series',
-        'https://www.epa.gov/system/files/documents/2022-07/FinalRecommendations.pdf#page=117',
-      ],
-      ['Berkeley Lab polonium', 'https://abc.lbl.gov/wallchart/chapters/03/1.html'],
+      ...decays.map(({ atom, source }) => ['DDEP · ' + atom.id + ' alpha lines', source]),
     ],
-    variants: ['Am-241', 'Th-232', 'Po-210'],
-    caption: decays.map(([parent, daughter]) => parent + ' becomes ' + daughter.toLowerCase() + '.'),
-    before: (t) => t <= 0.23 && 'Watch the counts change as the alpha escapes.',
+    variants: decays.map(({ atom }) => atom.id),
+    caption: decays.map(
+      ({ atom, daughter }) => atom.id + ' loses two protons and two neutrons → ' + daughter.id + '.',
+    ),
+    before: (t) =>
+      t < 0.24
+        ? 'Half-life describes many nuclei.'
+        : t < 0.49
+          ? 'The alpha tunnels through the energy barrier.'
+          : t < 0.71 && 'Count two protons and two neutrons.',
+    reading(t, v) {
+      const { atom, daughter, label, excitation } = decays[v];
+      if (t < 0.432) return atom.id + ', half-life ' + atom.life;
+      return daughter.id + (excitation ? ' excited, ' : ', ') + label;
+    },
     draw: decay,
   },
   {
     id: 'stopping',
     title: 'Where the energy goes',
     short: 'Stopping',
-    body: 'A moving proton transfers energy to electrons along its path.',
+    body: 'Protons slow down by transferring energy to matter.',
+    duration: 9500,
     detail:
-      'A slowing proton generally leaves more energy per unit distance near the end of its path. Across a beam of similar protons this produces a dose maximum called the Bragg peak. The dashed line shows the other beam energy. Both curves are schematic.',
+      'Stopping power measures energy lost per unit length. Many protons produce a dose maximum near the end of their range, the Bragg peak. Ranges use NIST PSTAR for liquid water. The normalized curves are illustrative. Dashes show the other energy.',
     refs: [
+      ['UCL · NIST PSTAR water ranges', 'https://www.hep.ucl.ac.uk/pbt/wiki/Proton_ranges'],
       ['Brookhaven Bragg curves', 'https://www.bnl.gov/nsrl/userguide/bragg-curves-and-peaks.php'],
       ['NIST stopping powers', 'https://physics.nist.gov/PhysRefData/Star/Text/intro.html'],
     ],
-    variants: ['One atom', 'Lower energy', 'Higher energy'],
+    variants: ['One atom', '100 MeV', '150 MeV'],
     caption: [
       'The departing electron leaves a positive ion behind.',
-      'The Bragg peak marks the highest dose.',
+      'The Bragg peak lies near the end of the range.',
       'More starting energy moves the peak deeper.',
     ],
     before: (t, v) =>
       v
-        ? t < 0.48 && 'Track the proton’s depth on the curve.'
+        ? t < 0.51 && 'Follow the proton through liquid water.'
         : t < 0.45 && 'The electron is bound to hydrogen.',
+    reading(t, v) {
+      if (!v) return t < 0.45 ? 'Bound electron in hydrogen' : 'Hydrogen ion and a free electron';
+      const { mev, cm } = protonRanges[v - 1];
+      return mev + ' MeV proton, depth ' + (cm * penetration(t)).toFixed(2) + ' centimeters in water.';
+    },
     draw: stopping,
   },
   {
     id: 'fragments',
     title: 'When nuclei collide',
     short: 'Fragments',
-    body: 'A fast iron nucleus can ionize aluminum and sometimes break apart.',
+    body: 'Ionization removes electrons. Fragmentation changes nuclei.',
+    duration: 9200,
     detail:
       'At the same high speed in aluminum, alphas ionize more densely than protons. Bare iron nuclei leave even denser tracks. In one possible collision, iron-56 loses one proton and one neutron, leaving manganese-54. Angles and track densities are illustrative.',
     refs: [
@@ -572,11 +713,19 @@ export const ions = [
     ],
     variants: ['Breakup', 'Pass', 'Compare'],
     caption: [
-      'Iron loses a proton and a neutron, leaving manganese.',
-      'Iron knocks electrons loose and stays intact.',
-      'Greater charge leaves denser ionization at the same speed.',
+      'Iron loses one proton and one neutron.',
+      'Iron ionizes aluminum and stays intact.',
+      'Higher charge makes a denser track here.',
     ],
     before: (t, v) => v !== 2 && t <= 0.42 && 'Will the iron nucleus stay intact?',
+    reading(t, v) {
+      if (v === 2)
+        return 'Proton, alpha and iron-56 tracks at the same speed, in order of increasing charge.';
+      if (t <= 0.42) return 'Iron-56 approaches aluminum-27.';
+      return v === 0
+        ? 'Manganese-54, proton, neutron and recoiling aluminum-27.'
+        : 'The iron-56 nucleus remains intact.';
+    },
     draw: fragments,
   },
 ];

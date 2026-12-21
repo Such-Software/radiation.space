@@ -51,11 +51,11 @@ export function decayCaption(mode, t, atom) {
 
 export function decayExplanation(mode, atom) {
   if (mode.actor === 'fission')
-    return 'The neck breaks. Electric repulsion accelerates the fragments. Most prompt neutrons come from these hot, moving fragments. Some may escape at the split. Gamma rays usually follow as the fragments lose energy. The tracks show one possible sequence.';
+    return 'Most prompt neutrons escape from hot, moving fragments. Some may escape at the split. Gamma rays usually follow. Tracks illustrate one possible sequence.';
   if (mode.actor === 'alpha')
     return atom.a === 8
       ? 'Beryllium-8 breaks into two helium nuclei. They have equal masses and recoil in opposite directions. The four spheres in each density surface count its two protons and two neutrons.'
-      : 'An alpha particle can tunnel through the energy barrier around the nucleus. The four spheres reveal what the smooth density encloses. The daughter recoils with equal and opposite momentum. Its greater mass means it moves more slowly.';
+      : 'An alpha tunnels out. The four spheres count two protons and two neutrons. The daughter recoils with equal and opposite momentum.';
   if (mode.absorb)
     return 'A proton captures a bound electron and becomes a neutron. An electron neutrino escapes. The daughter recoils. The animation leaves out the X-rays or electrons that can follow as the atomic electrons rearrange.';
   if (mode.from)
@@ -63,7 +63,7 @@ export function decayExplanation(mode, atom) {
       (mode.from === 'neutron'
         ? 'A neutron becomes a proton, creating an electron and an antineutrino.'
         : 'A proton becomes a neutron, creating a positron and a neutrino.') +
-      ' The endpoint is the maximum kinetic energy of the charged particle. Excited daughters lower it.'
+      ' Each product reaches its maximum separately. Excited daughters lower the endpoint.'
     );
   return 'The daughter recoils opposite the total momentum of the escaping particles. The drawing follows one possible path. Energy estimates assume a ground-state daughter.';
 }

@@ -27,3 +27,13 @@ test('single-photon photoemission depends on photon energy, independently of bri
   assert.equal(blue.maximumKineticEV + blue.workEV, blue.energyEV);
   assert.equal(photoemission(3), null);
 });
+
+test('the visible sweep crosses the sodium threshold between 505 and 504 nm', () => {
+  const red = photoemission(0, 0),
+    violet = photoemission(0, 1);
+  assert.equal(red.nm, 700);
+  assert.equal(violet.nm, 400);
+  assert.ok(violet.frequencyHz > red.frequencyHz);
+  assert.equal(photoemission(0, 195 / 300).maximumKineticEV, null);
+  assert.ok(photoemission(0, 196 / 300).maximumKineticEV > 0);
+});

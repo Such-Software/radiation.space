@@ -1,4 +1,5 @@
-import { matterWave, photonPacket, particleColors } from '../material.js';
+import { lightProperties, hcEVnm } from './photon-field.js';
+import { matterWave, photonPacket, particleColors, bead } from '../material.js';
 
 // Orthographic view of an ideal, unreconstructed Na (001) face with the
 // outward normal along +y in this scene (cubic axes interchangeable).
@@ -14,25 +15,38 @@ export function sodiumSites(nx, ny, nz) {
         sites.push({ x: (i - nx) / 2, y: (j - ny) / 2, z: (k - nz) / 2 });
   return sites;
 }
-export function photoemission(v) {
-  if (v === 3) return null;
-  const nm = v === 2 ? 440 : 660;
-  const energyEV = 1239.841984 / nm;
+// Wavelength is the slider only in the tuning activity. The two fixed
+// comparisons run in slow motion to isolate brightness from photon energy.
+export const tunePosition = 0.133;
+export function photoemission(v, t = tunePosition) {
+  if (v < 0 || v > 2) return null;
+  const nm = v === 0 ? Math.round(700 - 300 * t) : v === 2 ? 440 : 660;
+  const { energyEV, hz } = lightProperties(nm);
   return {
     nm,
     photons: v === 1 ? 3 : 1,
     energyEV,
+    frequencyHz: hz,
     workEV,
     maximumKineticEV: energyEV < workEV ? null : energyEV - workEV,
   };
 }
-const slab = sodiumSites(8, 2, 4),
-  cell = sodiumSites(1, 1, 1);
+
+export function emissionReading(t, v) {
+  const p = photoemission(v, t);
+  return [
+    p.nm + ' nm',
+    (p.frequencyHz / 1e12).toFixed(1) + ' THz',
+    p.energyEV.toFixed(3) + ' eV per photon',
+    p.maximumKineticEV === null
+      ? 'No emission'
+      : 'Maximum electron kinetic energy ' + p.maximumKineticEV.toFixed(3) + ' eV',
+  ].join(', ');
+}
+const slab = sodiumSites(8, 2, 4);
 const clamp = (x) => Math.max(0, Math.min(x, 1)),
   tau = Math.PI * 2;
-const ruby = '#ff7669',
-  azure = '#87adff',
-  mint = '#81ffdb',
+const mint = '#81ffdb',
   white = '#eaf6ff',
   gold = '#ffd289';
 
@@ -69,30 +83,25 @@ function silver() {
 }
 export function sodium(c, w, h, t, v, view = {}) {
   const { yaw = 0, pitch = 0, zoom = 1, panX = 0, panY = 0 } = view;
-  const model = photoemission(v),
-    single = !model;
-  // In the unit-cell replay we start along a cube axis, then reveal the
-  // body center between the two sets of corner sites.
-  const u = clamp(t / 0.75),
-    swing = u * u * (3 - 2 * u);
-  const a = (single ? 0.33 * swing : 0.255) + yaw,
-    b = (single ? 0.32 * swing : 0.445) + pitch;
+  const model = photoemission(v, t);
+  const emits = model.maximumKineticEV !== null;
+  const progress = v === 0 ? 1 : t;
+  const a = 0.255 + yaw,
+    b = 0.445 + pitch;
   const ca = Math.cos(a),
     sa = Math.sin(a),
     cb = Math.cos(b),
     sb = Math.sin(b);
-  const fs = Math.max(14, Math.min(w / 27, h / 16, 28)),
+  const fs = Math.max(16, Math.min(w / 26, h / 15, 28)),
     pad = fs * 0.9;
-  const available = Math.max(1, h - fs * 5.25);
+  const available = Math.max(1, h - fs * 5.7);
   // Keep the front corner clear of the energy scale, even at high pitch.
   const span = 4 * Math.abs(sa) + 2 * Math.abs(ca);
   const height = 2 * (0.98 + span * sb + cb + 0.35);
 
-  const unit =
-    zoom *
-    (single ? Math.min(w / 2.25, available / 2.15) : Math.min(w / 10.3, available / Math.max(7.2, height)));
+  const unit = zoom * Math.min(w / 10.3, available / Math.max(7.2, height));
   const cx = w / 2 + panX,
-    cy = h / 2 + panY + (single ? 0 : 0.98 * unit + 0.1 * fs);
+    cy = h / 2 + panY + 0.98 * unit + 0.15 * fs;
   function project({ x, y, z }) {
     const front = z * ca - x * sa;
     return {
@@ -134,51 +143,21 @@ export function sodium(c, w, h, t, v, view = {}) {
   c.save();
   c.lineCap = 'round';
   c.imageSmoothingQuality = 'high';
-  const sites = single ? cell : slab,
-    light = v === 2 ? azure : ruby;
-  const radius = unit * (single ? 0.125 : 0.323);
+  const light = lightProperties(model.nm).color;
+  const r = unit * 0.323;
   const center = project({ x: 0, y: 0, z: 0 });
-  glow(center, unit * (single ? 1.34 : 5), '#286c94', 0.43);
-  if (single) {
-    for (const p of cell)
-      for (const q of cell) {
-        const d = Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
-        if (d === 1 && p.x + p.y + p.z < q.x + q.y + q.z)
-          line([project(p), project(q)], '#8bb5d1', fs * 0.1, 0.85);
-        if (p.x === 0 && d > 0) {
-          c.setLineDash([fs * 0.23, fs * 0.33]);
-          line([center, project(q)], mint, fs * 0.092, 0.45 + 0.4 * Math.cos(t * tau));
-          c.setLineDash([]);
-        }
-      }
-  }
-  const geom = sites.map((p) => ({ ...project(p), site: p })).sort((p, q) => p.depth - q.depth);
+  glow(center, unit * 5, '#286c94', 0.43);
+  const geom = slab.map((p) => ({ ...project(p), site: p })).sort((p, q) => p.depth - q.depth);
   for (const p of geom) {
-    const { site } = p;
-    const special = single && site.x === 0;
-    const r = radius;
-    if (special) glow(p, 3 * r, mint, 0.6);
     c.drawImage(silver(), p.x - r, p.y - r, 2 * r, 2 * r);
     // Attenuate buried sites without showing rear atoms through a nearer sphere.
-    const intensity = single ? 0.88 + 0.12 * p.depth : 0.65 + 0.041 * p.depth + 0.18 * site.y;
+    const intensity = 0.65 + 0.041 * p.depth + 0.18 * p.site.y;
     c.fillStyle = '#041428';
     c.globalAlpha = clamp(1 - intensity);
     c.beginPath();
     c.arc(p.x, p.y, r, 0, tau);
     c.fill();
     c.globalAlpha = 1;
-    if (special) {
-      c.strokeStyle = mint;
-      c.lineWidth = fs * 0.09;
-      c.stroke();
-    }
-  }
-  if (single) {
-    label('Sodium', pad, pad, white);
-    label('Body-centered cubic', w - pad, pad, mint, 'right');
-    label('Cube edge   ' + cellPm + ' pm', w / 2, h - pad, gold, 'center');
-    c.restore();
-    return;
   }
   // The optical directions stay in the plane facing the viewer. Rotating the
   // specimen under this plane changes its azimuth. The wave and travel times
@@ -189,26 +168,27 @@ export function sodium(c, w, h, t, v, view = {}) {
     const offset = i - (count - 1) / 2;
     const target = project({ x: offset * ca, y: 1.36, z: offset * sa });
     const delay = i * 0.072;
-    if (t < delay) continue;
+    if (progress < delay) continue;
     const arrival = impact + delay;
-    const f = clamp((t - delay) / impact);
+    const f = clamp((progress - delay) / impact);
     const start = { x: target.x - 2.7 * unit, y: cy - 4.24 * unit };
     const dx = target.x - start.x,
       dy = target.y - start.y,
       len = Math.hypot(dx, dy);
     const at = (u) => ({ x: start.x + u * dx, y: start.y + u * dy });
-    const d = Math.max(0, t - arrival);
-    const flash = t >= arrival ? Math.exp(-d * 11) : 0;
+    const d = Math.max(0, progress - arrival);
+    const flash = progress >= arrival ? Math.exp(-d * 11) : 0;
     const head = at(f);
     line([start, head], light, fs * 0.5, 0.08);
     line([start, head], light, fs * 0.085, 0.6);
-    photonPacket(c, head.x, head.y, Math.atan2(dy, dx), len * f, light, (v === 2 ? 6 : 4) * f, f * tau * 2);
+    photonPacket(c, head.x, head.y, Math.atan2(dy, dx), len * f, light, (2640 / model.nm) * f, f * tau * 2);
     glow(head, unit * (0.8 + flash), light, 0.65 + 0.35 * flash);
     glow(head, unit * 0.22, white, 0.94);
-    if (t >= arrival) {
+    if (progress >= arrival) {
       glow(target, unit * 2, light, flash * 0.85);
-      if (v === 2) {
-        const k = d / (1 - arrival);
+      if (emits) {
+        // At a fixed observation time the maximum speed varies as √K.
+        const k = (d / (1 - arrival)) * Math.sqrt(model.maximumKineticEV / 0.64);
         const electron = { x: target.x + unit * 3.07 * k, y: target.y - unit * 2.87 * k };
         line([target, electron], mint, fs * 0.61, 0.12);
         line([target, electron], mint, fs * 0.098, 0.97);
@@ -217,41 +197,62 @@ export function sodium(c, w, h, t, v, view = {}) {
           electron.x,
           electron.y,
           Math.atan2(-2.87, 3.07),
-          unit * Math.min(2.5, 8 * k),
+          unit * Math.min(1.8, 8 * k),
           particleColors.electron,
           k * tau * 3,
         );
+        bead(c, electron.x, electron.y, Math.min(0.3 * unit, fs * 0.65), particleColors.electron, -1);
       }
     }
   }
-  label(model.nm + ' nm', pad, pad, light);
-  label(model.energyEV.toFixed(2) + ' eV' + (v === 1 ? ' each' : ''), pad, pad + 1.3 * fs, white);
-  label(v === 2 ? 'Electron' : 'No emission', w - pad, pad, v === 2 ? mint : white, 'right');
+  label(model.nm + ' nm  ·  ' + Math.round(model.frequencyHz / 1e12) + ' THz', pad, pad, light);
+  const near = Math.abs(model.energyEV - workEV) < 0.015;
+  const amount = (energy) => energy.toFixed(near ? 3 : 2) + ' eV';
+  label(amount(model.energyEV) + (v === 1 ? ' each' : ''), pad, pad + 1.3 * fs, white);
+  label(emits ? 'Electron' : 'No emission', w - pad, pad, emits ? mint : white, 'right');
   label(
-    v === 2
-      ? '≤ ' + model.maximumKineticEV.toFixed(2) + ' eV'
-      : (model.workEV - model.energyEV).toFixed(2) + ' eV short',
+    emits ? '≤ ' + amount(model.maximumKineticEV) : amount(model.workEV - model.energyEV) + ' short',
     w - pad,
     pad + 1.3 * fs,
-    v === 2 ? white : gold,
+    emits ? white : gold,
     'right',
   );
-  // The threshold belongs to the surface. Keep its marker fixed when the
-  // photon energy changes and highlight the excess in the electron color.
-  const width = Math.min(w - 2 * pad, fs * 22);
-  const mark = (energy) => ({ x: (w - width) / 2 + (width * energy) / 3.5, y: h - pad - 1.22 * fs });
-  const threshold = mark(workEV);
-  line([mark(0), mark(3.5)], '#394857', fs * 0.24);
-  line([mark(0), mark(Math.min(workEV, model.energyEV))], light, fs * 0.24);
-  if (model.maximumKineticEV !== null) line([threshold, mark(model.energyEV)], mint, fs * 0.24);
+  // Use the very same scale as the wavelength slider. The work function
+  // fixes λ₀=hc/φ, independently of the incoming photon flux.
+  const width = Math.min(w - 2 * pad, fs * 26);
+  const left = (w - width) / 2,
+    y = h - pad - 1.43 * fs;
+  const mark = (nm) => left + (width * (700 - nm)) / 300;
+  const threshold = mark(hcEVnm / workEV);
+  const gradient = c.createLinearGradient(left, 0, left + width, 0);
+  for (let i = 0; i <= 60; i++) gradient.addColorStop(i / 60, lightProperties(700 - i * 5).color);
+  c.fillStyle = gradient;
+  c.beginPath();
+  c.roundRect(left, y, width, fs * 0.29, fs * 0.15);
+  c.fill();
   line(
     [
-      { ...threshold, y: threshold.y - 0.32 * fs },
-      { ...threshold, y: threshold.y + 0.32 * fs },
+      { x: threshold, y: y - fs * 0.35 },
+      { x: threshold, y: y + fs * 0.6 },
     ],
-    gold,
-    fs * 0.139,
+    white,
+    fs * 0.085,
   );
-  label('Sodium  ·  ' + workEV + ' eV to escape', w / 2, h - pad, gold, 'center');
+  const marker = mark(model.nm);
+  glow({ x: marker, y: y + fs * 0.14 }, fs, light, 0.6);
+  c.beginPath();
+  c.arc(marker, y + fs * 0.14, fs * 0.34, 0, tau);
+  c.fillStyle = light;
+  c.fill();
+  c.strokeStyle = white;
+  c.lineWidth = 2;
+  c.stroke();
+  label(
+    'Na  ·  ' + workEV + ' eV  ·  ' + Math.round(hcEVnm / workEV) + ' nm',
+    w / 2,
+    h - pad,
+    gold,
+    'center',
+  );
   c.restore();
 }

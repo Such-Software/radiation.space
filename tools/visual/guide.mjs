@@ -105,7 +105,9 @@ try {
         await p.evaluate((v) => {
           document.querySelector('#variants').children[v].click();
           if (
-            ['atom', 'ion', 'spectrum', 'silicon'].includes(document.querySelector('#guide').dataset.lesson)
+            ['atom', 'ion', 'spectrum', 'silicon', 'visible'].includes(
+              document.querySelector('#guide').dataset.lesson,
+            )
           )
             return;
           document.querySelector('#time').value = 760;
@@ -138,26 +140,41 @@ try {
         await slider.press('End');
         assert.match(await slider.getAttribute('aria-valuetext'), /^10 MeV, Interact/);
       }
+      if (l.id === 'photon') {
+        const control = p.locator('#tune');
+        await control.press('Home');
+        assert.equal(await p.innerText('#tuned'), '400 nm');
+        const a = await p.getAttribute('#illustration', 'aria-label');
+        await control.press('End');
+        assert.equal(await p.innerText('#tuned'), '700 nm');
+        const other = await p.getAttribute('#illustration', 'aria-label');
+        assert.notEqual(a, other);
+        assert.equal(new URL(p.url()).searchParams.get('nm'), '700');
+        await p.reload();
+        assert.equal(await p.innerText('#tuned'), '700 nm');
+        await audit('twoSlits', width === 390 || width === 1280);
+      }
       if (l.id === 'visible') {
-        const canvas = p.locator('#illustration'),
-          pixels = () => canvas.evaluate((c) => c.toDataURL());
-        const before = await pixels();
-        await canvas.press('ArrowRight');
-        assert.notEqual(before, await pixels());
-        await canvas.press('Home');
-        assert.equal(before, await pixels());
+        assert.equal(await p.locator('#variants button').count(), 3);
+        await p.locator('#variants button').first().click();
+        const slider = p.locator('#time');
+        await slider.press('Home');
+        assert.match(await slider.getAttribute('aria-valuetext'), /^700 nm.*No emission/);
+        await slider.press('End');
+        assert.match(await slider.getAttribute('aria-valuetext'), /^400 nm.*kinetic energy/);
+        await audit('aboveThreshold', width === 390 || width === 1280);
       }
       if (l.id === 'spectrum' || l.id === 'water') {
         const slider = p.locator('#time');
         await slider.press('Home');
-        assert.match(await slider.getAttribute('aria-valuetext'), l.id === 'water' ? /^10 MeV/ : /^0.01 eV/);
+        assert.match(await slider.getAttribute('aria-valuetext'), l.id === 'water' ? /^10 MeV/ : /^1 peV/);
         await slider.press('End');
-        assert.match(await slider.getAttribute('aria-valuetext'), l.id === 'water' ? /^1000 MeV/ : /^10 MeV/);
+        assert.match(await slider.getAttribute('aria-valuetext'), l.id === 'water' ? /^1000 MeV/ : /^1 TeV/);
       }
       const [, answer, why] = tasks[l.id];
       await p.evaluate(() => document.querySelector('#challenge').click());
       assert.equal(await p.locator('#variants [aria-pressed=true]').count(), 0);
-      assert.equal(await p.locator('.choices #definition + #variants + #explain').count(), 1);
+      assert.equal(await p.locator('.choices #definition + #variants ~ #explain').count(), 1);
       if (l.id !== 'atom') {
         await p.evaluate(() => {
           document.querySelector('#run').click();
@@ -168,7 +185,7 @@ try {
       }
       for (const k of [...l.variants.keys()]) {
         if (await p.locator('#variants button').nth(k).isHidden()) {
-          assert.ok((l.id === 'visible' && k === 3) || (l.id === 'fragments' && k === 2));
+          assert.ok(l.id === 'fragments' && k === 2);
           continue;
         }
         await p.evaluate((k) => document.querySelector('#variants').children[k].click(), k);
@@ -296,7 +313,8 @@ try {
         await audit('tritiumEnergy', true);
         await p.click('#deeper');
         assert.match(await p.innerText('#pages'), /endpoint/);
-        assert.match(await p.innerText('.betaEnergy'), /1.22 eV/);
+        assert.match(await p.innerText('.energyRanges'), /0–3\.44 eV/);
+        assert.match(await p.innerText('.energyRanges'), /0–18\.6 keV/);
         await audit('betaExplanation', true);
         await p.keyboard.press('Escape');
         assert.equal(await p.inputValue('#time'), '840');
@@ -518,6 +536,12 @@ try {
     assert.equal(await p.innerText('#isotope'), '⁴He');
     await p.locator('#variants button').nth(2).click();
     await p.locator('#time').press('Home');
+    assert.equal(await p.innerText('#isotope'), '⁴He²⁺');
+    await p.evaluate(() => {
+      const slider = document.querySelector('#time');
+      slider.value = '500';
+      slider.dispatchEvent(new Event('input'));
+    });
     assert.equal(await p.innerText('#isotope'), '⁴He⁺');
     await p.locator('#time').press('End');
     assert.equal(await p.innerText('#isotope'), '⁴He');

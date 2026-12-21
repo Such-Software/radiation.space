@@ -1,5 +1,7 @@
-import { bead, matterWave, nucleus as cluster, particleColors, photonPacket } from '../material.js';
-import { sodium } from './sodium.js';
+import { packing } from './nucleus.js';
+import { bead, matterWave, particleColors, photonPacket } from '../material.js';
+import { photonField, fieldReading, hcEVnm } from './photon-field.js';
+import { sodium, tunePosition, photoemission, emissionReading } from './sodium.js';
 import { photonSources } from '../photon.js';
 import { hydrogenEV, scattering, withBudget, describeBudget } from './energy.js';
 
@@ -20,7 +22,7 @@ function figure(paint) {
     const w = Math.min(width, height * 2.6),
       h = Math.min(height, width),
       s = h / 320,
-      fs = Math.max(14, Math.min(24, h / 22));
+      fs = Math.max(16, Math.min(24, h / 22, w / 19));
     c.save();
     c.translate((width - w) / 2, (height - h) / 2);
     c.lineCap = c.lineJoin = 'round';
@@ -67,8 +69,22 @@ function figure(paint) {
     function sphere([x, y], r, color) {
       bead(c, x, y, r, color);
     }
-    function nucleus([x, y], r, count = 20) {
-      cluster(c, x, y, r, count / 2, count, 0.34 * t);
+    function nucleus([x, y], r, a, z) {
+      // Match the atom viewer's species assignments and relaxed sites.
+      const sites = packing({ a, z });
+      const scale = r / (1 + Math.max(...sites.map((p) => Math.hypot(p.x, p.y, p.z))));
+      const ca = Math.cos(0.34 * t),
+        sa = Math.sin(0.34 * t);
+      const projected = sites.map((p) => ({ ...p, x: p.x * ca + p.z * sa, z: p.z * ca - p.x * sa }));
+      glow([x, y], r * 2.1, gold, 0.33);
+      for (const p of projected.sort((a, b) => a.z - b.z))
+        bead(
+          c,
+          x + p.x * scale,
+          y + p.y * scale,
+          scale,
+          p.kind === 'proton' ? particleColors.boundProton : particleColors.boundNeutron,
+        );
     }
     function ray(a, b, color) {
       line([a, b], color + '12', 14);
@@ -77,7 +93,7 @@ function figure(paint) {
     }
     function charge(p) {
       glow(p, 31 * s, blue, 0.72);
-      bead(c, ...p, 9.5 * s, particleColors.electron, -1);
+      bead(c, ...p, Math.max(7, 9.5 * s), particleColors.electron, -1);
     }
     function free(a, p, color = blue) {
       const angle = Math.atan2(p[1] - a[1], p[0] - a[0]);
@@ -90,117 +106,82 @@ function figure(paint) {
         color === blue ? particleColors.electron : particleColors.positron,
         t * tau * 3,
       );
+      const positive = color !== blue;
+      bead(
+        c,
+        ...p,
+        Math.max(6, 8 * s),
+        positive ? particleColors.positron : particleColors.electron,
+        positive ? 1 : -1,
+      );
     }
-    function photon(a, b, f, color = mint, cycles = 4) {
+    function photon(a, b, f, color = mint, cycles = 4, outgoing = false) {
       const p = between(a, b, f);
       ray(a, p, color);
-      if (f >= 1) return;
+      if (f >= 1 && !outgoing) return;
       const len = Math.min(110 * s, Math.hypot(p[0] - a[0], p[1] - a[1]));
       const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
       photonPacket(c, ...p, angle, len, color === mint ? particleColors.gamma : color, cycles, f * tau * 2);
     }
-    paint({ c, w, h, s, label, line, disk, glow, sphere, nucleus, ray, charge, free, photon }, t, v);
+    paint({ c, w, h, s, fs, label, line, disk, glow, sphere, nucleus, ray, charge, free, photon }, t, v);
     c.restore();
   };
 }
 
-// Equal distance per loop. Four red, five green or six blue wavelengths fit the same span.
-const colors = [red, '#77edaa', '#91acff'];
-const wavelengths = [660, 528, 440];
-const photonEnergy = ['1.88 eV', '2.35 eV', '2.82 eV'];
-const wave = figure(({ c, w, h, s, label, line, glow }, t, v) => {
-  const color = colors[v],
-    span = 0.87 * w,
-    wavelength = span / (4 + v),
-    center = 0.46 * h;
-  glow([0.5 * w, center], 0.45 * h, color, 0.15);
-  const g = c.createLinearGradient(0, 0.23 * h, 0, 0.69 * h);
-  g.addColorStop(0, color + '85');
-  g.addColorStop(0.5, color + '03');
-  g.addColorStop(1, color + '85');
-  const points = [];
-  for (let i = 0; i <= 360; i++) {
-    const u = i / 360,
-      x = w * 0.065 + u * span,
-      y = center - 0.216 * h * Math.cos((u - t) * tau * (4 + v));
-    points.push([x, y]);
-    if (i % 4 === 0)
-      line(
-        [
-          [x, center],
-          [x, y],
-        ],
-        color + '55',
-      );
-  }
-  line([[w * 0.065, center], ...points, [w * 0.935, center]], g, 1, true);
-  line(points, color + '16', 13);
-  line(points, color + '48', 6);
-  line(points, color, 2.5);
-  line(
-    [
-      [0.055 * w, center],
-      [0.956 * w, center],
-    ],
-    white + '80',
-  );
-  line(
-    [
-      [0.956 * w - 9 * s, center - 5 * s],
-      [0.956 * w, center],
-      [0.956 * w - 9 * s, center + 5 * s],
-    ],
-    white,
-  );
-  const left = (w - wavelength) / 2,
-    right = left + wavelength;
-  line(
-    [
-      [left, 0.19 * h],
-      [left, 0.15 * h],
-      [right, 0.15 * h],
-      [right, 0.19 * h],
-    ],
-    color,
-    1.8,
-  );
-  label(wavelengths[v] + ' nm', 0.5 * w, 0.085 * h, color);
-
-  // Linear wavelength scale from 700 nm (red) to 400 nm (violet).
-  const strip = c.createLinearGradient(w * 0.1, 0, w * 0.9, 0);
-  for (const [nm, tint] of [
-    [700, '#ab3945'],
-    [660, red],
-    [600, '#ffad54'],
-    [575, gold],
-    [528, colors[1]],
-    [490, '#3acfe3'],
-    [440, colors[2]],
-    [400, '#b37cf9'],
-  ])
-    strip.addColorStop((700 - nm) / 300, tint);
-  const marker = w * (0.1 + (0.8 * (700 - wavelengths[v])) / 300);
-  for (let i = 0; i <= 100; i++) {
-    const x = w * (0.1 + 0.008 * i);
+// Gas-phase fundamental band centers rounded from NIST, in cm⁻¹.
+// The envelope widths are illustrative. This is not measured absorbance.
+const bands = [
+  ['CO₂', gold, [2349, 667]],
+  ['CH₄', mint, [3019, 1306]],
+];
+const fingerprint = figure(({ c, w, h, label, line, glow }, t) => {
+  const left = w * 0.085,
+    right = w * 0.915;
+  const x = (k) => left + ((right - left) * (3500 - k)) / 3100;
+  const yTick = h * 0.82;
+  label('Absorbance', w * 0.5, h * 0.066);
+  for (const k of [3000, 2000, 1000]) {
     line(
       [
-        [x, h * 0.8],
-        [x, h * (i % 5 ? 0.827 : 0.84)],
+        [x(k), h * 0.14],
+        [x(k), h * 0.76],
       ],
-      strip,
-      1.8,
+      blue + '38',
+      1,
     );
+    label(String(k), x(k), yTick, blue);
   }
-  glow([marker, 0.82 * h], 0.09 * h, color, 0.8);
-  line(
-    [
-      [marker, h * 0.76],
-      [marker, h * 0.86],
-    ],
-    white,
-    3.5,
-  );
-  label(photonEnergy[v], marker, 0.922 * h, color);
+  label('Wavenumber  (cm⁻¹)', w * 0.5, h * 0.94, white);
+  const scan = 3500 - 3100 * clamp(t / 0.75);
+  for (const [i, [name, tone, peaks]] of bands.entries()) {
+    const base = h * (0.41 + 0.34 * i);
+    const absorption = (k) => peaks.reduce((sum, p) => sum + Math.exp(-0.5 * ((k - p) / 40) ** 2), 0);
+    const points = Array.from({ length: 421 }, (_, j) => {
+      const k = 3500 - (3100 * j) / 420;
+      return [x(k), base - 0.174 * h * absorption(k)];
+    });
+    const tint = c.createLinearGradient(0, base - 0.2 * h, 0, base);
+    tint.addColorStop(0, tone + '9f');
+    tint.addColorStop(1, tone + '08');
+    line(points, tint, 1, true);
+    line(points, tone + '53', 1.3);
+    const show = points.slice(0, Math.floor(420 * clamp(t / 0.75)) + 1);
+    line(show, tone + '16', 9);
+    line(show, tone, 2.4);
+    const point = [x(scan), base - 0.174 * h * absorption(scan)];
+    if (t < 0.75) glow(point, h * 0.06, tone, 0.92);
+    label(name, left + Math.min(22, w * 0.045), base - h * 0.062, tone);
+    for (const p of peaks) label(String(p), x(p), base - h * 0.233, tone);
+  }
+  if (t < 0.75)
+    line(
+      [
+        [x(scan), h * 0.12],
+        [x(scan), h * 0.76],
+      ],
+      white + '60',
+      1.3,
+    );
 });
 
 const vibration = figure(({ w, h, s, label, line, sphere, glow, photon }, t, v) => {
@@ -242,7 +223,7 @@ const vibration = figure(({ w, h, s, label, line, sphere, glow, photon }, t, v) 
   }
   sphere(carbon, r * 0.91, blue);
   label('C', ...carbon);
-  label(v ? '4.26 µm' : '15 µm', x, 0.1 * h, gold);
+  label(v ? '4.26 µm  ·  2,349 cm⁻¹' : '15 µm  ·  667 cm⁻¹', x, 0.1 * h, gold);
   // A trace of one bond length or the bending displacement, paused at the playhead.
   const trace = Array.from({ length: 151 }, (_, i) => [
     w * (0.15 + (0.7 * i) / 150),
@@ -255,9 +236,9 @@ const vibration = figure(({ w, h, s, label, line, sphere, glow, photon }, t, v) 
 });
 
 // Hydrogen levels relative to the ground state. Heights are energies, never orbital radii.
-const levels = figure(({ c, w, h, label, line, glow, charge, free, photon }, t, v) => {
+const levels = figure(({ c, w, h, fs, label, line, glow, charge, free, photon }, t, v) => {
   const energy = hydrogenEV[v],
-    y = (e) => h * (0.84 - 0.043 * e),
+    y = (e) => h * (0.887 - 0.045 * e),
     x = 0.475 * w,
     f = clamp((t - 0.38) / 0.52),
     start = [x, y(0)];
@@ -277,8 +258,8 @@ const levels = figure(({ c, w, h, label, line, glow, charge, free, photon }, t, 
   );
   for (const [e, text, color] of [
     [13.6, 'Free', mint],
-    [10.2, 'Excited', blue],
-    [0, 'Ground', white],
+    [10.2, 'Excited · 2p', blue],
+    [0, 'Ground · 1s', white],
   ]) {
     line(
       [
@@ -288,10 +269,11 @@ const levels = figure(({ c, w, h, label, line, glow, charge, free, photon }, t, 
       color + '80',
       1.5,
     );
-    label(text, 0.8 * w, y(e) - 0.056 * h, color);
+    label(text, 0.8 * w, y(e) - Math.max(0.65 * fs, 0.056 * h), color);
   }
   label('13.6 eV', 0.2 * w, y(13.6) - 0.056 * h, mint);
   label('10.2 eV', 0.2 * w, y(10.2) - 0.056 * h, blue);
+  label('λ ≈ ' + (hcEVnm / energy).toFixed(1) + ' nm', w * 0.5, h * 0.075, violet);
   const end = v === 2 ? [0.92 * w, y(0)] : start;
   photon([0.08 * w, y(0)], end, 0.12 + 0.88 * clamp(t / (v === 2 ? 0.82 : 0.38)), violet);
   label(energy + ' eV', 0.2 * w, y(0) - 0.105 * h, violet);
@@ -300,12 +282,17 @@ const levels = figure(({ c, w, h, label, line, glow, charge, free, photon }, t, 
   const top = y(energy),
     yArrow = mix(y(0), top, clamp(4 * f));
   glow(start, 0.25 * h, violet, Math.exp(-16 * f));
-  line([start, [x, yArrow]], blue, 3);
+  const arrow = c.createLinearGradient(0, start[1], 0, top);
+  arrow.addColorStop(0, violet);
+  arrow.addColorStop(1, v ? mint : blue);
+  line([start, [x, yArrow]], blue + '1a', 12);
+  line([start, [x, yArrow]], arrow, 3);
+  glow([x, yArrow], Math.min(0.14 * h, fs * 2.5), v ? mint : blue, 0.46);
   line(
     [
-      [x - 0.023 * h, yArrow + 0.024 * h],
+      [x - 0.022 * h, yArrow + 0.032 * h],
       [x, yArrow],
-      [x + 0.023 * h, yArrow + 0.024 * h],
+      [x + 0.022 * h, yArrow + 0.032 * h],
     ],
     blue,
     2.5,
@@ -324,10 +311,11 @@ const origin = figure(({ w, h, s, label, line, disk, nucleus, glow, charge, free
     r = Math.min(0.254 * w, 0.33 * h),
     center = [x, y],
     inner = [x + r * 0.32, y - r * 0.24],
-    outer = [x + r * 0.8, y - r * 0.6],
+    outer = [x + r * 0.56, y - r * 0.42],
     source = [inner, [x, y - r * 0.52], center][v],
     after = clamp((t - 0.32) / 0.68);
   if (v !== 1) {
+    glow(center, r * 1.55, blue, 0.2);
     for (const radius of [r, r * 0.7, r * 0.4]) {
       disk(center, radius, blue + '0d');
       disk(center, radius, blue + '55', true);
@@ -345,9 +333,10 @@ const origin = figure(({ w, h, s, label, line, disk, nucleus, glow, charge, free
     }
   }
   if (v === 0) {
-    // State markers, no circular electron motion.
+    // The Fe Kα line comes from a 2p → 1s transition.
     line([outer, inner], blue + 'bb', 2);
-    disk(after ? outer : inner, 10 * s, blue + 'a0', true);
+    disk(after ? outer : inner, Math.max(8, 10 * s), gold, true);
+    glow(after ? inner : outer, r * 0.44, blue, 0.55);
     charge(after ? inner : outer);
   } else if (v === 1) {
     const a = [0.054 * w, source[1]],
@@ -359,19 +348,30 @@ const origin = figure(({ w, h, s, label, line, disk, nucleus, glow, charge, free
   } else {
     glow(center, r * 1.3, gold, after ? 0.15 : 0.74 + 0.2 * Math.cos(2 * t * tau));
   }
-  nucleus(center, r * (v === 2 ? 0.29 : 0.19));
+  const recoil = v === 2 ? r * 0.066 * after : 0;
+  nucleus([x - recoil, y + recoil * 0.45], r * (v === 2 ? 0.35 : v === 1 ? 0.31 : 0.24), 57, 26);
   if (after) {
     glow(source, 0.29 * h, mint, 0.85 * Math.exp(-7 * after));
-    photon(source, [0.906 * w, 0.234 * h], after);
+    photon(source, [0.906 * w, 0.28 * h], after, mint, v === 0 ? 2.4 : 5.4, true);
   }
-  label(['Shell change', 'Deflection', 'Nucleus'][v], x, 0.916 * h, v === 2 ? gold : blue);
-  label(v === 2 ? 'Gamma ray' : 'X-ray', 0.826 * w, 0.13 * h, mint);
+  label(
+    ['Fe  ·  2p → 1s', 'Bremsstrahlung', after ? '⁵⁷Fe' : 'Excited ⁵⁷Fe'][v],
+    x,
+    0.916 * h,
+    v === 2 ? gold : blue,
+  );
+  label(v === 2 ? 'Gamma ray' : v === 0 ? 'Kα X-ray' : 'X-ray', 0.817 * w, 0.082 * h, mint);
+  label(v === 0 ? '6.40 keV' : '14.4 keV', 0.817 * w, 0.166 * h, white);
+  if (v === 1) {
+    label('30 keV', 0.16 * w, source[1] - 0.115 * h, blue);
+    if (after > 0.4) label('15.6 keV', 0.8 * w, 0.8 * h, blue);
+  }
 });
 
 const interactions = figure(
   ({ w, h, s, label, line, disk, nucleus, glow, charge, free, photon, ray }, t, v) => {
-    const p = [0.422 * w, 0.49 * h],
-      center = [p[0], p[1] + 0.14 * h],
+    const p = [0.405 * w, 0.49 * h],
+      center = [p[0], p[1] + (v === 2 ? 0.04 : 0.14) * h],
       f = clamp((t - 0.37) / 0.63);
     if (v === 1) {
       // The dashed line is the original direction of travel.
@@ -384,20 +384,44 @@ const interactions = figure(
           white + '55',
         );
     } else {
+      if (v === 2) center[0] += f * 0.065 * h;
+      glow(center, h * 0.35, blue, 0.24);
       for (const radius of [0.14, 0.21, 0.28]) disk(center, h * radius, blue + '45', true);
-      nucleus(center, 0.078 * h, 28);
+      nucleus(center, 0.094 * h, 28, 14);
     }
     if (v !== 2 && !f) charge(p);
     photon([0.064 * w, p[1]], p, 0.14 + 0.86 * clamp(t / 0.37));
     label('2 MeV', 0.176 * w, 0.38 * h, mint);
     label(v === 1 ? 'Free electron' : 'Silicon-28', 0.225 * w, 0.88 * h, white);
+    if (v === 2 && f > 0.25) {
+      const x = center[0],
+        y = center[1] + 0.15 * h;
+      line(
+        [
+          [x - 0.06 * h, y],
+          [x + 0.06 * h, y],
+        ],
+        gold,
+        2.1,
+      );
+      line(
+        [
+          [x + 0.04 * h, y - 0.016 * h],
+          [x + 0.06 * h, y],
+          [x + 0.04 * h, y + 0.016 * h],
+        ],
+        gold,
+        2.1,
+      );
+      label('Recoil', x, y + 0.07 * h, gold);
+    }
     if (!f) return;
     glow(p, 0.25 * h, mint, 0.22 + 0.78 * Math.exp(-9 * f));
     const length = Math.min(0.43 * h, 0.44 * w);
     function out(angle, color, name) {
       const a = (tau * angle) / 360;
       const target = [p[0] + Math.cos(a) * length, p[1] - Math.sin(a) * length];
-      if (color === mint) photon(p, target, f);
+      if (color === mint) photon(p, target, f, mint, 2, true);
       else {
         const b = between(p, target, f);
         ray(p, b, color);
@@ -424,10 +448,6 @@ const interactions = figure(
   },
 );
 
-const lightAndMatter = [
-  'NASA Webb · Light and matter',
-  'https://science.nasa.gov/mission/webb/science-overview/science-explainers/spectroscopy-101-light-and-matter/',
-];
 const photoelectric = [
   'OpenStax · Photoelectric effect and sodium',
   'https://openstax.org/books/university-physics-volume-3/pages/6-2-photoelectric-effect',
@@ -438,50 +458,98 @@ export const light = [
     id: 'photon',
     title: 'What is a photon?',
     short: 'Photons',
-    body: 'A photon is a packet of light. The curve shows the electric field.',
-    detail:
-      'From radio waves to gamma rays, light carries electromagnetic energy. The curve shows its electric field. Every color travels straight ahead at the same speed in a vacuum. We measure wavelength, the distance between peaks, in nanometers (nm) and photon energy in electron volts (eV).',
-    refs: [lightAndMatter, photoelectric],
-    variants: ['Red', 'Green', 'Blue'],
-    caption: [
-      'Wavelength is the distance between peaks.',
-      'Five green cycles fit where four red ones fit.',
-      'Shorter waves mean more energy per photon.',
+    body: 'Light waves interfere. Each photon delivers one energy quantum.',
+    detail: [
+      'Wave–particle duality links wave interference to individual detections. Each hit delivers E = hν. Planck’s constant h ≈ 4.136 × 10⁻¹⁵ eV·s. In vacuum, frequency ν = c/λ.',
+      'The fields illustrate a classical wave. With coherent light, both slits contribute to each detection probability. Each dot marks one hit.',
     ],
-    describe: (v) => wavelengths[v] + ' nm, ' + photonEnergy[v],
-    before: (t, v) => t < 0.25 && 'Count the waves over the same distance.',
-    draw: wave,
+    refs: [
+      [
+        'NIST · Planck constant',
+        'https://www.nist.gov/si-redefinition/kilogram/kilogram-mass-and-plancks-constant',
+      ],
+      [
+        'Harvard · Single-photon interference',
+        'https://sciencedemonstrations.fas.harvard.edu/presentations/single-photon-interference',
+      ],
+      [
+        'UT Knoxville · Slit diffraction',
+        'https://labs.phys.utk.edu/mbreinig/phys421/modules/m6/Slit%20interference.html',
+      ],
+    ],
+    variants: ['Wave', 'Detect', 'Interfere'],
+    control: {
+      default: 532,
+      label: 'Wavelength',
+      min: 400,
+      max: 700,
+      step: 1,
+      format: (value) => value + ' nm',
+    },
+    caption: [
+      'Shorter wavelengths give higher frequencies and photon energies.',
+      'Each dot records one photon at one location.',
+      'Individual hits build an interference pattern.',
+    ],
+    duration: 13000,
+    reading: fieldReading,
+    describe: (v, nm) => fieldReading(0.86, v, nm),
+    before: (t, v) =>
+      t < 0.25
+        ? [
+            'Watch the electric and magnetic fields oscillate.',
+            'Start with one slit and count the hits.',
+            'Open both slits. Where will photons arrive?',
+          ][v]
+        : t < 0.59 &&
+          [
+            'In vacuum, wavelength times frequency equals light speed.',
+            'The detector records one hit at a time.',
+            'Each photon still gives one hit.',
+          ][v],
+    draw: photonField,
   },
   {
     id: 'infrared',
     title: 'Infrared vibrations',
     short: 'Infrared',
-    body: 'Carbon dioxide absorbs infrared light at energies matching its vibrations.',
-    detail:
-      'Dashed circles show resting positions. At wavelengths near 15 micrometers (µm), the molecule can bend. Near 4.26 µm, one bond stretches while the other shortens. Both motions shift the distribution of electric charge, which lets the light drive the vibration. We exaggerate the motion.',
-    refs: [
-      [
-        'University of Michigan · Infrared absorption by CO₂',
-        'https://socr.umich.edu/BPAD1/BPAD1_notes/BPAD1_Chap02_OpticalThermalMethods.html',
-      ],
-      [
-        'University of Utah · Molecular vibrations',
-        'https://www.chemistry.utah.edu/wp-content/uploads/2025/09/Spectroscopy-MDM-2019-04-13.pdf#page=23',
-      ],
+    body: 'Molecules absorb infrared light at characteristic frequencies.',
+    detail: [
+      'CO₂ bending and asymmetric stretching change its electric dipole. Dashed circles mark equilibrium. The motion is exaggerated.',
+      'Fourier transform infrared spectroscopy (FTIR) identifies molecules by their absorption bands. Wavenumber is inverse wavelength. Band positions use gas data. Widths and heights are illustrative.',
     ],
-    variants: ['Bend', 'Stretch'],
-    caption: ['The angle changes as the molecule bends.', 'One bond lengthens as the other shortens.'],
-    describe: (v) => (v ? '4.26 μm' : '15 μm'),
-    before: (t) => t < 0.27 && 'The photon approaches a straight molecule.',
-    draw: vibration,
+    refs: [
+      ['NIST · Carbon dioxide vibrations', 'https://webbook.nist.gov/cgi/cbook.cgi?ID=B4000020&Mask=800'],
+      ['NIST · Methane vibrations', 'https://webbook.nist.gov/cgi/cbook.cgi?ID=C74828&Mask=800'],
+      ['EPA · FTIR gas analysis', 'https://www.epa.gov/sites/default/files/2016-07/documents/m-320.pdf'],
+    ],
+    variants: ['Bend', 'Stretch', 'FTIR'],
+    caption: [
+      'The angle changes as CO₂ bends.',
+      'One bond lengthens as the other shortens.',
+      'Methane and CO₂ have distinct infrared fingerprints.',
+    ],
+    describe: (v) =>
+      [
+        'CO₂ bend at 15 μm',
+        'CO₂ asymmetric stretch at 4.26 μm',
+        'CO₂ bands at 667 and 2349 inverse centimeters. Methane bands at 1306 and 3019.',
+      ][v],
+    before: (t, v) =>
+      v === 2
+        ? t < 0.5 && 'Compare the absorption peaks of two gases.'
+        : t < 0.27 && 'An infrared photon approaches CO₂.',
+    draw: (c, w, h, t, v) => (v === 2 ? fingerprint : vibration)(c, w, h, t, v),
   },
   {
     id: 'visible',
     title: 'The photoelectric effect',
     short: 'Visible light',
-    body: 'Here an electron needs 2.46 eV to escape sodium.',
-    detail:
-      'The work function is the minimum energy an electron needs to escape. We use 2.46 eV for sodium. Actual surfaces vary. We show possible outcomes of single photons. The spheres mark sites in a room-temperature crystal. Their sizes and the waves are illustrative.',
+    body: 'A photon needs 2.46 eV to free an electron from this sodium surface.',
+    detail: [
+      'The work function φ is the minimum escape energy. For one-photon emission, the maximum kinetic energy is Kₘₐₓ = hν − φ.',
+      'Increasing brightness at fixed frequency supplies more photons. Each retains its energy. Surface conditions affect φ. The illustration omits multiphoton effects.',
+    ],
     refs: [
       photoelectric,
       ['Sodium crystal spacing', 'https://www.nda.ac.jp/cc/mse/laboratories/Abe/abe_p004.html'],
@@ -490,47 +558,44 @@ export const light = [
         'https://www.winter.group.shef.ac.uk/webelements/sodium/crystal_structure.html',
       ],
     ],
-    variants: ['Red', 'Brighter red', 'Blue', 'Unit cell'],
+    variants: ['Tune color', 'Brighter red', 'Blue light'],
     caption: [
-      'Red photons lack enough energy.',
-      'Each red photon still carries too little energy.',
+      'Tune toward violet to cross the threshold.',
+      'More red photons still fall short individually.',
       'Blue light can eject an electron.',
-      'Eight corner sites surround one central sodium atom.',
     ],
-    describe: (v) =>
-      v === 3
-        ? 'A body-centered cubic cell with 428.8 picometer edges'
-        : photonEnergy[v === 2 ? 2 : 0] +
-          ' per photon, sodium threshold 2.46 eV. ' +
-          (v === 2 ? 'Maximum electron kinetic energy 0.36 eV.' : 'No electron escapes.'),
-    before: (t, v) =>
-      t < 0.35 &&
-      [
-        'Compare one photon with the escape energy.',
-        'Does each photon carry more energy?',
-        'Can this photon free an electron?',
-        'Look between the eight corners.',
-      ][v],
+    position: (v) => (v === 0 ? tunePosition : 0.86),
+    reading: emissionReading,
+    describe: (v) => emissionReading(v === 0 ? tunePosition : 0.86, v),
+    message(t, v) {
+      if (v === 0) {
+        const p = photoemission(v, t);
+        return p.maximumKineticEV === null ? this.caption[v] : 'Excess energy can become electron motion.';
+      }
+      if (t < 0.45)
+        return v === 1 ? 'Compare the energy of each red photon.' : 'Will this photon clear the threshold?';
+      return this.caption[v];
+    },
     draw: sodium,
   },
   {
     id: 'ultraviolet',
     title: 'Ultraviolet light',
     short: 'Ultraviolet',
-    body: 'Height shows energy. Hydrogen’s ground-state electron needs 13.6 eV to escape.',
+    body: 'Hydrogen absorbs specific UV wavelengths. Height shows energy.',
     detail:
-      'Height represents energy. Starting at the lowest level, hydrogen can absorb 10.2 eV to reach its first excited state. Ionization takes about 13.6 eV. A 4 eV photon cannot do either here. Other targets differ. In DNA, ultraviolet excitation can link neighboring bases without first removing an electron.',
+      'A 121.6 nm photon can excite hydrogen from 1s to 2p. Ionization needs 13.6 eV. We show selected levels and neglect recoil. UV absorption also depends on the target. In DNA, excitation can link neighboring bases without ionization.',
     refs: [
       [
-        'University of Nebraska · Hydrogen transitions',
-        'https://astro.unl.edu/naap/hydrogen/transitions.html',
+        'NIST · Hydrogen transitions',
+        'https://physics.nist.gov/PhysRefData/Handbook/Tables/hydrogentable3.htm',
       ],
       ['Schreier et al. · UV excitation in DNA', 'https://pubmed.ncbi.nlm.nih.gov/17272716/'],
     ],
     variants: ['10.2 eV', '15 eV', '4 eV'],
     caption: [
-      'The electron rises one level and stays bound.',
-      'The electron escapes, leaving a positive ion.',
+      'Excitation leaves the electron bound in 2p.',
+      'Ionization leaves 1.4 eV for electron motion.',
       '4 eV cannot reach the first excited level.',
     ],
     before: (t, v) => t < 0.38 && 'Which energy level can this photon reach?',
@@ -541,15 +606,19 @@ export const light = [
     id: 'xray-gamma',
     title: 'X-rays and gamma rays',
     short: 'X-rays',
-    body: 'Both are photons. Look for the source of each flash.',
+    body: 'X-rays and gamma rays can have identical energies. Compare their origins.',
     detail:
-      'An electron filling an inner vacancy can emit a characteristic X-ray. A fast electron deflected near a nucleus can emit an X-ray too. A nucleus can emit a gamma ray. At equal energy, both photons have the same chances of interacting in a given material. Only selected electrons appear here.',
+      'Iron has a characteristic Kα X-ray line. Electron braking (bremsstrahlung) produces a continuum. Here a 30 keV electron loses 14.4 keV, matching a gamma transition in iron-57. We show selected electrons and neglect small recoil energies.',
     refs: [
       [
         'US Department of Energy · X-ray production',
         'https://www.energy.gov/sites/prod/files/2013/07/f2/DOE-HDBK-1130-2008_AppC.pdf#page=111',
       ],
-      ['EPA · Radiation basics', 'https://www.epa.gov/radiation/radiation-basics'],
+      ['IIT · Iron X-ray energies', 'https://csrri.iit.edu/cgi-bin/period-form?name=Fe'],
+      [
+        'Physical Review · Iron-57 transitions',
+        'https://journals.aps.org/pr/abstract/10.1103/PhysRev.139.B295',
+      ],
     ],
     variants: ['Shell', 'Braking', 'Nucleus'],
     caption: [
@@ -557,6 +626,13 @@ export const light = [
       'A deflected electron emits an X-ray as it slows.',
       'An excited nucleus releases energy as a gamma ray.',
     ],
+    duration: 11000,
+    describe: (v) =>
+      [
+        'Iron Kα X-ray near 6.4 keV',
+        'A 30 keV electron emits a 14.4 keV X-ray',
+        'Iron-57 emits a 14.4 keV gamma ray',
+      ][v],
     before: (t, v) =>
       t < 0.32 &&
       [
@@ -570,7 +646,7 @@ export const light = [
     id: 'interactions',
     title: 'Photon interactions',
     short: 'Interactions',
-    body: 'Follow the energy of one photon through three possible interactions.',
+    body: 'Compare three possible outcomes for a 2 MeV photon.',
     detail:
       'One photon carries 2,000 keV. Absorption leaves a silicon inner vacancy. We neglect recoil here. Compton scattering shares energy with a free electron initially at rest. Pair production requires just over 1,022 keV. Motion includes silicon recoil. Only the Compton angles are calculated.',
     refs: [0, 1, 2, 3, 4, 5, 6].map((i) => [photonSources[i].title, photonSources[i].url]),
@@ -578,9 +654,18 @@ export const light = [
     caption: [
       'Photoelectric absorption ejects a bound electron.',
       'Compton scattering leaves the photon with less energy.',
-      'The photon becomes an electron and a positron.',
+      'An electron and positron emerge. Silicon recoils.',
     ],
-    before: (t) => t < 0.37 && 'Follow the same incoming energy.',
+    duration: 11500,
+    before: (t, v) =>
+      t < 0.37
+        ? 'Follow the same incoming energy.'
+        : t < 0.64 &&
+          [
+            'The photon transfers its energy to the atom.',
+            'The photon changes direction and loses energy.',
+            'Creating the pair requires 1,022 keV of rest energy.',
+          ][v],
     describe: (v) => describeBudget('interactions', v),
     draw: withBudget('interactions', interactions, 0.37),
   },

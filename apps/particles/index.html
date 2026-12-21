@@ -85,6 +85,11 @@
       </div>
       <div class="choices">
         <div id="variants" role="group" aria-label="Compare examples"></div>
+        <label id="parameter" hidden>
+          <span id="parameterName"></span>
+          <input type="range" id="tune" aria-labelledby="parameterName" />
+          <output for="tune" id="tuned"></output>
+        </label>
         <p id="explain" aria-live="polite"></p>
         <div id="actions">
           <button id="challenge" aria-pressed="false">Quiz</button>

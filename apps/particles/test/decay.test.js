@@ -141,3 +141,21 @@ test('fission separates once and emits from the moving surfaces before the produ
   }
   assert.ok(seenPhoton);
 });
+
+test('ground-state product ranges distinguish each limiting configuration', () => {
+  const energy = (id, index = 0) => {
+    const atom = isotopes.get(id);
+    const { daughter, mode } = transitions(atom)[index];
+    return decayEnergy(atom, daughter, mode);
+  };
+  const beta = energy('H-3');
+  assert.ok(Math.abs(beta.maxRecoil * 1000 - 3.44) < 0.01);
+  assert.ok(beta.endpoint < beta.maxNeutral && beta.maxNeutral < beta.q);
+  const capture = energy('F-18', 1);
+  assert.ok(capture.maxRecoil > 0 && capture.maxNeutral + capture.maxRecoil === capture.q);
+  const pair = energy('Be-6');
+  assert.ok(pair.maxSingle > pair.maxRecoil && pair.maxSingle < pair.q);
+  const am = energy('Am-241');
+  assert.equal(am.line.kinetic, 5485.56);
+  assert.ok(Math.abs(am.line.kinetic + am.line.recoil + am.line.excitation - am.q) < 0.2);
+});

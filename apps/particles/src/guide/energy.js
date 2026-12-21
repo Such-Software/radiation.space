@@ -61,7 +61,7 @@ export function describeBudget(id, v) {
 // the full span before the energy is partitioned. Never widen a small share.
 export function withBudget(id, draw, hit) {
   return (c, w, h, t, v) => {
-    const size = Math.max(14, Math.min(23, w / 29, h / 18));
+    const size = Math.max(16, Math.min(23, w / 29, h / 18));
     const strip = Math.max(size * 3.5, h * 0.16);
     draw(c, w, h - strip, t, v);
     const { unit, incoming, portions } = energyBudget(id, v);
@@ -75,11 +75,21 @@ export function withBudget(id, draw, hit) {
     const twoLines =
       parts.length === 2 &&
       parts.some(([name, value]) => c.measureText(name + ' ' + amount(value, unit)).width > span / 2 - 4);
+    const barHeight = size * 0.44;
+    c.save();
+    c.beginPath();
+    c.roundRect(start, y, span, barHeight, barHeight / 2);
+    c.clip();
     let x = start;
-    for (const [i, [name, value]] of parts.entries()) {
+    for (const [name, value] of parts) {
       const width = (span * value) / incoming;
       c.fillStyle = tones[name] ?? (name === 'Photon passes' ? '#88f7d5' : '#ffd283');
-      c.fillRect(x, y, width, size * 0.44);
+      c.fillRect(x, y, width, barHeight);
+      x += width;
+    }
+    c.restore();
+    for (const [i, [name, value]] of parts.entries()) {
+      c.fillStyle = tones[name] ?? (name === 'Photon passes' ? '#88f7d5' : '#ffd283');
       c.textAlign = parts.length === 1 ? 'center' : i ? 'right' : 'left';
       const labelX = parts.length === 1 ? w / 2 : i ? w - start : start;
       const text = name + ' ' + amount(value, unit);
@@ -87,7 +97,6 @@ export function withBudget(id, draw, hit) {
         c.fillText(name, labelX, y + size * 1.15);
         c.fillText(amount(value, unit), labelX, y + size * 2.3);
       } else c.fillText(text, labelX, y + size * 1.55);
-      x += width;
     }
     c.restore();
   };

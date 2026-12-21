@@ -20,8 +20,16 @@ test('spectrum examples preserve photon energy times wavelength', () => {
     const { energyEv, wavelengthNm } = spectrumReading(spectrum.position(i));
     assert.ok(Math.abs(energyEv * wavelengthNm - 1239.841984) < 0.001);
   }
-  assert.equal(spectrumReading(0).energyEv, 0.01);
-  assert.equal(spectrumReading(1).energyEv, 1e7);
+  assert.equal(spectrumReading(0).energyEv, 1e-12);
+  assert.equal(spectrumReading(1).energyEv, 1e12);
+  assert.equal(spectrumReading(0).value, '1 peV');
+  assert.equal(spectrumReading(1).value, '1 TeV');
+  for (const i of spectrum.variants.keys()) {
+    const row = spectrumReading(spectrum.position(i));
+    assert.equal(row.index, i);
+    assert.ok(row.frequency && row.example);
+    assert.match(row.frequency, /Hz$/);
+  }
 });
 test('the water slider samples seven matched energies without extrapolation', () => {
   for (const [i, e] of [10, 20, 50, 100, 200, 500, 1000].entries()) {
@@ -86,7 +94,7 @@ test('ionization and recombination follow the charge changes in both playback di
   for (const [v, charges] of [
     [0, [0, 1, 1, 1, 1]],
     [1, [0, 1, 1, 2, 2]],
-    [2, [1, 1, 0, 0, 0]],
+    [2, [2, 1, 1, 0, 0]],
   ]) {
     const times = [0, 0.36, 0.5, 0.64, 1];
     assert.deepEqual(

@@ -68,40 +68,191 @@ function label(c, text, x, y, size, color = white, align = 'left') {
   c.fillStyle = color;
   c.fillText(text, x, y);
 }
+
+// A small, sunlit Earth shared by the near-Sun and eruption scenes.
+// This stylized limb uses procedural cloud decks and an atmospheric rim.
+let planet;
+export function earthDisk(c, x, y, r) {
+  if (!planet) {
+    const size = 304;
+    planet = document.createElement('canvas');
+    planet.width = planet.height = size;
+    const ctx = planet.getContext('2d');
+    const image = ctx.createImageData(size, size);
+    for (let j = 0; j < size; j++)
+      for (let i = 0; i < size; i++) {
+        const X = (2 * (i + 0.5)) / size - 1,
+          Y = (2 * (j + 0.5)) / size - 1;
+        const d = X * X + Y * Y;
+        if (d > 1) continue;
+        const z = Math.sqrt(1 - d);
+        const u = Math.atan2(X, z),
+          v = Math.asin(Y);
+        const terrain =
+          noise(6 * u, 5 * v) * 0.56 + noise(19 * u, 13 * v) * 0.31 + noise(58 * u, 66 * v) * 0.13;
+        const land = terrain > 0.58;
+        const latitude = v + 0.19 * Math.sin(3 * u + v * 5);
+        const cloud = Math.min(
+          1,
+          Math.max(0, (noise(u * 7, latitude * 22) * 0.6 + noise(u * 37, v * 68) * 0.4 - 0.44) * 2.7),
+        );
+        const light = 0.08 + 0.92 * Math.max(0, z * 0.32 - X * 0.92 - Y * 0.18) ** 0.47;
+        const limb = (1 - z) ** 2.4 * (1 - X * 0.56);
+        const sea = [14, 89, 178],
+          soil = [91, 140, 94],
+          sky = [92, 190, 255];
+        const b = 4 * (j * size + i);
+        for (let k = 0; k < 3; k++)
+          image.data[b + k] = lerp((land ? soil : sea)[k], 251, cloud) * light + sky[k] * limb;
+        image.data[b + 3] = 255;
+      }
+    ctx.putImageData(image, 0, 0);
+  }
+  glow(c, x, y, r * 1.74, '#418dff', '99');
+  c.drawImage(planet, x - r, y - r, 2 * r, 2 * r);
+  c.beginPath();
+  c.arc(x, y, r, 0, tau);
+  c.strokeStyle = '#97ddff9e';
+  c.lineWidth = Math.max(0.8, r / 65);
+  c.stroke();
+}
+
+function stars(c, w, h) {
+  for (let i = 0; i < 240; i++) {
+    const size = 0.3 + 1.6 * hash(i, 4) ** 3;
+    c.fillStyle = 'rgba(186,220,255,' + (0.09 + 0.37 * hash(i, 1)) + ')';
+    c.fillRect(hash(i, 2) * w, hash(i, 3) * h, size, size);
+  }
+}
+
+function ray(c, points, color, style = 1) {
+  c.save();
+  c.lineCap = 'round';
+  c.beginPath();
+  for (const point of points) c.lineTo(...point);
+  for (const [line, alpha] of [
+    [9, '0f'],
+    [3, '38'],
+    [1, 'c6'],
+  ]) {
+    c.strokeStyle = color + alpha;
+    c.lineWidth = line * style;
+    c.stroke();
+  }
+  c.restore();
+}
+
+// A symmetric cut through a gravitational lens. Both light paths connect
+// the same source and observer. The curvature is enlarged for visibility.
+function drawLens(c, w, h, t, fs) {
+  const x = w / 2,
+    y = h / 2,
+    r = Math.min(w, h) * 0.12;
+  const source = w * 0.09,
+    observer = w - source;
+  c.save();
+  c.translate(x, y);
+  c.rotate(-0.32);
+  c.scale(1, 0.55);
+  glow(c, 0, 0, 2.15 * r, '#778bfb', 'b0');
+  glow(c, 0, 0, 1.4 * r, '#fad9ab', 'c0');
+  for (let i = 0; i < 1650; i++) {
+    const d = hash(i, 23) ** 1.4 * 1.6 * r;
+    const a = hash(i, 14) * tau;
+    c.fillStyle = i % 3 ? '#ffe1b078' : '#c2deff91';
+    c.fillRect(Math.cos(a) * d, Math.sin(a) * d, 1 + r / 150, 1 + r / 150);
+  }
+  c.restore();
+  glow(c, x, y, r * 0.65, '#ffe9c0', 'd5');
+  glow(c, x, y, r * 0.28, '#ffffff', 'ff');
+  glow(c, source, y, r * 0.8, '#8dc6ff', 'ec');
+  glow(c, source, y, r * 0.23, '#ffffff', 'ff');
+  earthDisk(c, observer, y, r * 0.44);
+  for (const sign of [-1, 1]) {
+    const b = 0.065;
+    const curve = (u) => [
+      lerp(source, observer, u),
+      y + (sign * h * 0.24 * (Math.hypot(0.5, b) - Math.hypot(u - 0.5, b))) / (Math.hypot(0.5, b) - b),
+    ];
+    const progress = Math.min(1, t / 0.78);
+    const track = (t) => Array.from({ length: 89 }, (_, i) => curve((t * i) / 88));
+    c.save();
+    c.globalAlpha = 0.2;
+    ray(c, track(1), mint);
+    c.restore();
+    const points = track(progress);
+    ray(c, points, mint, Math.max(1, fs * 0.075));
+    const [a, d] = points.at(-1);
+    const [u, v] = points.at(-2);
+    if (progress < 1)
+      photonPacket(
+        c,
+        a,
+        d,
+        Math.atan2(d - v, a - u),
+        Math.min(r * 1.5, progress * w * 0.7),
+        mint,
+        3.5,
+        t * tau * 5,
+      );
+    else glow(c, observer - r * 0.43, y, r * 0.54, mint, 'b8');
+  }
+  label(c, 'Star', source, y + h * 0.16, fs, white, 'center');
+  label(c, 'Earth', observer, y + h * 0.16, fs, white, 'center');
+  label(c, 'Massive galaxy', x, h * 0.1, fs, amber, 'center');
+  label(c, 'Two paths from one star', x, h * 0.9, fs, mint, 'center');
+}
+
 export const radiation = {
   id: 'radiation',
   title: 'Radiation',
   short: 'Radiation',
-  body: 'Radiation carries energy away from a source as light or particles.',
+  body: 'Photons and particles with mass carry energy.',
   detail:
-    'Light includes visible sunlight and invisible X-rays. It carries energy in packets called photons. The Sun can also accelerate protons, which have mass and positive charge. The colors and paths here are illustrative. We slow the motion by different amounts.',
-  refs: [epa, nasa, ['NASA · Solar storms', 'https://science.nasa.gov/sun/solar-storms-and-flares/']],
-  variants: ['Sunlight', 'X-rays', 'Protons'],
-  caption: [
-    'Sunlight travels in straight lines through space.',
-    'X-rays travel just as fast as visible light.',
-    'Magnetic fields bend the paths of charged protons.',
+    'One astronomical unit (AU) approximates the average Sun–Earth distance. In vacuum, light follows locally straight paths in curved spacetime. A massive galaxy can produce multiple images of a star. Sizes, bending and timing are schematic.',
+  refs: [
+    epa,
+    nasa,
+    [
+      'NASA · Light travel time',
+      'https://science.nasa.gov/mission/voyager/voyager-1/voyager-1-what-is-a-light-day/',
+    ],
+    [
+      'NASA · Gravitational lenses',
+      'https://science.nasa.gov/mission/hubble/science/universe-uncovered/hubbles-gravitational-lenses/',
+    ],
+    ['IAU · Astronomical unit', 'https://www.iau.org/static/resolutions/IAU2012_English.pdf#page=3'],
+    ['NASA · Solar storms', 'https://science.nasa.gov/sun/solar-storms-and-flares/'],
   ],
-  before: (t, v) =>
-    t < 0.34 && (v === 2 ? 'Follow the curved proton tracks.' : 'Follow a photon away from the Sun.'),
+  variants: ['Sunlight', 'X-rays', 'Protons', 'Lensing'],
+  duration: 10600,
+  caption: [
+    'Sunlight takes about 8 minutes 19 seconds.',
+    'Visible and X-ray photons share the same vacuum speed.',
+    'Magnetic fields bend the paths of charged protons.',
+    'Gravity bends light by curving spacetime.',
+  ],
+  before(t, v) {
+    if (v === 3) return t < 0.48 && 'Follow two rays past this galaxy.';
+    if (v === 2) return t < 0.44 && 'Protons spiral around magnetic field lines.';
+    return t < 0.38 && (v ? 'A hot solar flare emits X-rays.' : 'Follow light from the Sun to Earth.');
+  },
   draw(c, w, h, t, v) {
     const size = Math.min(w, h * 1.4),
-      r = size * 0.46,
-      x = w * 0.28 - r,
+      fs = Math.max(15, Math.min(25, size * 0.033));
+    stars(c, w, h);
+    if (v === 3) return drawLens(c, w, h, t, fs);
+    const r = size * 0.46,
+      x = w * 0.255 - r,
       y = h * 0.5;
-    const color = [amber, mint, red][v],
-      fs = Math.max(14, Math.min(26, size * 0.033));
-    for (let i = 0; i < 200; i++) {
-      c.fillStyle = 'rgba(180,215,255,' + (0.1 + 0.36 * hash(i, 1)) + ')';
-      c.fillRect(hash(i, 2) * w, hash(i, 3) * h, 1 + hash(i, 4), 1 + hash(i, 4));
-    }
-    glow(c, x, y, r * 1.75, '#ff7834', 'bd');
+    const color = [amber, mint, red][v];
+    glow(c, x, y, r * 1.77, '#ff7834', 'bd');
     c.save();
     c.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 1150; i++) {
+    for (let i = 0; i < 680; i++) {
       const a = (hash(i, 3) - 0.5) * Math.PI,
-        q = r * (1.02 + hash(i, 5) ** 4 * 0.19);
-      c.strokeStyle = '#ff832319';
+        q = r * (1.02 + hash(i, 5) ** 4 * 0.17);
+      c.strokeStyle = '#ff832329';
       c.lineWidth = 0.45 + hash(i, 14);
       c.beginPath();
       c.moveTo(x + r * 0.99 * Math.cos(a), y + r * 0.99 * Math.sin(a));
@@ -113,11 +264,10 @@ export const radiation = {
       );
       c.stroke();
     }
-    for (let i = 0; i < 58; i++) {
-      const k = hash(i, 3),
-        height = r * (0.08 + 0.18 * k);
+    for (let i = 0; i < 38; i++) {
+      const height = r * (0.09 + 0.2 * hash(i, 3));
       c.lineWidth = 0.4 + hash(i, 4) * 2;
-      c.strokeStyle = i % 4 ? '#fc652833' : '#ffcd6e88';
+      c.strokeStyle = i % 4 ? '#fc652841' : '#ffcd6eae';
       c.beginPath();
       c.moveTo(x + r * 0.87, y - r * 0.45);
       c.bezierCurveTo(
@@ -132,114 +282,151 @@ export const radiation = {
     }
     c.restore();
     c.drawImage(solarSurface(), x - r, y - r, r * 2, r * 2);
-    const start = w * 0.276,
-      end = w * 0.933,
-      base = y - (v ? r * 0.28 : 0);
-    glow(c, start, base, r * (v ? 0.26 : 0.18), '#ffe79d', 'f3');
-    for (let i = 0; i < 7; i++) {
-      const offset = (i - 3) / 3;
-      const point = (u) => [
-        lerp(start, end, u),
-        base +
-          offset * (r * 0.05 + u * h * 0.18) +
-          (v === 2 ? Math.sin(4.3 * u) * -0.12 * h + u * h * 0.13 : 0),
-      ];
-      // A common wavefront for both colors in vacuum. Only massive
-      // particles have an illustrative spread of speeds.
-      const dx = end - start,
-        dy = offset * h * 0.18;
-      const progress = v === 2 ? Math.min(1, t * (1.06 + hash(i, 13) * 0.13)) : (t * dx) / Math.hypot(dx, dy);
-      c.beginPath();
-      for (let n = 0; n <= 80; n++) c.lineTo(...point((n * progress) / 80));
-      const g = c.createLinearGradient(start, 0, end, 0);
-      g.addColorStop(0, color + '25');
-      g.addColorStop(0.85, color + 'bd');
-      g.addColorStop(1, color + 'ff');
-      c.strokeStyle = g;
-      c.lineWidth = i === 3 ? 2.5 : 1;
-      c.stroke();
-      const [a, b] = point(progress);
-      glow(c, a, b, fs * 1.4, color, 'aa');
-      if (v === 2) bead(c, a, b, fs * 0.39, particleColors.proton, 1);
-      else {
-        const [a0, b0] = point(0);
-        photonPacket(
-          c,
-          a,
-          b,
-          Math.atan2(b - b0, a - a0),
-          Math.min(progress * (end - start), size * 0.18),
-          v ? particleColors.gamma : color,
-          v ? 5 : 2.5,
-          t * tau * 3,
-        );
-      }
+    const start = w * 0.249,
+      earthX = w * 0.876,
+      earthR = Math.min(w, h) * 0.092,
+      end = earthX - earthR;
+    const base = y - (v ? r * 0.22 : 0);
+    glow(c, start, base, r * (v ? 0.31 : 0.22), '#ffe79d', 'e4');
+    earthDisk(c, earthX, y, earthR);
+    const proton = v === 2,
+      progress = Math.min(1, t / (proton ? 0.96 : 0.76));
+    const along = (u) => lerp(start, end, u);
+    const guide = (u) => lerp(base, y, u) + (proton ? h * 0.19 * Math.sin(u * Math.PI) : 0);
+    const field = Array.from({ length: 101 }, (_, i) => [along(i / 100), guide(i / 100)]);
+    c.save();
+    c.setLineDash([4, 6]);
+    c.strokeStyle = proton ? '#95c5ffff' : '#ffe0a177';
+    c.lineWidth = 1.4;
+    c.beginPath();
+    for (const point of field) c.lineTo(...point);
+    c.stroke();
+    c.restore();
+    const wave = (u) => [along(u), guide(u) + (proton ? size * 0.035 * Math.sin(tau * 4 * u) : 0)];
+    const track = Array.from({ length: 151 }, (_, i) => wave((progress * i) / 150));
+    ray(c, track, color, Math.max(1.2, fs * 0.063));
+    const [px, py] = track.at(-1);
+    if (proton) {
+      glow(c, px, py, fs * 1.55, color, 'd2');
+      bead(c, px, py, fs * 0.62, particleColors.proton, 1);
+    } else {
+      const distance = Math.hypot(end - start, y - base);
+      if (progress === 1) glow(c, end, y, earthR * 1.1, color, 'd0');
+      const angle = Math.atan2(y - base, end - start);
+      photonPacket(
+        c,
+        px,
+        py,
+        angle,
+        Math.min(progress * distance, size * 0.22),
+        color,
+        v ? 6 : 2.5,
+        t * tau * 6,
+      );
     }
-    label(c, 'Sun', w * 0.045, y, fs, white);
-    label(c, v === 2 ? 'Charge +1' : 'Photons · no charge', w * 0.94, h * 0.9, fs, color, 'right');
-    label(c, ['Visible light', 'X-rays', 'Protons'][v], w * 0.94, h * 0.1, fs, color, 'right');
+    label(c, 'Sun', w * 0.043, y, fs, white);
+    label(c, 'Earth', earthX, y + earthR + 1.15 * fs, fs, white, 'center');
+    const title = ['Visible light', 'X-rays', 'Energetic proton'][v];
+    label(c, title, w * 0.95, h * 0.105, fs, color, 'right');
+    const time = Math.round(lightSeconds * progress);
+    const clock = Math.floor(time / 60) + ' min ' + String(time % 60).padStart(2, '0') + ' s';
+    label(c, proton ? 'Along a magnetic field' : '1 AU  ·  ' + clock, w * 0.95, h * 0.9, fs, color, 'right');
   },
 };
+const speed = 299792458;
+export const lightSeconds = 149597870700 / speed;
+const planck = 6.62607015e-34 / 1.602176634e-19;
 export function wavelengthNm(energyEv) {
   if (!Number.isFinite(energyEv) || energyEv <= 0)
     throw new RangeError('Photon energy must be positive and finite');
-  return ((6.62607015e-34 * 299792458) / (energyEv * 1.602176634e-19)) * 1e9;
+  return (planck * speed * 1e9) / energyEv;
 }
+const forNm = (nm) => (planck * speed * 1e9) / nm;
 const bands = [
-  ['Infrared', 0.1, '#fb8659'],
-  ['Visible', 2.25, '#93ec86'],
-  ['UV', 15, '#c099fe'],
-  ['X-ray', 1e4, '#75ccff'],
-  ['Gamma', 2e6, mint],
+  ['Radio', planck * 1e8, '#84a9ff', 'FM stations broadcast near 100 MHz.'],
+  ['Microwave', planck * 2.45e9, '#d7a2ff', 'Microwave ovens commonly use 2.45 GHz.'],
+  ['IR', forNm(10000), '#ff9a73', 'Thermal cameras detect infrared from warm objects.'],
+  ['Visible', forNm(550), '#93ec86', 'Your eyes detect green light near 550 nm.'],
+  ['UV', forNm(365), '#c099fe', 'UV lamps make some materials fluoresce.'],
+  ['X-ray', 60000, '#75ccff', 'Medical scanners use X-rays to image tissue.'],
+  ['Gamma', 511000, mint, 'PET scanners detect 511 keV annihilation photons.'],
 ];
+// Illustrative bands. Microwaves are part of radio. High-energy photon
+// names can also reflect the production mechanism rather than energy.
+const divisions = [planck * 3e8, planck * 3e11, forNm(780), forNm(380), forNm(10), 1e5];
+const examples = [
+  'Antennas transmit and receive radio waves.',
+  'Weather radar uses reflected microwaves.',
+  'Infrared telescopes reveal cool dust.',
+  'Visible light lets us see.',
+  'Hot stars emit ultraviolet light.',
+  'Hot solar plasma emits X-rays.',
+  'Pulsars can emit gamma rays.',
+];
+const position = (e) => (Math.log10(e) + 12) / 24;
+const prefixes = ['a', 'f', 'p', 'n', 'μ', 'm', '', 'k', 'M', 'G', 'T', 'P', 'E', 'Z', 'Y'];
+function unit(value, suffix) {
+  const amount = Number(value.toPrecision(3));
+  const n = Math.min(8, Math.max(-6, Math.floor(Math.log10(amount) / 3)));
+  if (suffix === 'm' && n > 1) return Number((amount / 1000).toPrecision(3)) + ' km';
+  return Number((amount / 10 ** (3 * n)).toPrecision(3)) + ' ' + prefixes[6 + n] + suffix;
+}
 export function spectrumReading(t) {
-  const E = 10 ** (9 * t - 2),
-    nm = wavelengthNm(E);
-  const wavelength =
-    nm >= 1000
-      ? (nm / 1000).toPrecision(3) + ' μm'
-      : nm < 1
-        ? (nm * 1000).toPrecision(3) + ' pm'
-        : Number(nm.toPrecision(3)) + ' nm';
-  const value =
-    E >= 1e6
-      ? Number((E / 1e6).toPrecision(3)) + ' MeV'
-      : E >= 1e3
-        ? Number((E / 1e3).toPrecision(3)) + ' keV'
-        : Number(E.toPrecision(3)) + ' eV';
-  return { wavelength, value, energyEv: E, wavelengthNm: nm };
+  const energyEv = 10 ** (24 * t - 12);
+  const wavelength = wavelengthNm(energyEv);
+  const index = divisions.filter((bound) => energyEv >= bound).length;
+  return {
+    value: unit(energyEv, 'eV'),
+    wavelength: unit(wavelength * 1e-9, 'm'),
+    frequency: unit(energyEv / planck, 'Hz'),
+    example: examples[index],
+    index,
+    energyEv,
+    wavelengthNm: wavelength,
+  };
 }
 export const spectrum = {
   id: 'spectrum',
   title: 'One spectrum',
   short: 'Spectrum',
-  body: 'As photon energy rises, the distance between wave peaks shrinks.',
+  body: 'Higher frequencies mean shorter wavelengths.',
   detail:
-    'Each step multiplies photon energy by ten and divides wavelength by ten. Colors outside visible light are illustrative. A nanometer (nm) is a billionth of a meter. A picometer (pm) is a thousandth of a nanometer. X-rays and gamma rays can overlap in energy.',
-  refs: [nasa, constants, epa],
-  position: (v) => (Math.log10(bands[v][1]) + 2) / 9,
-  variants: bands.map(([name]) => name),
-  caption: [
-    'Infrared wavelengths exceed those of visible red light.',
-    'Green light has a wavelength around 550 nanometers.',
-    'Ultraviolet photons carry more energy than visible photons.',
-    'This X-ray’s wavelength is shorter than ultraviolet.',
-    'This gamma ray has the shortest wavelength here.',
+    'Each tick multiplies photon energy and frequency by ten. Wavelength falls tenfold. Microwaves are a radio band. X-rays and gamma rays overlap in energy and can be named by origin. Boundaries and colors are illustrative.',
+  refs: [
+    nasa,
+    constants,
+    ['NCBI · PET scanners', 'https://www.ncbi.nlm.nih.gov/books/NBK582124/'],
+    ['NASA · Tour of the spectrum', 'https://science.nasa.gov/ems/'],
+    ['NASA · X-ray and gamma-ray boundaries', 'https://imagine.gsfc.nasa.gov/ask_astro/xrays.html'],
   ],
-  draw(c, w, h, t, v) {
-    const fs = Math.max(14, Math.min(25, w / 36, h / 18)),
-      pad = w * 0.07,
-      W = w - 2 * pad;
-    const x = (e) => pad + (W * (Math.log10(e) + 2)) / 9;
-    const [name, example, tone] = bands[v],
-      { energyEv: E, wavelength, value } = spectrumReading(t);
-    const col = Math.abs(Math.log10(E / example)) < 0.00001 ? tone : white;
-    label(c, 'Photon energy', pad, h * 0.1, fs);
-    label(c, value, w - pad, h * 0.1, fs, col, 'right');
-    const band = c.createLinearGradient(pad, 0, pad + W, 0);
+  duration: 24000,
+  position: (v) => position(bands[v][1]),
+  variants: bands.map(([name]) => name),
+  caption: bands.map(([, , , caption]) => caption),
+  draw(c, w, h, t) {
+    const fs = Math.max(15, Math.min(24, w / 29, h / 16));
+    const pad = w * 0.07,
+      span = w - 2 * pad;
+    const at = (u) => pad + u * span;
+    const { index, value, wavelength, frequency } = spectrumReading(t);
+    const [band, , tone] = bands[index];
+    const x = at(t);
+    label(
+      c,
+      band === 'IR' ? 'Infrared' : band === 'UV' ? 'Ultraviolet' : band,
+      pad,
+      h * 0.1,
+      fs * 1.13,
+      tone,
+    );
+    label(c, value, w - pad, h * 0.1, fs * 1.13, white, 'right');
+    const gradient = c.createLinearGradient(pad, 0, w - pad, 0);
     for (const [e, color] of [
-      [0.01, '#632538'],
-      [1.6, '#ff5032'],
+      [1e-12, '#5188eb'],
+      [1e-6, '#839afc'],
+      [1e-4, '#aa75ef'],
+      [0.02, '#e56c7d'],
+      [1.6, '#ff5d35'],
       [1.99, '#ffc254'],
       [2.3, '#80ff83'],
       [2.65, '#2885ff'],
@@ -247,44 +434,61 @@ export const spectrum = {
       [15, '#9769e4'],
       [1e4, '#58beee'],
       [1e7, '#91fbd4'],
+      [1e12, '#38c9ac'],
     ])
-      band.addColorStop((Math.log10(e) + 2) / 9, color);
-    for (let i = 0; i < 118; i++) {
-      const Y = h * (0.25 + (i / 118) * 0.24);
-      c.globalAlpha = 0.07 + 0.87 * Math.sin((i * Math.PI) / 118) ** 3 * (0.8 + 0.2 * hash(i, 2));
-      c.fillStyle = band;
-      c.fillRect(pad, Y, W, (h * 0.24) / 118 + 1);
+      gradient.addColorStop(position(e), color);
+    c.save();
+    const y = h * 0.36;
+    glow(c, x, y, Math.min(h, w) * 0.34, tone, '6a');
+    for (let j = 0; j < 94; j++) {
+      c.globalAlpha = 0.85 * Math.sin((j * Math.PI) / 94) ** 3 * (0.85 + 0.15 * hash(12, j));
+      c.fillStyle = gradient;
+      c.fillRect(pad, h * (0.21 + (j / 94) * 0.3), span, (h * 0.3) / 94 + 1);
     }
     c.globalAlpha = 1;
-    for (let j = 0; j <= 9; j++) {
-      c.fillStyle = white;
-      c.fillRect(pad + (W * j) / 9, h * 0.49, 1, h * 0.027);
-      if (j % 3 === 0)
+    c.lineWidth = 1;
+    for (let j = 0; j <= 24; j++) {
+      const col = at(j / 24);
+      c.fillStyle = j % 6 === 0 ? white : '#c2d4f888';
+      c.fillRect(col, h * 0.46, 1, h * (j % 6 === 0 ? 0.055 : 0.028));
+      if (j % 6 === 0 && (w >= 420 || j % 12 === 0))
         label(
           c,
-          ['0.01 eV', '10 eV', '10 keV', '10 MeV'][j / 3],
-          pad + (W * j) / 9,
-          h * 0.6,
+          ['1 peV', '1 μeV', '1 eV', '1 MeV', '1 TeV'][j / 6],
+          col,
+          h * 0.58,
           fs,
-          '#c9daea',
-          j === 0 ? 'left' : j === 9 ? 'right' : 'center',
+          '#bfd6ec',
+          j === 0 ? 'left' : j === 24 ? 'right' : 'center',
         );
     }
-    glow(c, x(E), h * 0.36, fs * (2.6 + 0.25 * Math.sin(t * tau)), col, '90');
-    c.fillStyle = white;
-    c.fillRect(x(E) - 1, h * 0.22, 2, h * 0.262);
-    // The five reference energies stay visible during continuous scans.
-    for (const [, energy, color] of bands) {
-      const at = x(energy);
-      c.fillStyle = color;
-      c.beginPath();
-      c.moveTo(at - 5, h * 0.233);
-      c.lineTo(at + 5, h * 0.233);
-      c.lineTo(at, h * 0.233 + 7);
-      c.fill();
+    c.strokeStyle = '#07172799';
+    c.lineWidth = 4;
+    c.beginPath();
+    c.moveTo(x, h * 0.2);
+    c.lineTo(x, h * 0.456);
+    c.stroke();
+    c.lineWidth = 2;
+    c.strokeStyle = white;
+    c.stroke();
+    c.beginPath();
+    c.arc(x, y, fs * 0.4, 0, tau);
+    c.fillStyle = '#0d2333';
+    c.fill();
+    c.stroke();
+    c.beginPath();
+    c.arc(x, y, fs * 0.18, 0, tau);
+    c.fillStyle = tone;
+    c.fill();
+    c.restore();
+    for (const [title, amount, top] of [
+      ['Frequency', frequency, 0.75],
+      ['Wavelength', wavelength, 0.89],
+    ]) {
+      c.fillStyle = '#b4daf720';
+      c.fillRect(pad, h * (top - 0.07), span, 1);
+      label(c, title, pad, h * top, fs, '#b9d0e5');
+      label(c, amount, w - pad, h * top, fs * 1.07, tone, 'right');
     }
-    if (col === tone) label(c, name, x(E), h * 0.185, fs, col, 'center');
-    label(c, 'Wavelength', pad, h * 0.83, fs);
-    label(c, wavelength, w - pad, h * 0.83, fs, col, 'right');
   },
 };
