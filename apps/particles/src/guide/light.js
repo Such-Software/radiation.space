@@ -394,6 +394,10 @@ const origin = figure(({ w, h, s, label, line, disk, nucleus, glow, charge, free
 });
 
 const photoAngle = 34;
+const pairBudget = energyBudget('interactions', 2);
+const eachRest = (pairBudget.portions[0][1] / 2).toFixed(0) + ' keV';
+const pairKinetic = pairBudget.portions[1][1].toFixed(0) + ' keV';
+const pairReading = 'Rest energy E₀ = mc². Each particle has ' + eachRest + ' of rest energy. ';
 const interactions = figure(
   ({ w, h, s, fs, label, line, disk, nucleus, glow, charge, free, photon, ray }, t, v) => {
     const { incoming, portions } = energyBudget('interactions', v);
@@ -425,7 +429,9 @@ const interactions = figure(
     }
     if (v !== 2 && !f) charge(p);
     photon([0.064 * w, p[1]], p, 0.14 + 0.86 * clamp(t / 0.37));
-    label('2 MeV', 0.176 * w, 0.38 * h, mint);
+    if (v === 2)
+      label(f ? 'E₀ = mc² ≈ ' + eachRest + ' each' : 'Rest energy  ·  E₀ = mc²', w / 2, 0.078 * h, violet);
+    label(v === 2 ? '2,000 keV' : '2 MeV', 0.176 * w, 0.38 * h, mint);
     label(v === 1 ? 'Free electron' : 'Silicon-28', 0.225 * w, 0.88 * h, white);
     if (v !== 1 && f > 0.25) {
       const x = center[0] + (v === 0 ? 0.17 * h : 0),
@@ -675,26 +681,34 @@ export const light = [
     title: 'Photon interactions',
     short: 'Interactions',
     body: 'Compare three possible outcomes for a 2 MeV photon.',
-    detail:
-      'Absorption leaves an inner vacancy. Silicon recoils to balance momentum. We enlarge recoil and neglect its energy in absorption. Compton scattering transfers energy to a stationary free electron. Pair production needs just over 1,022 keV. Both particles here have equal kinetic energy. Only Compton angles are calculated.',
+    detail: [
+      'Absorption leaves a vacancy. Compton scattering transfers energy to a free electron. Only Compton angles are calculated.',
+      'Mass m has rest energy E₀ = mc², where c is light speed. Creating the pair takes 1,022 keV plus a little extra for silicon recoil.',
+    ],
     refs: [0, 1, 2, 3, 4, 5, 6].map((i) => [photonSources[i].title, photonSources[i].url]),
     variants: ['Absorption', 'Compton', 'Pair'],
     caption: [
       'Photoelectric absorption ejects a bound electron.',
       'The scattered photon loses energy. Its wavelength grows.',
-      'An electron and positron emerge. Silicon recoils.',
+      'Mass accounts for 1,022 keV. Motion takes ' + pairKinetic + '.',
     ],
     duration: 11500,
-    before: (t, v) =>
-      t < 0.37
-        ? 'Follow the same incoming energy.'
-        : t < 0.64 &&
-          [
-            'The photon transfers its energy to the atom.',
-            'The photon changes direction and loses energy.',
-            'Creating the pair requires 1,022 keV of rest energy.',
-          ][v],
-    describe: (v) => describeBudget('interactions', v),
+    before(t, v) {
+      if (t < 0.37) return v === 2 ? 'How much energy creates the pair?' : 'Follow the same incoming energy.';
+      return (
+        t < 0.68 &&
+        [
+          'The photon transfers its energy to the atom.',
+          'The photon changes direction and loses energy.',
+          'The electron and positron have equal mass.',
+        ][v]
+      );
+    },
+    describe: (v) => (v === 2 ? pairReading : '') + describeBudget('interactions', v),
+    reading(t, v) {
+      if (t < 0.37) return 'Incoming photon, 2 MeV';
+      return this.describe(v);
+    },
     draw: withBudget('interactions', interactions, 0.37),
   },
 ];

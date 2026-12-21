@@ -4,7 +4,7 @@ import { compton, pair, photoelectric, electronRestKeV } from '../photon.js';
 import { hcEVnm } from './photon-field.js';
 const heliumEV = [25, 50, 3];
 // NIST He I and He II ground states. Only round when labeling the picture.
-const heliumBinding = [24.587387, 54.41776];
+export const heliumBinding = Object.freeze([24.587387, 54.41776]);
 export const electronPc = (kineticEV) => Math.sqrt(kineticEV * (kineticEV + 2000 * electronRestKeV));
 export const electronWavelengthNm = (kineticEV) => hcEVnm / electronPc(kineticEV);
 
@@ -58,7 +58,7 @@ export function energyBudget(id, v) {
       ],
       [
         ['Rest energy', conversion.restKeV],
-        ['Motion', conversion.kineticKeV],
+        ['Kinetic energy', conversion.kineticKeV],
       ],
     ][v];
     return { unit: 'keV', incoming: photonKeV, portions };
@@ -79,7 +79,12 @@ export function energyBudget(id, v) {
   return { unit: 'eV', incoming, portions };
 }
 
-const tones = { Photon: '#88f7d5', Electron: '#89c9ff', 'Rest energy': '#c4abff', Motion: '#88f7d5' };
+const tones = {
+  Photon: '#88f7d5',
+  Electron: '#89c9ff',
+  'Rest energy': '#c4abff',
+  'Kinetic energy': '#88f7d5',
+};
 function amount(value, unit) {
   const decimals = unit === 'eV' ? 1 : 2;
   return Number(value.toFixed(decimals)) + ' ' + unit;
@@ -122,6 +127,11 @@ export function withBudget(id, draw, hit) {
       const width = (span * value) / incoming;
       c.fillStyle = tones[name] ?? (name === 'Photon passes' ? '#88f7d5' : '#ffd283');
       c.fillRect(x, y, width, barHeight);
+      if (name === 'Rest energy') {
+        // Electron and positron have equal mass. Mark their equal shares.
+        c.fillStyle = '#0e1928';
+        c.fillRect(x + width / 2 - 1, y, 2, barHeight);
+      }
       x += width;
     }
     c.restore();

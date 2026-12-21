@@ -4,6 +4,17 @@ import { lessons } from '../src/guide/index.js';
 import { spectrum, spectrumReading } from '../src/guide/radiation.js';
 import { waterReading } from '../src/guide/water.js';
 import { energyBudget } from '../src/guide/energy.js';
+import { electronRestKeV } from '../src/photon.js';
+
+test('pair production splits the photon budget between two rest energies and all kinetic energy', () => {
+  const lesson = lessons.find((item) => item.id === 'interactions');
+  const { incoming, portions } = energyBudget('interactions', 2);
+  assert.equal(incoming, 2000);
+  assert.equal(portions[0][1], 2 * electronRestKeV);
+  assert.equal(portions[1][1], incoming - 2 * electronRestKeV);
+  assert.match(lesson.reading(0.85, 2), /E₀ = mc².*511 keV.*Rest energy 1022 keV.*Kinetic energy 978 keV/);
+  assert.doesNotMatch(lesson.reading(0.85, 1), /rest energy/i);
+});
 
 test('lesson links are unique and every comparison has a caption and references', () => {
   assert.equal(new Set(lessons.map((l) => l.id)).size, lessons.length);

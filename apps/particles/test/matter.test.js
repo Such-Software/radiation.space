@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ionCharge, ionEquation, ionLight, ionReading } from '../src/guide/helium.js';
 import { fieldAt, fieldLine } from '../src/guide/ion-field.js';
 import { heliumTransfer, electronPc } from '../src/guide/energy.js';
-import { arrival } from '../src/guide/matter.js';
+import { arrival, matter } from '../src/guide/matter.js';
 import { lightSeconds, spectrum, spectrumReading } from '../src/guide/radiation.js';
 
 test('spherical 1s screening leaves an isotropic far field set by net charge', () => {
@@ -33,13 +33,38 @@ test('a separated He⁺ and electron bend field lines toward the electron and gi
 
 test('energy and field readouts follow the free electron through loss and capture', () => {
   assert.match(ionReading(0, 0), /screened/);
-  assert.match(ionReading(0.465, 0), /0.4 eV electron kinetic energy.*dipole field/);
+  assert.match(ionReading(0.465, 0), /0.4 eV electron kinetic energy.*He⁺ \+ e⁻ · net 0/);
   assert.match(ionReading(0.728, 0), /He⁺ · \+e · radial field/);
   assert.match(ionReading(1, 1), /He²⁺ · \+2e · radial field/);
   assert.match(ionReading(0.085, 2), /He²⁺ \+ e⁻ · net \+e/);
   assert.match(ionReading(0.405, 2), /He⁺ · \+e · radial field/);
-  assert.match(ionReading(0.558, 2), /dipole field/);
+  assert.match(ionReading(0.558, 2), /He⁺ \+ e⁻ · net 0/);
   assert.match(ionReading(1, 2), /54.4 eV binding, 0.6 eV.*24.6 eV binding, 0.4 eV.*screened/);
+});
+
+test('ion cues introduce the dipole while the charges separate, then explain the remaining charge', () => {
+  const lesson = matter.find((item) => item.id === 'ion');
+  assert.match(lesson.before(0.465, 0), /temporary dipole/);
+  assert.match(lesson.caption[0], /\+e/);
+  assert.doesNotMatch(lesson.caption.join(' '), /dipole/);
+});
+
+test('threshold comparisons retain the incident light while resolving the electron wave separately', () => {
+  const lesson = matter.find((item) => item.id === 'ionization');
+  for (const [v, photon, electron] of [
+    [0, /25 eV.*6.04 PHz.*49.6 nm/, /kinetic energy 0.4 eV.*1.91 nm/],
+    [1, /50 eV.*12.09 PHz.*24.8 nm/, /kinetic energy 25.4 eV.*0.243 nm/],
+    [2, /3 eV.*725 THz.*413.3 nm/, /Photon passes unchanged/],
+  ]) {
+    const before = lesson.reading(0.2, v);
+    const after = lesson.reading(1, v);
+    assert.match(before, photon);
+    assert.match(after, photon);
+    assert.match(after, /threshold 24.6 eV/);
+    assert.doesNotMatch(before, /kinetic energy/);
+    assert.match(after, electron);
+    if (v === 2) assert.doesNotMatch(after, /kinetic energy/);
+  }
 });
 
 test('the two radiative captures reverse the sequence of helium ionization steps', () => {

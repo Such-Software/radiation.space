@@ -112,13 +112,13 @@ export function anatomy(id, v) {
     return [
       [
         'Electric field',
-        'Bound markers sample a spherical 1s cloud. He⁺ alone has no permanent dipole. Arrows bend toward the free electron.',
+        'Blue markers sample a spherical 1s cloud. The field arrows bend toward free electrons. Separated opposite charges form a dipole.',
       ],
       [
         q ? 'Photoionization' : 'Radiative recombination',
         q
-          ? 'After binding and recoil, the remaining photon energy becomes electron kinetic energy. Recoil is exaggerated.'
-          : 'Direct capture reverses photoionization. Photon energy equals binding plus electron kinetic energy, less recoil. Faster electrons release more energetic photons.',
+          ? 'A photon (γ) frees an electron. Energy left after binding and recoil becomes electron kinetic energy. Recoil is exaggerated.'
+          : 'Capture releases a photon (γ). Its energy equals binding plus electron kinetic energy, less recoil. Faster electrons give higher energies.',
       ],
     ];
   return [

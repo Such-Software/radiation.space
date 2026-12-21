@@ -1,7 +1,7 @@
 import { atomDuration, atomStage } from './timeline.js';
 import { solarSurface, earthDisk, lightSeconds } from './radiation.js';
-import { hcEVnm } from './photon-field.js';
-import { energyBudget, describeBudget, electronPc, heliumTransfer } from './energy.js';
+import { hcEVnm, hEV } from './photon-field.js';
+import { energyBudget, electronPc, heliumBinding, heliumTransfer } from './energy.js';
 import { bead, matterWave, photonPacket, particleColors } from '../material.js';
 import { drawAtom, drawIon, ionCharge, ionEquation, ionReading, cloudCount, heliumTarget } from './helium.js';
 // Schematic scenes. No orbit, cross section or elapsed physical time is inferred from a frame.
@@ -71,26 +71,30 @@ export const matter = [
     ],
     variants: ['Lose one e⁻', 'Lose both e⁻', 'Recombine'],
     caption: [
-      'He⁺ has no permanent dipole.',
-      'He²⁺ doubles the distant field of He⁺.',
-      'Two electrons screen the nucleus.',
+      'One electron remains. Helium now carries charge +e.',
+      'The bare helium nucleus is an alpha particle.',
+      'Two electrons restore neutral helium.',
     ],
     before(t, v) {
       const charge = ionCharge(t, v);
       if (v === 2) {
         if (charge === 2) return 'Field lines bend toward the incoming electron.';
         if (charge === 1)
-          return t < 0.5 ? 'One electron screens half the charge.' : 'He⁺ and e⁻ form a dipole.';
-        return t < 0.76 && 'The second capture releases light.';
+          return t < 0.5
+            ? 'One electron screens half the nuclear charge.'
+            : 'He⁺ attracts a second electron.';
+        return t < 0.76 && 'Capture releases another extreme UV photon.';
       }
       if (charge === 0) return 'A photon with sufficient energy ejects an electron.';
       if (v === 0) {
-        if (t < 0.56) return 'He⁺ and the free electron form a dipole.';
-        return t < 0.76 && 'The remaining 1s cloud is spherical.';
+        if (t < 0.56) return 'He⁺ and e⁻ form a temporary dipole.';
+        return t < 0.76 && 'As the electron escapes, field lines straighten.';
       }
       if (charge === 1)
-        return t < 0.5 ? 'He⁺ and e⁻ form a dipole.' : 'Another photon frees the last electron.';
-      return t < 0.76 && 'The ion recoils as the electron leaves.';
+        return t < 0.5
+          ? 'The ion recoils as the electron leaves.'
+          : 'The last electron is more tightly bound.';
+      return t < 0.76 && 'He²⁺ has twice the distant field of He⁺.';
     },
     reading(t, v) {
       return (
@@ -107,13 +111,16 @@ export const matter = [
     id: 'ionization',
     title: 'The ionization threshold',
     short: 'Threshold',
-    body: 'Higher momentum means a shorter wavelength.',
-    duration: 9600,
-    detail:
-      'Ground-state helium needs 24.59 eV. The electron takes nearly all excess energy. The ion recoils. Photon wavelength is hc/E. Electron de Broglie wavelength is h/p, where p is momentum. Each wave has its own scale.',
+    body: 'Photon energy equals frequency times Planck’s constant h.',
+    duration: 14500,
+    detail: [
+      'Planck’s constant h ≈ 4.136 × 10⁻¹⁵ eV·s. Divide light speed c by wavelength λ to get frequency ν in vacuum.',
+      'Ground-state helium needs 24.59 eV. Recoil takes a tiny share. Electron wavelength is h/p for momentum p. Wave scales differ.',
+    ],
     refs: [
       helium,
       electrons,
+      ['NIST · Planck constant', 'https://physics.nist.gov/cuu/pdf/all.pdf#page=1'],
       ['NIST · de Broglie relation', 'https://physics.nist.gov/cuu/pdf/JPCRDMTN2008.pdf#page=50'],
       [
         'LibreTexts · Photoelectrons',
@@ -122,20 +129,21 @@ export const matter = [
     ],
     variants: ['25 eV', '50 eV', '3 eV'],
     caption: [
-      'Electron kinetic energy is about 0.4 eV.',
-      'The faster electron takes about 25.4 eV.',
-      '3 eV falls below the 24.6 eV threshold.',
+      'The electron gains 0.4 eV of kinetic energy.',
+      'The faster electron has a shorter wavelength.',
+      'The photon passes. Helium stays neutral.',
     ],
-    before: (t, v) =>
-      t < 0.44 && (v === 2 ? 'Can 3 eV free an electron?' : 'How much energy will the electron take?'),
-    describe: (v) => describeBudget('ionization', v),
-    reading(t, v) {
-      const { incoming } = energyBudget('ionization', v);
-      const event = heliumTransfer(0, incoming, thresholdAngle);
-      return t >= thresholdHit && event
-        ? 'Electron wavelength ' + electronNmLabel(event.electronNm)
-        : 'Photon wavelength ' + (hcEVnm / incoming).toFixed(1) + ' nm';
+    before(t, v) {
+      if (t < thresholdHit)
+        return [
+          'Can 25 eV free an electron?',
+          'Doubling photon energy halves the wavelength.',
+          'Can this longer wave free an electron?',
+        ][v];
+      return t < 0.7 && (v === 2 ? '3 eV falls below the threshold.' : 'Freeing the electron takes 24.6 eV.');
     },
+    describe: (v) => thresholdReading(1, v),
+    reading: thresholdReading,
     draw: drawIonization,
   },
 ];
@@ -300,53 +308,136 @@ function boundElectron(c, x, y, r) {
 
 const thresholdAngle = -0.19;
 const thresholdHit = 0.44;
+const threshold = heliumBinding[0];
+const thresholdLabel = threshold.toFixed(1) + ' eV';
 const electronNmLabel = (nm) => nm.toPrecision(3) + ' nm';
 
-function drawIonization(c, w, h, t, v) {
+function thresholdScene(t, v) {
   const { incoming } = energyBudget('ionization', v);
-  const event = heliumTransfer(0, incoming, thresholdAngle);
-  const hit = !!event && t >= thresholdHit;
-  const energy = hit ? event.kinetic : 0;
-  const size = Math.min(w, h);
-  const r = Math.min(w * 0.22, h * 0.29);
-  const x = w * 0.42,
-    y = h * 0.37;
-  const a = x - r * 0.16,
-    b = y - r * 0.39;
-  // Hold the last sampled position once the packet reaches the edge of
-  // the comparison region. Until then, both velocities scale with momentum.
-  const extent = Math.min(
-    (w * 0.85 - a) / Math.cos(thresholdAngle),
-    (b - h * 0.165) / -Math.sin(thresholdAngle),
+  const nm = hcEVnm / incoming;
+  const hz = incoming / hEV;
+  const frequency = hz < 1e15 ? (hz / 1e12).toFixed(0) + ' THz' : (hz / 1e15).toFixed(2) + ' PHz';
+  // A selected event, not a probability of absorption.
+  const event = t >= thresholdHit ? heliumTransfer(0, incoming, thresholdAngle) : null;
+  return { incoming, frequency, nm, event };
+}
+
+function thresholdReading(t, v) {
+  const { incoming, frequency, nm, event } = thresholdScene(t, v);
+  const photon =
+    'Photon energy ' +
+    incoming +
+    ' eV, frequency ' +
+    frequency +
+    ', wavelength ' +
+    nm.toFixed(1) +
+    ' nm. Helium threshold ' +
+    thresholdLabel;
+  if (!event) return photon + (t >= thresholdHit ? '. Photon passes unchanged' : '');
+  return (
+    photon +
+    '. Electron kinetic energy ' +
+    event.kinetic.toFixed(1) +
+    ' eV, wavelength ' +
+    electronNmLabel(event.electronNm)
   );
-  const d = hit ? Math.min(extent, (size * 1.12 * (t - thresholdHit)) / event.electronNm) : 0;
-  const drift = hit ? (d * 0.085) / Math.hypot(event.px, event.py) : 0;
-  const cx = x + (hit ? event.px * drift : 0);
-  const cy = y + (hit ? event.py * drift : 0);
-  heliumTarget(c, cx, cy, r, hit);
-  boundElectron(c, cx + r * 0.4, cy + r * 0.34, r);
-  if (!hit) boundElectron(c, a, b, r);
-  const packet = Math.min(w * 0.28, h * 0.34);
-  if (!hit) {
-    const nm = hcEVnm / incoming;
-    const head = mix(w * 0.105, a, t / thresholdHit);
-    const cycles = 195 / nm;
-    photon(c, head, b, packet, cycles, 0, t * tau * 8);
-    label(c, w, h, 'γ · ' + nm.toFixed(1) + ' nm', head - packet / 2, b - size * 0.106, mint);
+}
+
+function drawIonization(c, w, height, t, v) {
+  const { incoming, frequency, nm, event } = thresholdScene(t, v);
+  const h = Math.min(height, w * 1.04);
+  const fs = Math.max(15, Math.min(24, w / 24, h / 17));
+  const small = Math.max(14, fs * 0.82);
+  const dim = '#b0c9de';
+  const white = '#ebf6ff';
+  c.save();
+  c.translate(0, (height - h) / 2);
+  c.textBaseline = 'middle';
+  c.lineCap = c.lineJoin = 'round';
+  function text(value, x, y, tone, size = fs, align = 'center') {
+    c.font = '600 ' + size + 'px "IBM Plex Sans",sans-serif';
+    c.textAlign = align;
+    c.fillStyle = tone;
+    c.fillText(value, x, y);
+  }
+
+  // Keep the photon values visible even after absorption. Wavelength
+  // and frequency refer to the incoming light in vacuum.
+  const header = Math.max(fs * 4.55, h * 0.18);
+  const bottom = h - Math.max(fs * 4.05, h * 0.168);
+  text('E = hν = hc/λ', w / 2, header * 0.24, white, fs * 1.22);
+  const values = [
+    ['Photon energy', 'E  ' + incoming + ' eV'],
+    ['Frequency', 'ν  ' + frequency],
+    ['Wavelength', 'λ  ' + nm.toFixed(1) + ' nm'],
+  ];
+  for (const [index, [name, value]] of values.entries()) {
+    const x = (w * (index + 0.5)) / 3;
+    text(name, x, header * 0.59, dim, small);
+    text(value, x, header * 0.85, mint);
+  }
+  const room = bottom - header;
+  const r = Math.min(w * 0.24, room * 0.455);
+  const x = w * 0.45,
+    y = header + room * 0.53;
+  const a = x - r * 0.21,
+    b = y - r * 0.45;
+  const packet = Math.min(w * 0.31, room * 0.56);
+  // Keep the same travel and wave scales for both photoelectrons. Freeze
+  // each packet as it reaches the end of the comparison window.
+  const extent = Math.min(
+    (w * 0.83 - a) / Math.cos(thresholdAngle),
+    (b - header - packet * 0.17) / -Math.sin(thresholdAngle),
+  );
+  const d = event ? Math.min(extent, (extent * 3.75 * (t - thresholdHit)) / event.electronNm) : 0;
+  const drift = event ? (d * 0.085) / Math.hypot(event.px, event.py) : 0;
+  const cx = x + (event ? event.px * drift : 0);
+  const cy = y + (event ? event.py * drift : 0);
+  heliumTarget(c, cx, cy, r, !!event);
+  boundElectron(c, cx + r * 0.39, cy + r * 0.37, r);
+  text(event ? 'He⁺' : 'He', cx, cy + r * 0.78, gold);
+  if (!event) {
+    boundElectron(c, a, b, r);
+    // Grow the incoming wave within the frame, preserving crest spacing.
+    const head =
+      t <= thresholdHit
+        ? mix(0.21 * w, a, t / thresholdHit)
+        : mix(a, 0.95 * w, clamp((t - thresholdHit) / 0.46));
+    const length = Math.min(packet, head - w * 0.035);
+    const wavelength = (packet * nm) / 195;
+    const cycles = length / wavelength;
+    const color = v === 2 ? '#bf9bff' : particleColors.gamma;
+    photonPacket(c, head, b, 0, length, color, cycles, t * tau * (200 / nm));
+    if (v === 2 && t > 0.66) {
+      c.save();
+      c.globalAlpha = clamp((t - 0.66) / 0.12);
+      text('Violet light', w * 0.805, y + fs, color, small);
+      c.restore();
+    }
+    if (cycles > 1.8 && wavelength > 10) {
+      const left = head - (length + wavelength) / 2;
+      const right = left + wavelength;
+      const top = b - length * 0.105 - small * 0.64;
+      path(c, mint + 'b8', 1.4, [
+        [left, top + small * 0.35],
+        [left, top],
+        [right, top],
+        [right, top + small * 0.35],
+      ]);
+      text('λ', (left + right) / 2, top - small * 0.65, mint, small);
+    }
   } else {
     const end = a + d * Math.cos(thresholdAngle),
       ey = b + d * Math.sin(thresholdAngle);
     c.save();
-    c.globalAlpha = clamp(1 - (t - thresholdHit) / 0.14);
+    c.globalAlpha = clamp(1 - (t - thresholdHit) / 0.115);
     glow(c, a, b, r, mint + 'd0');
     c.restore();
-    beam(c, '#67bfff', Math.max(1, size / 250), [
+    const length = Math.min(d * 1.9, packet);
+    path(c, '#67bfff6b', Math.max(1.25, fs * 0.072), [
       [a, b],
       [end, ey],
     ]);
-    const length = Math.min(d * 1.9, packet);
-    // Fixed length per nanometer within each comparison. About eight
-    // times as many crests fit at 50 eV as at 25 eV.
     matterWave(
       c,
       end,
@@ -354,42 +445,60 @@ function drawIonization(c, w, h, t, v) {
       thresholdAngle,
       length,
       particleColors.electron,
-      ((d * event.electronNm) / size) * tau * 7,
+      ((d * event.electronNm) / extent) * tau * 5,
       ((length / packet) * 2.24) / event.electronNm,
     );
     particle(c, end, ey, Math.max(7, r * 0.09), blue);
-    label(c, w, h, 'e⁻ · ' + electronNmLabel(event.electronNm), end, ey - size * 0.1, blue);
+    const ex = w * 0.805;
+    c.save();
+    c.globalAlpha = clamp((t - thresholdHit) / 0.08);
+    text('Electron', ex, y, dim, small);
+    text('KE  ' + event.kinetic.toFixed(1) + ' eV', ex, y + fs * 1.18, blue);
+    text('λ  ' + electronNmLabel(event.electronNm), ex, y + fs * 2.36, blue);
+    c.restore();
   }
-  label(c, w, h, hit ? 'He⁺' : 'He', cx, cy + r * 0.83, gold);
 
-  // The ruler is identical in all three experiments. Ionization costs the
-  // same amount whether the incident photon is at 25 or 50 eV.
-  const at = (energy) => w * (0.065 + (0.87 * energy) / 50);
-  const base = h * 0.835;
-  const height = Math.max(9, Math.min(20, h * 0.035));
-  const threshold = 24.6;
-  const drawBar = (lo, hi, color) => {
-    c.fillStyle = color;
-    c.fillRect(at(lo), base - height / 2, at(hi) - at(lo), height);
-  };
-  drawBar(0, 50, '#25364b');
-  drawBar(0, hit ? threshold : incoming, hit ? gold : mint);
-  if (hit) drawBar(threshold, incoming, blue);
-  path(c, ivory, 1.5, [
-    [at(threshold), base - height / 2 - 6],
-    [at(threshold), base + height / 2 + 6],
+  // One calibrated energy axis for all three examples. Never widen the
+  // small 25 eV excess. The subtraction below resolves that sliver.
+  const pad = w * 0.05;
+  const at = (e) => pad + ((w - 2 * pad) * e) / 50;
+  const strip = h - bottom;
+  const base = bottom + strip * 0.48;
+  const bar = fs * 0.53;
+  const scale = bottom + strip * 0.14;
+  text('0', pad, scale, dim, small, 'left');
+  text('Threshold  ' + thresholdLabel, at(threshold), scale, gold, small);
+  text('50 eV', w - pad, scale, dim, small, 'right');
+  c.save();
+  c.beginPath();
+  c.roundRect(pad, base - bar / 2, w - 2 * pad, bar, bar / 2);
+  c.clip();
+  c.fillStyle = '#25364b';
+  c.fillRect(pad, base - bar / 2, w - 2 * pad, bar);
+  c.fillStyle = event ? blue : mint;
+  c.fillRect(pad, base - bar / 2, at(incoming) - pad, bar);
+  if (event) {
+    c.fillStyle = gold;
+    c.fillRect(pad, base - bar / 2, at(threshold) - pad, bar);
+  }
+  c.restore();
+  path(c, gold, 1.5, [
+    [at(threshold), base - bar],
+    [at(threshold), base + bar],
   ]);
-  label(c, w, h, 'Threshold · 24.6 eV', at(threshold), h * 0.72, gold);
-  label(c, w, h, incoming + ' eV in', at(4), h * 0.94, mint);
-  label(
-    c,
-    w,
-    h,
-    hit ? 'e⁻ · ' + energy.toFixed(1) + ' eV' : !event && t > 0.7 ? '3 eV out' : 'Photon',
-    at(44),
-    h * 0.94,
-    hit ? blue : mint,
-  );
+  const y0 = bottom + strip * 0.83;
+  if (event) {
+    const gap = Math.min(w * 0.32, fs * 8.5);
+    text(incoming + ' eV', w / 2 - gap, y0, mint);
+    text('−', w / 2 - gap / 2, y0, dim);
+    text(thresholdLabel, w / 2, y0, gold);
+    text('≈', w / 2 + gap / 2, y0, dim);
+    text(event.kinetic.toFixed(1) + ' eV', w / 2 + gap, y0, blue);
+  } else {
+    const difference = Math.abs(incoming - threshold).toFixed(1);
+    text(difference + ' eV ' + (incoming > threshold ? 'above' : 'below') + ' threshold', w / 2, y0, mint);
+  }
+  c.restore();
 }
 
 function arrow(c, x, y, angle, size, color) {

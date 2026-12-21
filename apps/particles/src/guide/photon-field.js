@@ -2,7 +2,7 @@
 // detection patterns. This is a field diagram, not a photon's trajectory.
 import { glow } from '../material.js';
 const tau = Math.PI * 2;
-const hEV = 4.135667696923859e-15;
+export const hEV = 4.135667696923859e-15;
 const c = 299792458;
 export const hcEVnm = hEV * c * 1e9;
 const palette = [

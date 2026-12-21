@@ -508,7 +508,7 @@ function fieldLabel(t, v) {
   if (!q) return 'He · neutral · screened';
   const { electron, progress } = encounter(t, v);
   if (electron && progress < edge) {
-    return q === 1 ? 'He⁺ + e⁻ · dipole field' : 'He²⁺ + e⁻ · net +e';
+    return q === 1 ? 'He⁺ + e⁻ · net 0' : 'He²⁺ + e⁻ · net +e';
   }
   return q === 1 ? 'He⁺ · +e · radial field' : 'He²⁺ · +2e · radial field';
 }
