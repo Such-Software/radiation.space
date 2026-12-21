@@ -1,4 +1,4 @@
-import { decayEnergy, energyCaption } from './decay-energy.js';
+import { decayEnergy, energyCaption, energy } from './decay-energy.js';
 import {
   configuration,
   familyColors,
@@ -7,7 +7,7 @@ import {
   drawOrbitals,
   orbitalIcon,
 } from './orbitals.js';
-import { drawDecay, decayCaption, decayDuration, decayPhase } from './decay.js';
+import { drawDecay, decayCaption, decayDuration, decayPhase, decayExplanation, flight } from './decay.js';
 import { elements, isotopes, transitions, openPicker } from './nuclides.js';
 import { atomStage } from './timeline.js';
 import { highlightElectrons, ionCharge } from './helium.js';
@@ -172,14 +172,14 @@ function detail(item, v, atom, density) {
   } else if (atom && v === 1) {
     $('atlasTitle').textContent = atom.id + ' nucleus';
     const model = nucleusModel(atom);
-    const energy = (v) => v.toFixed(1).replace('-', '−');
+    const potential = (v) => v.toFixed(1).replace('-', '−');
     const pairs = atom.a > 1;
     const section = el('section', '', 'reading');
     if (pairs) {
       const readout = el('div', '', 'modelEnergy');
       const value = (label, number) => {
         const column = el('div');
-        column.append(el('small', label), el('strong', energy(number)));
+        column.append(el('small', label), el('strong', potential(number)));
         return column;
       };
       readout.append(value('Initial', model.start), el('span', '→'), value('Relaxed', model.energy));
@@ -218,7 +218,7 @@ function detail(item, v, atom, density) {
     host.append(
       el(
         'p',
-        'Z identifies the element. A = Z + N. Neutral atoms have Z electrons. Rings group electrons by shell. Cloud shows probability.',
+        'A = Z + N. Neutral atoms have Z electrons. Rings group electrons by shell. Cloud shows probability.',
       ),
     );
     host.append(
@@ -238,7 +238,9 @@ function detail(item, v, atom, density) {
       ),
     );
     if (transitions(atom).length)
-      host.append(el('p', 'Playback illustrates one possible decay. Timing is arbitrary.'));
+      host.append(
+        el('p', 'Playback shows one example in slow motion. Energy estimates assume ground-state products.'),
+      );
   } else if (['atom', 'ion'].includes(item.id)) {
     const title =
       item.id === 'atom'
@@ -393,7 +395,7 @@ export function startGuide(query) {
   }
   function updatePicker() {
     const mass = $('mass');
-    mass.textContent = atom.id + ' ▾';
+    mass.textContent = atom.id;
     const status = $('stability');
     status.dataset.state = atom.status;
     status.textContent = atom.status;
@@ -402,7 +404,7 @@ export function startGuide(query) {
     $('decay').hidden = !choices.length;
     if (choices.length > 1) $('decay').setAttribute('aria-haspopup', 'dialog');
     else $('decay').removeAttribute('aria-haspopup');
-    $('decay').innerHTML = icon('M6 3v18l15-9z') + 'Decay' + (choices.length > 1 ? ' ▾' : '');
+    $('decay').innerHTML = icon('M6 3v18l15-9z') + 'Decay';
     $('decay').setAttribute('aria-label', choices.length > 1 ? 'Choose decay mode' : 'Play decay');
     if (atom.status === 'Radioactive' && !choices.length) status.append(el('small', 'No animation'));
   }
@@ -577,7 +579,6 @@ export function startGuide(query) {
       if (kind === 'electron') {
         button.textContent = q === 2 ? '2 free e⁻' : q === 1 ? '1 bound e⁻' : counts.electron + 'e⁻';
         if (atom) {
-          button.textContent += ' ▾';
           button.title = 'Inspect occupied orbitals';
         } else button.removeAttribute('title');
         button.setAttribute(
@@ -736,8 +737,8 @@ export function startGuide(query) {
           : progress >= 0.82 && decay.budget
             ? energyCaption(decay.budget, mode)
             : phase >= 0.76 && phase < 1 && mode.actor !== 'fission'
-              ? 'Total momentum stays zero'
-              : decayCaption(mode, phase);
+              ? 'Recoil balances the outgoing momentum'
+              : decayCaption(mode, phase, atom);
       if ($('explain').textContent !== description) $('explain').textContent = description;
       $('time').value = Math.round(progress * 1000);
       $('time').setAttribute('aria-valuetext', description);
@@ -1244,6 +1245,32 @@ export function startGuide(query) {
     labs();
   };
   $('deeper').onclick = () => {
+    if (decay) {
+      pauseDecay();
+      const host = panel(atom.id + ' · ' + decay.mode.label);
+      host.append(el('p', decayExplanation(decay.mode, atom)));
+      if (decay.budget?.endpoint) {
+        const { share } = flight(decay.mode, decay.budget);
+        const split = el('div', '', 'modelEnergy betaEnergy');
+        const [charged, neutral] = decay.mode.emit;
+        for (const [name, value] of [
+          [charged, share.kinetic],
+          [neutral, share.neutral],
+          ['Recoil', share.recoil],
+        ]) {
+          const column = el('div');
+          column.append(el('small', name), el('strong', energy(value, decay.budget.digits)));
+          split.append(column);
+        }
+        host.append(
+          el('h3', 'Example energy split', 'splitTitle'),
+          split,
+          el('p', energyCaption(decay.budget, decay.mode) + ' (ground state)'),
+        );
+      }
+      host.append(el('p', 'Sizes, distances and timing are schematic.'));
+      return;
+    }
     stop();
     save();
     detail(item, v, atom, viewer.state.density);

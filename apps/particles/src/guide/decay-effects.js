@@ -78,8 +78,12 @@ export function spotlight(c, x, y, r, strength, before, after, turn) {
   c.translate(x, y);
   c.globalAlpha = strength;
   glow(c, 0, 0, r * 1.9, current.tint, 'cb');
-  c.strokeStyle = current.tint;
-  c.lineWidth = 2;
+  const rim = c.createLinearGradient(-r, -r, r, r);
+  rim.addColorStop(0, before.tint);
+  rim.addColorStop(0.42, '#ffffffa8');
+  rim.addColorStop(1, after.tint);
+  c.strokeStyle = rim;
+  c.lineWidth = 1.6;
   c.beginPath();
   c.arc(0, 0, r + 4, 0, tau);
   c.stroke();
@@ -93,6 +97,18 @@ export function spotlight(c, x, y, r, strength, before, after, turn) {
     c.clip();
     bead(c, 0, 0, r, after.color);
     c.restore();
+    if (turn < 1) {
+      c.save();
+      c.globalAlpha *= Math.sin(Math.PI * turn);
+      c.globalCompositeOperation = 'lighter';
+      c.shadowColor = after.tint;
+      c.shadowBlur = r * 0.16;
+      c.lineWidth = Math.max(1.6, r * 0.032);
+      c.beginPath();
+      c.ellipse(0, 0, Math.abs(face) * r, r, 0, Math.PI / 2, -Math.PI / 2, face > 0);
+      c.stroke();
+      c.restore();
+    }
   }
   // Carry the letter around the same meridian as its material.
   if (r >= 14 && Math.abs(face) > 0.05) {
@@ -116,7 +132,7 @@ export function momentumArrow(c, size, x, y, vx, vy, color, t) {
   c.rotate(Math.atan2(vy, vx));
   const start = size * 0.033,
     end = start + size * 0.092 * Math.hypot(vx, vy);
-  const tip = Math.max(4, Math.min(9, size * 0.022));
+  const tip = Math.min((end - start) * 0.65, Math.max(4, Math.min(9, size * 0.022)));
   c.beginPath();
   c.moveTo(start, 0);
   c.lineTo(end, 0);

@@ -1,3 +1,4 @@
+import { positronThreshold } from './decay-energy.js';
 import library from '../../data/decays.json' with { type: 'json' };
 import rows from '../../data/isotopes.json' with { type: 'json' };
 
@@ -23,6 +24,15 @@ for (const [z, symbol, a, percent, value, op, unit, seconds, mass, ...codes] of 
   const element = elements.get(z);
   element.list.push(row);
   if (Number(percent) > Number(element.example.percent)) element.example = row;
+}
+
+// The combined EC+B+ entry can include capture-only parents. Resolve
+// that ambiguity when measured atomic masses rule out positron emission.
+for (const row of isotopes.values()) {
+  const index = row.modes.indexOf('EC+B+');
+  if (index < 0 || !row.mass) continue;
+  const daughter = elements.get(row.z - 1)?.list.find((d) => d.a === row.a);
+  if (daughter?.mass && row.mass[0] - daughter.mass[0] < positronThreshold) row.modes[index] = 'EC';
 }
 
 // Use the requested demonstration isotope where no natural abundance is listed.

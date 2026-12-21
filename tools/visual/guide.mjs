@@ -114,6 +114,7 @@ try {
         if (l.id === 'atom' && i !== 1) assert.equal(await p.textContent('#explain .familyBadge'), 's2');
         else assert.equal(await p.innerText('#explain'), l.caption[i]);
         if (['atom', 'ion'].includes(l.id)) {
+          if (l.id === 'atom') assert.equal(await p.isHidden('#scaleNote'), i === 1);
           assert.equal(await p.isHidden('#resample'), i === 1);
           assert.equal(await p.isHidden('[data-kind="electron"]'), l.id === 'atom' && i === 1);
           await p.evaluate(() => document.querySelector('#deeper').click());
@@ -291,8 +292,14 @@ try {
           input.value = 840;
           input.dispatchEvent(new Event('input'));
         });
-        assert.match(await p.innerText('#explain'), /18.6 keV/);
+        assert.match(await p.innerText('#explain'), /endpoint ≈ 18\.6 keV/);
         await audit('tritiumEnergy', true);
+        await p.click('#deeper');
+        assert.match(await p.innerText('#pages'), /endpoint/);
+        assert.match(await p.innerText('.betaEnergy'), /1.22 eV/);
+        await audit('betaExplanation', true);
+        await p.keyboard.press('Escape');
+        assert.equal(await p.inputValue('#time'), '840');
         await p.click('#decay');
       }
       if (i === 3) {
@@ -303,14 +310,27 @@ try {
             input.dispatchEvent(new Event('input'));
             return document.querySelector('#illustration').toDataURL();
           }, value);
-        const neck = await scrub(420);
+        const neck = await scrub(290);
         assert.notEqual(await scrub(730), neck);
-        assert.equal(await scrub(420), neck);
+        assert.match(await p.innerText('#explain'), /Gamma/);
+        assert.equal(await scrub(290), neck);
         await audit('scission', width === 390 || width === 1270);
+        await p.click('#decay');
+        await p.emulateMedia({ reducedMotion: 'no-preference' });
+        await p.click('#decay');
+        await p.locator('.branch').first().click();
+        const alpha = await scrub(550);
+        assert.match(await p.innerText('#explain'), /Two protons, two neutrons/);
+        await audit('alphaReveal', width === 390 || width === 1270);
+        assert.notEqual(await scrub(850), alpha);
+        assert.match(await p.innerText('#explain'), /6.12 MeV/);
+        await audit('alphaEnergy');
+        assert.equal(await scrub(550), alpha);
       }
     }
     await p.emulateMedia({ reducedMotion: 'reduce' });
     await p.goto(base + 'particles/?lesson=atom&isotope=Cu-63');
+    await p.waitForSelector('#scaleNote');
     assert.equal(await p.innerText('.shellKey > span:first-child'), 'Shells 2·8·18·1');
     assert.deepEqual(await p.locator('.familyBadge').allTextContents(), ['s7', 'p12', 'd10']);
     await audit('copperShells', true);

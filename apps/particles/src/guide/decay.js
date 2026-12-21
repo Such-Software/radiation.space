@@ -1,6 +1,8 @@
 import { drawDrop, dropStage } from './drop.js';
 import { bead, glow, matterWave, particleColors as colors } from '../material.js';
 import { spheres } from './atom-gpu.js';
+import { drawNuclearDensity } from './nuclear-density.js';
+import { betaMomenta } from './decay-energy.js';
 import { packing } from './nucleus.js';
 import { decayLabel, ease, momentumArrow, reactionFlash, spotlight, wake } from './decay-effects.js';
 
@@ -13,11 +15,16 @@ export function decayPhase(progress) {
 }
 
 export function decayDuration(mode) {
-  if (mode.actor === 'fission' || mode.absorb) return 16800;
-  return mode.from || mode.actor === 'alpha' ? 16000 : 14800;
+  if (mode.actor === 'fission') return 19800;
+  return mode.from || mode.actor === 'alpha' ? 18400 : 14800;
 }
 
-export function decayCaption(mode, t) {
+export function decayCaption(mode, t, atom) {
+  if (mode.actor === 'alpha' && atom?.a === 8) {
+    if (t < 0.24) return 'Two alpha clusters in Be-8';
+    if (t < 0.58) return 'Two helium nuclei separate';
+    return 'Each has two protons and two neutrons';
+  }
   if (mode.actor === 'alpha' || mode.actor === 'fission') return dropStage(t, mode.actor === 'alpha');
   if (!mode.from) {
     const pair = mode.emit.length === 2;
@@ -42,6 +49,25 @@ export function decayCaption(mode, t) {
   return mode.from === 'proton' ? 'One fewer proton' : 'One more proton';
 }
 
+export function decayExplanation(mode, atom) {
+  if (mode.actor === 'fission')
+    return 'The neck breaks. Electric repulsion accelerates the fragments. Most prompt neutrons come from these hot, moving fragments. Some may escape at the split. Gamma rays usually follow as the fragments lose energy. The tracks show one possible sequence.';
+  if (mode.actor === 'alpha')
+    return atom.a === 8
+      ? 'Beryllium-8 breaks into two helium nuclei. They have equal masses and recoil in opposite directions. The four spheres in each density surface count its two protons and two neutrons.'
+      : 'An alpha particle can tunnel through the energy barrier around the nucleus. The four spheres reveal what the smooth density encloses. The daughter recoils with equal and opposite momentum. Its greater mass means it moves more slowly.';
+  if (mode.absorb)
+    return 'A proton captures a bound electron and becomes a neutron. An electron neutrino escapes. The daughter recoils. The animation leaves out the X-rays or electrons that can follow as the atomic electrons rearrange.';
+  if (mode.from)
+    return (
+      (mode.from === 'neutron'
+        ? 'A neutron becomes a proton, creating an electron and an antineutrino.'
+        : 'A proton becomes a neutron, creating a positron and a neutrino.') +
+      ' The endpoint is the maximum kinetic energy of the charged particle. Excited daughters lower it.'
+    );
+  return 'The daughter recoils opposite the total momentum of the escaping particles. The drawing follows one possible path. Energy estimates assume a ground-state daughter.';
+}
+
 const proton = 'proton';
 const neutron = 'neutron';
 const tone = (kind) => (kind === proton ? colors.boundProton : colors.boundNeutron);
@@ -56,30 +82,71 @@ function nucleusSites(atom, mode) {
     : mode.emit.map(
         (symbol, i) => bySurface.filter((p) => p.kind === (symbol === 'p' ? proton : neutron))[i],
       );
-  // Match a pair to the upper-right and lower-left exits in the default view.
+  // Order the pair along the upper and lower exit directions.
   // Sorting in model space keeps each trajectory attached when the user rotates.
-  if (reacted.length === 2) reacted.sort((a, b) => b.x - b.y * 0.7 - (a.x - a.y * 0.7));
+  if (reacted.length === 2) reacted.sort((a, b) => a.y - b.y);
   return { sites, reacted };
 }
 
 const emitted = {
-  'e⁻': { color: colors.electron, speed: 1.13, cycles: 2.45 },
-  'e⁺': { color: colors.positron, speed: 1.13, cycles: 2.45 },
-  ν: { color: colors.neutrino, speed: 1.4, cycles: 4 },
-  ν̄: { color: colors.neutrino, speed: 1.4, cycles: 4 },
+  'e⁻': { color: colors.electron, speed: 1, charge: -1 },
+  'e⁺': { color: colors.positron, speed: 1, charge: 1 },
+  ν: { color: colors.neutrino, speed: 1.12 },
+  ν̄: { color: colors.neutrino, speed: 1.12 },
   n: { color: '#9adff8', kind: neutron, speed: 1 },
   p: { color: '#ffad86', kind: proton, speed: 1 },
 };
 
 function packet(c, symbol, x, y, angle, distance, size, t, radius) {
-  const { color, kind, cycles } = emitted[symbol];
-  wake(c, x, y, angle, Math.min(distance, size * 0.36), size * 0.019, color);
+  const { color, kind, charge } = emitted[symbol];
+  const length = Math.min(distance, size * 0.36);
+  wake(c, x, y, angle, length, size * (charge ? 0.034 : 0.018), color);
   glow(c, x, y, size * 0.15, color, kind ? '50' : '86');
   if (kind) bead(c, x, y, radius, tone(kind));
-  else matterWave(c, x, y, angle, size * 0.26, color, t * 31, cycles);
+  else if (charge) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle);
+    const trail = c.createLinearGradient(-length, 0, 0, 0);
+    trail.addColorStop(0, color + '00');
+    trail.addColorStop(1, '#ffffff');
+    c.strokeStyle = trail;
+    c.lineWidth = Math.max(1.6, size * 0.004);
+    c.beginPath();
+    c.moveTo(-length, 0);
+    c.lineTo(0, 0);
+    c.stroke();
+    c.restore();
+    bead(c, x, y, Math.max(9, size * 0.034), color, charge);
+  } else matterWave(c, x, y, angle, Math.min(size * 0.23, distance * 1.3), color, t * 44, 3.5);
 }
 
-export function drawDecay(c, w, h, view, { progress: t, daughter, mode }) {
+// Draw the electron and (anti)neutrino at an illustrative opening angle.
+// Velocities are compressed for visibility. Arrows share one momentum scale.
+export function flight(mode, budget) {
+  const directions =
+    mode.emit.length === 1
+      ? [[0.8, -0.6]]
+      : [
+          [0.6, -0.8],
+          [0.6, 0.8],
+        ];
+  let weights = [1, 1],
+    share;
+  if (budget?.endpoint) {
+    const [[x, y], [u, v]] = directions;
+    share = betaMomenta(budget, x * u + y * v);
+    const { charged, neutral } = share;
+    const largest = Math.max(charged, neutral);
+    weights = [charged / largest, neutral / largest];
+  }
+  const momenta = directions.map(([x, y], i) => [x * weights[i], y * weights[i]]);
+  const rx = -momenta.reduce((sum, p) => sum + p[0], 0);
+  const ry = -momenta.reduce((sum, p) => sum + p[1], 0);
+  return { directions, momenta, rx, ry, share };
+}
+
+export function drawDecay(c, w, h, view, { progress: t, daughter, mode, budget }) {
   if (mode.actor === 'fission' || mode.actor === 'alpha')
     return drawDrop(c, w, h, view, t, mode.actor === 'alpha', daughter);
 
@@ -89,17 +156,7 @@ export function drawDecay(c, w, h, view, { progress: t, daughter, mode }) {
   const dt = t - event;
 
   const recoil = ease(dt / 0.48);
-  // Schematic rest-frame momenta. Equal weights give a visible resultant
-  // even in the two-emission illustration. Distances are exaggerated.
-  const directions =
-    mode.emit.length === 1
-      ? [[0.8, -0.6]]
-      : [
-          [0.64, -0.768],
-          [0.64, 0.768],
-        ];
-  const rx = -directions.reduce((sum, p) => sum + p[0], 0);
-  const ry = -directions.reduce((sum, p) => sum + p[1], 0);
+  const { directions, momenta, rx, ry } = flight(mode, budget);
   const focus = ease(t / 0.26) * (1 - ease((t - 0.56) / 0.3));
   const { sites, reacted } = nucleusSites(atom, mode);
   const extent = 1 + Math.max(...sites.map(({ x, y, z }) => Math.hypot(x, y, z)));
@@ -111,15 +168,17 @@ export function drawDecay(c, w, h, view, { progress: t, daughter, mode }) {
     sa = Math.sin(yaw);
   const cb = Math.cos(pitch),
     sb = Math.sin(pitch);
-  const rotate = (p) => {
+  const axes = (p) => {
     const front = p.z * ca - p.x * sa;
     return {
-      x: (p.x * ca + p.z * sa) * r,
-      y: (p.y * cb + front * sb) * r,
-      z: (front * cb - p.y * sb) * r,
-      r,
-      kind: p.kind,
+      x: p.x * ca + p.z * sa,
+      y: p.y * cb + front * sb,
+      z: front * cb - p.y * sb,
     };
+  };
+  const rotate = (p) => {
+    const { x, y, z } = axes(p);
+    return { x: x * r, y: y * r, z: z * r, r, kind: p.kind };
   };
 
   const points = reacted.map(rotate);
@@ -139,17 +198,23 @@ export function drawDecay(c, w, h, view, { progress: t, daughter, mode }) {
     body.y += cy;
     return body;
   };
-  const bodies = sites.flatMap((p) => {
-    const changed = active && reacted.includes(p);
-    if (changed && !mode.from) return [];
-    const body = project(p);
-    if (changed) body.kind = p.kind === proton ? neutron : proton;
-    return [body];
-  });
+  const visible = !active
+    ? sites
+    : sites.flatMap((p) => {
+        if (!reacted.includes(p)) return [p];
+        return mode.from ? [{ ...p, kind: p.kind === proton ? neutron : proton }] : [];
+      });
+  const bodies = visible.map(project);
   c.save();
-  c.globalAlpha = 1 - 0.72 * focus;
   glow(c, cx, cy, rr * 1.65, '#365cbb', '86');
   glow(c, cx, cy, rr * 1.17, '#ff8b56', '42');
+  // Bring up a translucent surface in register with the schematic. The
+  // changing nucleon stays opaque in front of both layers throughout.
+  if (mode.from && focus) {
+    c.globalAlpha = 0.48 * focus;
+    drawNuclearDensity(c, cx, cy, rr, visible, axes, 1, null, 160);
+  }
+  c.globalAlpha = 1 - (mode.from ? 0.57 : 0.68) * focus;
   if (!spheres(c, bodies, cx, cy))
     for (const p of bodies.sort((a, b) => a.z - b.z)) bead(c, p.x, p.y, p.r, tone(p.kind));
 
@@ -158,7 +223,7 @@ export function drawDecay(c, w, h, view, { progress: t, daughter, mode }) {
   if (active)
     for (const p of reacted) {
       const { x, y } = project(p);
-      reactionFlash(c, x, y, size / Math.sqrt(reacted.length), dt, '#9ed9ff');
+      reactionFlash(c, x, y, (0.74 * size) / Math.sqrt(reacted.length), dt, '#9ed9ff');
     }
   const face = (kind) => ({ kind, color: tone(kind), tint: kind === proton ? '#ff9770' : '#9ed9ff' });
   const closeRadius = r + focus * Math.max(0, size * 0.15 * zoom - r);
@@ -199,13 +264,16 @@ export function drawDecay(c, w, h, view, { progress: t, daughter, mode }) {
   }
 
   mode.emit.forEach((symbol, i) => {
-    const origin = !mode.from && reacted[i] ? project(reacted[i]) : vertex;
+    // At conversion the camera has centered the reacting nucleon. Both
+    // outgoing tracks start there even as the daughter recoils away.
+    const origin = mode.from ? { x: w / 2 + panX, y: h / 2 + panY } : project(reacted[i]);
     const [vx, vy] = directions[i];
     const targetX = w / 2 + panX + vx * 0.436 * size * zoom;
     const targetY = h / 2 + panY + vy * 0.436 * size * zoom;
     const dx = targetX - origin.x,
       dy = targetY - origin.y;
-    const u = ease((dt * Math.min(1.12, emitted[symbol].speed)) / (1 - event));
+    const elapsed = Math.min(1, (dt * emitted[symbol].speed) / (1 - event));
+    const u = mode.from ? 1 - (1 - elapsed) ** 2 : ease(elapsed);
     const x = origin.x + dx * u,
       y = origin.y + dy * u;
     c.save();
@@ -214,7 +282,7 @@ export function drawDecay(c, w, h, view, { progress: t, daughter, mode }) {
       const source = face(emitted[symbol].kind);
       spotlight(c, x, y, radius, 1 - ease(u / 0.3), source, source, 0);
     }
-    c.globalAlpha = mode.from ? ease(u / 0.2) : ease(u / 0.3);
+    c.globalAlpha = mode.from ? ease((u - 0.13) / 0.16) : ease(u / 0.3);
     packet(c, symbol, x, y, Math.atan2(dy, dx), Math.hypot(dx, dy) * u, size, t, radius);
     c.globalAlpha = ease((u - 0.32) / 0.27);
     if (c.globalAlpha > 0) {
@@ -231,7 +299,7 @@ export function drawDecay(c, w, h, view, { progress: t, daughter, mode }) {
       );
     }
     c.restore();
-    momentumArrow(c, size, x - size * 0.115, y, vx, vy, emitted[symbol].color, t);
+    momentumArrow(c, size, x - size * 0.12, y, ...momenta[i], emitted[symbol].color, t);
   });
   if (daughter && dt > 0.18) {
     c.save();
