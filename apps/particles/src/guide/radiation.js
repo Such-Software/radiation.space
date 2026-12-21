@@ -184,23 +184,21 @@ function drawLens(c, w, h, t, fs) {
     ray(c, points, mint, Math.max(1, fs * 0.075));
     const [a, d] = points.at(-1);
     const [u, v] = points.at(-2);
-    if (progress < 1)
-      photonPacket(
-        c,
-        a,
-        d,
-        Math.atan2(d - v, a - u),
-        Math.min(r * 1.5, progress * w * 0.7),
-        mint,
-        3.5,
-        t * tau * 5,
-      );
-    else glow(c, observer - r * 0.43, y, r * 0.54, mint, 'b8');
+    if (progress < 1) {
+      const length = Math.min(r * 1.5, progress * w * 0.7);
+      photonPacket(c, a, d, Math.atan2(d - v, a - u), length, mint, (3.5 * length) / (r * 1.5), t * tau * 5);
+    } else glow(c, observer - r * 0.43, y, r * 0.54, mint, 'b8');
   }
   label(c, 'Star', source, y + h * 0.16, fs, white, 'center');
   label(c, 'Earth', observer, y + h * 0.16, fs, white, 'center');
   label(c, 'Massive galaxy', x, h * 0.1, fs, amber, 'center');
   label(c, 'Two paths from one star', x, h * 0.9, fs, mint, 'center');
+}
+
+// Representative photons in sunlight and in a GOES solar X-ray passband.
+function solarPhoton(v) {
+  const nm = v ? 0.2 : 590;
+  return nm + ' nm · ' + unit(forNm(nm), 'eV');
 }
 
 export const radiation = {
@@ -209,7 +207,7 @@ export const radiation = {
   short: 'Radiation',
   body: 'Photons and particles with mass carry energy.',
   detail:
-    'One astronomical unit (AU) approximates the average Sun–Earth distance. In vacuum, light follows locally straight paths in curved spacetime. A massive galaxy can produce multiple images of a star. Sizes, bending and timing are schematic.',
+    'One astronomical unit (AU) approximates the average Sun–Earth distance. In vacuum, light follows locally straight paths in curved spacetime. A massive galaxy can produce multiple images of a star. Sizes, wave spacing, bending and timing are schematic.',
   refs: [
     epa,
     nasa,
@@ -223,6 +221,7 @@ export const radiation = {
     ],
     ['IAU · Astronomical unit', 'https://www.iau.org/static/resolutions/IAU2012_English.pdf#page=3'],
     ['NASA · Solar storms', 'https://science.nasa.gov/sun/solar-storms-and-flares/'],
+    ['NOAA · Solar X-ray bands', 'https://www.swpc.noaa.gov/products/goes-x-ray-flux'],
   ],
   variants: ['Sunlight', 'X-rays', 'Protons', 'Lensing'],
   duration: 10600,
@@ -232,6 +231,7 @@ export const radiation = {
     'Magnetic fields bend the paths of charged protons.',
     'Gravity bends light by curving spacetime.',
   ],
+  describe: (v) => (v < 2 ? solarPhoton(v) + ' per photon.' : ''),
   before(t, v) {
     if (v === 3) return t < 0.48 && 'Follow two rays past this galaxy.';
     if (v === 2) return t < 0.44 && 'Protons spiral around magnetic field lines.';
@@ -309,25 +309,17 @@ export const radiation = {
     if (proton) {
       glow(c, px, py, fs * 1.55, color, 'd2');
       bead(c, px, py, fs * 0.62, particleColors.proton, 1);
-    } else {
+    } else if (progress < 1) {
       const distance = Math.hypot(end - start, y - base);
-      if (progress === 1) glow(c, end, y, earthR * 1.1, color, 'd0');
+      const length = Math.min(progress * distance, size * 0.22);
       const angle = Math.atan2(y - base, end - start);
-      photonPacket(
-        c,
-        px,
-        py,
-        angle,
-        Math.min(progress * distance, size * 0.22),
-        color,
-        v ? 6 : 2.5,
-        t * tau * 6,
-      );
-    }
+      photonPacket(c, px, py, angle, length, color, ((v ? 6 : 2.5) * length) / (size * 0.22), t * tau * 6);
+    } else glow(c, end, y, earthR * 1.1, color, 'd0');
     label(c, 'Sun', w * 0.043, y, fs, white);
     label(c, 'Earth', earthX, y + earthR + 1.15 * fs, fs, white, 'center');
     const title = ['Visible light', 'X-rays', 'Energetic proton'][v];
     label(c, title, w * 0.95, h * 0.105, fs, color, 'right');
+    if (!proton) label(c, solarPhoton(v), w * 0.95, h * 0.105 + fs * 1.25, fs, white, 'right');
     const time = Math.round(lightSeconds * progress);
     const clock = Math.floor(time / 60) + ' min ' + String(time % 60).padStart(2, '0') + ' s';
     label(c, proton ? 'Along a magnetic field' : '1 AU  ·  ' + clock, w * 0.95, h * 0.9, fs, color, 'right');

@@ -3,7 +3,7 @@ import { bead, matterWave, particleColors, photonPacket } from '../material.js';
 import { photonField, fieldReading, hcEVnm } from './photon-field.js';
 import { sodium, tunePosition, photoemission, emissionReading } from './sodium.js';
 import { photonSources } from '../photon.js';
-import { hydrogenEV, scattering, withBudget, describeBudget } from './energy.js';
+import { electronPc, energyBudget, hydrogenEV, scattering, withBudget, describeBudget } from './energy.js';
 
 const mint = '#88f7d5',
   gold = '#ffd283',
@@ -15,6 +15,12 @@ const mint = '#88f7d5',
 const clamp = (x) => Math.max(0, Math.min(x, 1));
 const mix = (a, b, f) => a + (b - a) * f;
 const between = ([x, y], [u, v], f) => [mix(x, u, f), mix(y, v, f)];
+// Momentum in keV/c. The two packet styles use separate display scales.
+const electronP = (kineticKeV) => electronPc(kineticKeV * 1000) / 1000;
+const along = (x, y, length) => {
+  const scale = length / Math.hypot(x, y);
+  return [x * scale, y * scale];
+};
 
 // The artwork has its own clock. Speed, particle radii and track lengths are illustrative.
 function figure(paint) {
@@ -95,9 +101,10 @@ function figure(paint) {
       glow(p, 31 * s, blue, 0.72);
       bead(c, ...p, Math.max(7, 9.5 * s), particleColors.electron, -1);
     }
-    function free(a, p, color = blue) {
+    function free(a, p, color = blue, cycles = 2.5) {
       const angle = Math.atan2(p[1] - a[1], p[0] - a[0]);
-      const length = Math.min(84 * s, w * 0.235, 18 * s + 2 * Math.hypot(p[0] - a[0], p[1] - a[1]));
+      const span = Math.min(84 * s, w * 0.235);
+      const length = Math.min(span, 2 * Math.hypot(p[0] - a[0], p[1] - a[1]));
       matterWave(
         c,
         ...p,
@@ -105,6 +112,7 @@ function figure(paint) {
         length,
         color === blue ? particleColors.electron : particleColors.positron,
         t * tau * 3,
+        (cycles * length) / span,
       );
       const positive = color !== blue;
       bead(
@@ -119,9 +127,19 @@ function figure(paint) {
       const p = between(a, b, f);
       ray(a, p, color);
       if (f >= 1 && !outgoing) return;
-      const len = Math.min(110 * s, Math.hypot(p[0] - a[0], p[1] - a[1]));
+      // Grow the visible part of a packet without stretching its wavelength.
+      const span = 110 * s;
+      const len = Math.min(span, Math.hypot(p[0] - a[0], p[1] - a[1]));
       const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
-      photonPacket(c, ...p, angle, len, color === mint ? particleColors.gamma : color, cycles, f * tau * 2);
+      photonPacket(
+        c,
+        ...p,
+        angle,
+        len,
+        color === mint ? particleColors.gamma : color,
+        (cycles * len) / span,
+        t * tau * cycles,
+      );
     }
     paint({ c, w, h, s, fs, label, line, disk, glow, sphere, nucleus, ray, charge, free, photon }, t, v);
     c.restore();
@@ -191,7 +209,7 @@ const vibration = figure(({ w, h, s, label, line, sphere, glow, photon }, t, v) 
     d = Math.min(0.265 * w, 0.41 * h),
     r = d * 0.29;
   // Both oxygens move together, opposite the lighter carbon. Fix the center of mass.
-  const cycles = v ? 5.5 : 1.56;
+  const cycles = 1.56 * (v ? 2349 / 667 : 1);
   const offset = d * (v ? 0.081 : 0.13) * Math.sin(f * tau * cycles),
     dx = v ? offset : 0,
     dy = v ? 0 : offset;
@@ -208,7 +226,7 @@ const vibration = figure(({ w, h, s, label, line, sphere, glow, photon }, t, v) 
       line(arc, white + '90', 1.5);
     }
   }
-  if (!f) photon([0.08 * w, 0.1 * h], [x, y], 0.22 + (0.78 * t) / 0.27, gold, v ? 4 : 2);
+  if (!f) photon([0.08 * w, 0.1 * h], [x, y], 0.22 + (0.78 * t) / 0.27, gold, cycles);
   glow([x, y], d * 1.3, gold, f ? 0.26 + 0.65 * Math.exp(-f * 15) : 0.08);
   for (const side of [-1, 1]) {
     const oxygen = [x + side * d + dx, y + dy];
@@ -274,8 +292,9 @@ const levels = figure(({ c, w, h, fs, label, line, glow, charge, free, photon },
   label('13.6 eV', 0.2 * w, y(13.6) - 0.056 * h, mint);
   label('10.2 eV', 0.2 * w, y(10.2) - 0.056 * h, blue);
   label('λ ≈ ' + (hcEVnm / energy).toFixed(1) + ' nm', w * 0.5, h * 0.075, violet);
-  const end = v === 2 ? [0.92 * w, y(0)] : start;
-  photon([0.08 * w, y(0)], end, 0.12 + 0.88 * clamp(t / (v === 2 ? 0.82 : 0.38)), violet);
+  // All three reach the atom at the same instant. The 4 eV photon keeps going.
+  const fraction = 0.12 + (0.88 * t) / 0.38;
+  photon([0.08 * w, y(0)], start, v === 2 ? fraction : clamp(fraction), violet, energy / 2.75, v === 2);
   label(energy + ' eV', 0.2 * w, y(0) - 0.105 * h, violet);
   if (v === 2 || !f) return charge(start);
   // The arrow records a jump between states. Do not draw a bound electron in between.
@@ -306,14 +325,22 @@ const levels = figure(({ c, w, h, fs, label, line, glow, charge, free, photon },
 });
 
 const origin = figure(({ w, h, s, label, line, disk, nucleus, glow, charge, free, photon, ray }, t, v) => {
-  const x = 0.335 * w,
-    y = 0.515 * h,
-    r = Math.min(0.254 * w, 0.33 * h),
+  const r = Math.min(0.254 * w, 0.33 * h),
+    after = clamp((t - 0.32) / 0.68),
+    source = [0.335 * w + (v === 0 ? 0.32 * r : 0), 0.515 * h - [0.24, 0.52, 0][v] * r],
+    photonEnd = [0.906 * w, 0.28 * h],
+    electronEnd = [0.66 * w, 0.68 * h],
+    energy = v === 0 ? 6.4 : 14.4;
+  // Recoil balances the outgoing photon and, for braking, the electron's
+  // change in momentum. Enlarge the displacement and keep the vertex fixed.
+  const [px, py] = along(photonEnd[0] - source[0], photonEnd[1] - source[1], energy);
+  const [ex, ey] = along(electronEnd[0] - source[0], electronEnd[1] - source[1], electronP(30 - energy));
+  const [dx, dy] = along(v === 1 ? electronP(30) - ex - px : -px, v === 1 ? -ey - py : -py, r * 0.09 * after);
+  const x = 0.335 * w + dx,
+    y = 0.515 * h + dy,
     center = [x, y],
     inner = [x + r * 0.32, y - r * 0.24],
-    outer = [x + r * 0.56, y - r * 0.42],
-    source = [inner, [x, y - r * 0.52], center][v],
-    after = clamp((t - 0.32) / 0.68);
+    outer = [x + r * 0.56, y - r * 0.42];
   if (v !== 1) {
     glow(center, r * 1.55, blue, 0.2);
     for (const radius of [r, r * 0.7, r * 0.4]) {
@@ -339,20 +366,18 @@ const origin = figure(({ w, h, s, label, line, disk, nucleus, glow, charge, free
     glow(after ? inner : outer, r * 0.44, blue, 0.55);
     charge(after ? inner : outer);
   } else if (v === 1) {
-    const a = [0.054 * w, source[1]],
-      end = [0.66 * w, 0.68 * h];
-    const p = after ? between(source, end, after) : between(a, source, 0.13 + (0.87 * t) / 0.32);
+    const a = [0.054 * w, source[1]];
+    const p = after ? between(source, electronEnd, after) : between(a, source, 0.13 + (0.87 * t) / 0.32);
     ray(a, after ? source : p, blue);
     if (after) ray(source, p, blue);
-    free(after ? source : a, p);
+    free(after ? source : a, p, blue, (4 * electronP(after ? 30 - energy : 30)) / electronP(30));
   } else {
     glow(center, r * 1.3, gold, after ? 0.15 : 0.74 + 0.2 * Math.cos(2 * t * tau));
   }
-  const recoil = v === 2 ? r * 0.066 * after : 0;
-  nucleus([x - recoil, y + recoil * 0.45], r * (v === 2 ? 0.35 : v === 1 ? 0.31 : 0.24), 57, 26);
+  nucleus(center, r * (v === 2 ? 0.35 : v === 1 ? 0.31 : 0.24), 57, 26);
   if (after) {
     glow(source, 0.29 * h, mint, 0.85 * Math.exp(-7 * after));
-    photon(source, [0.906 * w, 0.28 * h], after, mint, v === 0 ? 2.4 : 5.4, true);
+    photon(source, photonEnd, after, mint, energy * 0.375, true);
   }
   label(
     ['Fe  ·  2p → 1s', 'Bremsstrahlung', after ? '⁵⁷Fe' : 'Excited ⁵⁷Fe'][v],
@@ -361,15 +386,23 @@ const origin = figure(({ w, h, s, label, line, disk, nucleus, glow, charge, free
     v === 2 ? gold : blue,
   );
   label(v === 2 ? 'Gamma ray' : v === 0 ? 'Kα X-ray' : 'X-ray', 0.817 * w, 0.082 * h, mint);
-  label(v === 0 ? '6.40 keV' : '14.4 keV', 0.817 * w, 0.166 * h, white);
+  label(energy.toFixed(v === 0 ? 2 : 1) + ' keV', 0.817 * w, 0.166 * h, white);
   if (v === 1) {
     label('30 keV', 0.16 * w, source[1] - 0.115 * h, blue);
-    if (after > 0.4) label('15.6 keV', 0.8 * w, 0.8 * h, blue);
+    if (after > 0.4) label((30 - energy).toFixed(1) + ' keV', 0.8 * w, 0.8 * h, blue);
   }
 });
 
+const photoAngle = 34;
 const interactions = figure(
-  ({ w, h, s, label, line, disk, nucleus, glow, charge, free, photon, ray }, t, v) => {
+  ({ w, h, s, fs, label, line, disk, nucleus, glow, charge, free, photon, ray }, t, v) => {
+    const { incoming, portions } = energyBudget('interactions', v);
+    // In this symmetric pair example the two charges share the kinetic
+    // energy equally to display precision. Recoil energies are unresolved.
+    const momentum = electronP(portions[1][1] / (v === 2 ? 2 : 1));
+    const angle = (photoAngle * tau) / 360;
+    const recoil =
+      v === 0 ? Math.atan2(momentum * Math.sin(angle), incoming - momentum * Math.cos(angle)) : 0;
     const p = [0.405 * w, 0.49 * h],
       center = [p[0], p[1] + (v === 2 ? 0.04 : 0.14) * h],
       f = clamp((t - 0.37) / 0.63);
@@ -384,7 +417,8 @@ const interactions = figure(
           white + '55',
         );
     } else {
-      if (v === 2) center[0] += f * 0.065 * h;
+      center[0] += f * 0.065 * h * Math.cos(recoil);
+      center[1] += f * 0.065 * h * Math.sin(recoil);
       glow(center, h * 0.35, blue, 0.24);
       for (const radius of [0.14, 0.21, 0.28]) disk(center, h * radius, blue + '45', true);
       nucleus(center, 0.094 * h, 28, 14);
@@ -393,27 +427,16 @@ const interactions = figure(
     photon([0.064 * w, p[1]], p, 0.14 + 0.86 * clamp(t / 0.37));
     label('2 MeV', 0.176 * w, 0.38 * h, mint);
     label(v === 1 ? 'Free electron' : 'Silicon-28', 0.225 * w, 0.88 * h, white);
-    if (v === 2 && f > 0.25) {
-      const x = center[0],
-        y = center[1] + 0.15 * h;
-      line(
-        [
-          [x - 0.06 * h, y],
-          [x + 0.06 * h, y],
-        ],
-        gold,
-        2.1,
-      );
-      line(
-        [
-          [x + 0.04 * h, y - 0.016 * h],
-          [x + 0.06 * h, y],
-          [x + 0.04 * h, y + 0.016 * h],
-        ],
-        gold,
-        2.1,
-      );
-      label('Recoil', x, y + 0.07 * h, gold);
+    if (v !== 1 && f > 0.25) {
+      const x = center[0] + (v === 0 ? 0.17 * h : 0),
+        y = center[1] + (v === 0 ? 0 : 0.15 * h);
+      const point = (u, d) => [
+        x + h * (u * Math.cos(recoil) - d * Math.sin(recoil)),
+        y + h * (u * Math.sin(recoil) + d * Math.cos(recoil)),
+      ];
+      line([point(-0.06, 0), point(0.06, 0)], gold, 2.1);
+      line([point(0.04, -0.016), point(0.06, 0), point(0.04, 0.016)], gold, 2.1);
+      label('Recoil', x, y + (v === 0 ? 0.125 : 0.07) * h, gold);
     }
     if (!f) return;
     glow(p, 0.25 * h, mint, 0.22 + 0.78 * Math.exp(-9 * f));
@@ -421,17 +444,18 @@ const interactions = figure(
     function out(angle, color, name) {
       const a = (tau * angle) / 360;
       const target = [p[0] + Math.cos(a) * length, p[1] - Math.sin(a) * length];
-      if (color === mint) photon(p, target, f, mint, 2, true);
+      if (color === mint) photon(p, target, f, mint, (4 * scattering.photonKeV) / incoming, true);
       else {
         const b = between(p, target, f);
         ray(p, b, color);
-        free(p, b, color);
+        free(p, b, color, (5 * momentum) / electronP(incoming));
       }
-      label(name, target[0], target[1] - (angle > 0 ? 1 : -1) * 0.09 * h, color);
+      if (w > 1.5 * h) label(name, 0.86 * w, target[1], color);
+      else label(name, target[0], target[1] - Math.sign(angle) * Math.max(fs, 0.09 * h), color);
     }
     if (v === 0) {
-      disk(p, 10 * s, gold, true);
-      out(34, blue, 'Electron');
+      disk([center[0], center[1] - 0.14 * h], 10 * s, gold, true);
+      out(photoAngle, blue, 'Electron');
     } else if (v === 1) {
       const arc = Array.from({ length: 21 }, (_, i) => {
         const a = (tau * scattering.angleDeg * i) / 7200;
@@ -547,11 +571,15 @@ export const light = [
     short: 'Visible light',
     body: 'A photon needs 2.46 eV to free an electron from this sodium surface.',
     detail: [
-      'The work function φ is the minimum escape energy. For one-photon emission, the maximum kinetic energy is Kₘₐₓ = hν − φ.',
-      'Increasing brightness at fixed frequency supplies more photons. Each retains its energy. Surface conditions affect φ. The illustration omits multiphoton effects.',
+      'The work function φ sets the minimum escape energy for this surface. Above threshold, Kₘₐₓ = hν − φ. Higher electron momentum means shorter wavelength λ = h/p.',
+      'The surface shares momentum. At fixed frequency, brighter light supplies more photons at the same energy. We omit multiphoton effects.',
     ],
     refs: [
       photoelectric,
+      [
+        'OpenStax · Matter waves',
+        'https://openstax.org/books/university-physics-volume-3/pages/6-5-de-broglies-matter-waves',
+      ],
       ['Sodium crystal spacing', 'https://www.nda.ac.jp/cc/mse/laboratories/Abe/abe_p004.html'],
       [
         'Sodium coordination',
@@ -570,7 +598,7 @@ export const light = [
     message(t, v) {
       if (v === 0) {
         const p = photoemission(v, t);
-        return p.maximumKineticEV === null ? this.caption[v] : 'Excess energy can become electron motion.';
+        return p.maximumKineticEV === null ? this.caption[v] : 'Faster electrons have shorter wavelengths.';
       }
       if (t < 0.45)
         return v === 1 ? 'Compare the energy of each red photon.' : 'Will this photon clear the threshold?';
@@ -608,7 +636,7 @@ export const light = [
     short: 'X-rays',
     body: 'X-rays and gamma rays can have identical energies. Compare their origins.',
     detail:
-      'Iron has a characteristic Kα X-ray line. Electron braking (bremsstrahlung) produces a continuum. Here a 30 keV electron loses 14.4 keV, matching a gamma transition in iron-57. We show selected electrons and neglect small recoil energies.',
+      'Iron has a characteristic Kα X-ray line. Electron braking (bremsstrahlung) produces a continuum. Here a 30 keV electron loses 14.4 keV, matching a gamma transition in iron-57. Iron recoils to conserve momentum. We enlarge this motion and neglect small recoil energies.',
     refs: [
       [
         'US Department of Energy · X-ray production',
@@ -648,12 +676,12 @@ export const light = [
     short: 'Interactions',
     body: 'Compare three possible outcomes for a 2 MeV photon.',
     detail:
-      'One photon carries 2,000 keV. Absorption leaves a silicon inner vacancy. We neglect recoil here. Compton scattering shares energy with a free electron initially at rest. Pair production requires just over 1,022 keV. Motion includes silicon recoil. Only the Compton angles are calculated.',
+      'Absorption leaves an inner vacancy. Silicon recoils to balance momentum. We enlarge recoil and neglect its energy in absorption. Compton scattering transfers energy to a stationary free electron. Pair production needs just over 1,022 keV. Both particles here have equal kinetic energy. Only Compton angles are calculated.',
     refs: [0, 1, 2, 3, 4, 5, 6].map((i) => [photonSources[i].title, photonSources[i].url]),
     variants: ['Absorption', 'Compton', 'Pair'],
     caption: [
       'Photoelectric absorption ejects a bound electron.',
-      'Compton scattering leaves the photon with less energy.',
+      'The scattered photon loses energy. Its wavelength grows.',
       'An electron and positron emerge. Silicon recoils.',
     ],
     duration: 11500,

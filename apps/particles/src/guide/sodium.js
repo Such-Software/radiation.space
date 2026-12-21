@@ -1,4 +1,5 @@
 import { lightProperties, hcEVnm } from './photon-field.js';
+import { electronWavelengthNm } from './energy.js';
 import { matterWave, photonPacket, particleColors, bead } from '../material.js';
 
 // Orthographic view of an ideal, unreconstructed Na (001) face with the
@@ -22,13 +23,15 @@ export function photoemission(v, t = tunePosition) {
   if (v < 0 || v > 2) return null;
   const nm = v === 0 ? Math.round(700 - 300 * t) : v === 2 ? 440 : 660;
   const { energyEV, hz } = lightProperties(nm);
+  const maximumKineticEV = energyEV > workEV ? energyEV - workEV : null;
   return {
     nm,
     photons: v === 1 ? 3 : 1,
     energyEV,
     frequencyHz: hz,
     workEV,
-    maximumKineticEV: energyEV < workEV ? null : energyEV - workEV,
+    maximumKineticEV,
+    minimumWavelengthNm: maximumKineticEV === null ? null : electronWavelengthNm(maximumKineticEV),
   };
 }
 
@@ -40,7 +43,11 @@ export function emissionReading(t, v) {
     p.energyEV.toFixed(3) + ' eV per photon',
     p.maximumKineticEV === null
       ? 'No emission'
-      : 'Maximum electron kinetic energy ' + p.maximumKineticEV.toFixed(3) + ' eV',
+      : 'Maximum electron kinetic energy ' +
+        (p.maximumKineticEV < 0.001 ? 'below 0.001' : p.maximumKineticEV.toFixed(3)) +
+        ' eV, minimum electron wavelength ' +
+        Number(p.minimumWavelengthNm.toPrecision(3)) +
+        ' nm',
   ].join(', ');
 }
 const slab = sodiumSites(8, 2, 4);
@@ -181,9 +188,13 @@ export function sodium(c, w, h, t, v, view = {}) {
     const head = at(f);
     line([start, head], light, fs * 0.5, 0.08);
     line([start, head], light, fs * 0.085, 0.6);
-    photonPacket(c, head.x, head.y, Math.atan2(dy, dx), len * f, light, (2640 / model.nm) * f, f * tau * 2);
-    glow(head, unit * (0.8 + flash), light, 0.65 + 0.35 * flash);
-    glow(head, unit * 0.22, white, 0.94);
+    // Tune color is a static comparison. In slow motion, absorption ends
+    // the incident packet, leaving only its track and a fading surface glow.
+    if (!v || progress < arrival) {
+      photonPacket(c, head.x, head.y, Math.atan2(dy, dx), len * f, light, (2640 / model.nm) * f, f * tau * 2);
+      glow(head, unit * 0.8, light, 0.65);
+      glow(head, unit * 0.22, white, 0.94);
+    }
     if (progress >= arrival) {
       glow(target, unit * 2, light, flash * 0.85);
       if (emits) {
@@ -192,26 +203,38 @@ export function sodium(c, w, h, t, v, view = {}) {
         const electron = { x: target.x + unit * 3.07 * k, y: target.y - unit * 2.87 * k };
         line([target, electron], mint, fs * 0.61, 0.12);
         line([target, electron], mint, fs * 0.098, 0.97);
+        const span = Math.min(1.8, 8 * k);
         matterWave(
           c,
           electron.x,
           electron.y,
           Math.atan2(-2.87, 3.07),
-          unit * Math.min(1.8, 8 * k),
+          unit * span,
           particleColors.electron,
           k * tau * 3,
+          span / (0.22 * model.minimumWavelengthNm),
         );
         bead(c, electron.x, electron.y, Math.min(0.3 * unit, fs * 0.65), particleColors.electron, -1);
       }
     }
   }
-  label(model.nm + ' nm  ·  ' + Math.round(model.frequencyHz / 1e12) + ' THz', pad, pad, light);
+  label(model.nm + ' nm · ' + Math.round(model.frequencyHz / 1e12) + ' THz', pad, pad, light);
   const near = Math.abs(model.energyEV - workEV) < 0.015;
   const amount = (energy) => energy.toFixed(near ? 3 : 2) + ' eV';
   label(amount(model.energyEV) + (v === 1 ? ' each' : ''), pad, pad + 1.3 * fs, white);
-  label(emits ? 'Electron' : 'No emission', w - pad, pad, emits ? mint : white, 'right');
   label(
-    emits ? '≤ ' + amount(model.maximumKineticEV) : amount(model.workEV - model.energyEV) + ' short',
+    emits ? 'e⁻ λ ≥ ' + Number(model.minimumWavelengthNm.toPrecision(3)) + ' nm' : 'No emission',
+    w - pad,
+    pad,
+    emits ? mint : white,
+    'right',
+  );
+  label(
+    emits
+      ? model.maximumKineticEV < 0.001
+        ? '< 0.001 eV'
+        : '≤ ' + amount(model.maximumKineticEV)
+      : amount(model.workEV - model.energyEV) + ' short',
     w - pad,
     pad + 1.3 * fs,
     emits ? white : gold,

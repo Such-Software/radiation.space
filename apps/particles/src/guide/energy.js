@@ -1,7 +1,44 @@
 // These are conditional outcomes, never interaction probabilities.
-// H and He use rounded ground-state energies and omit atomic recoil.
-import { compton, pair, photoelectric } from '../photon.js';
+// The summary bars round atomic energies to tenths of an eV.
+import { compton, pair, photoelectric, electronRestKeV } from '../photon.js';
+import { hcEVnm } from './photon-field.js';
 const heliumEV = [25, 50, 3];
+// NIST He I and He II ground states. Only round when labeling the picture.
+const heliumBinding = [24.587387, 54.41776];
+export const electronPc = (kineticEV) => Math.sqrt(kineticEV * (kineticEV + 2000 * electronRestKeV));
+export const electronWavelengthNm = (kineticEV) => hcEVnm / electronPc(kineticEV);
+
+// One example in the initial target's rest frame. Incoming light travels
+// along +x. For capture both free-particle directions reverse. Momenta
+// here are in eV/c. The helium recoil is nonrelativistic, M ≈ 4 u.
+export function heliumTransfer(stage, photon, angle, capture = false) {
+  const binding = heliumBinding[stage];
+  if (!(photon > binding)) return null;
+  const initial = photon;
+  let kinetic = initial - binding;
+  let px, py, recoil;
+  for (let i = 0; i < 4; i++) {
+    const p = electronPc(kinetic);
+    px = photon - p * Math.cos(angle);
+    py = -p * Math.sin(angle);
+    recoil = (px * px + py * py) / (2 * 4 * 931494103.72);
+    if (capture) photon = initial - recoil;
+    else {
+      kinetic = initial - binding - recoil;
+      if (kinetic <= 0) return null;
+    }
+  }
+  return {
+    binding,
+    photon,
+    kinetic,
+    recoil,
+    px,
+    py,
+    photonNm: hcEVnm / photon,
+    electronNm: electronWavelengthNm(kinetic),
+  };
+}
 export const hydrogenEV = [10.2, 15, 4];
 const photonKeV = 2000;
 export const scattering = compton(photonKeV, 42);
@@ -29,7 +66,7 @@ export function energyBudget(id, v) {
   if (id !== 'ionization' && id !== 'ultraviolet') throw new RangeError('No energy budget for ' + id);
   const helium = id === 'ionization';
   const incoming = (helium ? heliumEV : hydrogenEV)[v];
-  const threshold = helium ? 24.6 : 13.6;
+  const threshold = helium ? Number(heliumBinding[0].toFixed(1)) : 13.6;
   const portions =
     v === 2
       ? [['Photon passes', incoming]]

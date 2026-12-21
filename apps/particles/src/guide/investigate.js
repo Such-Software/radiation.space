@@ -111,18 +111,16 @@ export function anatomy(id, v) {
   if (id === 'ion')
     return [
       [
-        'Charge',
+        'Electric field',
         q === 0
-          ? 'He²⁺ → He⁺ → He. Two electrons balance two protons.'
-          : q === 1
-            ? 'Two protons and one electron give He⁺ a net charge of +e.'
-            : 'Without electrons, helium-4 is an alpha particle with charge +2e.',
+          ? 'Two electrons screen the nucleus. The distant field nearly vanishes.'
+          : 'Amber arrows show the ion’s field alone. At equal distance far outside the cloud, He²⁺ gives twice the field of He⁺.',
       ],
       [
         q ? 'Photoionization' : 'Radiative recombination',
         q
-          ? 'Blue waves mark free electrons. Removing the first takes at least 24.6 eV and the second 54.4 eV, starting from each ground state.'
-          : 'A slowing alpha can capture electrons from its surroundings, even while moving. Here each capture of a free electron emits a photon.',
+          ? 'Extreme UV frees each electron. Ground-state thresholds are 24.6 and 54.4 eV. Recoil is enlarged.'
+          : 'Direct ground-state capture reverses photoionization. Each extreme ultraviolet photon carries binding plus kinetic energy, less tiny recoil. Other electron speeds give different energies.',
       ],
     ];
   return [

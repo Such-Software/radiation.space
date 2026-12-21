@@ -93,6 +93,48 @@ function labs() {
   host.append(grid);
   for (const entry of experiments) addLab(grid, entry);
 }
+function lessonLinks(list, items, current, go, solved) {
+  for (const item of items) {
+    const j = lessons.findIndex((x) => x.id === item.id);
+    const link = el('a', '', 'route');
+    link.href = '?lesson=' + item.id;
+    if (j === current) link.setAttribute('aria-current', 'page');
+    link.append(el('span', pad(j + 1), 'ordinal'), el('span', item.title));
+    if (solved.has(item.id)) {
+      const tick = el('span', '✓', 'completed');
+      tick.setAttribute('aria-label', 'Quiz completed');
+      link.append(tick);
+    }
+    if (go)
+      link.onclick = (e) => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        $('atlas').close();
+        if (current !== j) go(j);
+      };
+    list.append(link);
+  }
+}
+
+function contents(current, go, solved) {
+  const host = panel('All lessons');
+  const list = el('nav', '', 'contents');
+  list.setAttribute('aria-label', 'Table of contents');
+  for (const [i, [name, items]] of chapters.entries()) {
+    const group = el('section');
+    const heading = el('h3');
+    heading.innerHTML = icon(paths[i]);
+    heading.append(name);
+    group.append(heading);
+    lessonLinks(group, items, current, go, solved);
+    list.append(group);
+  }
+  host.append(list);
+  const active = list.querySelector('[aria-current]');
+  const offset = active.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  if (offset + active.offsetHeight > list.clientHeight) list.scrollTop = offset - list.clientHeight / 2;
+}
+
 export function openIndex(current, go, solved = new Set()) {
   const host = panel('Chapters');
   const grid = el('div', '', 'routes groups');
@@ -108,26 +150,7 @@ export function openIndex(current, go, solved = new Set()) {
     a.onclick = () => {
       const list = panel(name);
       moreLink(list, '← All chapters', () => openIndex(current, go, solved));
-      for (const item of items) {
-        const j = lessons.findIndex((x) => x.id === item.id);
-        const link = el('a', '', 'route');
-        link.href = '?lesson=' + item.id;
-        if (j === current) link.setAttribute('aria-current', 'page');
-        link.append(el('span', pad(j + 1), 'ordinal'), el('span', item.title));
-        if (solved.has(item.id)) {
-          const tick = el('span', '✓', 'completed');
-          tick.setAttribute('aria-label', 'Quiz completed');
-          link.append(tick);
-        }
-        if (go)
-          link.onclick = (e) => {
-            if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-            e.preventDefault();
-            $('atlas').close();
-            go(j);
-          };
-        list.append(link);
-      }
+      lessonLinks(list, items, current, go, solved);
     };
     grid.append(a);
   });
@@ -366,6 +389,10 @@ export function startGuide(query) {
     $('tune').setAttribute('aria-valuetext', text);
   }
   $('tune').oninput = () => {
+    if (t === 1 && !poster) {
+      poster = true;
+      transport(false);
+    }
     parameter();
     describe();
     draw();
@@ -375,7 +402,7 @@ export function startGuide(query) {
   let testing = false,
     answered = false;
   function introduction() {
-    if (item.id === 'ion' && v === 2) return 'A slowing alpha can capture nearby electrons.';
+    if (item.id === 'ion' && v === 2) return 'Capture releases light.';
     if (atom && v === 1) return 'Protons and neutrons are nucleons.';
     if (atom && v === 2) return item.caption[v];
     return item.body;
@@ -1155,7 +1182,7 @@ export function startGuide(query) {
       $('time').setAttribute('aria-label', wavelengthSweep() ? 'Wavelength' : 'Animation position');
     if (animate && model() && !atom && moving() && !testing && !reduce.matches) play();
     if (animate && !model()) {
-      const hold = !testing && !frame && !poster && !item.position;
+      const hold = !testing && !frame && !poster && t < 1 && !item.position;
       stop();
       // A paused frame is a useful comparison. Switch examples at that
       // instant, retaining the shared slider position and deep link.
@@ -1215,7 +1242,8 @@ export function startGuide(query) {
     $('prev').disabled = j === 0;
     $('prev').title = lessons[j - 1]?.title ?? '';
     $('next').title = lessons[j + 1]?.title ?? 'Explore labs';
-    $('position').textContent = pad(j + 1) + '/' + pad(lessons.length);
+    $('position').querySelector('span').textContent = pad(j + 1) + '/' + pad(lessons.length);
+    $('position').setAttribute('aria-label', 'All lessons, lesson ' + (j + 1) + ' of ' + lessons.length);
     $('next').textContent = lessons[j + 1]?.short ?? 'Labs';
     $('steps').style.setProperty('--progress', (100 * (j + 1)) / lessons.length + '%');
     $('variants').replaceChildren(
@@ -1282,9 +1310,12 @@ export function startGuide(query) {
   };
   $('prev').onclick = () => go(j - 1);
   $('next').onclick = () => go(j + 1);
+  $('position').onclick = () => {
+    pauseLesson();
+    contents(j, go, solved);
+  };
   $('topics').onclick = () => {
-    stop();
-    save();
+    pauseLesson();
     openIndex(j, go, solved);
   };
   $('labs').onclick = () => {

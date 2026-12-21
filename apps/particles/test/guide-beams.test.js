@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ions, beamReading, probeReading, protonRanges } from '../src/guide/ions.js';
+import { ions, beamReading, impact, probeReading, protonRanges } from '../src/guide/ions.js';
 import { alphaLines } from '../src/guide/alpha-lines.js';
 import { isotopes, transitions } from '../src/guide/nuclides.js';
 import { decayEnergy } from '../src/guide/decay-energy.js';
@@ -30,6 +30,14 @@ test('the proton gains 1 MeV across 1 MV before bending in a 1 T field', () => {
   assert.ok(Math.abs(beamReading(1).radiusCm - 16.16) < 0.02);
 });
 
+test('the source removes the two helium electrons in separate steps when seeking either way', () => {
+  const source = ions.find((lesson) => lesson.id === 'beams');
+  for (const t of [0, 0.33, 1, 0.49, 0]) {
+    const stage = t === 0 ? /Neutral/ : t < 0.5 ? /13.6 eV.*24.6 eV/ : /54.4 eV/;
+    assert.match(source.reading(t, 0), stage);
+  }
+});
+
 test('dominant alpha lines partition the mass difference between kinetic energy, recoil and excitation', () => {
   for (const [id, { kinetic, recoil, excitation, intensity }] of Object.entries(alphaLines)) {
     const atom = isotopes.get(id);
@@ -51,6 +59,17 @@ test('the stopping depth ruler matches both PSTAR water ranges', () => {
     assert.ok(stopping.reading(1, i + 1).includes(cm.toFixed(2)));
     assert.ok(stopping.reading(0, i + 1).includes('0.00'));
   }
+});
+
+test('ionization by a proton balances energy and recoil momentum in the drawing directions', () => {
+  const { incoming, loss, electron, angle, binding, recoil } = impact;
+  assert.ok(Math.abs(loss - binding - electron - recoil) < 1e-9);
+  assert.equal(electron.toFixed(1), '11.4');
+  assert.equal(recoil.toFixed(3), '0.003');
+  const proton = (e) => Math.sqrt(2 * 1836.152673 * e);
+  const pe = Math.sqrt(2 * electron);
+  assert.ok(Math.abs(proton(incoming) - proton(incoming - loss) - pe * Math.cos(angle)) < 1e-9);
+  assert.ok(Math.abs(proton(recoil) + pe * Math.sin(angle)) < 1e-9);
 });
 
 test('the silicon UV preset reflects most light with nanometer-scale bulk absorption', () => {

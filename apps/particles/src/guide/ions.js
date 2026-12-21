@@ -16,6 +16,11 @@ const blue = '#89c9ff';
 const pearl = '#dae8fa';
 const tau = 2 * Math.PI;
 const clamp = (n) => Math.max(0, Math.min(1, n));
+const hydrogen = [
+  'NIST · Hydrogen',
+  'https://physics.nist.gov/PhysRefData/Handbook/Tables/hydrogentable1.htm',
+];
+const hydrogenEV = 13.598433;
 
 function disk(c, x, y, r, color) {
   c.fillStyle = color;
@@ -224,46 +229,69 @@ export function beamReading(t) {
   const kinetic = momentum ** 2 / (Math.hypot(momentum, restMev) + restMev);
   return { kinetic, progress: clamp(kinetic - 0.25), radiusCm: (100 * pc(1.25)) / 299.792458 };
 }
+// Strip He in two steps. The second threshold belongs to He⁺. Show the
+// extraction field because the source supplies the separating impulse.
+const stripFirst = 0.15,
+  stripLast = 0.52,
+  extracted = 0.87;
+function stripping(t) {
+  const first = clamp((t - stripFirst) / 0.32);
+  const second = clamp((t - stripLast) / 0.32);
+  return { first, second, charge: Number(first > 0) + Number(second > 0) };
+}
+// Normalize each track to the display. He⁺ already accelerates while it
+// holds its last electron. The acceleration doubles when that electron leaves.
+function extraction(t, z) {
+  const travel = (time) =>
+    Math.max(0, time - stripFirst) ** 2 + (z === 2 ? Math.max(0, time - stripLast) ** 2 : 0);
+  return clamp(travel(t) / travel(extracted));
+}
 const accelerator = diagram(({ c, w, h, s, label }, t, v) => {
   const y = h * 0.5;
   if (v === 0) {
     const x = 0.42 * w;
-    const q = clamp((t - 0.15) / 0.72);
-    const xp = x + q * q * w * 0.39;
+    const { first, second, charge } = stripping(t);
     for (const z of [1, 2]) {
       const row = (z === 1 ? 0.285 : 0.715) * h;
       const color = z === 1 ? coral : gold;
+      const xp = x + extraction(t, z) * w * 0.39;
       c.save();
-      c.globalAlpha = 1 - q;
-      atomCloud(c, x, row, 42 * s);
+      c.globalAlpha = z === 1 ? 1 - first : 1 - (first + second) / 2;
+      atomCloud(c, xp, row, 42 * s);
       c.restore();
       for (let i = 0; i < z; i++) {
-        const from = x - 29 * s;
+        const q = i ? second : first;
+        const from = (i ? x + extraction(Math.min(t, stripLast), z) * w * 0.39 : x) - 29 * s;
         const xe = from - q * (from - w * 0.1);
         const dy = z === 1 ? 0 : (i ? 1 : -1) * s;
         const ye = row + dy * (11 + 12 * q);
         track(c, from, row + dy * 11, xe, ye, blue, s);
         glow(c, xe, ye, 21 * s, blue);
-        if (q)
+        if (q) {
+          const length = Math.min(56 * s, 2 * (from - xe) + 18 * s);
           matterWave(
             c,
             xe,
             ye,
             Math.atan2(dy * 12, -(from - w * 0.1)),
-            Math.min(56 * s, 2 * (from - xe) + 18 * s),
+            length,
             particleColors.electron,
-            t * tau * 3,
+            q * tau * 2,
+            (length / (56 * s)) * 2.5,
           );
-        else bead(c, xe, ye, 7 * s, particleColors.electron, -1);
+        } else bead(c, xe, ye, 7 * s, particleColors.electron, -1);
       }
       track(c, x, row, xp, row, color, s);
       nucleus(c, xp, row, (z === 1 ? 14 : 22) * s, z, z === 1 ? 1 : 4, t * tau);
     }
-    label('Hydrogen-1', x, h * 0.09);
-    label('H⁺', w * 0.81, h * 0.09, coral);
-    label('Electrons', w * 0.16, h * 0.47, blue);
-    label('Helium-4', x, h * 0.91);
-    label('He²⁺', w * 0.81, h * 0.91, gold);
+    label('H  ·  ' + hydrogenEV.toFixed(1) + ' eV', w * 0.35, h * 0.09);
+    if (charge) label('H⁺', w * 0.81, h * 0.09, coral);
+    label('Electrons', w * 0.16, y, blue);
+    label('Electric field', w * 0.52, y, mint);
+    line(c, w * 0.72, y, w * 0.91, y, mint, 1.6 * s);
+    arrow(c, w * 0.91, y, 0, 8 * s, mint);
+    label('He  ·  24.6 + 54.4 eV', w * 0.35, h * 0.91);
+    if (charge) label(charge === 1 ? 'He⁺' : 'He²⁺', w * 0.81, h * 0.91, gold);
     return;
   }
   const bend = v === 2;
@@ -379,38 +407,72 @@ export const protonRanges = [
   { mev: 150, cm: 15.77 },
 ];
 const penetration = (t) => 1 - (1 - clamp(t / 0.86)) ** 1.4;
+
+// One possible nonrelativistic event, H initially at rest. Choose a
+// forward projectile and purely transverse H⁺ recoil. In units of mₑ
+// and eV, the electron takes the projectile's lost forward momentum.
+// The two products have opposite transverse momenta of equal magnitude.
+function hydrogenImpact() {
+  const mass = 1836.152673;
+  const incoming = 50000;
+  const loss = 25;
+  const px = Math.sqrt(2 * mass * incoming) - Math.sqrt(2 * mass * (incoming - loss));
+  const recoil = (loss - hydrogenEV - px ** 2 / 2) / (mass + 1);
+  const py = Math.sqrt(2 * mass * recoil);
+  return {
+    incoming,
+    loss,
+    binding: hydrogenEV,
+    electron: (px ** 2 + py ** 2) / 2,
+    recoil,
+    angle: Math.atan2(-py, px),
+  };
+}
+export const impact = hydrogenImpact();
+const collision = 0.46;
 const stopping = diagram(({ c, w, h, s, label }, t, v) => {
   const x0 = w * 0.07,
-    x = w * 0.47;
+    x = x0 + w * 0.86 * collision;
   if (v === 0) {
-    const y = h * 0.45,
-      q = clamp((t - 0.45) / 0.48);
+    const y = h * 0.515;
+    const hit = t >= collision;
+    const q = clamp((t - collision) / 0.46);
     const end = x0 + w * 0.86 * t;
-    const ey = y - s * (10 + q * 49),
-      ex = x + w * 0.3 * q;
+    const target = y + 27 * s;
+    const recoilY = target + 28 * s * q;
+    const distance = 66 * s * q;
+    const ey = y - 9 * s + distance * Math.sin(impact.angle),
+      ex = x + distance * Math.cos(impact.angle);
     c.save();
-    c.globalAlpha = 1 - q;
-    atomCloud(c, x, y + 33 * s, 63 * s);
+    c.globalAlpha = clamp(1 - q * 4);
+    atomCloud(c, x, target, 63 * s);
     c.restore();
     track(c, x0, y, end, y, coral, s);
     nucleus(c, end, y, 11 * s, 1, 1, 0);
-    nucleus(c, x, y + 33 * s, 11 * s, 1, 1, 0);
-    if (q) track(c, x, y - 10 * s, ex, ey, blue, s);
+    if (hit) {
+      track(c, x, target, x, recoilY, mint, s);
+      track(c, x, y - 9 * s, ex, ey, blue, s);
+      glow(c, x, y, 36 * s * clamp(1 - q * 5), mint, 'b0');
+    }
+    nucleus(c, x, recoilY, 11 * s, 1, 1, 0);
     glow(c, ex, ey, 26 * s, blue);
-    if (q)
-      matterWave(
-        c,
-        ex,
-        ey,
-        Math.atan2(ey - y + 10 * s, ex - x),
-        Math.min(66 * s, 2 * (ex - x) + 18 * s),
-        particleColors.electron,
-        t * tau * 3,
-      );
-    else bead(c, ex, ey, 7 * s, particleColors.electron, -1);
-    label('Proton', w * 0.17, h * 0.13, coral);
-    label('Electron', w * 0.76, h * 0.105, blue);
-    label(q ? 'Hydrogen ion' : 'Hydrogen atom', x, h * 0.89, mint);
+    if (hit) {
+      const length = Math.min(48 * s, 2 * distance + 18 * s);
+      matterWave(c, ex, ey, impact.angle, length, particleColors.electron, q * tau * 3, length / (19 * s));
+    } else bead(c, ex, ey, 7 * s, particleColors.electron, -1);
+    label(
+      hit ? 'Proton loses ' + impact.loss + ' eV' : 'Proton  ' + impact.incoming / 1000 + ' keV',
+      w * 0.26,
+      h * 0.1,
+      coral,
+    );
+    label(hit ? 'e⁻  ' + impact.electron.toFixed(1) + ' eV' : 'Bound e⁻', w * 0.76, h * 0.1, blue);
+    label(
+      hit ? 'Ionization ' + impact.binding.toFixed(1) + ' eV  ·  H⁺ recoils' : 'Hydrogen atom',
+      w * 0.5,
+      h * 0.9,
+      mint,
+    );
     return;
   }
 
@@ -524,21 +586,27 @@ const fragments = diagram(({ c, w, h, s, label }, t, v) => {
   const end = w * 0.09 + (x - w * 0.09) * clamp(t / 0.42) + (hit ? 0.245 : 0.445) * w * q;
   const alY = y + (hit ? 38 * s * q : 15 * s);
   const alX = x + (hit ? 18 * s * q : 0);
+  // The two light products deflect to opposite sides. Give Mn-54 a
+  // smaller sideways kick opposite the lighter Al-27 target's recoil.
+  const fragmentY = hit ? y - (alY - y) / 2 : beamY;
   atomCloud(c, x, y, 78 * s);
+  if (hit && q) track(c, x, y, alX, alY, blue, s * 0.7);
   nucleus(c, alX, alY, 19 * s, 13, 27, 0.2 * t);
-  track(c, w * 0.09, beamY, end, beamY, iris, s);
+  track(c, w * 0.09, beamY, hit ? Math.min(x, end) : end, beamY, iris, s);
+  if (hit && q) track(c, x, y, end, fragmentY, iris, s);
   for (let i = 1; i < 31; i++) {
     const px = w * (0.09 + (i / 31) * 0.8);
     if (px > end) break;
-    const py = beamY + (i % 2 ? 1 : -1) * (4 + Math.sin(i * 15) ** 2 * 19) * s;
-    line(c, px, beamY, px + s * 6, py, blue + '78', s);
+    const start = hit && px > x ? y + ((px - x) / (end - x)) * (fragmentY - y) : beamY;
+    const py = start + (i % 2 ? 1 : -1) * (4 + Math.sin(i * 15) ** 2 * 19) * s;
+    line(c, px, start, px + s * 6, py, blue + '78', s);
     disk(c, px + s * 6, py, 1.6 * s, blue);
   }
   if (hit && q) {
     // One possible channel. Fe-56 → Mn-54 + p + n conserves charge
     // and nucleon count. The recoiling Al nucleus remains intact.
-    const py = y - 0.19 * h * q,
-      ny = y + 0.19 * h * q;
+    const py = y - 0.25 * h * q,
+      ny = y + 0.25 * h * q;
     glow(c, x, y, (12 + 69 * Math.exp(-q * 12)) * s, mint);
     track(c, x, y, end, py, coral, s * 0.6);
     bead(c, end, py, 6.5 * s, particleColors.proton, 1);
@@ -547,21 +615,21 @@ const fragments = diagram(({ c, w, h, s, label }, t, v) => {
     c.setLineDash([]);
     bead(c, end, ny, 6.5 * s, particleColors.neutron);
     for (const [y2, target, color] of [
-      [py, 0.31, coral],
-      [ny, 0.69, ivory],
-      [y, 0.5, mint],
+      [py, 0.25, coral],
+      [ny, 0.75, ivory],
+      [fragmentY, 0.5, mint],
     ]) {
       const rx = w * 0.89;
       const half = c.measureText('Neutron').width / 2;
       line(c, end + 8 * s, y2, rx - half - 4, target * h, color + '60');
     }
-    label('Proton', w * 0.89, h * 0.31, coral);
-    label('Neutron', w * 0.89, h * 0.69, ivory);
+    label('Proton', w * 0.89, h * 0.25, coral);
+    label('Neutron', w * 0.89, h * 0.75, ivory);
     label('Mn-54', w * 0.89, h * 0.5, mint);
   }
   const split = hit && q > 0;
-  nucleus(c, end, beamY, 24 * s, split ? 25 : 26, split ? 54 : 56, t * 1.5);
-  label(split ? 'Fe-56  →  Mn-54 + p + n' : 'Iron-56', split ? w / 2 : w * 0.19, h * 0.13, iris);
+  nucleus(c, end, fragmentY, 24 * s, split ? 25 : 26, split ? 54 : 56, t * 1.5);
+  label(split ? '⁵⁶Fe + ²⁷Al → ⁵⁴Mn + p + n + ²⁷Al' : 'Iron-56', split ? w / 2 : w * 0.19, h * 0.11, iris);
   label(split ? 'Al-27 recoil' : 'Al-27', w * 0.39, h * 0.88, blue);
 });
 
@@ -606,24 +674,25 @@ export const ions = [
     body: 'Strip electrons, accelerate the ions, then steer them.',
     duration: 8500,
     detail:
-      'A proton gains 1 MeV across a 1 MV potential drop. It then enters a 1 tesla magnetic field at right angles. The force F stays perpendicular to velocity, bending the path without changing kinetic energy. Dots mark equal time intervals.',
+      'Each ionization energy is a minimum. An electric field separates opposite charges. A proton gains 1 MeV across 1 MV. In a perpendicular magnetic field, force F bends its path without changing speed. Dots mark equal times.',
     refs: [
       [
         'OpenStax · Magnetic force and radius',
         'https://openstax.org/books/university-physics-volume-2/pages/11-3-motion-of-a-charged-particle-in-a-magnetic-field',
       ],
       ['CERN accelerators', 'https://home.cern/science/accelerators/how-accelerator-works'],
+      hydrogen,
       ['NIST helium', 'https://physics.nist.gov/PhysRefData/Handbook/Tables/heliumtable1.htm'],
       ['Brookhaven ion beams', 'https://www.bnl.gov/nsrl/userguide/beam-ion-species-and-energies.php'],
     ],
     variants: ['Source', 'Accelerate', 'Steer'],
     reading(t, v) {
       if (!v)
-        return t < 0.15
-          ? 'Neutral hydrogen and helium'
-          : t < 0.87
-            ? 'Removing electrons'
-            : 'Proton and alpha particle';
+        return [
+          'Neutral hydrogen and helium',
+          'Hydrogen loses an electron at 13.6 eV and helium at 24.6 eV.',
+          'Removing the last electron from helium takes 54.4 eV. A proton and an alpha particle remain.',
+        ][stripping(t).charge];
       if (v === 1) return 'Proton kinetic energy ' + beamReading(t).kinetic.toFixed(2) + ' MeV';
       return '1.25 MeV proton, bending radius ' + beamReading(1).radiusCm.toFixed(1) + ' centimeters';
     },
@@ -633,7 +702,11 @@ export const ions = [
       'A sideways force bends the path at constant speed.',
     ],
     before: (t, v) =>
-      t < 0.43 && (v ? 'Dots mark equal time steps.' : 'Remove one electron from H and two from He.'),
+      v
+        ? t < 0.43 && 'Dots mark equal time steps.'
+        : t < stripLast
+          ? 'Compare the energy to free the first electron.'
+          : t < 0.75 && 'Removing the last e⁻ from He⁺ takes 54.4 eV.',
     draw: accelerator,
   },
   {
@@ -672,24 +745,29 @@ export const ions = [
     body: 'Protons slow down by transferring energy to matter.',
     duration: 9500,
     detail:
-      'Stopping power measures energy lost per unit length. Many protons produce a dose maximum near the end of their range, the Bragg peak. Ranges use NIST PSTAR for liquid water. The normalized curves are illustrative. Dashes show the other energy.',
+      'Here H⁺ takes about 0.003 eV of recoil energy. Its motion is enlarged. Stopping power measures energy lost per distance. In water the Bragg peak lies near the end of the range. Curves illustrate NIST PSTAR ranges. Dashes show the other beam.',
     refs: [
+      hydrogen,
+      ['NIST · Proton–electron mass ratio', 'https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf#page=44'],
       ['UCL · NIST PSTAR water ranges', 'https://www.hep.ucl.ac.uk/pbt/wiki/Proton_ranges'],
       ['Brookhaven Bragg curves', 'https://www.bnl.gov/nsrl/userguide/bragg-curves-and-peaks.php'],
       ['NIST stopping powers', 'https://physics.nist.gov/PhysRefData/Star/Text/intro.html'],
     ],
     variants: ['One atom', '100 MeV', '150 MeV'],
     caption: [
-      'The departing electron leaves a positive ion behind.',
+      'H⁺ gains only ≈0.003 eV. Recoil is enlarged.',
       'The Bragg peak lies near the end of the range.',
       'More starting energy moves the peak deeper.',
     ],
     before: (t, v) =>
       v
         ? t < 0.51 && 'Follow the proton through liquid water.'
-        : t < 0.45 && 'The electron is bound to hydrogen.',
+        : t < collision && 'Ionizing hydrogen takes at least 13.6 eV.',
     reading(t, v) {
-      if (!v) return t < 0.45 ? 'Bound electron in hydrogen' : 'Hydrogen ion and a free electron';
+      if (!v)
+        return t < collision
+          ? 'A 50 keV proton approaches hydrogen.'
+          : 'The proton loses 25 eV. Ionization costs 13.6 eV. The electron takes about 11.4 eV and the ion recoils.';
       const { mev, cm } = protonRanges[v - 1];
       return mev + ' MeV proton, depth ' + (cm * penetration(t)).toFixed(2) + ' centimeters in water.';
     },

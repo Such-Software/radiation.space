@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { photoemission, sodiumSites, cellPm } from '../src/guide/sodium.js';
+import { emissionReading, photoemission, sodiumSites, cellPm } from '../src/guide/sodium.js';
 
 test('ideal sodium crystal has eight nearest neighbors along body diagonals', () => {
   const sites = sodiumSites(1, 1, 1);
@@ -36,4 +36,17 @@ test('the visible sweep crosses the sodium threshold between 505 and 504 nm', ()
   assert.ok(violet.frequencyHz > red.frequencyHz);
   assert.equal(photoemission(0, 195 / 300).maximumKineticEV, null);
   assert.ok(photoemission(0, 196 / 300).maximumKineticEV > 0);
+});
+
+test('the fastest electron has a shorter wavelength as photons gain energy', () => {
+  assert.equal(photoemission(1).minimumWavelengthNm, null);
+  assert.match(emissionReading(1, 2), /minimum electron wavelength 2.05 nm/);
+  assert.match(emissionReading(196 / 300, 0), /below 0.001 eV/);
+  let previous = Infinity;
+  for (let i = 196; i <= 300; i++) {
+    const { minimumWavelengthNm } = photoemission(0, i / 300);
+    assert.ok(minimumWavelengthNm > 0 && minimumWavelengthNm < previous);
+    previous = minimumWavelengthNm;
+  }
+  assert.ok(Math.abs(previous - 1.5335) < 0.0001);
 });

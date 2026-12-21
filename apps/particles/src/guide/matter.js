@@ -1,8 +1,9 @@
 import { atomDuration, atomStage } from './timeline.js';
 import { solarSurface, earthDisk, lightSeconds } from './radiation.js';
-import { energyBudget, describeBudget } from './energy.js';
+import { hcEVnm } from './photon-field.js';
+import { energyBudget, describeBudget, electronPc, heliumTransfer } from './energy.js';
 import { bead, matterWave, photonPacket, particleColors } from '../material.js';
-import { drawAtom, drawIon, ionCharge, ionEquation, cloudCount, heliumTarget } from './helium.js';
+import { drawAtom, drawIon, ionCharge, ionEquation, ionLight, cloudCount, heliumTarget } from './helium.js';
 // Schematic scenes. No orbit, cross section or elapsed physical time is inferred from a frame.
 const blue = '#89c9ff',
   mint = '#88f7d5',
@@ -52,13 +53,14 @@ export const matter = [
     id: 'ion',
     title: 'Helium ions',
     short: 'Ions',
-    body: 'An electron (e⁻) carries negative charge.',
-    duration: 12400,
+    body: 'Electrons (e⁻) carry negative charge.',
+    duration: 14800,
     detail:
       'Ionization removes electrons. As an alpha particle slows in matter, it can pick up electrons from its surroundings. Here each captured electron releases energy as a photon (γ).',
     refs: [
       electrons,
       helium,
+      ['NOAA · Extreme UV', 'https://www.swpc.noaa.gov/phenomena/solar-euv-irradiance'],
       ['EPA · Alpha particles', 'https://www.epa.gov/radiation/radiation-basics'],
       [
         'NASA · Radiative recombination',
@@ -67,24 +69,34 @@ export const matter = [
     ],
     variants: ['Lose one e⁻', 'Lose both e⁻', 'Recombine'],
     caption: [
-      'Two protons and one electron leave He⁺.',
+      'One electron remains. The ion recoils.',
       'Bare He²⁺ is an alpha particle.',
-      'Two captures restore neutral helium.',
+      'Two extreme UV photons carry away energy.',
     ],
     before(t, v) {
       const charge = ionCharge(t, v);
       if (v === 2)
-        return charge === 2
-          ? 'An electron approaches the bare nucleus.'
-          : charge === 1 && 'The first capture releases light (γ).';
-      if (charge === 0) return 'A photon (γ) can eject an electron.';
-      return v === 1 && charge === 1 && 'Losing the last electron takes 54.4 eV.';
+        return t < 0.24
+          ? 'A slowing alpha captures a nearby electron.'
+          : t < 0.5
+            ? '54.4 eV binding + 0.6 eV motion → 55 eV.'
+            : t < 0.59
+              ? 'A second electron approaches He⁺.'
+              : t < 0.76 && '24.6 eV binding + 0.4 eV motion → 25 eV.';
+      if (charge === 0) return 'A photon with sufficient energy ejects an electron.';
+      if (t < 0.5) return '24.6 eV frees it, leaving 0.4 eV.';
+      if (v === 0) return t < 0.76 && 'The ion recoils to balance momentum.';
+      return charge === 1
+        ? 'The second electron needs 54.4 eV.'
+        : t < 0.76 && '55 eV leaves about 0.6 eV for motion.';
     },
     reading(t, v) {
       return (
         ['Neutral helium', 'Helium charge +1', 'Helium charge +2'][ionCharge(t, v)] +
         '. ' +
-        ionEquation(t, v).join(' ')
+        ionEquation(t, v).join(' ') +
+        '. ' +
+        ionLight(t, v)
       );
     },
     draw: drawIon,
@@ -93,13 +105,14 @@ export const matter = [
     id: 'ionization',
     title: 'The ionization threshold',
     short: 'Threshold',
-    body: 'Test photon energy in electronvolts (eV).',
+    body: 'Higher momentum means a shorter wavelength.',
     duration: 9600,
     detail:
-      'Removing one electron from ground-state helium costs 24.6 eV. In the events shown, the remaining electron stays in its ground state. The departing electron gets almost all the excess energy as motion. A little goes into recoil.',
+      'Ground-state helium needs 24.59 eV. The electron takes nearly all excess energy. The ion recoils. Photon wavelength is hc/E. Electron de Broglie wavelength is h/p, where p is momentum. Each wave has its own scale.',
     refs: [
       helium,
       electrons,
+      ['NIST · de Broglie relation', 'https://physics.nist.gov/cuu/pdf/JPCRDMTN2008.pdf#page=50'],
       [
         'LibreTexts · Photoelectrons',
         'https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/Supplemental_Modules_%28Physical_and_Theoretical_Chemistry%29/Spectroscopy/Photoelectron_Spectroscopy/Photoelectron_Spectroscopy',
@@ -114,6 +127,13 @@ export const matter = [
     before: (t, v) =>
       t < 0.44 && (v === 2 ? 'Can 3 eV free an electron?' : 'How much energy will the electron take?'),
     describe: (v) => describeBudget('ionization', v),
+    reading(t, v) {
+      const { incoming } = energyBudget('ionization', v);
+      const event = heliumTransfer(0, incoming, thresholdAngle);
+      return t >= thresholdHit && event
+        ? 'Electron wavelength ' + electronNmLabel(event.electronNm)
+        : 'Photon wavelength ' + (hcEVnm / incoming).toFixed(1) + ' nm';
+    },
     draw: drawIonization,
   },
 ];
@@ -148,7 +168,7 @@ export const plasma = [
     short: 'Acceleration',
     body: 'Reconnection transfers magnetic energy to plasma.',
     detail:
-      'During magnetic reconnection, electric fields do work on charges. Plasma heats up and jets form. A fast electron deflected by an ion can also radiate an X-ray, losing kinetic energy. This is bremsstrahlung, or braking radiation.',
+      'Magnetic reconnection heats plasma and launches jets. A passing electron can also radiate an X-ray as an ion deflects it. This is bremsstrahlung. The ion takes up momentum. Its recoil is enlarged and the energies are rounded.',
     refs: [
       fields,
       ['NASA · Magnetic reconnection', 'https://science.nasa.gov/learn/heat/big-ideas/big-idea-3-1/'],
@@ -162,7 +182,7 @@ export const plasma = [
     caption: [
       'Opposing magnetic fields change how they connect.',
       'Two jets carry energy away from the center.',
-      'The electron radiates as it bends.',
+      'The electron loses 6 keV to the X-ray.',
     ],
     before: (t, v) =>
       !v && t < 0.45
@@ -244,8 +264,8 @@ function beam(c, color, width, points) {
   path(c, color, width, points);
 }
 
-function photon(c, x, y, length, cycles, angle = 0) {
-  photonPacket(c, x, y, angle, length, particleColors.gamma, cycles);
+function photon(c, x, y, length, cycles, angle, phase) {
+  photonPacket(c, x, y, angle, length, particleColors.gamma, cycles, phase);
 }
 
 function label(c, w, h, text, x, y, color) {
@@ -276,56 +296,69 @@ function boundElectron(c, x, y, r) {
   particle(c, x, y, Math.max(7, r * 0.085), blue);
 }
 
+const thresholdAngle = -0.19;
+const thresholdHit = 0.44;
+const electronNmLabel = (nm) => nm.toPrecision(3) + ' nm';
+
 function drawIonization(c, w, h, t, v) {
-  const { incoming, portions } = energyBudget('ionization', v);
-  const canIonize = v !== 2;
-  const hit = canIonize && t >= 0.44;
-  const energy = hit ? portions[1][1] : 0;
-  const x = w * 0.4,
-    y = h * 0.37,
-    r = Math.min(w * 0.22, h * 0.29);
-  const a = x - r * 0.41,
-    b = y - r * 0.39;
+  const { incoming } = energyBudget('ionization', v);
+  const event = heliumTransfer(0, incoming, thresholdAngle);
+  const hit = !!event && t >= thresholdHit;
+  const energy = hit ? event.kinetic : 0;
   const size = Math.min(w, h);
-  heliumTarget(c, x, y, r, hit);
-  boundElectron(c, x + r * 0.4, y + r * 0.34, r);
+  const r = Math.min(w * 0.22, h * 0.29);
+  const x = w * 0.42,
+    y = h * 0.37;
+  const a = x - r * 0.16,
+    b = y - r * 0.39;
+  // Hold the last sampled position once the packet reaches the edge of
+  // the comparison region. Until then, both velocities scale with momentum.
+  const extent = Math.min(
+    (w * 0.85 - a) / Math.cos(thresholdAngle),
+    (b - h * 0.165) / -Math.sin(thresholdAngle),
+  );
+  const d = hit ? Math.min(extent, (size * 1.12 * (t - thresholdHit)) / event.electronNm) : 0;
+  const drift = hit ? (d * 0.085) / Math.hypot(event.px, event.py) : 0;
+  const cx = x + (hit ? event.px * drift : 0);
+  const cy = y + (hit ? event.py * drift : 0);
+  heliumTarget(c, cx, cy, r, hit);
+  boundElectron(c, cx + r * 0.4, cy + r * 0.34, r);
   if (!hit) boundElectron(c, a, b, r);
-  const tail = w * 0.04;
-  const head = canIonize ? mix(w * 0.2, a, clamp(t / 0.44)) : mix(w * 0.2, w * 0.95, t);
-  path(c, mint + '83', 1.25, [
-    [tail, b],
-    [head, b],
-  ]);
+  const packet = Math.min(w * 0.28, h * 0.34);
   if (!hit) {
-    photon(c, head, b, Math.min(head - tail, r * 1.08), [3, 6, 1][v]);
+    const nm = hcEVnm / incoming;
+    const head = mix(w * 0.105, a, t / thresholdHit);
+    const cycles = 195 / nm;
+    photon(c, head, b, packet, cycles, 0, t * tau * 8);
+    label(c, w, h, 'γ · ' + nm.toFixed(1) + ' nm', head - packet / 2, b - size * 0.106, mint);
   } else {
-    // For the same elapsed time, displacement scales with sqrt(K).
-    const u = Math.min(1, ((0.65 * (t - 0.44)) / 0.54) * Math.sqrt(energy / 0.4));
-    const end = mix(a, w * 0.91, u),
-      ey = mix(b, h * 0.15, u);
+    const end = a + d * Math.cos(thresholdAngle),
+      ey = b + d * Math.sin(thresholdAngle);
     c.save();
-    c.globalAlpha = clamp(1 - (t - 0.44) / 0.18);
+    c.globalAlpha = clamp(1 - (t - thresholdHit) / 0.14);
     glow(c, a, b, r, mint + 'd0');
     c.restore();
-    beam(c, '#67bfff', Math.max(1, size / 220), [
+    beam(c, '#67bfff', Math.max(1, size / 250), [
       [a, b],
       [end, ey],
     ]);
+    const length = Math.min(d * 1.9, packet);
+    // Fixed length per nanometer within each comparison. About eight
+    // times as many crests fit at 50 eV as at 25 eV.
     matterWave(
       c,
       end,
       ey,
-      Math.atan2(ey - b, end - a),
-      Math.min(r * 0.84, w * 0.16),
+      thresholdAngle,
+      length,
       particleColors.electron,
-      t * tau * 3,
-      v ? 4 : 2,
+      ((d * event.electronNm) / size) * tau * 7,
+      ((length / packet) * 2.24) / event.electronNm,
     );
     particle(c, end, ey, Math.max(7, r * 0.09), blue);
-    label(c, w, h, 'e⁻', end, ey - size * 0.08, blue);
+    label(c, w, h, 'e⁻ · ' + electronNmLabel(event.electronNm), end, ey - size * 0.1, blue);
   }
-  label(c, w, h, hit ? 'He⁺' : 'He', x, y + r * 0.83, gold);
-  if (!hit) label(c, w, h, 'γ', Math.max(tail, head - w * 0.08), b - size * 0.1, mint);
+  label(c, w, h, hit ? 'He⁺' : 'He', cx, cy + r * 0.83, gold);
 
   // The ruler is identical in all three experiments. Ionization costs the
   // same amount whether the incident photon is at 25 or 50 eV.
@@ -350,7 +383,7 @@ function drawIonization(c, w, h, t, v) {
     c,
     w,
     h,
-    hit ? 'e⁻ · ' + energy.toFixed(1) + ' eV' : canIonize ? 'Photon' : '3 eV out',
+    hit ? 'e⁻ · ' + energy.toFixed(1) + ' eV' : !event && t > 0.7 ? '3 eV out' : 'Photon',
     at(44),
     h * 0.94,
     hit ? blue : mint,
@@ -565,10 +598,23 @@ function drawXray(c, w, h, t) {
   const end = electron(u);
   path(c, '#89c9ff55', 1.4, points);
   beam(c, blue, 1.9 * s, [...points.slice(0, Math.ceil(40 * (1 + u))), end]);
-  glow(c, x, y + h * 0.16, 62 * s, '#ffd28373');
-  particle(c, x, y + h * 0.16, 17 * s, coral);
+  // One example, with the ion taking the residual momentum. The directions
+  // must follow the drawn tangents even when the viewport changes shape.
+  const slope = (0.16 * h) / (0.4 * w);
+  const direction = (a) => Math.atan(slope * (1 + a / Math.hypot(a, 0.1)));
+  const lightAngle = Math.atan(-1.5 * slope);
+  const kick = (component) =>
+    electronPc(20000) * component(direction(-1)) -
+    electronPc(14000) * component(direction(1)) -
+    6000 * component(lightAngle);
+  const angle = Math.atan2(kick(Math.sin), kick(Math.cos));
+  const recoil = Math.max(0, u) * s * 10;
+  const ix = x + recoil * Math.cos(angle),
+    iy = y + h * 0.16 + recoil * Math.sin(angle);
+  glow(c, ix, iy, 62 * s, '#ffd28373');
+  particle(c, ix, iy, 17 * s, coral);
   if (u >= 0) {
-    const f = clamp(u * 1.65),
+    const f = u,
       a = x + w * 0.4 * f,
       b = y - h * 0.24 * f;
     const length = Math.min(68 * s, Math.hypot(a - x, b - y));
@@ -576,13 +622,21 @@ function drawXray(c, w, h, t) {
       [x, y],
       [a, b],
     ]);
-    if (length > 0) photon(c, a, b, length, 5, Math.atan2(b - y, a - x));
-    label(c, w, h, 'X-ray', w * 0.85, h * 0.1, mint);
+    if (length > 0) photon(c, a, b, length, (5 * length) / (s * 68), Math.atan2(b - y, a - x), f * tau * 4);
+    label(c, w, h, '6 keV X-ray', w * 0.84, h * 0.1, mint);
   }
   glow(c, ...end, 35 * s, blue);
   particle(c, ...end, 10 * s, blue);
   label(c, w, h, 'Bremsstrahlung', w * 0.31, h * 0.1, ivory);
-  label(c, w, h, 'Electron', w * 0.2, h * 0.32, blue);
+  label(
+    c,
+    w,
+    h,
+    u < 0 ? '20 keV e⁻' : '≈14 keV e⁻',
+    u < 0 ? w * 0.2 : w * 0.81,
+    u < 0 ? h * 0.29 : h * 0.88,
+    blue,
+  );
   label(c, w, h, 'Ion', x, h * 0.8, coral);
 }
 
@@ -642,7 +696,7 @@ function drawSun(c, w, h, t, v) {
       const f = 0.36 + t * 0.64,
         head = [start + dx * f, y + dy * f];
       path(c, '#88f7d54f', 1.3 * s, [[start, y], head]);
-      photon(c, ...head, s * 56, 4, Math.atan2(dy, dx));
+      photon(c, ...head, s * 56, 4, Math.atan2(dy, dx), t * tau * 6);
     }
     label(c, w, h, 'Flare', x, h * 0.105, gold);
     label(c, w, h, 'Photons', w * 0.8, h * 0.88, mint);
@@ -704,7 +758,16 @@ function drawSun(c, w, h, t, v) {
       [start, y],
       [end, y],
     ]);
-    if (light < 1 && light > 0) photon(c, end, y, Math.min(end - start, s * 43), 3);
+    if (light < 1 && light > 0)
+      photon(
+        c,
+        end,
+        y,
+        Math.min(end - start, s * 43),
+        3 * Math.min(1, (end - start) / (43 * s)),
+        0,
+        light * tau * 3,
+      );
     const front = mix(start, dest, plasma);
     c.save();
     c.globalAlpha = clamp(plasma * 14);

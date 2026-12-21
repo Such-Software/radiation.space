@@ -540,10 +540,20 @@ body.film :is(header, aside, footer, #reset) {
     100% 2px no-repeat;
   padding: 18px 0;
 }
-#position {
+#guide #position {
+  gap: 6px;
   color: #b9c8db;
   white-space: nowrap;
+  padding-inline: 9px;
   font: 500 max(0.85em, 14px) var(--font-mono);
+}
+#guide #position svg {
+  width: 16px;
+  color: var(--mint);
+}
+#guide #position:hover {
+  color: var(--mint);
+  border-color: currentColor;
 }
 #prev {
   font-size: 1.35em;
@@ -629,6 +639,70 @@ body.film :is(header, aside, footer, #reset) {
 }
 #pages .moreLink {
   color: var(--mint);
+}
+#atlas:has(.contents) {
+  width: min(94vw, 946px);
+}
+#atlas:has(.contents) #pages {
+  padding-top: 10px;
+}
+#pages .contents {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px 24px;
+  max-height: calc(90svh - 70px - 2 * clamp(16px, 2.3vw, 38px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  scroll-padding: 8px;
+}
+#pages .contents section {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+#pages .contents h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 2px;
+  color: var(--mint);
+  font-size: max(16px, 0.95em);
+}
+#pages .contents .route {
+  min-height: 48px;
+  padding: 6px 10px;
+  gap: 10px;
+  border-radius: 10px;
+}
+#pages .contents .route[aria-current] .ordinal {
+  color: inherit;
+}
+@media (min-width: 760px) {
+  #pages .contents {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-template-rows: auto auto;
+  }
+}
+@media (min-width: 1120px) {
+  #atlas:has(.contents) {
+    width: min(96vw, 1580px);
+  }
+  #pages .contents {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: auto;
+    gap: 14px;
+  }
+  #pages .contents section:nth-child(2) :is(h3, svg) {
+    color: #88c9ff;
+  }
+  #pages .contents section:nth-child(3) :is(h3, svg) {
+    color: #ffca78;
+  }
+  #pages .contents section:nth-child(4) :is(h3, svg) {
+    color: #c3abff;
+  }
 }
 #pages svg {
   color: var(--mint);

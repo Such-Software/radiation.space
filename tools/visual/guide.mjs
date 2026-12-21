@@ -89,7 +89,7 @@ try {
         });
         if (root.scrollWidth > root.clientWidth + 1) bad.push('overflow');
         // Audit the instructions separately from the searchable data rows.
-        const entries = root.querySelector('.periodic,.isotopeList,.nuclides,.orbitalGrid');
+        const entries = root.querySelector('.periodic,.isotopeList,.nuclides,.orbitalGrid,.contents');
         const copy = entries ? root.innerText.replace(entries.innerText, '') : root.innerText;
         const count = copy.trim().split(/\s+/).length;
         if (count > (root.tagName === 'DIALOG' ? 60 : 40)) bad.push('words ' + count);
@@ -99,6 +99,21 @@ try {
       if (shot)
         await p.screenshot({ path: out + '/' + width + '-' + name + '.png', scale: 'css', fullPage: true });
     }
+    await p.click('#position');
+    assert.equal(await p.locator('.contents .route').count(), lessons.length);
+    assert.equal(await p.getAttribute('.contents [aria-current]', 'href'), '?lesson=atom');
+    await audit('contents', width === 390 || width === 1280);
+    await p.locator('.contents .route').last().click();
+    assert.equal(await p.innerText('#lessonTitle'), lessons.at(-1).title);
+    await p.click('#position');
+    assert.ok(
+      await p.locator('.contents [aria-current]').evaluate((a) => {
+        const row = a.getBoundingClientRect(),
+          box = a.closest('nav').getBoundingClientRect();
+        return row.top >= box.top && row.bottom <= box.bottom;
+      }),
+    );
+    await p.locator('.contents .route').first().click();
     for (const [j, l] of lessons.entries()) {
       assert.equal(await p.innerText('#lessonTitle'), l.title);
       for (const [i, variant] of l.variants.entries()) {
@@ -132,6 +147,20 @@ try {
           l.id + i,
           (i === 0 || ['atom', 'ion'].includes(l.id)) && [390, 1280, 1270].includes(width) && !rev,
         );
+      }
+      if (l.id === 'ionization') {
+        const slider = p.locator('#time');
+        await slider.press('End');
+        assert.equal(await p.innerText('#run'), 'Replay');
+        await p.locator('#variants button').first().click();
+        assert.equal(await p.innerText('#run'), 'Play');
+        assert.match(await slider.getAttribute('aria-valuetext'), /1.91 nm/);
+        await slider.press('Home');
+        await p.locator('#variants button').nth(1).click();
+        assert.equal(await slider.inputValue(), '0');
+        assert.match(await slider.getAttribute('aria-valuetext'), /24.8 nm/);
+        await slider.press('End');
+        assert.match(await slider.getAttribute('aria-valuetext'), /0.243 nm/);
       }
       if (l.id === 'silicon') {
         const slider = p.locator('#time');

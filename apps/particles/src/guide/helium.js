@@ -1,4 +1,5 @@
 import { packing } from './nucleus.js';
+import { heliumTransfer } from './energy.js';
 import { familyColors } from './orbitals.js';
 import { drawNuclearDensity } from './nuclear-density.js';
 import { spheres, mist } from './atom-gpu.js';
@@ -33,7 +34,7 @@ function measurements(sample) {
   const markers = [-1, 1].map((sign) =>
     points.find(({ x, y, z }) => {
       const d = Math.hypot(x, y);
-      return x * sign > 0.27 && d > 0.64 && d < 0.83 && Math.abs(z) < 0.35;
+      return y * sign > 0.63 && d < 0.8 && Math.abs(x) < 0.27 && Math.abs(z) < 0.35;
     }),
   );
   realization = { points, markers, sample };
@@ -371,8 +372,7 @@ const clamp = (u) => Math.max(0, Math.min(1, u));
 export function ionEquation(t, v) {
   const recombine = v === 2;
   const both = v !== 0 && t >= 0.86;
-  const q = ionCharge(t, v);
-  const stage = recombine ? Math.max(1, q) : v === 1 && q >= 1 ? 1 : 0;
+  const stage = transferIndex(t, v) + Number(recombine);
   const names = ['He', 'He⁺', 'He²⁺'];
   const source = both ? (recombine ? 'He²⁺' : 'He') : names[stage];
   const product = both ? (recombine ? 'He' : 'He²⁺') : names[stage + (recombine ? -1 : 1)];
@@ -413,84 +413,203 @@ function reaction(c, w, h, t, v) {
   c.restore();
 }
 
+// Keep the equation and energy of each encounter on screen through its
+// products. The marker in the second lane travels in the opposite y direction.
+const handoff = (first + second) / 2;
+function transferIndex(t, v) {
+  if (v === 0) return 0;
+  const step = t < handoff ? 0 : 1;
+  return v === 2 ? 1 - step : step;
+}
+const lanes = [25, 55].map((energy, i) => {
+  const angle = i ? -0.16 : 0.16;
+  return {
+    angle,
+    loss: heliumTransfer(i, energy, angle),
+    gain: heliumTransfer(i, energy, angle, true),
+  };
+});
+export function ionLight(t, v) {
+  const energy = (i) => lanes[i][v === 2 ? 'gain' : 'loss'];
+  if (v && t >= 0.86) {
+    const start = v === 2 ? 1 : 0;
+    return (
+      'EUV · ' + energy(start).photon.toFixed(0) + ' eV then ' + energy(1 - start).photon.toFixed(0) + ' eV'
+    );
+  }
+  const { photon, photonNm } = energy(transferIndex(t, v));
+  return 'Extreme UV · ' + photon.toFixed(0) + ' eV · ' + photonNm.toFixed(1) + ' nm';
+}
+
+// Outside the bound cloud, Gauss's law gives a monopole term proportional
+// to the remaining charge. Draw one set of eight rays per +e, omitting the
+// passing electron's own field. Short inner rays fade in the screening cloud.
+function fieldLines(c, cx, cy, r, charge) {
+  c.save();
+  c.translate(cx, cy);
+  const reach = 1.32 * r;
+  const ray = c.createLinearGradient(0, 0, reach, 0);
+  ray.addColorStop(0.24, '#ffcb7300');
+  ray.addColorStop(0.48, '#ffca7775');
+  ray.addColorStop(0.76, '#ffcb73ad');
+  ray.addColorStop(1, '#ffca7700');
+  const inner = c.createLinearGradient(0, 0, r, 0);
+  inner.addColorStop(0.38, '#ffca7700');
+  inner.addColorStop(0.49, '#ffca7777');
+  inner.addColorStop(0.8, '#ffca7700');
+  const tip = Math.min(6, Math.max(3, r * 0.037));
+  c.lineCap = c.lineJoin = 'round';
+  c.lineWidth = Math.max(1.25, tip * 0.35);
+  c.rotate(Math.PI / 16);
+  for (let k = 0; k < 16; k++) {
+    c.rotate(tau / 16);
+    const weight = clamp(charge - (k % 2));
+    c.strokeStyle = inner;
+    c.beginPath();
+    c.moveTo(r * 0.37, 0);
+    c.lineTo(r * 0.82, 0);
+    c.stroke();
+    if (!weight) continue;
+    c.save();
+    c.globalAlpha *= weight;
+    c.strokeStyle = ray;
+    c.beginPath();
+    c.moveTo(r * 0.35, 0);
+    c.lineTo(reach, 0);
+    c.stroke();
+    c.strokeStyle = '#ffcf83';
+    c.beginPath();
+    c.moveTo(r - tip, -tip * 0.68);
+    c.lineTo(r, 0);
+    c.lineTo(r - tip, tip * 0.68);
+    c.stroke();
+    c.restore();
+  }
+  c.restore();
+}
+
+function ionKey(c, w, y, size, text, color) {
+  c.save();
+  c.font = '600 ' + size + 'px "IBM Plex Sans",sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.strokeStyle = '#071425';
+  c.lineJoin = 'round';
+  c.lineWidth = 4;
+  c.strokeText(text, w / 2, y);
+  c.fillStyle = color;
+  c.fillText(text, w / 2, y);
+  c.restore();
+}
+
 export function drawIon(c, w, h, t, v, view = {}) {
   const { yaw = 0, pitch = 0, zoom = 1, panX = 0, panY = 0, sample = 0, focus } = view;
   const project = camera(yaw, pitch);
-  const r = Math.min(w * 0.3, h * 0.37) * zoom;
-  const cx = w / 2 + panX - w * 0.17 * zoom,
-    cy = h * 0.44 + panY;
+  const fs = Math.min(23, Math.max(15, Math.min(w / 25, h / 16)));
+  const space = Math.max(h - 5.5 * fs, h * 0.52);
+  const r = Math.min(w * 0.29, space * 0.37) * zoom;
+  const ox = w / 2 + panX + 0.06 * r,
+    oy = (h - fs * 2.1) / 2 + panY;
   const { points, markers } = measurements(sample);
   const recombine = v === 2;
   const q = ionCharge(t, v);
-  // Screening weakens the attraction to the nucleus when a second
-  // electron binds. Keep the same orientation and realization throughout.
+  // Integrate both impulse vectors on an exaggerated displacement scale.
+  // Keep projecting the escaped packets from the encounter point, even
+  // after the recoiling ion has moved on.
+  const events = lanes.slice(0, v ? 2 : 1).map(({ angle, gain, loss }, i) => {
+    const later = recombine ? !i : !!i;
+    return { angle, at: later ? second : first, ...(recombine ? gain : loss) };
+  });
+  function center(u) {
+    let x = ox,
+      y = oy;
+    for (const e of events) {
+      const dt = Math.max(0, u - e.at);
+      x += (r * dt * e.px) / 1800;
+      y += (r * dt * e.py) / 1800;
+    }
+    return { x, y };
+  }
+  const { x: cx, y: cy } = center(t);
   const contraction = recombine ? 1 - clamp((t - second) / 0.09) : clamp((t - first) / 0.09);
   const shell = r * (1 - 0.15 * contraction);
+  const field = events.reduce((n, e) => n + clamp((t - e.at) / 0.055), 0);
+  if (!focus) fieldLines(c, cx, cy, r, recombine ? 2 - field : field);
   if (q < 2) {
     const opacity = focus && focus !== 'electron' ? 0.09 : q ? 0.48 : 0.65;
     cloud(c, cx, cy, shell, project, points, q ? 2200 : 4000, opacity, true);
   } else glow(c, cx, cy, r, colors.alpha, '55');
-  // The first electron removed is the last to be captured. Its site
-  // corresponds to neutral helium. The other contracts with the cloud.
-  const sites = [markers[1], markers[0]].map((p, i) => {
-    const { x, y, z } = project(p);
-    const size = i ? shell : r;
-    return { x: cx + x * size, y: cy + y * size, z: z * size, r: r * 0.13, kind: 'electron' };
-  });
+  const offsets = [markers[1], markers[0]].map(project);
+  function site(i, x, y, scale) {
+    const p = offsets[i];
+    return { x: x + p.x * scale, y: y + p.y * scale, z: p.z * scale, r: r * 0.13, kind: 'electron' };
+  }
+  const sites = [site(0, cx, cy, r), site(1, cx, cy, shell)];
   const bodies = cluster(c, cx, cy, r * 0.215, project, focus, sites.slice(q));
   c.save();
   if (focus && focus !== 'electron') c.globalAlpha *= 0.24;
-  const phase = t * tau * 5;
-  for (let i = 0; i < (v === 0 ? 1 : 2); i++) {
-    const site = sites[i];
-    const later = recombine ? !i : !!i;
-    const dt = t - (later ? second : first);
+  for (const [i, e] of events.entries()) {
+    const dt = t - e.at;
     const incoming = dt < 0;
-    const span = incoming ? (later ? second - first : first) : v === 0 ? 0.46 : 0.32;
-    const flash = clamp(1 - Math.abs(dt) / 0.08);
+    const span = incoming
+      ? e.at === first
+        ? first
+        : second - handoff
+      : v === 0
+        ? 0.49
+        : e.at === first
+          ? handoff - first
+          : 0.26;
+    if (Math.abs(dt) > span) continue;
+    const origin = center(e.at);
+    const point = site(i, origin.x, origin.y, r * (i ? 0.85 : 1));
+    const flash = clamp(1 - Math.abs(dt) / 0.055);
     if (flash) {
       c.save();
       c.globalAlpha *= flash;
-      glow(c, site.x, site.y, r * 0.55, colors.gamma, 'e0');
-      glow(c, site.x, site.y, r * 0.18, '#ffffff', 'ff');
+      glow(c, point.x, point.y, r * 0.55, colors.gamma, 'e0');
+      glow(c, point.x, point.y, r * 0.18, '#ffffff', 'ff');
       c.restore();
     }
-    // Both ambient electrons are present before capture. The second
-    // incident photon only enters after the first electron has escaped.
-    if (later && t < first && !recombine) continue;
-    const electron = i < q;
-    const dx = cx + w * zoom * (electron ? 0.5 : 0.6) - site.x;
-    const dy = cy + r * (electron ? (i ? -0.65 : 0.63) : i ? -0.83 : 0.15) - site.y;
-    const angle = Math.atan2(dy, dx) + (incoming ? Math.PI : 0);
-    const distance = Math.hypot(dx, dy);
-    const length = Math.min(r * 0.84, distance * 0.68);
-    const u = clamp(Math.abs(dt) / span) * (incoming && !electron ? 1 - length / distance : 1);
-    const x = site.x + dx * u,
-      y = site.y + dy * u;
-    const glowColor = electron ? '#89c9ff' : '#88f7d5';
+    const electron = incoming === recombine;
+    const dx = electron ? 1 : -1;
+    const length = Math.min(w * 0.29, r * 1.13);
+    const edge = electron ? w - point.x : point.x;
+    // The electron packet is centered on its marker. The photon's tip
+    // leads its envelope. Let the whole packet cross the edge of the view.
+    const inset = electron ? length * 0.5 : length;
+    const distance = Math.max(length * 0.3, edge + (incoming ? -inset : inset) * 1.07);
+    const d = (distance * Math.abs(dt)) / span;
+    const x = point.x + dx * d;
+    const y = point.y + (electron ? Math.tan(e.angle) * d : 0);
+    const angle = (electron ? e.angle : Math.PI) + (incoming ? Math.PI : 0);
+    const size = incoming ? length : Math.min(length, d * (electron ? 1.9 : 1));
+    const phase = dt * tau * (electron ? 8 : 12);
     c.save();
-    const beam = c.createLinearGradient(site.x, site.y, site.x + dx, site.y + dy);
-    beam.addColorStop(0, glowColor + '10');
-    beam.addColorStop(1, glowColor + 'ac');
-    c.lineWidth = Math.max(1, r * 0.009);
-    c.strokeStyle = beam;
-    c.beginPath();
-    c.moveTo(x, y);
-    c.lineTo(site.x + (incoming ? dx : 0), site.y + (incoming ? dy : 0));
-    c.stroke();
-    c.restore();
+    if (incoming && e.at === second) c.globalAlpha *= clamp((span + dt) / 0.025);
     if (electron) {
-      matterWave(c, x, y, angle, length, colors.electron, phase);
-      bead(c, x, y, Math.max(6, r * 0.09), colors.electron, -1);
-      bodies.push({ x, y, r: r * 0.23, kind: 'electron', free: true });
+      matterWave(c, x, y, angle, size, colors.electron, phase, ((size / length) * 5) / e.electronNm);
+      const radius = Math.max(6, r * 0.09);
+      bead(c, x, y, radius, colors.electron, -1);
+      if (x - radius < w) bodies.push({ x, y, r: radius, kind: 'electron', free: true });
     } else {
-      const size = incoming ? length : Math.min(length, u * distance);
-      const cycles = (i ? 5 : 2.5) * (size / length);
-      photonPacket(c, x, y, angle, size, colors.gamma, cycles, phase);
+      photonPacket(c, x, y, angle, size, colors.gamma, ((size / length) * 137) / e.photonNm, phase);
     }
+    c.restore();
   }
   c.restore();
-  if (!focus) reaction(c, w, h, t, v);
+  if (!focus) {
+    ionKey(c, w, Math.max(fs, oy - space * 0.5 - fs * 0.55), fs, ionLight(t, v), '#88f7d5');
+    ionKey(
+      c,
+      w,
+      h - fs * 3,
+      fs,
+      ['Neutral · field screened', '+e · outward field', '+2e · twice the field'][q],
+      q ? '#ffd283' : '#b2c7df',
+    );
+    reaction(c, w, h, t, v);
+  }
   return bodies;
 }
 
