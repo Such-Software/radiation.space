@@ -1,5 +1,6 @@
 import { bead, matterWave, particleColors } from '../material.js';
 import { alphaLines } from './alpha-lines.js';
+import { packetLabel } from './readout.js';
 import { drawDrop } from './drop.js';
 import { isotopes, transitions } from './nuclides.js';
 import { packing } from './nucleus.js';
@@ -85,7 +86,7 @@ function diagram(paint) {
       c.fillStyle = color;
       c.fillText(text, x, y);
     }
-    paint({ c, w, h, s, label }, t, v);
+    paint({ c, w, h, s, size, label }, t, v);
     c.restore();
   };
 }
@@ -246,7 +247,7 @@ function extraction(t, z) {
     Math.max(0, time - stripFirst) ** 2 + (z === 2 ? Math.max(0, time - stripLast) ** 2 : 0);
   return clamp(travel(t) / travel(extracted));
 }
-const accelerator = diagram(({ c, w, h, s, label }, t, v) => {
+const accelerator = diagram(({ c, w, h, s, size, label }, t, v) => {
   const y = h * 0.5;
   if (v === 0) {
     const x = 0.42 * w;
@@ -344,7 +345,17 @@ const accelerator = diagram(({ c, w, h, s, label }, t, v) => {
       }
     }
     label('1 MV potential drop', w * 0.5, h * 0.1, mint);
-    label('Proton   ·   ' + beamReading(t).kinetic.toFixed(2) + ' MeV', w * 0.5, h * 0.9, coral);
+    const [px, py] = point(progress);
+    packetLabel(
+      c,
+      w,
+      px,
+      h * 0.89,
+      ['Proton  ·  ' + beamReading(t).kinetic.toFixed(2) + ' MeV'],
+      coral,
+      size,
+      [px, py, 8 * s],
+    );
   }
   for (const [extent, color, thickness] of [
     [1, pearl + '70', 1],
@@ -430,7 +441,7 @@ function hydrogenImpact() {
 }
 export const impact = hydrogenImpact();
 const collision = 0.46;
-const stopping = diagram(({ c, w, h, s, label }, t, v) => {
+const stopping = diagram(({ c, w, h, s, size, label }, t, v) => {
   const x0 = w * 0.07,
     x = x0 + w * 0.86 * collision;
   if (v === 0) {
@@ -460,13 +471,26 @@ const stopping = diagram(({ c, w, h, s, label }, t, v) => {
       const length = Math.min(48 * s, 2 * distance + 18 * s);
       matterWave(c, ex, ey, impact.angle, length, particleColors.electron, q * tau * 3, length / (19 * s));
     } else bead(c, ex, ey, 7 * s, particleColors.electron, -1);
-    label(
-      hit ? 'Proton loses ' + impact.loss + ' eV' : 'Proton  ' + impact.incoming / 1000 + ' keV',
+    packetLabel(
+      c,
+      w,
       w * 0.26,
       h * 0.1,
+      [hit ? 'Proton loses ' + impact.loss + ' eV' : 'Proton  ' + impact.incoming / 1000 + ' keV'],
       coral,
+      size,
+      hit ? null : [end, y, 11 * s],
     );
-    label(hit ? 'e⁻  ' + impact.electron.toFixed(1) + ' eV' : 'Bound e⁻', w * 0.76, h * 0.1, blue);
+    packetLabel(
+      c,
+      w,
+      w * 0.76,
+      h * 0.1,
+      [hit ? 'e⁻  ' + impact.electron.toFixed(1) + ' eV' : 'Bound e⁻'],
+      blue,
+      size,
+      hit ? [ex, ey, 8 * s] : null,
+    );
     label(
       hit ? 'Ionization ' + impact.binding.toFixed(1) + ' eV  ·  H⁺ recoils' : 'Hydrogen atom',
       w * 0.5,

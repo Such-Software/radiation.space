@@ -3,6 +3,7 @@ import { bead, matterWave, particleColors, photonPacket } from '../material.js';
 import { photonField, fieldReading, hcEVnm } from './photon-field.js';
 import { sodium, tunePosition, photoemission, emissionReading } from './sodium.js';
 import { photonSources } from '../photon.js';
+import { packetLabel } from './readout.js';
 import { electronPc, energyBudget, hydrogenEV, scattering, withBudget, describeBudget } from './energy.js';
 
 const mint = '#88f7d5',
@@ -140,6 +141,7 @@ function figure(paint) {
         (cycles * len) / span,
         t * tau * cycles,
       );
+      return [p[0] - 0.4 * len * Math.cos(angle), p[1] - 0.4 * len * Math.sin(angle), len * 0.08];
     }
     paint({ c, w, h, s, fs, label, line, disk, glow, sphere, nucleus, ray, charge, free, photon }, t, v);
     c.restore();
@@ -202,7 +204,7 @@ const fingerprint = figure(({ c, w, h, label, line, glow }, t) => {
     );
 });
 
-const vibration = figure(({ w, h, s, label, line, sphere, glow, photon }, t, v) => {
+const vibration = figure(({ c, w, h, s, fs, label, line, sphere, glow, photon }, t, v) => {
   const f = clamp((t - 0.27) / 0.73),
     x = w * 0.5,
     y = h * 0.51,
@@ -226,7 +228,7 @@ const vibration = figure(({ w, h, s, label, line, sphere, glow, photon }, t, v) 
       line(arc, white + '90', 1.5);
     }
   }
-  if (!f) photon([0.08 * w, 0.1 * h], [x, y], 0.22 + (0.78 * t) / 0.27, gold, cycles);
+  const incident = !f && photon([0.08 * w, 0.17 * h], [x, y], 0.22 + (0.78 * t) / 0.27, gold, cycles);
   glow([x, y], d * 1.3, gold, f ? 0.26 + 0.65 * Math.exp(-f * 15) : 0.08);
   for (const side of [-1, 1]) {
     const oxygen = [x + side * d + dx, y + dy];
@@ -241,7 +243,7 @@ const vibration = figure(({ w, h, s, label, line, sphere, glow, photon }, t, v) 
   }
   sphere(carbon, r * 0.91, blue);
   label('C', ...carbon);
-  label(v ? '4.26 µm  ·  2,349 cm⁻¹' : '15 µm  ·  667 cm⁻¹', x, 0.1 * h, gold);
+  packetLabel(c, w, x, 0.1 * h, [v ? '4.26 µm  ·  2,349 cm⁻¹' : '15 µm  ·  667 cm⁻¹'], gold, fs, incident);
   // A trace of one bond length or the bending displacement, paused at the playhead.
   const trace = Array.from({ length: 151 }, (_, i) => [
     w * (0.15 + (0.7 * i) / 150),
@@ -294,8 +296,24 @@ const levels = figure(({ c, w, h, fs, label, line, glow, charge, free, photon },
   label('λ ≈ ' + (hcEVnm / energy).toFixed(1) + ' nm', w * 0.5, h * 0.075, violet);
   // All three reach the atom at the same instant. The 4 eV photon keeps going.
   const fraction = 0.12 + (0.88 * t) / 0.38;
-  photon([0.08 * w, y(0)], start, v === 2 ? fraction : clamp(fraction), violet, energy / 2.75, v === 2);
-  label(energy + ' eV', 0.2 * w, y(0) - 0.105 * h, violet);
+  const wave = photon(
+    [0.08 * w, y(0)],
+    start,
+    v === 2 ? fraction : clamp(fraction),
+    violet,
+    energy / 2.75,
+    v === 2,
+  );
+  packetLabel(
+    c,
+    w,
+    w * 0.2,
+    y(0) - Math.max(0.14 * h, 2.1 * fs),
+    [energy + ' eV'],
+    violet,
+    fs,
+    wave && wave[0] < w ? wave : null,
+  );
   if (v === 2 || !f) return charge(start);
   // The arrow records a jump between states. Do not draw a bound electron in between.
   const top = y(energy),
@@ -324,74 +342,92 @@ const levels = figure(({ c, w, h, fs, label, line, glow, charge, free, photon },
   }
 });
 
-const origin = figure(({ w, h, s, label, line, disk, nucleus, glow, charge, free, photon, ray }, t, v) => {
-  const r = Math.min(0.254 * w, 0.33 * h),
-    after = clamp((t - 0.32) / 0.68),
-    source = [0.335 * w + (v === 0 ? 0.32 * r : 0), 0.515 * h - [0.24, 0.52, 0][v] * r],
-    photonEnd = [0.906 * w, 0.28 * h],
-    electronEnd = [0.66 * w, 0.68 * h],
-    energy = v === 0 ? 6.4 : 14.4;
-  // Recoil balances the outgoing photon and, for braking, the electron's
-  // change in momentum. Enlarge the displacement and keep the vertex fixed.
-  const [px, py] = along(photonEnd[0] - source[0], photonEnd[1] - source[1], energy);
-  const [ex, ey] = along(electronEnd[0] - source[0], electronEnd[1] - source[1], electronP(30 - energy));
-  const [dx, dy] = along(v === 1 ? electronP(30) - ex - px : -px, v === 1 ? -ey - py : -py, r * 0.09 * after);
-  const x = 0.335 * w + dx,
-    y = 0.515 * h + dy,
-    center = [x, y],
-    inner = [x + r * 0.32, y - r * 0.24],
-    outer = [x + r * 0.56, y - r * 0.42];
-  if (v !== 1) {
-    glow(center, r * 1.55, blue, 0.2);
-    for (const radius of [r, r * 0.7, r * 0.4]) {
-      disk(center, radius, blue + '0d');
-      disk(center, radius, blue + '55', true);
+const origin = figure(
+  ({ c, w, h, s, fs, label, line, disk, nucleus, glow, charge, free, photon, ray }, t, v) => {
+    const r = Math.min(0.254 * w, 0.33 * h),
+      after = clamp((t - 0.32) / 0.68),
+      source = [0.335 * w + (v === 0 ? 0.32 * r : 0), 0.515 * h - [0.24, 0.52, 0][v] * r],
+      photonEnd = [0.906 * w, 0.28 * h],
+      electronEnd = [0.66 * w, 0.68 * h],
+      energy = v === 0 ? 6.4 : 14.4;
+    // Recoil balances the outgoing photon and, for braking, the electron's
+    // change in momentum. Enlarge the displacement and keep the vertex fixed.
+    const [px, py] = along(photonEnd[0] - source[0], photonEnd[1] - source[1], energy);
+    const [ex, ey] = along(electronEnd[0] - source[0], electronEnd[1] - source[1], electronP(30 - energy));
+    const [dx, dy] = along(
+      v === 1 ? electronP(30) - ex - px : -px,
+      v === 1 ? -ey - py : -py,
+      r * 0.09 * after,
+    );
+    const x = 0.335 * w + dx,
+      y = 0.515 * h + dy,
+      center = [x, y],
+      inner = [x + r * 0.32, y - r * 0.24],
+      outer = [x + r * 0.56, y - r * 0.42];
+    if (v !== 1) {
+      glow(center, r * 1.55, blue, 0.2);
+      for (const radius of [r, r * 0.7, r * 0.4]) {
+        disk(center, radius, blue + '0d');
+        disk(center, radius, blue + '55', true);
+      }
+      for (const [i, a] of [
+        [1, 2.25],
+        [1, 3.85],
+        [0.7, 1.1],
+        [0.7, 2.86],
+        [0.4, 1.8],
+      ]) {
+        const point = [x + i * r * Math.cos(a), y + i * r * Math.sin(a)];
+        glow(point, 15 * s, blue);
+        disk(point, 3.5 * s, blue);
+      }
     }
-    for (const [i, a] of [
-      [1, 2.25],
-      [1, 3.85],
-      [0.7, 1.1],
-      [0.7, 2.86],
-      [0.4, 1.8],
-    ]) {
-      const point = [x + i * r * Math.cos(a), y + i * r * Math.sin(a)];
-      glow(point, 15 * s, blue);
-      disk(point, 3.5 * s, blue);
+    let movingElectron;
+    if (v === 0) {
+      // The Fe Kα line comes from a 2p → 1s transition.
+      line([outer, inner], blue + 'bb', 2);
+      disk(after ? outer : inner, Math.max(8, 10 * s), gold, true);
+      glow(after ? inner : outer, r * 0.44, blue, 0.55);
+      charge(after ? inner : outer);
+    } else if (v === 1) {
+      const a = [0.054 * w, source[1]];
+      const p = after ? between(source, electronEnd, after) : between(a, source, 0.13 + (0.87 * t) / 0.32);
+      ray(a, after ? source : p, blue);
+      if (after) ray(source, p, blue);
+      free(after ? source : a, p, blue, (4 * electronP(after ? 30 - energy : 30)) / electronP(30));
+      movingElectron = [...p, Math.max(6, 8 * s)];
+    } else {
+      glow(center, r * 1.3, gold, after ? 0.15 : 0.74 + 0.2 * Math.cos(2 * t * tau));
     }
-  }
-  if (v === 0) {
-    // The Fe Kα line comes from a 2p → 1s transition.
-    line([outer, inner], blue + 'bb', 2);
-    disk(after ? outer : inner, Math.max(8, 10 * s), gold, true);
-    glow(after ? inner : outer, r * 0.44, blue, 0.55);
-    charge(after ? inner : outer);
-  } else if (v === 1) {
-    const a = [0.054 * w, source[1]];
-    const p = after ? between(source, electronEnd, after) : between(a, source, 0.13 + (0.87 * t) / 0.32);
-    ray(a, after ? source : p, blue);
-    if (after) ray(source, p, blue);
-    free(after ? source : a, p, blue, (4 * electronP(after ? 30 - energy : 30)) / electronP(30));
-  } else {
-    glow(center, r * 1.3, gold, after ? 0.15 : 0.74 + 0.2 * Math.cos(2 * t * tau));
-  }
-  nucleus(center, r * (v === 2 ? 0.35 : v === 1 ? 0.31 : 0.24), 57, 26);
-  if (after) {
-    glow(source, 0.29 * h, mint, 0.85 * Math.exp(-7 * after));
-    photon(source, photonEnd, after, mint, energy * 0.375, true);
-  }
-  label(
-    ['Fe  ·  2p → 1s', 'Bremsstrahlung', after ? '⁵⁷Fe' : 'Excited ⁵⁷Fe'][v],
-    x,
-    0.916 * h,
-    v === 2 ? gold : blue,
-  );
-  label(v === 2 ? 'Gamma ray' : v === 0 ? 'Kα X-ray' : 'X-ray', 0.817 * w, 0.082 * h, mint);
-  label(energy.toFixed(v === 0 ? 2 : 1) + ' keV', 0.817 * w, 0.166 * h, white);
-  if (v === 1) {
-    label('30 keV', 0.16 * w, source[1] - 0.115 * h, blue);
-    if (after > 0.4) label((30 - energy).toFixed(1) + ' keV', 0.8 * w, 0.8 * h, blue);
-  }
-});
+    nucleus(center, r * (v === 2 ? 0.35 : v === 1 ? 0.31 : 0.24), 57, 26);
+    let emitted;
+    if (after) {
+      glow(source, 0.29 * h, mint, 0.85 * Math.exp(-7 * after));
+      emitted = photon(source, photonEnd, after, mint, energy * 0.375, true);
+    }
+    label(
+      ['Fe  ·  2p → 1s', 'Bremsstrahlung', after ? '⁵⁷Fe' : 'Excited ⁵⁷Fe'][v],
+      x,
+      0.916 * h,
+      v === 2 ? gold : blue,
+    );
+    packetLabel(
+      c,
+      w,
+      w * 0.8,
+      Math.max(0.106 * h, fs * 1.48),
+      [v === 2 ? 'Gamma ray' : v === 0 ? 'Kα X-ray' : 'X-ray', energy.toFixed(v === 0 ? 2 : 1) + ' keV'],
+      mint,
+      fs,
+      emitted,
+    );
+    if (v === 1) {
+      packetLabel(c, w, 0.16 * w, source[1] - 0.18 * h, ['30 keV'], blue, fs, !after && movingElectron);
+      if (after)
+        packetLabel(c, w, 0.8 * w, 0.86 * h, [(30 - energy).toFixed(1) + ' keV'], blue, fs, movingElectron);
+    }
+  },
+);
 
 const photoAngle = 34;
 const pairBudget = energyBudget('interactions', 2);
@@ -399,7 +435,7 @@ const eachRest = (pairBudget.portions[0][1] / 2).toFixed(0) + ' keV';
 const pairKinetic = pairBudget.portions[1][1].toFixed(0) + ' keV';
 const pairReading = 'Rest energy E₀ = mc². Each particle has ' + eachRest + ' of rest energy. ';
 const interactions = figure(
-  ({ w, h, s, fs, label, line, disk, nucleus, glow, charge, free, photon, ray }, t, v) => {
+  ({ c, w, h, s, fs, label, line, disk, nucleus, glow, charge, free, photon, ray }, t, v) => {
     const { incoming, portions } = energyBudget('interactions', v);
     // In this symmetric pair example the two charges share the kinetic
     // energy equally to display precision. Recoil energies are unresolved.
@@ -428,10 +464,10 @@ const interactions = figure(
       nucleus(center, 0.094 * h, 28, 14);
     }
     if (v !== 2 && !f) charge(p);
-    photon([0.064 * w, p[1]], p, 0.14 + 0.86 * clamp(t / 0.37));
+    const incident = photon([0.064 * w, p[1]], p, 0.14 + 0.86 * clamp(t / 0.37));
     if (v === 2)
       label(f ? 'E₀ = mc² ≈ ' + eachRest + ' each' : 'Rest energy  ·  E₀ = mc²', w / 2, 0.078 * h, violet);
-    label(v === 2 ? '2,000 keV' : '2 MeV', 0.176 * w, 0.38 * h, mint);
+    packetLabel(c, w, 0.176 * w, 0.29 * h, [v === 2 ? '2,000 keV' : '2 MeV'], mint, fs, incident);
     label(v === 1 ? 'Free electron' : 'Silicon-28', 0.225 * w, 0.88 * h, white);
     if (v !== 1 && f > 0.25) {
       const x = center[0] + (v === 0 ? 0.17 * h : 0),
@@ -450,14 +486,19 @@ const interactions = figure(
     function out(angle, color, name) {
       const a = (tau * angle) / 360;
       const target = [p[0] + Math.cos(a) * length, p[1] - Math.sin(a) * length];
-      if (color === mint) photon(p, target, f, mint, (4 * scattering.photonKeV) / incoming, true);
+      let packet;
+      if (color === mint) packet = photon(p, target, f, mint, (4 * scattering.photonKeV) / incoming, true);
       else {
         const b = between(p, target, f);
         ray(p, b, color);
         free(p, b, color, (5 * momentum) / electronP(incoming));
+        packet = [...b, Math.max(6, 8 * s)];
       }
-      if (w > 1.5 * h) label(name, 0.86 * w, target[1], color);
-      else label(name, target[0], target[1] - Math.sign(angle) * Math.max(fs, 0.09 * h), color);
+      const wide = w > 1.5 * h;
+      // Leave the pair's mass equation and the scattering angle unobstructed.
+      const x = wide && color !== mint ? 0.86 * w : target[0];
+      const y = angle < 0 ? h * 0.835 : v === 2 ? Math.max(0.16 * h, 0.078 * h + fs * 1.68) : h * 0.106;
+      packetLabel(c, w, x, y, [name], color, fs, packet);
     }
     if (v === 0) {
       disk([center[0], center[1] - 0.14 * h], 10 * s, gold, true);

@@ -1,5 +1,6 @@
 import { lightProperties, hcEVnm } from './photon-field.js';
 import { electronWavelengthNm } from './energy.js';
+import { packetLabel } from './readout.js';
 import { matterWave, photonPacket, particleColors, bead } from '../material.js';
 
 // Orthographic view of an ideal, unreconstructed Na (001) face with the
@@ -171,6 +172,7 @@ export function sodium(c, w, h, t, v, view = {}) {
   // illustrate a single-photon process, with no implied scale or quantum yield.
   const impact = 0.45;
   const count = model.photons;
+  let incident, emitted;
   for (let i = 0; i < count; i++) {
     const offset = i - (count - 1) / 2;
     const target = project({ x: offset * ca, y: 1.36, z: offset * sa });
@@ -194,6 +196,7 @@ export function sodium(c, w, h, t, v, view = {}) {
       photonPacket(c, head.x, head.y, Math.atan2(dy, dx), len * f, light, (2640 / model.nm) * f, f * tau * 2);
       glow(head, unit * 0.8, light, 0.65);
       glow(head, unit * 0.22, white, 0.94);
+      incident = [head.x - dx * f * 0.45, head.y - dy * f * 0.45, len * f * 0.08];
     }
     if (progress >= arrival) {
       glow(target, unit * 2, light, flash * 0.85);
@@ -214,31 +217,47 @@ export function sodium(c, w, h, t, v, view = {}) {
           k * tau * 3,
           span / (0.22 * model.minimumWavelengthNm),
         );
-        bead(c, electron.x, electron.y, Math.min(0.3 * unit, fs * 0.65), particleColors.electron, -1);
+        const radius = Math.min(0.3 * unit, fs * 0.65);
+        bead(c, electron.x, electron.y, radius, particleColors.electron, -1);
+        emitted = [electron.x, electron.y, radius];
       }
     }
   }
-  label(model.nm + ' nm · ' + Math.round(model.frequencyHz / 1e12) + ' THz', pad, pad, light);
   const near = Math.abs(model.energyEV - workEV) < 0.015;
   const amount = (energy) => energy.toFixed(near ? 3 : 2) + ' eV';
-  label(amount(model.energyEV) + (v === 1 ? ' each' : ''), pad, pad + 1.3 * fs, white);
-  label(
-    emits ? 'e⁻ λ ≥ ' + Number(model.minimumWavelengthNm.toPrecision(3)) + ' nm' : 'No emission',
-    w - pad,
-    pad,
-    emits ? mint : white,
-    'right',
+  const type = Math.min(fs, Math.max(14, w / 23));
+  const row = type * 1.55;
+  const inView = (p) =>
+    p && p[0] > 0 && p[0] < w && p[1] > row + 1.5 * type && p[1] < h - pad - 1.5 * fs ? p : null;
+  packetLabel(
+    c,
+    w,
+    w * 0.247,
+    row,
+    [
+      model.nm + ' nm · ' + Math.round(model.frequencyHz / 1e12) + ' THz',
+      amount(model.energyEV) + (v === 1 ? ' each' : ' per photon'),
+    ],
+    light,
+    type,
+    inView(incident),
   );
-  label(
-    emits
-      ? model.maximumKineticEV < 0.001
-        ? '< 0.001 eV'
-        : '≤ ' + amount(model.maximumKineticEV)
-      : amount(model.workEV - model.energyEV) + ' short',
-    w - pad,
-    pad + 1.3 * fs,
-    emits ? white : gold,
-    'right',
+  packetLabel(
+    c,
+    w,
+    w * 0.753,
+    row,
+    [
+      emits ? 'e⁻ λ ≥ ' + Number(model.minimumWavelengthNm.toPrecision(3)) + ' nm' : 'No emission',
+      emits
+        ? model.maximumKineticEV < 0.001
+          ? 'KE < 0.001 eV'
+          : 'KE ≤ ' + amount(model.maximumKineticEV)
+        : amount(model.workEV - model.energyEV) + ' short',
+    ],
+    emits ? mint : gold,
+    type,
+    inView(emitted),
   );
   // Use the very same scale as the wavelength slider. The work function
   // fixes λ₀=hc/φ, independently of the incoming photon flux.

@@ -1,6 +1,7 @@
 import { atomDuration, atomStage } from './timeline.js';
 import { solarSurface, earthDisk, lightSeconds } from './radiation.js';
 import { hcEVnm, hEV } from './photon-field.js';
+import { highlightReadout, leader, pointTo, packetLabel } from './readout.js';
 import { energyBudget, electronPc, heliumBinding, heliumTransfer } from './energy.js';
 import { bead, matterWave, photonPacket, particleColors } from '../material.js';
 import { drawAtom, drawIon, ionCharge, ionEquation, ionReading, cloudCount, heliumTarget } from './helium.js';
@@ -53,7 +54,7 @@ export const matter = [
     id: 'ion',
     title: 'Helium ions',
     short: 'Ions',
-    body: 'Electrons (e⁻) carry negative charge.',
+    body: 'Electrons (e⁻) are negative.',
     duration: 21000,
     detail:
       'Ionization removes electrons. As an alpha particle slows in matter, it can pick up electrons from its surroundings. Here each captured electron releases energy as a photon (γ).',
@@ -363,9 +364,12 @@ function drawIonization(c, w, height, t, v) {
 
   // Keep the photon values visible even after absorption. Wavelength
   // and frequency refer to the incoming light in vacuum.
-  const header = Math.max(fs * 4.55, h * 0.18);
+  const header = Math.max(fs * 4.78, h * 0.18);
   const bottom = h - Math.max(fs * 4.05, h * 0.168);
-  text('E = hν = hc/λ', w / 2, header * 0.24, white, fs * 1.22);
+  const tint = v === 2 ? '#c6adff' : mint;
+  const panelBottom = header * 0.99;
+  text('E = hν = hc/λ', w / 2, header * 0.195, white, fs * 1.22);
+  if (!event) highlightReadout(c, w / 2, header * 0.69, w - 4, header * 0.6, tint);
   const values = [
     ['Photon energy', 'E  ' + incoming + ' eV'],
     ['Frequency', 'ν  ' + frequency],
@@ -373,8 +377,8 @@ function drawIonization(c, w, height, t, v) {
   ];
   for (const [index, [name, value]] of values.entries()) {
     const x = (w * (index + 0.5)) / 3;
-    text(name, x, header * 0.59, dim, small);
-    text(value, x, header * 0.85, mint);
+    text(name, x, header * 0.565, dim, small);
+    text(value, x, header * 0.815, event ? dim : tint);
   }
   const room = bottom - header;
   const r = Math.min(w * 0.24, room * 0.455);
@@ -414,7 +418,8 @@ function drawIonization(c, w, height, t, v) {
       text('Violet light', w * 0.805, y + fs, color, small);
       c.restore();
     }
-    if (cycles > 1.8 && wavelength > 10) {
+    const linkX = head - length / 2;
+    if (cycles > 1.8 && wavelength > 10 && room > 9.5 * fs) {
       const left = head - (length + wavelength) / 2;
       const right = left + wavelength;
       const top = b - length * 0.105 - small * 0.64;
@@ -425,6 +430,9 @@ function drawIonization(c, w, height, t, v) {
         [right, top + small * 0.35],
       ]);
       text('λ', (left + right) / 2, top - small * 0.65, mint, small);
+      leader(c, w / 6, panelBottom, left, top, tint, fs);
+    } else {
+      leader(c, v === 2 ? linkX : w / 6, panelBottom, linkX, b - length * 0.09 - fs * 0.38, tint, fs);
     }
   } else {
     const end = a + d * Math.cos(thresholdAngle),
@@ -452,9 +460,13 @@ function drawIonization(c, w, height, t, v) {
     const ex = w * 0.805;
     c.save();
     c.globalAlpha = clamp((t - thresholdHit) / 0.08);
+    const box = 3.72 * fs;
+    const mid = y + fs * 1.18;
+    highlightReadout(c, ex, mid, Math.min(0.37 * w, 8.7 * fs), box, blue);
+    pointTo(c, ex, mid - box / 2, [end, ey, Math.max(7, r * 0.09)], blue, fs);
     text('Electron', ex, y, dim, small);
-    text('KE  ' + event.kinetic.toFixed(1) + ' eV', ex, y + fs * 1.18, blue);
-    text('λ  ' + electronNmLabel(event.electronNm), ex, y + fs * 2.36, blue);
+    text('λ = ' + electronNmLabel(event.electronNm), ex, y + fs * 1.18, blue);
+    text('KE = ' + event.kinetic.toFixed(1) + ' eV', ex, y + fs * 2.36, blue);
     c.restore();
   }
 
@@ -699,6 +711,7 @@ function drawAcceleration(c, w, h, t, v) {
 }
 
 function drawXray(c, w, h, t) {
+  const fs = Math.min(24, Math.max(15, Math.min(w / 30, h / 16)));
   const x = w * 0.5,
     y = h * 0.45,
     s = Math.min(w / 320, h / 255);
@@ -734,19 +747,24 @@ function drawXray(c, w, h, t) {
       [a, b],
     ]);
     if (length > 0) photon(c, a, b, length, (5 * length) / (s * 68), Math.atan2(b - y, a - x), f * tau * 4);
-    label(c, w, h, '6 keV X-ray', w * 0.84, h * 0.1, mint);
+    packetLabel(c, w, w * 0.81, h * 0.1, ['6 keV X-ray'], mint, fs, [
+      a - length * 0.36,
+      b + length * 0.14,
+      length * 0.08,
+    ]);
   }
   glow(c, ...end, 35 * s, blue);
   particle(c, ...end, 10 * s, blue);
   label(c, w, h, 'Bremsstrahlung', w * 0.31, h * 0.1, ivory);
-  label(
+  packetLabel(
     c,
     w,
-    h,
-    u < 0 ? '20 keV e⁻' : '≈14 keV e⁻',
     u < 0 ? w * 0.2 : w * 0.81,
-    u < 0 ? h * 0.29 : h * 0.88,
+    u < 0 ? h * 0.29 : h * 0.9,
+    [u < 0 ? '20 keV e⁻' : '≈14 keV e⁻'],
     blue,
+    fs,
+    [...end, 10 * s],
   );
   label(c, w, h, 'Ion', x, h * 0.8, coral);
 }

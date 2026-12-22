@@ -49,6 +49,25 @@ test('ion cues introduce the dipole while the charges separate, then explain the
   assert.doesNotMatch(lesson.caption.join(' '), /dipole/);
 });
 
+test('the active packet and electron wavelength follow both transfers when scrubbing either direction', () => {
+  for (const [variant, at, name, light, electron] of [
+    [0, 0.094, 'Incoming photon', '49.6', '1.91'],
+    [0, 0.527, 'Outgoing electron', '49.6', '1.91'],
+    [1, 0.532, 'Incoming photon', '22.5', '1.61'],
+    [1, 0.76, 'Outgoing electron', '22.5', '1.61'],
+    [2, 0.39, 'Outgoing photon', '22.5', '1.61'],
+    [2, 0.12, 'Incoming electron', '22.5', '1.61'],
+    [2, 0.75, 'Outgoing photon', '49.6', '1.91'],
+    [2, 0.55, 'Incoming electron', '49.6', '1.91'],
+  ]) {
+    const reading = ionReading(at, variant);
+    assert.ok(reading.startsWith(name), reading);
+    assert.ok(reading.includes(light + ' nm'), reading);
+    assert.ok(reading.includes('electron wavelength ' + electron + ' nm'), reading);
+    assert.doesNotMatch(ionReading(1, variant), /Incoming|Outgoing/);
+  }
+});
+
 test('threshold comparisons retain the incident light while resolving the electron wave separately', () => {
   const lesson = matter.find((item) => item.id === 'ionization');
   for (const [v, photon, electron] of [

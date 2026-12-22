@@ -161,6 +161,21 @@ try {
         assert.match(await slider.getAttribute('aria-valuetext'), /24.8 nm/);
         await slider.press('End');
         assert.match(await slider.getAttribute('aria-valuetext'), /0.243 nm/);
+        const side = p.locator('#sideRun');
+        const hasSidebar = width > 740 && height > 560;
+        assert.equal(await side.isVisible(), hasSidebar);
+        if (hasSidebar) {
+          assert.equal(await side.innerText(), 'Replay');
+          await side.click();
+          assert.equal(await p.innerText('#run'), 'Pause');
+          await p.click('#run');
+          assert.equal(await side.innerText(), 'Play');
+          await p.click('#run');
+          assert.equal(await side.innerText(), 'Pause');
+          await side.click();
+          assert.equal(await p.innerText('#run'), 'Play');
+          await slider.press('End');
+        }
       }
       if (l.id === 'silicon') {
         const slider = p.locator('#time');

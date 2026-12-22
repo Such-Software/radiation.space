@@ -1,3 +1,4 @@
+import { highlightReadout, leader } from './readout.js';
 import { packing } from './nucleus.js';
 import { heliumTransfer } from './energy.js';
 import { densityLength, drawIonField } from './ion-field.js';
@@ -445,46 +446,83 @@ function energyRows(t, v) {
   return indices.map((i) => lanes[i][capture ? 'gain' : 'loss']);
 }
 
-export function ionReading(t, v) {
-  const rows = energyRows(t, v).map(
-    ({ binding, kinetic }) =>
-      binding.toFixed(1) + ' eV binding, ' + kinetic.toFixed(1) + ' eV electron kinetic energy',
-  );
-  return ionLight(t, v) + '. ' + rows.join('. Then ') + '. ' + fieldLabel(t, v);
+function electronNm(row) {
+  return row.electronNm.toPrecision(3) + ' nm';
 }
 
-function energyDiagram(c, w, y, size, t, v) {
+export function ionReading(t, v) {
+  const rows = energyRows(t, v).map(
+    (row) =>
+      row.binding.toFixed(1) +
+      ' eV binding, ' +
+      row.kinetic.toFixed(1) +
+      ' eV electron kinetic energy, electron wavelength ' +
+      electronNm(row),
+  );
+  const { electron, incoming, progress } = encounter(t, v);
+  const active =
+    progress < (electron ? edge : 1)
+      ? (incoming ? 'Incoming ' : 'Outgoing ') + (electron ? 'electron. ' : 'photon. ')
+      : '';
+  return active + ionLight(t, v) + '. ' + rows.join('. Then ') + '. ' + fieldLabel(t, v);
+}
+
+// Read the same balance in both directions. Light stays at the left
+// (where the photon enters or leaves), the free electron at the right.
+function energyDiagram(c, w, y, size, t, v, target) {
   const rows = energyRows(t, v);
-  const span = Math.min(w - 8, size * 28.5);
-  const labelSize = Math.max(14, size * 0.84);
-  const compact = span / 3 < labelSize * 11;
-  const nm = rows.length === 1 ? rows[0].photonNm.toFixed(1) + ' nm' : '';
-  const labels = [
-    nm ? (compact ? 'EUV ' : 'Extreme UV · ') + nm : 'EUV photon',
-    compact ? 'Binding' : 'Binding energy',
-    compact ? 'e⁻ KE' : 'e⁻ kinetic energy',
-  ];
-  const colors = ['#88f7d5', '#ffcf86', '#90ccff'];
-  const order = v === 2 ? [1, 2, 0] : [0, 1, 2];
+  const span = Math.min(w - 4, size * 32);
+  const small = Math.max(14, size * 0.84);
+  const compact = span < small * 29;
+  const stacked = rows.length > 1 && compact;
+  const tones = ['#88f7d5', '#ffcf86', '#90ccff'];
+  const labels = compact
+    ? ['EUV photon', 'Binding', 'Electron']
+    : ['Extreme UV photon', 'Binding energy', 'e⁻ kinetic energy'];
+  const center = (i) => w / 2 + (i - 1) * span * 0.33;
+  const side = span * 0.336;
+  const line = stacked ? small * 1.08 : size * 1.16;
+  const top = y + (stacked ? small * 0.65 : size * 0.86);
+  const height = line * 2 + size * 1.63;
   c.save();
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  const x = (i) => w / 2 + ((i - 1) * span) / 3;
-  for (const [slot, key] of order.entries()) {
-    c.fillStyle = colors[key];
-    c.font = '500 ' + labelSize + 'px "IBM Plex Sans",sans-serif';
-    c.fillText(labels[key], x(slot), y);
-    for (const [j, row] of rows.entries()) {
-      const value = [row.photon.toFixed(0), row.binding.toFixed(1), row.kinetic.toFixed(1)][key];
-      const base = y + size * (1.22 + j * 1.23);
-      c.font = '600 ' + size + 'px "IBM Plex Sans",sans-serif';
-      c.fillStyle = colors[key];
-      c.fillText(value + ' eV', x(slot), base);
-      if (slot < 2) {
-        c.fillStyle = '#a1bdd6';
-        c.fillText((v === 2 ? slot === 0 : slot === 1) ? '+' : '≈', (x(slot) + x(slot + 1)) / 2, base);
-      }
+  function write(value, x, row, color, font = small) {
+    c.font = '600 ' + font + 'px "IBM Plex Sans",sans-serif';
+    c.fillStyle = color;
+    c.fillText(value, x, top + line * row);
+  }
+  if (target) {
+    const slot = target.electron ? 2 : 0;
+    const x = center(slot);
+    const mid = top + line;
+    highlightReadout(c, x, mid, side, height, tones[slot], target.opacity);
+    leader(c, x, mid + height / 2, target.x, target.y, tones[slot], size, target.opacity, target.bend);
+  }
+  for (const [i, label] of labels.entries()) write(label, center(i), 0, tones[i]);
+  for (const [j, row] of rows.entries()) {
+    const light = row.photon.toFixed(0) + ' eV';
+    const wavelength = row.photonNm.toFixed(1) + ' nm';
+    const kinetic = row.kinetic.toFixed(1) + ' eV';
+    const binding = row.binding.toFixed(1) + ' eV';
+    const index = rows.length === 1 ? transferIndex(t, v) : v === 2 ? 1 - j : j;
+    const ions = ['He', 'He⁺', 'He²⁺'];
+    const transition =
+      v === 2 ? ions[index + 1] + ' → ' + ions[index] : ions[index] + ' → ' + ions[index + 1];
+    const detail = rows.length === 1 || stacked;
+    const n = detail ? 2 * (j + 1) : j + 1;
+    if (detail) {
+      write('λ = ' + wavelength, center(0), n - 1, '#b0d9cf');
+      write(transition, center(1), n - 1, '#e3c89f');
+      write('λ = ' + electronNm(row), center(2), n - 1, '#bbd9f7');
     }
+    const values = detail
+      ? ['E = ' + light, binding, 'KE = ' + kinetic]
+      : [wavelength + ' · ' + light, binding, electronNm(row) + ' · ' + kinetic];
+    for (const [i, value] of values.entries())
+      write(value, center(i), n, tones[i], detail && !stacked ? size : small);
+    for (const [i, op] of ['≈', '+'].entries())
+      write(op, w / 2 + (2 * i - 1) * span * 0.14, n, '#c3d9ed', size);
   }
   c.restore();
 }
@@ -532,7 +570,7 @@ export function drawIon(c, w, h, t, v, view = {}) {
   const project = camera(yaw, pitch);
   const fs = Math.min(23, Math.max(15, Math.min(w / 25, h / 16)));
   const margin = Math.max(0, (h - w * 1.11) / 2);
-  const top = margin + fs * (v ? 3.92 : 2.75);
+  const top = margin + fs * 4.42;
   const bottom = h - margin - 3.68 * fs;
   const r = Math.max(1, Math.min(w * 0.285, (bottom - top) * 0.39)) * zoom;
   const ox = w / 2 + panX + 0.09 * r,
@@ -611,7 +649,8 @@ export function drawIon(c, w, h, t, v, view = {}) {
   } else glow(c, cx, cy, r, colors.alpha, '55');
   const sites = [site(0, cx, cy, r), site(1, cx, cy, shell)];
   const bodies = cluster(c, cx, cy, r * 0.215, project, focus, sites.slice(q));
-  if (progress < 1) {
+  let target;
+  if (progress < 1 || (incoming && !electron)) {
     c.save();
     if (focus && focus !== 'electron') c.globalAlpha *= 0.24;
     const flash = clamp(1 - Math.abs(dt) / 0.04);
@@ -631,13 +670,36 @@ export function drawIon(c, w, h, t, v, view = {}) {
       const radius = Math.max(6, r * 0.09);
       bead(c, x, y, radius, colors.electron, -1);
       if (x - radius < w) bodies.push({ x, y, r: radius, kind: 'electron', free: true });
+      if (x >= 0 && x <= w)
+        target = {
+          electron,
+          x,
+          y: y - radius - fs * 0.42,
+          opacity: clamp(Math.min(x, w - x) / fs) * c.globalAlpha,
+        };
     } else {
       photonPacket(c, x, y, angle, size, colors.gamma, ((size / length) * 137) / e.photonNm, phase);
+      // The tip reverses direction on capture. Track the visible ribbon
+      // until its tail has cleared the frame.
+      const left = Math.max(0, incoming ? x - size : x);
+      const right = Math.min(w, incoming ? x : x + size);
+      if (right > left)
+        target = {
+          electron,
+          x: (left + right) / 2,
+          y: y - size * 0.082 - fs * 0.4,
+          opacity: clamp((right - left) / (fs * 1.5)) * c.globalAlpha,
+        };
     }
     c.restore();
   }
   if (!focus) {
-    energyDiagram(c, w, margin + fs * 0.66, fs, t, v);
+    if (target && (target.y < top || target.y > bottom)) target = null;
+    // Route around the nucleus when the active packet is in the lower lane.
+    if (target && target.y > cy) {
+      target.bend = electron ? Math.max(target.x, cx + r) : Math.min(target.x, cx - r);
+    }
+    energyDiagram(c, w, margin, fs, t, v, target);
     ionKey(c, w, h - margin - fs * 3, fs, fieldLabel(t, v), q ? '#ffd283' : '#b2c7df');
     reaction(c, w, h - margin, t, v, fs);
   }

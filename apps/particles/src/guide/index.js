@@ -492,8 +492,14 @@ export function startGuide(query) {
     scrub.dataset.track = decay ? 'decay' : name ? 'tour' : '';
     scrub.classList.toggle('ready', !!name && !decay && finished && !playing);
     const run = $('run');
+    const side = $('sideRun');
+    const symbol = icon(playing ? 'M5 4h5v16H5zM14 4h5v16h-5z' : 'M6 3v18l15-9z');
+    side.hidden = !item || !!decay || (!!atom && v === 1);
+    side.setAttribute('aria-label', label + (atom ? ' atom tour' : ' lesson'));
+    side.innerHTML = symbol;
+    side.append(el('span', label));
     run.setAttribute('aria-label', name ? verb + ' ' + name.toLowerCase() : label);
-    run.innerHTML = icon(playing ? 'M5 4h5v16H5zM14 4h5v16h-5z' : 'M6 3v18l15-9z');
+    run.innerHTML = symbol;
     if (name || (item && !model())) run.append(el('span', name || label));
   }
   $('decay').onclick = () => {
@@ -1288,6 +1294,7 @@ export function startGuide(query) {
     save();
   };
   $('run').onclick = play;
+  $('sideRun').onclick = play;
   $('time').oninput = () => {
     clearInspection();
     if (decay) {

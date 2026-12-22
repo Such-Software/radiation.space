@@ -588,9 +588,32 @@ body.film :is(header, aside, footer, #reset) {
   gap: 4px;
   min-width: 102px;
 }
+#sideRun {
+  background: var(--mint);
+  color: #082122;
+  border-color: transparent;
+  min-width: 104px;
+  padding-inline: 12px;
+}
+#guide #sideRun {
+  gap: 5px;
+}
+#sideRun:hover {
+  background: #b3ffe9;
+}
+#sideRun svg,
 #run svg {
   fill: currentColor;
   stroke: none;
+}
+#guide.quiz #sideRun {
+  display: none;
+}
+/* On a stacked page the timeline already sits beside the choices. */
+@media (max-width: 740px), (max-height: 560px) {
+  #guide #sideRun {
+    display: none;
+  }
 }
 #atlas {
   width: min(94vw, 740px);
