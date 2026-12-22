@@ -330,7 +330,11 @@ export function drawAtom(c, w, h, t, v, view = {}) {
 
   glow(c, cx, cy, size * 1.22, '#fe9059', '58');
   if (v === 1 && view.density) {
-    drawNuclearDensity(c, cx, cy, size, sites, project, 1, focus, view.dragging ? 224 : 384);
+    // Keep the cached view through small zoom steps. Give a large, still
+    // close-up more samples once its diameter exceeds twice the usual raster.
+    const diameter = 2 * size * c.getTransform().a;
+    const pixels = view.dragging ? 224 : diameter > 2 * 384 ? 512 : 384;
+    drawNuclearDensity(c, cx, cy, size, sites, project, 1, focus, pixels);
     return [];
   }
   if (!film || !stage.merge || (focus && focus !== 'electron'))

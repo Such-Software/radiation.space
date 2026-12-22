@@ -133,6 +133,13 @@ function paint(camera, merge, focus, pixels) {
   const [xx, xy, xz, yx, yy, yz, zx, zy, zz] = camera;
   const midpoint = (grid - 1) / 2;
   const step = 0.94;
+  const epsilon = Math.min(1, 0.24 / spacing);
+  const footprint = (grid - 1) / pixels;
+  // A conservative band around the isosurface, in density units. Once
+  // the ray is this far inside the surface the entire pixel is covered.
+  const edgeBand = footprint * 0.5;
+  const green = focus === 'neutron' ? 223 : 148;
+  const blue = focus === 'neutron' ? 185 : 110;
   const image = context.createImageData(pixels, pixels);
   const { data } = image;
   for (let row = 0; row < pixels; row++) {
@@ -146,66 +153,90 @@ function paint(camera, merge, focus, pixels) {
       const y0 = midpoint + yx * u + yy * v;
       const z0 = midpoint + zx * u + zy * v;
       let prior = 0,
-        haze = 0;
+        peakValue = 0,
+        peakDepth = 0,
+        crossing;
       const i = 4 * (row * pixels + col);
       for (let depth = edge; depth > -edge; depth -= step) {
-        let x = x0 + xz * depth,
-          y = y0 + yz * depth,
-          z = z0 + zz * depth;
-        const densityHere = sample(density, x, y, z);
-        if (densityHere < iso) {
-          haze = Math.max(haze, densityHere);
-          prior = densityHere;
-          continue;
+        const value = sample(density, x0 + xz * depth, y0 + yz * depth, z0 + zz * depth);
+        if (value > peakValue) {
+          peakValue = value;
+          peakDepth = depth;
         }
-        // Refine the first crossing, then use the outward density gradient for light.
-        const offset = (step * (densityHere - iso)) / (densityHere - prior);
-        x += xz * offset;
-        y += yz * offset;
-        z += zz * offset;
-        const epsilon = Math.min(1, 0.24 / spacing);
-        const nx = sample(density, x - epsilon, y, z) - sample(density, x + epsilon, y, z);
-        const ny = sample(density, x, y - epsilon, z) - sample(density, x, y + epsilon, z);
-        const nz = sample(density, x, y, z - epsilon) - sample(density, x, y, z + epsilon);
-        const length = Math.hypot(nx, ny, nz) || 1;
-        const screenX = (nx * xx + ny * yx + nz * zx) / length;
-        const screenY = (nx * xy + ny * yy + nz * zy) / length;
-        const facing = Math.max(0, (nx * xz + ny * yz + nz * zz) / length);
-        const lit = Math.max(0, -0.47 * screenX - 0.55 * screenY + 0.69 * facing);
-        const specular = Math.max(0, -0.26 * screenX - 0.3 * screenY + 0.92 * facing) ** 18;
-        const rim = (1 - facing) ** 2.4;
-        const proton =
-          focus === 'proton'
-            ? 1
-            : focus === 'neutron'
-              ? 0
-              : Math.min(1, sample(protons, x, y, z) / Math.max(1e-6, sample(sum, x, y, z)));
-        // Faint latitude guides follow the actual half-density surface. They
-        // give the eye a fixed equator to follow when turning the nucleus.
-        const bulk = profile ? merge : 0;
-        let guide = 0;
-        if (bulk && pixels >= 224) {
-          const u = Math.abs(polarCosine(x - midpoint, y - midpoint, z - midpoint));
-          const band = Math.min(u, Math.abs(u - 0.5), Math.abs(u - Math.sqrt(0.75)));
-          guide = (u < 0.25 ? 62 : 32) * bulk * Math.sqrt(facing) * Math.exp(-(((band * pixels) / 2.6) ** 2));
+        if (value >= iso) {
+          // Shade the first crossing. Keep sampling grazing rays for
+          // coverage so a second lobe behind the first stays opaque.
+          crossing ??= depth + (step * (value - iso)) / (value - prior);
+          if (value >= iso + edgeBand) break;
         }
-        const shade = 0.3 + 0.77 * lit;
-        const glow = bulk * (1 - facing) ** 1.4;
-        data[i] = (240 - 12 * proton) * shade + 56 * specular + 32 * rim + 135 * glow + guide;
-        data[i + 1] = (223 - 130 * proton - bulk * 30) * shade + 61 * specular + 45 * rim + 53 * glow + guide;
-        data[i + 2] = (185 - 114 * proton - bulk * 23) * shade + 67 * specular + 78 * rim + 22 * glow + guide;
-        data[i + 3] = Math.min(255, 155 + facing * 400 - merge * rim * 50);
-        break;
+        prior = value;
       }
-      // Let the diffuse nuclear surface fade into its own tails.
-      // Use the peak along this sight line, so the halo follows the shape
-      // on rotation and does not duplicate the rendered density inside.
-      if (!data[i + 3] && haze && merge) {
+      // In the diffuse tail only the peak along this sight line matters.
+      if (peakValue < iso - edgeBand) {
+        if (!peakValue || !merge) continue;
         data[i] = 255;
-        data[i + 1] = focus === 'neutron' ? 223 : 148;
-        data[i + 2] = focus === 'neutron' ? 185 : 110;
-        data[i + 3] = 104 * merge * (haze / iso) ** 2;
+        data[i + 1] = green;
+        data[i + 2] = blue;
+        data[i + 3] = 104 * merge * (peakValue / iso) ** 2;
+        continue;
       }
+      const depth = crossing ?? peakDepth;
+      const x = x0 + xz * depth,
+        y = y0 + yz * depth,
+        z = z0 + zz * depth;
+      const nx = sample(density, x - epsilon, y, z) - sample(density, x + epsilon, y, z);
+      const ny = sample(density, x, y - epsilon, z) - sample(density, x, y + epsilon, z);
+      const nz = sample(density, x, y, z - epsilon) - sample(density, x, y, z + epsilon);
+      const length = Math.hypot(nx, ny, nz) || 1;
+      const screenX = (nx * xx + ny * yx + nz * zx) / length;
+      const screenY = (nx * xy + ny * yy + nz * zy) / length;
+      const facing = crossing === undefined ? 0 : Math.max(0, (nx * xz + ny * yz + nz * zz) / length);
+      // At the silhouette a ray grazes the surface. Estimate how much of
+      // this pixel lies inside by measuring peak density relative to the
+      // threshold in units of one pixel's change across the gradient.
+      let coverage = 1;
+      if (peakValue < iso + edgeBand) {
+        const width = Math.min(edgeBand, (footprint * length) / (2 * epsilon));
+        const t = Math.max(0, Math.min(1, 0.5 + (peakValue - iso) / (2 * width)));
+        coverage = t * t * (3 - 2 * t);
+      }
+      const lit = Math.max(0, -0.47 * screenX - 0.55 * screenY + 0.69 * facing);
+      const specular = Math.max(0, -0.26 * screenX - 0.3 * screenY + 0.92 * facing) ** 18;
+      const rim = (1 - facing) ** 2.4;
+      const proton =
+        focus === 'proton'
+          ? 1
+          : focus === 'neutron'
+            ? 0
+            : Math.min(1, sample(protons, x, y, z) / Math.max(1e-6, sample(sum, x, y, z)));
+      // Faint latitude guides follow the actual half-density surface. They
+      // give the eye a fixed equator to follow when turning the nucleus.
+      const bulk = profile ? merge : 0;
+      let guide = 0;
+      if (bulk && pixels >= 224) {
+        const u = Math.abs(polarCosine(x - midpoint, y - midpoint, z - midpoint));
+        const band = Math.min(u, Math.abs(u - 0.5), Math.abs(u - Math.sqrt(0.75)));
+        guide = (u < 0.25 ? 62 : 32) * bulk * Math.sqrt(facing) * Math.exp(-(((band * pixels) / 2.6) ** 2));
+      }
+      const shade = 0.3 + 0.77 * lit;
+      const glow = bulk * (1 - facing) ** 1.4;
+      // Blend in premultiplied alpha so the warm halo cannot leave a
+      // dark fringe over either the sky or the electron cloud.
+      const surfaceAlpha = coverage * Math.min(255, 155 + facing * 400 - merge * rim * 50);
+      const haloAlpha = (1 - coverage) * 104 * merge * Math.min(1, peakValue / iso) ** 2;
+      const alpha = surfaceAlpha + haloAlpha;
+      if (!alpha) continue;
+      const body = surfaceAlpha / alpha,
+        tail = 1 - body;
+      data[i] =
+        body * ((240 - 12 * proton) * shade + 56 * specular + 32 * rim + 135 * glow + guide) + tail * 255;
+      data[i + 1] =
+        body * ((223 - 130 * proton - bulk * 30) * shade + 61 * specular + 45 * rim + 53 * glow + guide) +
+        tail * green;
+      data[i + 2] =
+        body * ((185 - 114 * proton - bulk * 23) * shade + 67 * specular + 78 * rim + 22 * glow + guide) +
+        tail * blue;
+      data[i + 3] = alpha;
     }
   }
   context.putImageData(image, 0, 0);
