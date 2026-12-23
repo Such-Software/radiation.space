@@ -96,21 +96,26 @@ try {
       await p.goto(base + 'particles/?lesson=atom&isotope=O-16', { timeout: 25000 });
       const compass = p.locator('.rs-menu-trigger:visible').first();
       const onward = p.locator('#rs-directory .rs-onward');
+      async function checkIsotope(id) {
+        const picker = p.locator('#mass');
+        await picker.waitFor();
+        assert.equal(new URL(p.url()).searchParams.get('isotope'), id);
+        assert.equal(await picker.innerText(), id);
+        assert.equal(await picker.getAttribute('aria-haspopup'), 'dialog');
+      }
       await compass.click();
       await onward.click();
       await p.waitForSelector('#setup');
       assert.equal(await p.evaluate(() => new URLSearchParams(location.search).get('p')), 'O16');
       await compass.click();
       await onward.click();
-      await p.waitForSelector('#mass');
-      assert.equal(await p.innerText('#mass'), 'O-16 ▾');
+      await checkIsotope('O-16');
       await compass.click();
       await p.click('#rs-directory .rs-find');
       await p.waitForSelector('#finder[open]');
       await p.fill('#query', 'Cf-252');
       await p.click('#matches a[href*="isotope=Cf-252"]');
-      await p.waitForSelector('#mass');
-      assert.equal(await p.innerText('#mass'), 'Cf-252 ▾');
+      await checkIsotope('Cf-252');
       await compass.click();
       assert.match(await onward.innerText(), /Fe-56/);
     }
