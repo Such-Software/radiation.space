@@ -529,12 +529,17 @@ export const light = [
     id: 'photon',
     title: 'What is a photon?',
     short: 'Photons',
-    body: 'Light waves interfere. Each photon delivers one energy quantum.',
+    body: 'Light delivers energy in packets called photons.',
     detail: [
-      'Wave–particle duality links wave interference to individual detections. Each hit delivers E = hν. Planck’s constant h ≈ 4.136 × 10⁻¹⁵ eV·s. In vacuum, frequency ν = c/λ.',
-      'The fields illustrate a classical wave. With coherent light, both slits contribute to each detection probability. Each dot marks one hit.',
+      'In vacuum, ν = c/λ. Each photon carries E = hν. Planck’s constant h ≈ 4.136 × 10⁻¹⁵ eV·s.',
+      'Double the field amplitude at fixed frequency. Intensity and average photon flux both quadruple.',
+      'Coherent waves set detection probabilities. Wave motion is slowed and distances are schematic.',
     ],
     refs: [
+      [
+        'OpenStax · Field amplitude and intensity',
+        'https://openstax.org/books/university-physics-volume-2/pages/16-3-energy-carried-by-electromagnetic-waves',
+      ],
       [
         'NIST · Planck constant',
         'https://www.nist.gov/si-redefinition/kilogram/kilogram-mass-and-plancks-constant',
@@ -558,26 +563,12 @@ export const light = [
       format: (value) => value + ' nm',
     },
     caption: [
-      'Shorter wavelengths give higher frequencies and photon energies.',
-      'Each dot records one photon at one location.',
-      'Individual hits build an interference pattern.',
+      'Choose Detect to count individual photons.',
+      'The detector records where each photon lands.',
+      'Try red light. How far apart are the bands?',
     ],
-    duration: 13000,
+    duration: 21000,
     reading: fieldReading,
-    describe: (v, nm) => fieldReading(0.86, v, nm),
-    before: (t, v) =>
-      t < 0.25
-        ? [
-            'Watch the electric and magnetic fields oscillate.',
-            'Start with one slit and count the hits.',
-            'Open both slits. Where will photons arrive?',
-          ][v]
-        : t < 0.59 &&
-          [
-            'In vacuum, wavelength times frequency equals light speed.',
-            'The detector records one hit at a time.',
-            'Each photon still gives one hit.',
-          ][v],
     draw: photonField,
   },
   {

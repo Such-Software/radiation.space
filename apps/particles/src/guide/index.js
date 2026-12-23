@@ -872,9 +872,12 @@ export function startGuide(query) {
       if (sweepsEnergy())
         for (const [i, b] of [...$('variants').children].entries())
           b.setAttribute('aria-pressed', String(Math.abs(t - item.position(i)) < 1e-6));
-    } else if (item.reading)
-      $('time').setAttribute('aria-valuetext', item.reading(t, v, viewer.state.control));
-    else $('time').setAttribute('aria-valuetext', Math.round(t * 100) + '%');
+    } else if (item.reading) {
+      const reading = item.reading(t, v, viewer.state.control);
+      $('time').setAttribute('aria-valuetext', reading);
+      if (item.control)
+        canvas.setAttribute('aria-label', item.title + '. ' + item.variants[v] + '. ' + reading);
+    } else $('time').setAttribute('aria-valuetext', Math.round(t * 100) + '%');
     if (testing) {
       // An energy sweep changes the example itself on these two plots.
       if ((sweepsEnergy() || wavelengthSweep()) && Math.abs(t - item.position(v)) >= 1e-6) answered = false;
