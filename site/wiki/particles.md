@@ -3,7 +3,7 @@ title: Particle primer and interaction models
 nav: Particle primer
 summary: Explore atoms, light, ion beams and solar plasma. Compare calculated energy loss with illustrated particle tracks.
 status: stable
-updated: 2026-12-15
+updated: 2026-12-23
 ---
 
 [Open the particle primer](../particles/) or [download the standalone viewer](../download/radiation-space-particles.html).
@@ -52,6 +52,14 @@ Remove [one electron from helium](../particles/?lesson=ion). The nucleus still c
 The blue wave packet represents a free electron and the mint wave represents light. We draw one possible sequence. The slider controls the order of events. It gives no physical timescale or reaction probability.
 
 ## Follow a photon
+
+In the [two-slit experiment](../particles/?lesson=photon), choose **Clear** and **Fire 1**. Each dot marks one detection. Start the beam and look for bands where the probability curve peaks. Drag the slits closer together. What happens to the spacing between bright bands?
+
+For small angles, the predicted spacing is approximately λL/d. Here λ is wavelength, L is the distance to the screen and d is the distance between slit centers. **Geometry** lets you change L and the slit width. The width controls how far light spreads. [Slit diffraction](https://labs.phys.utk.edu/mbreinig/phys421/modules/m6/Slit%20interference.html)
+
+**Mark paths** gives the two openings orthogonal polarizations. The paths become distinguishable, so a detector that accepts both polarizations adds their intensities. The interference bands disappear. [Harvard’s single-photon demonstration](https://sciencedemonstrations.fas.harvard.edu/presentations/single-photon-interference)
+
+The beam rate controls detections on the displayed screen. This keeps exposures comparable across settings. Changing optics clears the detector. The wave animation compresses distance and time. Try the [three challenges](../particles/?lesson=photon&mode=challenge) or [watch a demonstration](../particles/?lesson=photon&mode=watch).
 
 Use the [spectrum](../particles/?lesson=spectrum) to compare photon energy and wavelength. Then try three ways matter can absorb light.
 

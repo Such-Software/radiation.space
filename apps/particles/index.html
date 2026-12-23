@@ -30,6 +30,11 @@
       <div class="introduction">
         <div id="chapter"></div>
         <h1 id="lessonTitle" tabindex="-1"></h1>
+        <div id="activityModes" role="group" aria-label="Lesson mode" hidden>
+          <button data-mode="explore">Explore</button>
+          <button data-mode="challenge">Challenge</button>
+          <button data-mode="watch">Watch</button>
+        </div>
         <p id="definition" tabindex="-1"></p>
         <div id="atomPicker" hidden>
           <button id="element" aria-haspopup="dialog">Periodic table</button>
@@ -97,6 +102,8 @@
           <button id="deeper" aria-haspopup="dialog">Details</button>
         </div>
       </div>
+      <section id="workbench" aria-label="Experiment settings" hidden></section>
+      <div id="benchActions" role="group" aria-label="Experiment actions" hidden></div>
       <div id="parts" hidden>
         <button data-kind="proton">Protons</button>
         <button data-kind="neutron">Neutrons</button>
@@ -122,6 +129,7 @@
         <button id="next"></button>
       </nav>
     </main>
+    <span id="benchMessage" role="status" aria-atomic="true"></span>
     <dialog id="atlas" aria-labelledby="atlasTitle">
       <form method="dialog"><button aria-label="Close">×</button></form>
       <h2 id="atlasTitle" tabindex="-1"></h2>

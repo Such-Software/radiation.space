@@ -8,6 +8,9 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- Explore a two-slit experiment in the photon lesson. Drag the slits, mark the paths and collect
+  single hits. Try three challenges or take over a guided demonstration.
+
 - Preview a particle population from the 3D legend and open a single weather chart from its reading. Compare astronaut and silicon doses outside and inside, then expand particle contributions or measurement references.
 
 - Open the compass to move between the 3D view, primer, instruments, labs and wiki. Each stop suggests a related experiment or article. Wiki pages track reading progress and highlight the current section.

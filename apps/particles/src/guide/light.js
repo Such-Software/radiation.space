@@ -1,3 +1,4 @@
+import { photonBench } from './photon-bench.js';
 import { packing } from './nucleus.js';
 import { bead, matterWave, particleColors, photonPacket } from '../material.js';
 import { photonField, fieldReading, hcEVnm, exposureSeconds } from './photon-field.js';
@@ -527,6 +528,7 @@ const photoelectric = [
 export const light = [
   {
     id: 'photon',
+    activity: photonBench,
     title: 'What is a photon?',
     short: 'Photons',
     body: 'Light delivers energy in packets called photons.',
@@ -563,7 +565,7 @@ export const light = [
       format: (value) => value + ' nm',
     },
     caption: [
-      'Choose Detect to count individual photons.',
+      'A photon is one packet of light.',
       'The detector records where each photon lands.',
       'Try red light. How far apart are the bands?',
     ],

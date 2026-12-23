@@ -1,6 +1,6 @@
 # Workflows
 
-> Status: stable · Updated 2026-12-13 · Applies to: the whole repository
+> Status: stable · Updated 2026-12-23 · Applies to: the whole repository
 
 The common tasks, step by step. Commands run from the repository root.
 
@@ -105,6 +105,24 @@ A base revision older than the v2 codec does not read these links, so compare ag
 has it.
 
 Verification: on an unchanged tree, `make visual` reports every view the same.
+
+## Add a primer activity
+
+1. Add an optional `activity` factory to the lesson, as in
+   [light.js](../apps/particles/src/guide/light.js). Keep the existing variants, readings and
+   drawing function for Watch, the quiz, links to specific frames and film capture.
+2. Share the calculation and renderer between the guided lesson and the experiment.
+   [The photon bench](../apps/particles/src/guide/photon-bench.js) keeps Explore and Challenge
+   settings separate. On entry from Watch it uses the current wavelength and detector exposure.
+3. Use [activity.js](../apps/particles/src/guide/activity.js) for the mode buttons, range controls,
+   announcements, animation clock and cleanup. Populate `controls` and `actions`. Pass the session
+   abort signal to any listeners that outlive those nodes. Give drag actions a keyboard equivalent.
+4. Return `enter`, `paint`, `pause`, `moving`, `advance`, `watchSettings` and `write`.
+   Call `changed()` after student input. The host calls `advance(seconds)` while it returns true.
+   Paint from the current state so resizing never advances a task. Provide an immediate result
+   with reduced motion. Call `complete()` when the student solves the last goal.
+5. Check the outcome and its tolerance against the model in `apps/particles/test`. Exercise the
+   controls, goal feedback and return to Watch in `tools/visual/guide.mjs`.
 
 ## Change a model
 

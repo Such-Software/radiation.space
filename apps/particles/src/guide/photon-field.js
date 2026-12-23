@@ -41,23 +41,27 @@ export function lightProperties(nm) {
   return { nm, hz, energyEV: hz * hEV, color };
 }
 
-// Far-field, small-angle model for coherent illumination. A slit 10 µm
-// wide sets the envelope. The centers of the two slits are 75 µm apart.
-// With angle in mrad, the resulting path difference is in nm.
-const slitWidth = 10,
-  spacing = 75,
-  angle = 34;
+// At the screen y = ±34 mm. With L in meters, y/L in mrad and the
+// slit dimensions in µm, the path difference is in nm.
+export const standard = Object.freeze({ width: 10, spacing: 75, distance: 1 });
+export const screenRadius = 34;
+export function pitch({ nm, spacing, distance }) {
+  return (nm * distance) / spacing;
+}
+export const maskRadius = 75 / (2 * 0.22);
 const sinc = (x) => (x === 0 ? 1 : Math.sin(x) / x);
-const envelope = (mrad, nm) => sinc((Math.PI * slitWidth * mrad) / nm);
-const phaseOffset = (mrad, nm) => (Math.PI * spacing * mrad) / nm;
+const envelope = (mrad, nm, width) => sinc((Math.PI * width * mrad) / nm);
+const phaseOffset = (mrad, nm, spacing) => (Math.PI * spacing * mrad) / nm;
 const clamp = (x) => Math.max(0, Math.min(1, x));
 function ease(x) {
   x = clamp(x);
   return x * x * (3 - 2 * x);
 }
 
-export function intensity(mrad, nm, two) {
-  return (envelope(mrad, nm) * (two ? Math.cos(phaseOffset(mrad, nm)) : 1)) ** 2;
+// With orthogonal path tags, add intensities. For identical slits this
+// gives the single-slit envelope after normalizing to its central peak.
+export function intensity(mrad, nm, two, { width, spacing } = standard) {
+  return (envelope(mrad, nm, width) * (two ? Math.cos(phaseOffset(mrad, nm, spacing)) : 1)) ** 2;
 }
 
 // A transverse slice through a uniformly lit, long slit. Each edge gives
@@ -96,30 +100,31 @@ function buildFresnel() {
   return [re, im];
 }
 
-const halfGap = 0.22;
 const cycles = (nm) => (7 * 532) / nm;
 // x compresses propagation distance from the mask to the far field.
-// The visible half-width starts at 170 µm and opens to ±34 mrad.
+// The visible half-width starts at 170 µm and opens to the detector.
 // Normalize each distance for legibility. Remove the common wavefront
 // curvature due to this expanding window and slow the optical carrier.
 // Neither adjustment changes the relative phase of the two apertures.
-export function slitField(x, y, nm, two) {
+export function slitField(x, y, nm, two, optics = standard, center = 0) {
+  const { width: slitWidth, spacing, distance } = optics;
   const gap = two ? spacing / 2 : 0;
-  const halfWidth = spacing / (2 * halfGap);
-  const slope = angle / 1000;
+  const slope = screenRadius / (distance * 1000);
   const carrier = tau * cycles(nm) * x;
   if (x === 0) {
-    const open = Math.abs(Math.abs(y) * halfWidth - gap) <= slitWidth / 2;
+    const open = Math.abs(Math.abs(y * maskRadius - center) - gap) <= slitWidth / 2;
     return [open ? (two ? 0.5 : 1) : 0, 0];
   }
   if (x === 1) {
-    const a = envelope(angle * y, nm) * (two ? Math.cos(phaseOffset(angle * y, nm)) : 1);
-    return [a * Math.cos(carrier), a * Math.sin(carrier)];
+    const direction = (y * screenRadius) / distance;
+    const a = envelope(direction, nm, slitWidth) * (two ? Math.cos(phaseOffset(direction, nm, spacing)) : 1);
+    const phase = carrier - (tau * center * direction) / nm;
+    return [a * Math.cos(phase), a * Math.sin(phase)];
   }
   fresnel ??= buildFresnel();
-  const z = ((halfWidth / slope) * x) / (1 - x);
+  const z = ((maskRadius / slope) * x) / (1 - x);
   const lambda = nm / 1000;
-  const Y = Math.abs(y) * Math.hypot(halfWidth, slope * z);
+  const Y = (center === 0 ? Math.abs(y) : y) * Math.hypot(maskRadius, slope * z) - center;
   const scale = Math.sqrt(2 / (lambda * z));
   const width = slitWidth * scale;
   const a = (Y - gap) * scale - width / 2;
@@ -138,14 +143,15 @@ export function slitField(x, y, nm, two) {
   return [re * cos - im * sin, re * sin + im * cos];
 }
 
-// Equal slit illumination makes the field symmetric about the center.
-// Cache one half and mirror it when painting. The same buffers serve the
-// whole slider, and only the crest phase changes during playback.
+// For single and tagged openings, compute both halves for the upper
+// aperture. The lower aperture has the same profile reflected vertically.
 let field;
-function waveMap(nm, two, color, phase) {
+function waveMap(nm, two, color, phase, optics, path, pulse) {
+  const asymmetric = path === 'upper' || path === 'lower' || path === 'marked';
   const w = 368,
     h = 640,
-    half = (w * h) / 2;
+    size = w * h,
+    rows = asymmetric ? h : h / 2;
   if (!field) {
     const surface = document.createElement('canvas');
     surface.width = w;
@@ -155,18 +161,26 @@ function waveMap(nm, two, color, phase) {
       surface,
       ctx,
       image: ctx.createImageData(w, h),
-      re: new Float32Array(half),
-      im: new Float32Array(half),
-      base: new Float32Array(half),
+      re: new Float32Array(size),
+      im: new Float32Array(size),
+      base: new Float32Array(size),
     };
   }
   const { surface, ctx, image, re, im, base } = field;
   const pixels = image.data;
-  if (field.nm !== nm || field.two !== two) {
+  const key = [nm, two, optics.width, optics.spacing, optics.distance, asymmetric].join('/');
+  if (field.key !== key) {
     const rgb = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
-    for (let row = 0, i = 0; row < h / 2; row++) {
+    for (let row = 0, i = 0; row < rows; row++) {
       for (let col = 0; col < w; col++, i++) {
-        const [a, b] = slitField(col / (w - 1), (2 * (row + 0.5)) / h - 1, nm, two);
+        const [a, b] = slitField(
+          col / (w - 1),
+          (2 * (row + 0.5)) / h - 1,
+          nm,
+          two,
+          optics,
+          asymmetric ? -optics.spacing / 2 : 0,
+        );
         // Lift the weaker, separated wavefronts close to the slits and
         // compress the brightness range. Only the graph uses a linear scale.
         const gain = two ? 1 + 0.77 * (1 - ease(col / (w * 0.46))) : 1;
@@ -174,37 +188,67 @@ function waveMap(nm, two, color, phase) {
         im[i] = gain * b;
         const level = Math.min(1, re[i] ** 2 + im[i] ** 2);
         base[i] = 106 * Math.pow(level, 0.72);
-        for (let k = 0; k < 3; k++) pixels[4 * i + k] = rgb[k] + (255 - rgb[k]) * level * 0.32;
+        for (let k = 0; k < 3; k++)
+          pixels[4 * i + k] = rgb[k] + (255 - rgb[k]) * (asymmetric ? 0.12 : level * 0.32);
       }
     }
-    field.nm = nm;
-    field.two = two;
+    field.key = key;
   }
   const cos = Math.cos(phase),
     sin = Math.sin(phase);
-  for (let i = 0; i < half; i++) {
+  function light(i) {
     const crest = Math.max(0, re[i] * cos + im[i] * sin);
-    pixels[4 * i + 3] = base[i] + 153 * crest * crest;
+    return base[i] + 153 * crest * crest;
   }
-  for (let row = 0; row < h / 2; row++)
+  for (let row = 0; row < rows; row++) {
+    const mirror = (h - 1 - row) * w;
+    for (let col = 0; col < w; col++) {
+      const i = row * w + col;
+      pixels[4 * i + 3] =
+        path === 'marked'
+          ? (light(i) + light(mirror + col)) / 2
+          : path === 'lower'
+            ? light(mirror + col)
+            : light(i);
+    }
+  }
+  for (let row = 0; row < h - rows; row++)
     pixels.copyWithin(4 * w * (h - 1 - row), 4 * w * row, 4 * w * (row + 1));
   ctx.putImageData(image, 0, 0);
+  if (pulse !== null) {
+    // Illustrate a pulse crossing the whole aperture. A localized point
+    // first appears at detection, never as a track through one opening.
+    const front = pulse * w;
+    const shade = ctx.createLinearGradient(front - w * 0.3, 0, front + w * 0.3, 0);
+    for (const [offset, opacity] of [
+      [0, 0.12],
+      [0.5, 1],
+      [1, 0.12],
+    ])
+      shade.addColorStop(offset, 'rgba(0,0,0,' + opacity + ')');
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
   return surface;
 }
 
 // Hits are uniform across each row of the face-on detector.
-const events = 2200;
+export const events = 2200;
 let cache;
-function arrivals(nm, two) {
-  if (cache?.nm === nm && cache.two === two) return cache.points;
-  let seed = 93;
+export function arrivals(nm, two, optics = standard, seed = 93) {
+  const key = [nm, two, optics.width, optics.spacing, optics.distance, seed].join('/');
+  if (cache?.key === key) return cache.points;
+  const angle = screenRadius / optics.distance;
   const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
   const points = [];
   while (points.length < events) {
     const u = rand();
-    if (rand() < intensity(angle * (2 * u - 1), nm, two)) points.push([rand(), u]);
+    if (rand() < intensity(angle * (2 * u - 1), nm, two, optics)) points.push([rand(), u]);
   }
-  cache = { nm, two, points };
+  cache = { key, points };
   return points;
 }
 // Both exposures reach the same total for comparison. The expected rate
@@ -294,7 +338,27 @@ export function fieldReading(t, v, nm = 532) {
   );
 }
 
+// One layout for painting and dragging the mask, including after resize.
+export function maskLayout(w, h, spacing) {
+  const fs = Math.max(16, Math.min(26, w / 24, h / 16));
+  const labelY = Math.min(h * 0.16, Math.max(fs * 0.8, h * 0.057) + 2 * fs);
+  const keyY = Math.max(h * 0.749, Math.max(h * 0.838, h - 3.6 * fs) - 2 * fs);
+  const top = Math.min(h * 0.232, labelY + 1.26 * fs);
+  const height = keyY - Math.min(h * 0.059, fs * 1.23) - top;
+  const mid = top + height / 2;
+  const scale = height / (4 * maskRadius);
+  return {
+    top,
+    height,
+    mid,
+    scale,
+    barrier: w * 0.163,
+    upper: mid - spacing * scale,
+    lower: mid + spacing * scale,
+  };
+}
 export function photonField(ctx, w, h, t, v, view = {}) {
+  const bench = view.bench;
   const nm = view.control ?? 532;
   const { hz, energyEV, color } = lightProperties(Number(nm));
   const fs = Math.max(16, Math.min(26, w / 24, h / 16));
@@ -343,8 +407,8 @@ export function photonField(ctx, w, h, t, v, view = {}) {
     ctx.fill();
   }
   // The active explanation stays in the same two-line space by the drawing.
-  const [title, note] = cue(t, v, { energyEV, hz });
-  text(title, w / 2, titleY, gold, 'center', Math.min(1.22, w / (13 * fs)));
+  const [title, note] = bench?.caption ?? cue(t, v, { energyEV, hz });
+  text(title, w / 2, titleY, bench?.won ? '#85f4d0' : gold, 'center', Math.min(1.22, w / (13 * fs)));
   text(note, w / 2, noteY, white, 'center', Math.min(1.06, Math.max(1, w / (20 * fs))));
   text('λ  ' + nm + ' nm', left, header, color, 'left');
   text('ν  ' + (hz / 1e12).toFixed(1) + ' THz', w / 2, header, ink);
@@ -473,42 +537,101 @@ export function photonField(ctx, w, h, t, v, view = {}) {
       dot(x, mid, fs * 0.26, white);
     }
   } else {
-    const two = v === 2;
-    const top = Math.min(h * 0.232, labelY + 1.26 * fs),
-      height = keyY - Math.min(h * 0.059, fs * 1.23) - top,
-      mid = top + height / 2;
-    const barrier = w * 0.163,
-      panel = w * 0.574,
+    const optics = bench ?? standard;
+    const { width: slitWidth, spacing, distance } = optics;
+    const mode = bench?.path ?? (v === 2 ? 'both' : 'center');
+    const two = mode === 'both';
+    const angle = screenRadius / distance;
+    const { top, height, mid, barrier, upper, lower, scale } = maskLayout(w, h, spacing);
+    const panel = w * 0.574,
       panelW = w * 0.23;
-    const slits = two ? [mid - (height * halfGap) / 2, mid + (height * halfGap) / 2] : [mid];
+    const slits =
+      mode === 'center'
+        ? [mid]
+        : mode === 'closed'
+          ? []
+          : mode === 'upper'
+            ? [upper]
+            : mode === 'lower'
+              ? [lower]
+              : [upper, lower];
     const r = Math.min(w, h);
-    const { count, brightness, rate } = exposure(t);
+    const { count, brightness, rate } = bench ?? exposure(t);
     const narrow = w < 23 * fs;
-    text(two ? '2 slits' : '1 slit', narrow ? w * 0.108 : barrier, labelY, ink);
+    text(
+      slits.length === 2 ? '2 slits' : slits.length === 1 ? '1 slit' : 'Shut',
+      narrow ? w * 0.108 : barrier,
+      labelY,
+      ink,
+    );
     text('Photon detector', narrow ? w * 0.75 : panel + panelW * 0.5, labelY, ink);
-    const rateText = '≈ ' + (rate < 10 ? rate.toFixed(1) : Math.round(rate)) + ' hits/s';
+    const pulse = bench?.pulse ?? null;
+    const rateText =
+      pulse !== null
+        ? 'In flight'
+        : bench
+          ? bench.running
+            ? rate + ' hits/s'
+            : mode === 'closed'
+              ? 'Blocked'
+              : 'Paused'
+          : '≈ ' + (rate < 10 ? rate.toFixed(1) : Math.round(rate)) + ' hits/s';
     text(rateText, w * (narrow ? 0.367 : 0.389), labelY, color);
-    const phase = (tau * t * 22 * 532) / nm;
-    const pitch = (panel - barrier) / cycles(nm);
-    const wave = waveMap(nm, two, color, phase);
+    const phase = bench ? bench.phase : (tau * t * 22 * 532) / nm;
+    const wavelength = (panel - barrier) / cycles(nm);
     ctx.save();
-    ctx.globalAlpha *= brightness;
-    ctx.drawImage(wave, barrier, top, panel - barrier, height);
+    const front = pulse === null ? null : (pulse * panel - barrier) / (panel - barrier);
+    const power = (x) =>
+      pulse === null ? brightness : 0.14 + 0.86 * Math.exp(-(((x - pulse * panel) / (0.09 * w)) ** 2));
+    ctx.globalAlpha *= pulse === null ? brightness : 1;
+    if (slits.length)
+      ctx.drawImage(
+        waveMap(nm, two, color, phase, optics, mode, front),
+        barrier,
+        top,
+        panel - barrier,
+        height,
+      );
     // Flat incoming fronts have the same propagation speed as the
     // outgoing carrier at the center of either opening.
-    for (let x = barrier - pitch * (1 - ((phase / tau) % 1)); x > left * 0.45; x -= pitch) {
+    for (let x = barrier - wavelength * (1 - ((phase / tau) % 1)); x > left * 0.45; x -= wavelength) {
+      ctx.globalAlpha = power(x);
       line(x, top + height * 0.04, x, top + height * 0.96, color + '23', fs * 0.36);
       line(x, top + height * 0.04, x, top + height * 0.96, color + 'b8', fs * 0.105);
     }
+    ctx.globalAlpha = power(barrier);
     for (const y of slits) glow(ctx, barrier, y, fs * 1.3, color, 'bf');
     ctx.restore();
-    const opening = Math.max(fs * 0.35, (height * halfGap * slitWidth) / (2 * spacing));
+    const opening = Math.min(spacing * scale * 0.66, Math.max(fs * 0.23, scale * slitWidth));
     let start = top;
     for (const y of slits) {
-      line(barrier, start, barrier, y - opening - fs * 0.155, ink, fs * 0.31);
+      if (start < y - opening - fs * 0.155)
+        line(barrier, start, barrier, y - opening - fs * 0.155, ink, fs * 0.31);
       start = y + opening + fs * 0.155;
     }
     line(barrier, start, barrier, top + height, ink, fs * 0.31);
+    if (bench) {
+      for (const y of [upper, lower]) {
+        const sign = y < mid ? -1 : 1;
+        const handle = y + sign * (opening + fs * 0.6);
+        const tone = slits.includes(y) ? gold : ink;
+        path(
+          [
+            [barrier - fs * 0.28, handle + sign * fs * 0.18],
+            [barrier, handle],
+            [barrier + fs * 0.28, handle + sign * fs * 0.18],
+          ],
+          tone,
+          2,
+        );
+        if (mode === 'marked') {
+          const x = barrier + fs * 0.59;
+          dot(x, y, fs * 0.39, '#08131f');
+          if (y === upper) line(x, y - fs * 0.28, x, y + fs * 0.28, gold, 2.3);
+          else line(x - fs * 0.28, y, x + fs * 0.28, y, gold, 2.3);
+        }
+      }
+    }
     const profile = [];
     ctx.save();
     ctx.beginPath();
@@ -519,7 +642,7 @@ export function photonField(ctx, w, h, t, v, view = {}) {
     ctx.strokeStyle = '#82a9ceaa';
     ctx.stroke();
     ctx.clip();
-    const points = arrivals(nm, two);
+    const points = count ? arrivals(nm, two, optics, bench?.seed) : [];
     const radius = Math.max(0.72, Math.min(r * 0.0029, Math.sqrt(panelW * height) * 0.007));
     ctx.globalCompositeOperation = 'lighter';
     ctx.fillStyle = color + 'ce';
@@ -532,10 +655,18 @@ export function photonField(ctx, w, h, t, v, view = {}) {
       ctx.arc(px, py, radius, 0, tau);
     }
     ctx.fill();
-    const [hx, hy] = points[count - 1];
-    const px = panel + panelW * hx,
-      py = top + height * hy;
-    if (count < events) {
+    if (count && count < events && (!bench || bench.flash > 0)) {
+      const [hx, hy] = points[count - 1];
+      const px = panel + panelW * hx,
+        py = top + height * hy;
+      if (bench) {
+        ctx.globalAlpha *= bench.flash;
+        ctx.beginPath();
+        ctx.arc(px, py, fs * (1.45 - bench.flash), 0, tau);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
       glow(ctx, px, py, fs * (count < 10 ? 1.38 : 0.7), color, 'd9');
       dot(px, py, count < 10 ? fs * 0.22 : radius * 1.9, white);
     }
@@ -544,15 +675,36 @@ export function photonField(ctx, w, h, t, v, view = {}) {
     for (let i = 0; i <= 320; i++) {
       const u = i / 320,
         y = top + u * height;
-      const x = axis + w * 0.15 * intensity(angle * (u * 2 - 1), nm, two);
+      const x = axis + (slits.length ? w * 0.15 * intensity(angle * (u * 2 - 1), nm, two, optics) : 0);
       profile.push([x, y]);
       if (i % 3 === 0) line(axis, y, x, y, color + '4a', 1);
     }
     path(profile, color, fs * 0.11);
     line(axis, top, axis, top + height, ink + '67');
 
-    const adding = two && t >= 0.2 && t < 0.43,
-      cancelling = two && t >= 0.43 && t < 0.66;
+    if (bench?.last === 'fire' && count) {
+      const [px, u] = points[count - 1],
+        y = top + u * height,
+        x = panel + panelW * px;
+      ctx.setLineDash([3, 4]);
+      line(x, y, axis + w * 0.15 * intensity(angle * (2 * u - 1), nm, two, optics), y, gold, 1.5);
+      ctx.setLineDash([]);
+      dot(x, y, Math.max(radius * 1.8, fs * 0.15), gold);
+      dot(x, y, fs * 0.08, white);
+    } else if (bench && two) {
+      // Tick the predicted fringe pitch on the same physical scale as the sensor.
+      const offset = (height * nm) / (2 * angle * spacing),
+        x = panel + panelW * 0.9;
+      if (offset < height * 0.49) {
+        ctx.setLineDash([3, 4]);
+        for (const y of [mid, mid - offset]) line(panel, y, x, y, gold + 'a8');
+        ctx.setLineDash([]);
+        for (const y of [mid, mid - offset]) line(x - fs * 0.21, y, x + fs * 0.21, y, gold, 2);
+        line(x, mid - offset, x, mid, gold, 1.8);
+      }
+    }
+    const adding = !bench && two && t >= 0.2 && t < 0.43,
+      cancelling = !bench && two && t >= 0.43 && t < 0.66;
     if (adding || cancelling) {
       const target = cancelling ? nm / (2 * spacing) : 0;
       const y = mid - (target * height) / (2 * angle);
@@ -580,6 +732,7 @@ export function photonField(ctx, w, h, t, v, view = {}) {
     }
     const hits = count.toLocaleString('en-US') + (count === 1 ? ' hit' : ' hits');
     text(hits, left, keyY, ink, 'left');
+    if (bench && two) text('≈ ' + pitch(bench).toFixed(2) + ' mm', w * 0.474, keyY, gold);
     text('Probability', right, keyY, color, 'right');
   }
   ctx.restore();

@@ -116,6 +116,73 @@ try {
     await p.locator('.contents .route').first().click();
     for (const [j, l] of lessons.entries()) {
       assert.equal(await p.innerText('#lessonTitle'), l.title);
+      if (l.id === 'photon') {
+        const mode = (name) => p.click('#activityModes [data-mode="' + name + '"]');
+        const dial = (name, value) =>
+          p.locator('#bench-' + name).evaluate((input, v) => {
+            input.value = v;
+            input.dispatchEvent(new Event('input'));
+          }, value);
+        const reading = () => p.getAttribute('#illustration', 'aria-label');
+        assert.equal(await p.getAttribute('#guide', 'data-activity'), 'explore');
+        assert.equal(await p.isVisible('#run'), false);
+        await audit('bench', width === 390 || width === 1280);
+        await p.click('[data-fire]');
+        assert.match(await reading(), /1 hit\. One photon/);
+        await p.click('[data-fire]');
+        assert.match(await reading(), /2 hits/);
+        await dial('rate', 50);
+        assert.match(await reading(), /2 hits/);
+        await p.click('[data-stream]');
+        await p.waitForFunction(() =>
+          document.querySelector('#illustration').getAttribute('aria-label').includes('50 hits per second'),
+        );
+        await p.click('[data-clear]');
+        assert.match(await reading(), /0 hits/);
+        await p.click('[data-path=upper]');
+        assert.match(await reading(), /Single-slit/);
+        await p.click('[data-path=lower]');
+        assert.equal(await p.isDisabled('[data-fire]'), true);
+        await p.click('[data-path=upper]');
+        await p.click('[data-path=lower]');
+        await p.click('[data-path=marked]');
+        assert.match(await reading(), /Which-path/);
+        await audit('paths');
+        await p.click('[data-optics]');
+        await dial('distance', 1.5);
+        await dial('width', 16);
+        await audit('geometry');
+        await p.reload();
+        await p.waitForSelector('#bench-nm');
+        assert.equal(await p.inputValue('#bench-distance'), '1.5');
+        assert.equal(await p.inputValue('#bench-width'), '16');
+        assert.equal(await p.getAttribute('[data-path=marked]', 'aria-pressed'), 'true');
+        await p.click('[data-reset]');
+        await p.click('[data-help]');
+        await audit('instrumentDetails');
+        await p.keyboard.press('Escape');
+        await mode('challenge');
+        await audit('doubleSpacing');
+        await p.click('[data-help]');
+        assert.match(await reading(), /closer/);
+        await dial('spacing', 40);
+        assert.match(await reading(), /1 of 3 solved/);
+        await audit('spacingSolved', width === 390);
+        await p.click('[data-fire]');
+        await p.click('[data-path=marked]');
+        assert.match(await reading(), /2 of 3 solved/);
+        await p.click('[data-fire]');
+        await p.click('[data-fire]');
+        assert.match(await reading(), /shorter wavelength/);
+        await dial('nm', 413);
+        await p.click('[data-fire]');
+        assert.match(await reading(), /3 of 3 solved/);
+        await audit('goalsSolved');
+        await mode('explore');
+        assert.equal(await p.inputValue('#bench-spacing'), '75');
+        await mode('watch');
+        assert.equal(await p.isVisible('#run'), true);
+      }
       for (const [i, variant] of l.variants.entries()) {
         await p.evaluate((v) => {
           document.querySelector('#variants').children[v].click();

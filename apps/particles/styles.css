@@ -2088,6 +2088,7 @@ body.film #guide[data-lesson] #scene {
   font-variant-numeric: tabular-nums;
 }
 #tune,
+.dials input,
 #time {
   appearance: none;
   background: transparent;
@@ -2099,6 +2100,7 @@ body.film #guide[data-lesson] #scene {
   --knob: var(--mint);
   --track: linear-gradient(to right, var(--knob) var(--position, 0%), #2b435a var(--position, 0%));
 }
+#bench-nm,
 #tune {
   width: 100%;
   --knob: #fff;
@@ -2107,17 +2109,17 @@ body.film #guide[data-lesson] #scene {
 #modelHead .scrub[data-track='decay'] #time {
   --knob: #ffc988;
 }
-#guide :is(#time, #tune)::-webkit-slider-runnable-track {
+#guide :is(#time, #tune, .dials input)::-webkit-slider-runnable-track {
   height: 6px;
   background: var(--track);
   border-radius: 6px;
 }
-#guide :is(#time, #tune)::-moz-range-track {
+#guide :is(#time, #tune, .dials input)::-moz-range-track {
   height: 6px;
   background: var(--track);
   border-radius: 6px;
 }
-#guide :is(#time, #tune)::-webkit-slider-thumb {
+#guide :is(#time, #tune, .dials input)::-webkit-slider-thumb {
   appearance: none;
   width: 18px;
   height: 18px;
@@ -2129,7 +2131,7 @@ body.film #guide[data-lesson] #scene {
     0 0 14px #8ccfff4d;
   margin-top: -6px;
 }
-#guide :is(#time, #tune)::-moz-range-thumb {
+#guide :is(#time, #tune, .dials input)::-moz-range-thumb {
   width: 15px;
   height: 15px;
   border-radius: 50%;
@@ -2189,5 +2191,259 @@ body.film #guide[data-lesson] #scene {
     line-height: 1.25;
     min-height: 48px;
     grid-column: 1/-1;
+  }
+}
+
+/* Lessons can add an instrument and a set of goals beside the guided timeline. */
+#guide[data-activity] #chapter,
+#guide[data-activity]:not(.quiz) #definition,
+#guide:is([data-activity='explore'], [data-activity='challenge']) :is(.choices, .scrub) {
+  display: none;
+}
+#benchMessage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#guide[data-activity] .introduction {
+  padding-block: 12px;
+}
+#guide[data-activity] #lessonTitle {
+  margin: 0 0 22px;
+  font-size: clamp(30px, 3.05vw, 62px);
+}
+#activityModes,
+#workbench,
+#benchActions,
+.apertures,
+.dials,
+#workbench .settings {
+  display: grid;
+  gap: 8px;
+}
+#activityModes {
+  grid-template-columns: 1fr 1.2fr 0.9fr;
+}
+#guide[data-activity] :is(#activityModes, #workbench, #benchActions) button {
+  gap: 6px;
+  padding: 4px 6px;
+  line-height: 1.15;
+  font-size: clamp(16px, 1.16vw, 22px);
+  border-radius: 12px;
+}
+#activityModes button {
+  color: #c7d8ea;
+}
+#activityModes button[aria-pressed='true'],
+#benchActions [data-fire],
+#benchActions .advance {
+  color: #062124;
+  border-color: var(--mint);
+  background: var(--mint);
+}
+#guide[data-activity='challenge'] #activityModes button[aria-pressed='true'] {
+  background: #ffdc9a;
+  border-color: #ffdc9a;
+}
+#workbench {
+  grid-area: choices;
+  padding-bottom: 16px;
+  align-self: start;
+  gap: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#workbench button:disabled,
+#benchActions button:disabled,
+.dials label:has(:disabled) {
+  opacity: 0.62;
+  cursor: default;
+}
+.apertures {
+  grid-template-columns: 1fr 1fr 1.35fr;
+}
+.apertures [aria-pressed='true'] {
+  color: var(--mint);
+  background: #10322f;
+  border-color: #358572;
+}
+.apertures [data-path]:not([data-path='marked'])::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.apertures [aria-pressed='true']::before {
+  background: var(--mint);
+  box-shadow: 0 0 9px #85f4d088;
+}
+.apertures [data-path='marked'][aria-pressed='true'] {
+  border-color: #ffc880;
+  background: #2f241c;
+  color: #ffdc9a;
+}
+.dials {
+  padding: 6px 0;
+  border-block: 1px solid var(--edge);
+}
+.dials label {
+  display: grid;
+  align-items: center;
+  color: #c2d6ee;
+  grid-template-columns: 6.1em minmax(48px, 1fr) 4em;
+  gap: 10px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.dials input {
+  width: 100%;
+}
+.dials span:last-child {
+  text-align: right;
+  color: #f3f8ff;
+  white-space: nowrap;
+}
+#workbench .settings {
+  grid-template-columns: 1.3fr 1fr 1fr;
+}
+.settings button {
+  background: transparent;
+  color: #d0e1f5;
+}
+.settings [data-help] {
+  color: var(--mint);
+  border-color: #3a766e;
+}
+#guide [data-optics]::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-bottom: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+}
+#guide [data-optics][aria-expanded='true']::after {
+  transform: rotate(225deg) translateY(-2px);
+}
+#benchActions {
+  grid-area: timeline;
+  grid-template-columns: minmax(76px, 120px) minmax(126px, 172px) minmax(68px, 104px);
+  align-items: center;
+  justify-content: center;
+  border-top: 1px solid var(--edge);
+  padding: 12px 0;
+  margin-left: var(--breath);
+}
+#benchActions [data-fire]:not(.advance)::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #06212430;
+}
+#benchActions [data-stream] {
+  border-color: #62c9b3;
+  color: var(--mint);
+}
+#benchActions [data-stream]::before {
+  content: '';
+  border: 6px solid transparent;
+  border-left: 10px solid currentColor;
+  border-right: none;
+}
+#benchActions [data-stream][data-on='true']::before {
+  border: 0;
+  border-inline: 3px solid currentColor;
+  width: 4px;
+  height: 12px;
+}
+@media (min-width: 741px) and (min-height: 561px) {
+  #guide[data-activity]:not([data-activity='watch']) {
+    grid-template-rows: auto minmax(auto, 1fr) minmax(auto, 1.82fr) auto;
+  }
+}
+@media (max-width: 740px), (max-height: 560px) {
+  #guide[data-activity] .introduction {
+    padding: 8px 0;
+  }
+  #guide[data-activity] #lessonTitle {
+    font-size: 26px;
+    margin: 0 0 8px;
+  }
+  #workbench {
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+  .dials {
+    padding: 0;
+    border: 0;
+  }
+  #benchActions {
+    margin: 0;
+    padding: 8px 0;
+    border: 0;
+  }
+}
+@media (max-width: 380px), (max-height: 560px) {
+  #guide[data-activity]:not(.quiz) #lessonTitle {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #guide[data-activity] :is(#activityModes, #workbench, #benchActions) button {
+    padding-inline: 2px;
+  }
+}
+@media (min-width: 741px) and (max-height: 560px) {
+  #guide[data-activity] .settings {
+    position: absolute;
+    top: 7px;
+    left: calc(var(--pad) + 64px);
+    width: 310px;
+  }
+  #guide[data-activity] header {
+    padding-block: 7px;
+  }
+  #guide[data-activity] .introduction {
+    padding-top: 0;
+  }
+  #guide[data-activity] #workbench {
+    padding: 0 0 4px;
+  }
+  #benchActions {
+    margin-left: 8px;
+  }
+  #guide[data-activity] #actions {
+    top: 7px;
+  }
+  #guide:is([data-activity='explore'], [data-activity='challenge']) :is(#steps, #benchActions) {
+    padding-block: 4px 0;
+  }
+}
+
+.slitHandle {
+  position: absolute;
+  touch-action: none;
+  cursor: ns-resize;
+}
+#guide:not([data-activity='watch']) .slitHandle {
+  width: 50px;
+}
+#benchActions [aria-disabled='true'] {
+  opacity: 0.72;
+}
+#benchActions .advance {
+  white-space: nowrap;
+}
+@media (max-width: 380px) {
+  #benchActions:has(.advance) {
+    grid-template-columns: 1.22fr 1.55fr 0.8fr;
   }
 }

@@ -1,3 +1,4 @@
+import { activitySession } from './activity.js';
 import { decayEnergy, energyCaption, energy } from './decay-energy.js';
 import {
   configuration,
@@ -363,7 +364,9 @@ export function startGuide(query) {
     previous,
     poster;
   const model = () => !film && ['atom', 'ion'].includes(item.id);
-  let atom;
+  let atom,
+    activity,
+    touring = false;
   const custom = () => atom && atom.id !== 'He-4';
   const caption = () =>
     atom && v === 1
@@ -761,6 +764,11 @@ export function startGuide(query) {
     ctx.setTransform(d, 0, 0, d, 0, 0);
     ctx.clearRect(0, 0, w, h);
     ctx.beginPath();
+    if (activity?.active()) {
+      activity.paint(ctx, w, h);
+      ctx.restore();
+      return;
+    }
     const selected = inspected();
     if (decay) {
       drawDecay(ctx, w, h, viewer.state, { ...decay, progress: decayPhase(decay.progress) });
@@ -1001,6 +1009,7 @@ export function startGuide(query) {
         .click();
   });
   $('challenge').onclick = () => {
+    touring = false;
     clearInspection();
     stop();
     save();
@@ -1074,12 +1083,17 @@ export function startGuide(query) {
     };
   function save(push = false) {
     if (offline || film) return;
-    const params = new URLSearchParams({ lesson: item.id, v });
-    if (canInspect() && pinned) params.set('orbital', pinned);
-    if (custom()) params.set('isotope', atom.id);
-    if (item.control && viewer.state.control !== item.control.default) params.set('nm', viewer.state.control);
-    if (atom && viewer.state.density) params.set('nucleus', 'density');
-    if (!poster && !push) params.set('t', t.toFixed(8));
+    const params = new URLSearchParams({ lesson: item.id });
+    activity?.write(params);
+    if (!activity?.active()) {
+      params.set('v', v);
+      if (canInspect() && pinned) params.set('orbital', pinned);
+      if (custom()) params.set('isotope', atom.id);
+      if (item.control && viewer.state.control !== item.control.default)
+        params.set('nm', viewer.state.control);
+      if (atom && viewer.state.density) params.set('nucleus', 'density');
+      if (!poster && !push) params.set('t', t.toFixed(8));
+    }
     history[push ? 'pushState' : 'replaceState'](null, '', '?' + params);
   }
   function stop() {
@@ -1108,6 +1122,8 @@ export function startGuide(query) {
     draw();
     if (t >= 1) {
       stop();
+      if (touring && v + 1 < item.variants.length) return compare(v + 1, true);
+      touring = false;
       save();
     } else frame = requestAnimationFrame(tick);
   }
@@ -1211,6 +1227,9 @@ export function startGuide(query) {
   }
   function go(index, restore) {
     if (index === lessons.length) return labs();
+    activity?.dispose();
+    activity = undefined;
+    touring = false;
     stop();
     j = index;
     item = lessons[j];
@@ -1262,13 +1281,52 @@ export function startGuide(query) {
     $('variants').replaceChildren(
       ...item.variants.map((name, i) => {
         const b = el('button', name);
-        b.onclick = () => compare(i, true);
+        b.onclick = () => {
+          touring = false;
+          compare(i, true);
+        };
         return b;
       }),
     );
     $('variants').hidden = item.variants.length < 2;
     question(false);
     compare(v, false);
+    if (item.activity && !film) {
+      activity = activitySession(item.activity, {
+        guide: $('guide'),
+        canvas,
+        reduce,
+        restore,
+        draw,
+        save,
+        stop() {
+          stop();
+          touring = false;
+          if (testing) question(false);
+        },
+        complete() {
+          solved.add(item.id);
+        },
+        details(copy) {
+          pauseLesson();
+          detail({ ...item, detail: copy }, v);
+        },
+        snapshot: () => ({ variant: v, time: t, control: viewer.state.control }),
+        watch(settings) {
+          $('tune').value = settings.control;
+          parameter();
+          t = 0;
+          poster = false;
+          compare(0, false);
+          transport(false);
+          if (!reduce.matches) {
+            touring = true;
+            play();
+          }
+        },
+      });
+      activity.start();
+    }
     if (canInspect() && restore?.has('orbital')) {
       pinned = orbitalSelection(atom.z, restore.get('orbital'))?.label ?? null;
       draw();
@@ -1333,6 +1391,7 @@ export function startGuide(query) {
     openIndex(j, go, solved);
   };
   $('labs').onclick = () => {
+    activity?.pause();
     stop();
     save();
     labs();
@@ -1413,6 +1472,7 @@ export function startGuide(query) {
   });
   document.addEventListener('site-menu-open', pauseLesson);
   function pauseLesson() {
+    if (activity?.active()) return activity.pause();
     if (decay) return pauseDecay();
     if (frame) {
       stop();
