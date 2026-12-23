@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  exposure,
+  exposureSeconds,
   fieldReading,
   hcEVnm,
   hitCount,
@@ -94,4 +96,64 @@ test('the sensor gives the first detection time to register before speeding up',
   assert.match(fieldReading(0.3, 2), /Constructive interference/);
   assert.match(fieldReading(0.5, 2), /Destructive interference/);
   assert.match(fieldReading(1, 2), /Wave–particle duality/);
+});
+
+test('only the openings transmit at the mask', () => {
+  for (const nm of [400, 532, 700]) {
+    assert.deepEqual(slitField(0, 0, nm, false), [1, 0]);
+    assert.deepEqual(slitField(0, 0, nm, true), [0, 0]);
+    for (const y of [-0.22, 0.22]) {
+      assert.deepEqual(slitField(0, y, nm, true), [0.5, 0]);
+      assert.deepEqual(slitField(0, y, nm, false), [0, 0]);
+    }
+  }
+});
+
+test('the field between mask and detector agrees with direct integration across each opening', () => {
+  // Independent midpoint integration, in µm, at finite propagation distances.
+  const samples = 1024;
+  for (const nm of [400, 532, 700])
+    for (const two of [false, true]) {
+      const slits = two ? [-37.5, 37.5] : [0];
+      for (const x of [0.08, 0.3, 0.6, 0.95, 0.999]) {
+        const h = 37.5 / 0.22,
+          z = ((h / 0.034) * x) / (1 - x);
+        for (const y of [0, 0.22, 0.5, 0.96]) {
+          const target = y * Math.hypot(h, 0.034 * z);
+          let re = 0,
+            im = 0;
+          for (const center of slits)
+            for (let i = 0; i < samples; i++) {
+              const u = center - 5 + ((i + 0.5) * 10) / samples;
+              const phase = (Math.PI * (target - u) ** 2) / ((z * nm) / 1000);
+              re += Math.cos(phase);
+              im += Math.sin(phase);
+            }
+          const predicted = Math.hypot(re, im) / (samples * slits.length);
+          const actual = Math.hypot(...slitField(x, y, nm, two));
+          assert.ok(Math.abs(predicted - actual) < 0.0003, [nm, two, x, y, predicted, actual].join(' '));
+        }
+      }
+    }
+});
+
+test('the displayed rate predicts accumulated hits and brightens both exposures', () => {
+  const first = exposure(0);
+  assert.ok(first.brightness > 0 && first.brightness < 0.4);
+  let expected = first.count;
+  let previous = first;
+  for (let i = 1; i <= 1000; i++) {
+    const current = exposure(i / 1000);
+    expected += ((current.rate + previous.rate) * 0.5 * exposureSeconds) / 1000;
+    assert.ok(Math.abs(current.count - expected) < 1.01);
+    assert.ok(current.rate >= previous.rate);
+    assert.ok(current.brightness >= previous.brightness && current.brightness <= 1);
+    previous = current;
+  }
+  assert.ok(exposure(0.5).brightness > first.brightness);
+  assert.equal(previous.brightness, 1);
+  for (const v of [1, 2]) {
+    assert.match(fieldReading(0, v), /0\.4 hits per second, 1 detection$/);
+    assert.match(fieldReading(1, v), /435\.1 hits per second, 2200 detections$/);
+  }
 });

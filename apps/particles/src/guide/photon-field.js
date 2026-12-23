@@ -60,30 +60,82 @@ export function intensity(mrad, nm, two) {
   return (envelope(mrad, nm) * (two ? Math.cos(phaseOffset(mrad, nm)) : 1)) ** 2;
 }
 
-// Side view with compressed distances. Near the openings, draw spreading
-// circular fronts. Ease their relative phase and envelope into the far-field
-// solution at the sensor. Along its face x=1, y=-1..1 maps to ±34 mrad.
-// The returned cosine and sine components rotate together during playback.
-const halfGap = 0.22,
-  axialScale = 0.86;
-const cycles = (nm) => (spacing * angle * axialScale ** 2) / (2 * halfGap * nm);
+// A transverse slice through a uniformly lit, long slit. Each edge gives
+// a Fresnel integral F(u) = ∫₀ᵘ exp(iπs²/2) ds. Tabulate both quadratures
+// once so moving the wavelength slider need not integrate every pixel.
+// https://farside.ph.utexas.edu/teaching/315/Waveshtml/node101.html
+const resolution = 2048;
+let fresnel;
+function edge(u, component) {
+  const index = Math.abs(u) * resolution;
+  const i = Math.floor(index);
+  const values = fresnel[component];
+  if (i < values.length - 1) {
+    const v = values[i] + (index - i) * (values[i + 1] - values[i]);
+    return u < 0 ? -v : v;
+  }
+  // Far off axis in the last few columns both edges approach
+  // ±1/2. Keep the oscillating terms or their difference vanishes.
+  // https://dlmf.nist.gov/7.12#ii
+  const phase = (Math.PI / 2) * u * u;
+  const f = 1 / (Math.PI * u),
+    g = (f * f) / u;
+  const sin = Math.sin(phase),
+    cos = Math.cos(phase);
+  return Math.sign(u) * 0.5 + (component === 0 ? f * sin - g * cos : -f * cos - g * sin);
+}
+function buildFresnel() {
+  const length = 32 * resolution + 1;
+  const re = new Float64Array(length),
+    im = new Float64Array(length);
+  for (let i = 1; i < length; i++) {
+    const a = (Math.PI / 2) * ((i - 0.5) / resolution) ** 2;
+    re[i] = re[i - 1] + Math.cos(a) / resolution;
+    im[i] = im[i - 1] + Math.sin(a) / resolution;
+  }
+  return [re, im];
+}
+
+const halfGap = 0.22;
+const cycles = (nm) => (7 * 532) / nm;
+// x compresses propagation distance from the mask to the far field.
+// The visible half-width starts at 170 µm and opens to ±34 mrad.
+// Normalize each distance for legibility. Remove the common wavefront
+// curvature due to this expanding window and slow the optical carrier.
+// Neither adjustment changes the relative phase of the two apertures.
 export function slitField(x, y, nm, two) {
-  const gap = two ? halfGap : 0;
-  const a = Math.hypot(x * axialScale, y + gap);
-  const b = Math.hypot(x * axialScale, y - gap);
-  const mean = (a + b) / (2 * axialScale);
-  const far = ease((x - 0.18) / 0.82);
-  // Near the slits (a-b) = 4*y*gap/(a+b). Use the sum to avoid
-  // subtracting two nearly equal optical paths on the center line.
-  const offset = two ? phaseOffset(angle * y, nm) / (mean * (1 - far) + far) : 0;
-  const phase = tau * cycles(nm) * mean;
-  const spread = 1 - 0.91 * (1 - x) ** 3;
-  const top = envelope((angle * (y + gap * (1 - far))) / spread, nm);
-  const bottom = envelope((angle * (y - gap * (1 - far))) / spread, nm);
-  return [
-    (top * Math.cos(phase + offset) + bottom * Math.cos(phase - offset)) / 2,
-    (top * Math.sin(phase + offset) + bottom * Math.sin(phase - offset)) / 2,
-  ];
+  const gap = two ? spacing / 2 : 0;
+  const halfWidth = spacing / (2 * halfGap);
+  const slope = angle / 1000;
+  const carrier = tau * cycles(nm) * x;
+  if (x === 0) {
+    const open = Math.abs(Math.abs(y) * halfWidth - gap) <= slitWidth / 2;
+    return [open ? (two ? 0.5 : 1) : 0, 0];
+  }
+  if (x === 1) {
+    const a = envelope(angle * y, nm) * (two ? Math.cos(phaseOffset(angle * y, nm)) : 1);
+    return [a * Math.cos(carrier), a * Math.sin(carrier)];
+  }
+  fresnel ??= buildFresnel();
+  const z = ((halfWidth / slope) * x) / (1 - x);
+  const lambda = nm / 1000;
+  const Y = Math.abs(y) * Math.hypot(halfWidth, slope * z);
+  const scale = Math.sqrt(2 / (lambda * z));
+  const width = slitWidth * scale;
+  const a = (Y - gap) * scale - width / 2;
+  const b = (Y + gap) * scale - width / 2;
+  function quadrature(component) {
+    const first = edge(a + width, component) - edge(a, component);
+    if (!two) return first;
+    return (first + edge(b + width, component) - edge(b, component)) / 2;
+  }
+  const re = quadrature(0),
+    im = quadrature(1);
+  const phase = carrier - (Math.PI * (y * slope) ** 2 * z) / lambda;
+  const norm = Math.min(width, Math.SQRT2);
+  const cos = Math.cos(phase) / norm,
+    sin = Math.sin(phase) / norm;
+  return [re * cos - im * sin, re * sin + im * cos];
 }
 
 // Equal slit illumination makes the field symmetric about the center.
@@ -91,8 +143,8 @@ export function slitField(x, y, nm, two) {
 // whole slider, and only the crest phase changes during playback.
 let field;
 function waveMap(nm, two, color, phase) {
-  const w = 320,
-    h = 512,
+  const w = 368,
+    h = 640,
     half = (w * h) / 2;
   if (!field) {
     const surface = document.createElement('canvas');
@@ -117,11 +169,11 @@ function waveMap(nm, two, color, phase) {
         const [a, b] = slitField(col / (w - 1), (2 * (row + 0.5)) / h - 1, nm, two);
         // Lift the weaker, separated wavefronts close to the slits and
         // compress the brightness range. Only the graph uses a linear scale.
-        const gain = two ? 1 + 0.8 * (1 - ease(col / (w * 0.64))) : 1;
+        const gain = two ? 1 + 0.77 * (1 - ease(col / (w * 0.46))) : 1;
         re[i] = gain * a;
         im[i] = gain * b;
         const level = Math.min(1, re[i] ** 2 + im[i] ** 2);
-        base[i] = 90 * Math.sqrt(level);
+        base[i] = 106 * Math.pow(level, 0.72);
         for (let k = 0; k < 3; k++) pixels[4 * i + k] = rgb[k] + (255 - rgb[k]) * level * 0.32;
       }
     }
@@ -132,7 +184,7 @@ function waveMap(nm, two, color, phase) {
     sin = Math.sin(phase);
   for (let i = 0; i < half; i++) {
     const crest = Math.max(0, re[i] * cos + im[i] * sin);
-    pixels[4 * i + 3] = base[i] + 165 * crest * crest * crest;
+    pixels[4 * i + 3] = base[i] + 153 * crest * crest;
   }
   for (let row = 0; row < h / 2; row++)
     pixels.copyWithin(4 * w * (h - 1 - row), 4 * w * row, 4 * w * (row + 1));
@@ -155,11 +207,25 @@ function arrivals(nm, two) {
   cache = { nm, two, points };
   return points;
 }
-// Start slowly enough to follow single events before compressing the
-// exposure. Both slit settings collect the same total for comparison.
+// Both exposures reach the same total for comparison. The expected rate
+// is the derivative of the continuous count, before rounding to hits.
+// Use a logarithmic display range so the first fronts remain visible.
+export const exposureSeconds = 21;
+export function exposure(t) {
+  const start = 0.16,
+    power = 3.5,
+    baseline = 8;
+  const ramp = clamp((t - start) / (1 - start));
+  const extra = events - 1 - baseline;
+  const peak = (extra * power) / (1 - start);
+  const rate = baseline + peak * ramp ** (power - 1);
+  const count = 1 + Math.floor(baseline * clamp(t) + extra * ramp ** power);
+  const brightness = 0.3 + 0.7 * (Math.log(rate / baseline) / Math.log(1 + peak / baseline));
+  return { count, rate: rate / exposureSeconds, brightness };
+}
+
 export function hitCount(t) {
-  const early = 1 + Math.floor(27 * clamp((t - 0.1) / 0.9));
-  return early + Math.floor((events - 28) * clamp((t - 0.24) / 0.76) ** 3.5);
+  return exposure(t).count;
 }
 
 export function waveStrength(t) {
@@ -171,7 +237,7 @@ function cue(t, v, { energyEV, hz }) {
   const e = energyEV.toFixed(2) + ' eV';
   if (v === 1) {
     if (t < 0.21) return [e + ' per hit', 'Each dot marks one absorption.'];
-    if (t < 0.45) return ['Counting photons', 'One photon adds one count.'];
+    if (t < 0.5) return ['Brighter beam', 'More hits, same energy per hit.'];
     if (t < 0.7) return ['Diffraction', 'Light spreads beyond the slit.'];
     return ['One slit', 'Most hits cluster near the center.'];
   }
@@ -179,7 +245,7 @@ function cue(t, v, { energyEV, hz }) {
     if (t < 0.2) return ['Two slits', 'Waves from the two slits overlap.'];
     if (t < 0.43) return ['Constructive interference', 'Crests add to make a bright band.'];
     if (t < 0.66) return ['Destructive interference', 'A crest and a trough cancel.'];
-    if (t < 0.81) return ['Interference', 'Bright bands predict more hits.'];
+    if (t < 0.81) return ['Brighter beam', 'More hits in the same bands.'];
     return ['Wave–particle duality', 'Single hits build a wave pattern.'];
   }
   if (t < 0.17) return ['Field amplitude', 'Peak strength, measured from zero.'];
@@ -191,7 +257,7 @@ function cue(t, v, { energyEV, hz }) {
 
 export function fieldReading(t, v, nm = 532) {
   const { hz, energyEV } = lightProperties(nm);
-  const counts = hitCount(t);
+  const { count: counts, rate } = exposure(t);
   const strength = waveStrength(t);
   const [title, note] = cue(t, v, { energyEV, hz });
   // Energy and slit count are already spoken with the instrument readings.
@@ -201,7 +267,9 @@ export function fieldReading(t, v, nm = 532) {
       : title + '. ';
   const description = v
     ? (v === 1 ? 'One slit' : 'Two slits') +
-      ', photon detector, ' +
+      ', photon detector, about ' +
+      rate.toFixed(1) +
+      ' hits per second, ' +
       counts +
       (counts === 1 ? ' detection' : ' detections')
     : t < 0.36
@@ -280,13 +348,16 @@ export function photonField(ctx, w, h, t, v, view = {}) {
   text(note, w / 2, noteY, white, 'center', Math.min(1.06, Math.max(1, w / (20 * fs))));
   text('λ  ' + nm + ' nm', left, header, color, 'left');
   text('ν  ' + (hz / 1e12).toFixed(1) + ' THz', w / 2, header, ink);
-  text('E  ' + energyEV.toFixed(2) + ' eV', right, header, white, 'right');
+  text(energyEV.toFixed(2) + ' eV', right, header, white, 'right');
   if (!v) {
-    const mid = h * 0.434,
-      span = w * 0.79;
+    // Separate projections retain the common phase at every x. A skewed
+    // projection folds back on itself at high amplitude or short λ.
+    const mid = h * 0.343,
+      magnetic = h * 0.563,
+      span = w * 0.75;
     const wavelength = (span * nm) / 1780;
     const strength = waveStrength(t);
-    const amplitude = (Math.min(h * 0.167, w * 0.168) * strength.amplitude) / 2;
+    const amplitude = (Math.min(h * 0.088, w * 0.11) * strength.amplitude) / 2;
     const measuring = t >= 0.36 && t < 0.56;
     const counting = t >= 0.56 && t < 0.78;
 
@@ -298,26 +369,33 @@ export function photonField(ctx, w, h, t, v, view = {}) {
       b = [];
     const start = (w - span) / 2,
       end = w - start;
-    glow(ctx, w / 2, mid, 0.55 * span, color, Math.round(25 + 20 * (strength.amplitude - 1)).toString(16));
-    line(w * 0.05, mid, w * 0.956, mid, ink + '9c', 1.45);
-    path(
-      [
-        [w * 0.956 - fs * 0.42, mid - fs * 0.24],
-        [w * 0.956, mid],
-        [w * 0.956 - fs * 0.42, mid + fs * 0.24],
-      ],
-      ink,
-      2,
-    );
+    const halo = Math.round(16 * strength.amplitude).toString(16);
+    for (const [axis, tone, name] of [
+      [mid, color, 'E'],
+      [magnetic, blue, 'B'],
+    ]) {
+      glow(ctx, w / 2, axis, 0.45 * span, tone, halo);
+      text(name, w * 0.049, axis, tone);
+      line(w * 0.096, axis, w * 0.948, axis, tone + '88', 1.3);
+      path(
+        [
+          [w * 0.948 - fs * 0.4, axis - fs * 0.22],
+          [w * 0.948, axis],
+          [w * 0.948 - fs * 0.4, axis + fs * 0.22],
+        ],
+        tone,
+        2,
+      );
+    }
     for (let i = 0; i <= 288; i++) {
       const x = start + (span * i) / 288,
         d = amplitude * phase(x);
       const E = [x, mid - d],
-        B = [x - d * 0.41, mid + d * 0.4];
+        B = [x, magnetic - d];
       e.push(E);
       b.push(B);
       if (i % 4 === 0) {
-        line(x, mid, ...B, blue + '58', fs * 0.065);
+        line(x, magnetic, ...B, blue + '58', fs * 0.065);
         line(x, mid, ...E, color + '66', fs * 0.073);
       }
     }
@@ -330,12 +408,13 @@ export function photonField(ctx, w, h, t, v, view = {}) {
       path(data, tone, fs * 0.134);
       path(data, white + 'd8', fs * 0.04);
     }
-    text('Electric field', w * 0.28, h * 0.68, color);
-    text('Magnetic field', w * 0.72, h * 0.68, blue);
+    text('E  Electric field', w * 0.264, h * 0.719, color);
+    text('B  Magnetic field', w * 0.735, h * 0.719, blue);
+    text('⊥', w * 0.487, h * 0.719, ink);
     const y = measuring ? Math.min(h * 0.159, mid - amplitude - 1.3 * fs) : h * 0.159,
       peak = mid - amplitude;
     if (t < 0.36) {
-      const x = w * 0.06;
+      const x = w * 0.098;
       ctx.setLineDash([4, 5]);
       line(x, peak, end, peak, gold + '9a', 1.2);
       ctx.setLineDash([]);
@@ -376,7 +455,9 @@ export function photonField(ctx, w, h, t, v, view = {}) {
     } else if (counting) {
       const x = w / 2,
         d = phase(x);
-      line(x, mid + amplitude, x, peak, gold, 1.8);
+      line(x, magnetic + amplitude, x, peak, gold + 'ca', 1.8);
+      glow(ctx, x, magnetic - amplitude * d, fs, blue, 'cb');
+      dot(x, magnetic - amplitude * d, fs * 0.21, white);
       glow(ctx, x, mid - amplitude * d, fs * (1 + 0.5 * d), gold, 'cb');
       dot(x, mid - amplitude * d, fs * 0.28, gold);
       dot(x, mid - amplitude * d, fs * 0.15, white);
@@ -401,12 +482,17 @@ export function photonField(ctx, w, h, t, v, view = {}) {
       panelW = w * 0.23;
     const slits = two ? [mid - (height * halfGap) / 2, mid + (height * halfGap) / 2] : [mid];
     const r = Math.min(w, h);
-    const count = hitCount(t);
-    text(two ? '2 slits' : '1 slit', barrier, labelY, ink);
-    text('Photon detector', panel + panelW * 0.5, labelY, ink);
+    const { count, brightness, rate } = exposure(t);
+    const narrow = w < 23 * fs;
+    text(two ? '2 slits' : '1 slit', narrow ? w * 0.108 : barrier, labelY, ink);
+    text('Photon detector', narrow ? w * 0.75 : panel + panelW * 0.5, labelY, ink);
+    const rateText = '≈ ' + (rate < 10 ? rate.toFixed(1) : Math.round(rate)) + ' hits/s';
+    text(rateText, w * (narrow ? 0.367 : 0.389), labelY, color);
     const phase = (tau * t * 22 * 532) / nm;
     const pitch = (panel - barrier) / cycles(nm);
     const wave = waveMap(nm, two, color, phase);
+    ctx.save();
+    ctx.globalAlpha *= brightness;
     ctx.drawImage(wave, barrier, top, panel - barrier, height);
     // Flat incoming fronts have the same propagation speed as the
     // outgoing carrier at the center of either opening.
@@ -414,11 +500,13 @@ export function photonField(ctx, w, h, t, v, view = {}) {
       line(x, top + height * 0.04, x, top + height * 0.96, color + '23', fs * 0.36);
       line(x, top + height * 0.04, x, top + height * 0.96, color + 'b8', fs * 0.105);
     }
+    for (const y of slits) glow(ctx, barrier, y, fs * 1.3, color, 'bf');
+    ctx.restore();
+    const opening = Math.max(fs * 0.35, (height * halfGap * slitWidth) / (2 * spacing));
     let start = top;
     for (const y of slits) {
-      glow(ctx, barrier, y, fs * 1.4, color, 'b6');
-      line(barrier, start, barrier, y - height * 0.038, ink, fs * 0.31);
-      start = y + height * 0.038;
+      line(barrier, start, barrier, y - opening - fs * 0.155, ink, fs * 0.31);
+      start = y + opening + fs * 0.155;
     }
     line(barrier, start, barrier, top + height, ink, fs * 0.31);
     const profile = [];

@@ -1155,6 +1155,7 @@ export function startGuide(query) {
   }
   function compare(k, animate) {
     clearInspection();
+    const restart = item.id === 'photon' && k !== v && !testing;
     v = k;
 
     if (testing && animate) answered = true;
@@ -1191,11 +1192,14 @@ export function startGuide(query) {
       $('time').setAttribute('aria-label', wavelengthSweep() ? 'Wavelength' : 'Animation position');
     if (animate && model() && !atom && moving() && !testing && !reduce.matches) play();
     if (animate && !model()) {
-      const hold = !testing && !frame && !poster && t < 1 && !item.position;
+      const hold = !restart && !testing && !frame && !poster && t < 1 && !item.position;
       stop();
-      // A paused frame is a useful comparison. Switch examples at that
-      // instant, retaining the shared slider position and deep link.
-      if (item.id !== 'water' && !hold) {
+      // Wave, Detect and Interfere tell separate stories. Other examples
+      // share a timeline so a paused frame is useful for comparison.
+      if (restart) {
+        poster = false;
+        t = 0;
+      } else if (item.id !== 'water' && !hold) {
         poster = true;
         t = item.position?.(v) ?? 0.86;
       }

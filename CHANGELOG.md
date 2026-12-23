@@ -369,6 +369,9 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 
 ### Changed
 
+- In the photon lesson, compare the electric and magnetic fields on aligned traces. Switching
+  activities starts a fresh timeline at the chosen wavelength. Watch diffraction from each slit
+  and see the beam brighten as the photon detector counts faster.
 - The Space Station model is never wider than 12 % of Earth's radius on screen (it was 40 %), so
   it no longer dwarfs the planet as the view pulls back.
 - Dose now: the ISS dose equivalent is compared with the DOSTEL measurement in Columbus (up to

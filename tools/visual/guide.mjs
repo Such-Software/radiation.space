@@ -188,6 +188,19 @@ try {
         const control = p.locator('#tune');
         await control.press('Home');
         assert.equal(await p.innerText('#tuned'), '400 nm');
+        const time = p.locator('#time');
+        for (const variant of [0, 1, 2]) {
+          await time.evaluate((input) => {
+            input.value = 820;
+            input.dispatchEvent(new Event('input'));
+          });
+          await p.locator('#variants button').nth(variant).click();
+          assert.equal(await time.inputValue(), '0');
+          assert.equal(await p.innerText('#run'), 'Play');
+          assert.equal(await p.innerText('#tuned'), '400 nm');
+          if (variant) assert.match(await time.getAttribute('aria-valuetext'), /1 detection$/);
+        }
+        await time.press('End');
         const a = await p.getAttribute('#illustration', 'aria-label');
         await control.press('End');
         assert.equal(await p.innerText('#tuned'), '700 nm');

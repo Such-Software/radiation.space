@@ -1,6 +1,6 @@
 import { packing } from './nucleus.js';
 import { bead, matterWave, particleColors, photonPacket } from '../material.js';
-import { photonField, fieldReading, hcEVnm } from './photon-field.js';
+import { photonField, fieldReading, hcEVnm, exposureSeconds } from './photon-field.js';
 import { sodium, tunePosition, photoemission, emissionReading } from './sodium.js';
 import { photonSources } from '../photon.js';
 import { packetLabel } from './readout.js';
@@ -532,8 +532,8 @@ export const light = [
     body: 'Light delivers energy in packets called photons.',
     detail: [
       'In vacuum, ν = c/λ. Each photon carries E = hν. Planck’s constant h ≈ 4.136 × 10⁻¹⁵ eV·s.',
-      'Double the field amplitude at fixed frequency. Intensity and average photon flux both quadruple.',
-      'Coherent waves set detection probabilities. Wave motion is slowed and distances are schematic.',
+      'Perpendicular fields oscillate in phase. Doubling amplitude at fixed frequency quadruples intensity.',
+      'Coherent light passes through 10 µm slits 75 µm apart. Distances, speed and brightness are illustrative.',
     ],
     refs: [
       [
@@ -567,7 +567,7 @@ export const light = [
       'The detector records where each photon lands.',
       'Try red light. How far apart are the bands?',
     ],
-    duration: 21000,
+    duration: exposureSeconds * 1000,
     reading: fieldReading,
     draw: photonField,
   },
