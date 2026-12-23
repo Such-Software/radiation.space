@@ -372,6 +372,10 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 
 ### Changed
 
+- The photon beam starts at 30 detections per second and remembers its rate on reset. Change
+  each slit’s polarization to switch interference off and on. Solved goals and lesson quizzes
+  highlight the next step.
+
 - In the photon lesson, compare the electric and magnetic fields on aligned traces. Switching
   activities starts a fresh timeline at the chosen wavelength. Watch diffraction from each slit
   and see the beam brighten as the photon detector counts faster.

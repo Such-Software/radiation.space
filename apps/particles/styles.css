@@ -393,7 +393,10 @@ body.film :is(header, aside, footer, #reset) {
   margin-top: 8px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  #play[aria-label='Play'] {
+  #play[aria-label='Play'],
+  #benchActions [data-advance]:not(.restart),
+  #guide.quiz:has(#explain[data-result='correct']) #next,
+  #guide[data-activity='challenge']:has(.restart:not([hidden])) #next {
     animation: invite 1.65s ease-out 2s 2;
   }
   @keyframes invite {
@@ -1116,6 +1119,18 @@ body.film #guide[data-lesson] #scene {
   color: #ffdc9a;
   background: #302317;
   border-color: #d3a157;
+}
+#guide.quiz #explain[data-result='correct'] {
+  background: linear-gradient(90deg, #67eab41a, transparent);
+}
+#guide.quiz:not(:has(#explain[data-result='correct'])) #next,
+#guide[data-activity='challenge']:not(:has(.restart:not([hidden]))) #next {
+  color: var(--mint);
+  background: #102329;
+  box-shadow: inset 0 0 0 1px #35615d;
+}
+#guide.quiz #explain[data-result='retry'] {
+  border-color: #ffce78;
 }
 #guide.quiz #explain {
   grid-column: 1/-1;
@@ -2240,7 +2255,7 @@ body.film #guide[data-lesson] #scene {
 }
 #activityModes button[aria-pressed='true'],
 #benchActions [data-fire],
-#benchActions .advance {
+#benchActions [data-advance]:not(.restart) {
   color: #062124;
   border-color: var(--mint);
   background: var(--mint);
@@ -2338,7 +2353,15 @@ body.film #guide[data-lesson] #scene {
   padding: 12px 0;
   margin-left: var(--breath);
 }
-#benchActions [data-fire]:not(.advance)::before {
+#guide[data-activity='challenge'] #benchActions:not(.solo) [data-fire] {
+  color: var(--mint);
+  border-color: #62c9b3;
+  background: #102329;
+}
+#guide[data-activity='challenge'] .dials label:not(:has(#bench-rate)) {
+  color: #ffdc9a;
+}
+#benchActions [data-fire]::before {
   content: '';
   width: 8px;
   height: 8px;
@@ -2439,11 +2462,59 @@ body.film #guide[data-lesson] #scene {
 #benchActions [aria-disabled='true'] {
   opacity: 0.72;
 }
-#benchActions .advance {
-  white-space: nowrap;
+#benchActions.solo {
+  grid-template-columns: minmax(0, 396px);
 }
-@media (max-width: 380px) {
-  #benchActions:has(.advance) {
-    grid-template-columns: 1.22fr 1.55fr 0.8fr;
-  }
+#benchActions [data-advance]::after {
+  content: '→';
+  font-size: 1.25em;
+  margin-left: 8px;
+}
+#benchActions [data-advance].restart::after {
+  content: '↻';
+}
+#benchActions [data-advance]:not(.restart) {
+  box-shadow: 0 0 20px #85f4d030;
+}
+[data-progress] {
+  align-self: center;
+  color: #ffdc9a;
+  font-weight: 600;
+  text-align: center;
+}
+.polarizers {
+  display: grid;
+  gap: 8px;
+  color: #c2d6ee;
+}
+.polarizers strong {
+  color: var(--paper);
+}
+.polarizers [role='group'] {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1.1fr 1.35fr;
+  gap: 8px;
+}
+.polarizers [data-axis='vertical'] {
+  --axis: #ffdb94;
+}
+.polarizers [data-axis='horizontal'] {
+  --axis: #83bcff;
+}
+.polarizers button::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid;
+  background: linear-gradient(currentColor, currentColor) center / 2px 8px no-repeat;
+}
+.polarizers [data-axis='horizontal']::before {
+  transform: rotate(90deg);
+}
+.polarizers [aria-pressed='true'] {
+  color: var(--axis);
+  background: color-mix(in srgb, var(--axis) 14%, #08121b);
+  border-color: var(--axis);
 }

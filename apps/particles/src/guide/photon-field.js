@@ -543,6 +543,7 @@ export function photonField(ctx, w, h, t, v, view = {}) {
     const two = mode === 'both';
     const angle = screenRadius / distance;
     const { top, height, mid, barrier, upper, lower, scale } = maskLayout(w, h, spacing);
+    const preview = bench?.preview && !bench.running && !bench.count && bench.pulse === null;
     const panel = w * 0.574,
       panelW = w * 0.23;
     const slits =
@@ -564,7 +565,7 @@ export function photonField(ctx, w, h, t, v, view = {}) {
       labelY,
       ink,
     );
-    text('Photon detector', narrow ? w * 0.75 : panel + panelW * 0.5, labelY, ink);
+    text(preview ? 'Prediction' : 'Photon detector', narrow ? w * 0.75 : panel + panelW * 0.5, labelY, ink);
     const pulse = bench?.pulse ?? null;
     const rateText =
       pulse !== null
@@ -615,20 +616,27 @@ export function photonField(ctx, w, h, t, v, view = {}) {
         const sign = y < mid ? -1 : 1;
         const handle = y + sign * (opening + fs * 0.6);
         const tone = slits.includes(y) ? gold : ink;
-        path(
-          [
-            [barrier - fs * 0.28, handle + sign * fs * 0.18],
-            [barrier, handle],
-            [barrier + fs * 0.28, handle + sign * fs * 0.18],
-          ],
-          tone,
-          2,
-        );
-        if (mode === 'marked') {
-          const x = barrier + fs * 0.59;
-          dot(x, y, fs * 0.39, '#08131f');
-          if (y === upper) line(x, y - fs * 0.28, x, y + fs * 0.28, gold, 2.3);
-          else line(x - fs * 0.28, y, x + fs * 0.28, y, gold, 2.3);
+        if (bench.adjustable)
+          path(
+            [
+              [barrier - fs * 0.28, handle + sign * fs * 0.18],
+              [barrier, handle],
+              [barrier + fs * 0.28, handle + sign * fs * 0.18],
+            ],
+            tone,
+            2,
+          );
+        if (bench.axes || mode === 'marked') {
+          const x = barrier + fs * 0.68;
+          const axis = bench.axes?.[y === upper ? 'upper' : 'lower'];
+          const vertical = axis ? axis === 'vertical' : y === upper;
+          const accent = vertical ? gold : blue;
+          dot(x, y, fs * 0.5, '#08131f');
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+          if (vertical) line(x, y - fs * 0.29, x, y + fs * 0.29, accent, 2.5);
+          else line(x - fs * 0.29, y, x + fs * 0.29, y, accent, 2.5);
         }
       }
     }
@@ -642,6 +650,18 @@ export function photonField(ctx, w, h, t, v, view = {}) {
     ctx.strokeStyle = '#82a9ceaa';
     ctx.stroke();
     ctx.clip();
+    // Show the predicted distribution before a trial. Switch to individual
+    // hits as soon as the user fires, without inventing a single detection.
+    if (preview) {
+      const rows = Math.ceil(height * ctx.getTransform().d);
+      ctx.fillStyle = color;
+      for (let i = 0; i < rows; i++) {
+        const direction = angle * ((2 * (i + 0.5)) / rows - 1);
+        ctx.globalAlpha = 0.86 * intensity(direction, nm, two, optics);
+        ctx.fillRect(panel, top + (height * i) / rows, panelW, height / rows);
+      }
+      ctx.globalAlpha = 1;
+    }
     const points = count ? arrivals(nm, two, optics, bench?.seed) : [];
     const radius = Math.max(0.72, Math.min(r * 0.0029, Math.sqrt(panelW * height) * 0.007));
     ctx.globalCompositeOperation = 'lighter';
@@ -691,7 +711,7 @@ export function photonField(ctx, w, h, t, v, view = {}) {
       ctx.setLineDash([]);
       dot(x, y, Math.max(radius * 1.8, fs * 0.15), gold);
       dot(x, y, fs * 0.08, white);
-    } else if (bench && two) {
+    } else if (bench && two && !bench.axes) {
       // Tick the predicted fringe pitch on the same physical scale as the sensor.
       const offset = (height * nm) / (2 * angle * spacing),
         x = panel + panelW * 0.9;
@@ -732,7 +752,8 @@ export function photonField(ctx, w, h, t, v, view = {}) {
     }
     const hits = count.toLocaleString('en-US') + (count === 1 ? ' hit' : ' hits');
     text(hits, left, keyY, ink, 'left');
-    if (bench && two) text('≈ ' + pitch(bench).toFixed(2) + ' mm', w * 0.474, keyY, gold);
+    if (bench?.axes) text(two ? 'Matched' : 'Different', w * 0.474, keyY, gold);
+    else if (bench && two) text('≈ ' + pitch(bench).toFixed(2) + ' mm', w * 0.474, keyY, gold);
     text('Probability', right, keyY, color, 'right');
   }
   ctx.restore();

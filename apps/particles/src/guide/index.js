@@ -898,7 +898,7 @@ export function startGuide(query) {
       const feedback = correct
         ? '✓ ' + why
         : answered
-          ? 'Try again. ' + retryHint(item.id, v)
+          ? retryHint(item.id, v) + ' Try again.'
           : 'Choose an answer.';
       if ($('explain').textContent !== feedback) $('explain').textContent = feedback;
     }
@@ -1201,7 +1201,7 @@ export function startGuide(query) {
     placeCaption();
     for (const [i, a] of [...$('variants').children].entries())
       a.setAttribute('aria-pressed', String(v === i));
-    $('explain').textContent = caption();
+    if (!testing) $('explain').textContent = caption();
     describe();
     $('time').classList.toggle('wavelength', wavelengthSweep());
     if (item.id === 'visible')
@@ -1307,9 +1307,9 @@ export function startGuide(query) {
         complete() {
           solved.add(item.id);
         },
-        details(copy) {
+        details(copy, title = item.title) {
           pauseLesson();
-          detail({ ...item, detail: copy }, v);
+          detail({ ...item, title, detail: copy }, v);
         },
         snapshot: () => ({ variant: v, time: t, control: viewer.state.control }),
         watch(settings) {

@@ -59,7 +59,9 @@ For small angles, the predicted spacing is approximately λL/d. Here λ is wavel
 
 **Mark paths** gives the two openings orthogonal polarizations. The paths become distinguishable, so a detector that accepts both polarizations adds their intensities. The interference bands disappear. [Harvard’s single-photon demonstration](https://sciencedemonstrations.fas.harvard.edu/presentations/single-photon-interference)
 
-The beam rate controls detections on the displayed screen. This keeps exposures comparable across settings. Changing optics clears the detector. The wave animation compresses distance and time. Try the [three challenges](../particles/?lesson=photon&mode=challenge) or [watch a demonstration](../particles/?lesson=photon&mode=watch).
+The beam starts at 30 detections per second. **Reset** restores the optics and keeps the rate you chose. **Clear** empties the detector and pauses the beam. The wave animation compresses distance and time.
+
+In the [three challenges](../particles/?lesson=photon&mode=challenge), double the distance between bright bands, change polarization at each slit, then tune a photon to 3.0 eV. The first two show the predicted pattern until you fire. Compare it with the individual hits or [watch a demonstration](../particles/?lesson=photon&mode=watch).
 
 Use the [spectrum](../particles/?lesson=spectrum) to compare photon energy and wavelength. Then try three ways matter can absorb light.
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { settingsFrom, reached } from '../src/guide/photon-bench.js';
+import { settingsFrom, reached, polarize } from '../src/guide/photon-bench.js';
 import {
   arrivals,
   intensity,
@@ -15,7 +15,7 @@ import {
 const read = (query) => settingsFrom(new URLSearchParams(query));
 test('optics restore only valid, in-range controls and snap to slider steps', () => {
   const defaults = read('');
-  assert.deepEqual(defaults, { ...standard, nm: 532, rate: 120, path: 'both' });
+  assert.deepEqual(defaults, { ...standard, nm: 532, rate: 30, path: 'both' });
   assert.deepEqual(read('spacing=0&nm=Infinity&distance=-4&width=21&rate=0&path=bad'), defaults);
   assert.deepEqual(read('spacing=60&nm=650&width=12&rate=17&distance=1.53&path=marked'), {
     spacing: 60,
@@ -45,8 +45,22 @@ test('a polarizing tag removes interference without closing either aperture', ()
   const firstNull = pitch(setup) / 2 / setup.distance;
   assert.ok(intensity(firstNull, setup.nm, true, setup) < 1e-24);
   assert.ok(intensity(firstNull, setup.nm, false, setup) > 0.95);
-  for (const path of ['upper', 'lower', 'closed', 'both', 'marked'])
-    assert.equal(reached(1, { ...setup, path }, 'path'), path === 'marked');
+});
+
+test('the polarization challenge requires observing both loss and recovery of interference', () => {
+  for (const first of ['upper', 'lower']) {
+    for (const second of ['upper', 'lower']) {
+      const s = { ...read(''), axes: { upper: 'vertical', lower: 'vertical' } };
+      assert.ok(!reached(1, s, 'polarize'));
+      polarize(s, first, 'horizontal');
+      assert.equal(s.path, 'marked');
+      assert.ok(!reached(1, s, 'polarize'));
+      polarize(s, second, first === second ? 'vertical' : 'horizontal');
+      assert.equal(s.path, 'both');
+      assert.ok(!reached(1, s, 'clear'));
+      assert.ok(reached(1, s, 'polarize'));
+    }
+  }
 });
 
 test('light from either slit agrees with the screen distribution at each geometry', () => {

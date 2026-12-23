@@ -14,32 +14,65 @@ import {
 const ranges = [
   ['nm', 'Wavelength', 400, 700, 1, 'nm'],
   ['spacing', 'Slit spacing', 30, 120, 1, 'µm'],
-  ['rate', 'Beam rate', 1, 500, 1, '/s', 'detections per second'],
   ['distance', 'Distance', 0.6, 2, 0.05, 'm'],
+  ['rate', 'Beam rate', 1, 500, 1, '/s', 'detections per second'],
   ['width', 'Slit width', 5, 20, 1, 'µm'],
 ];
-const defaults = { ...standard, nm: 532, rate: 120, path: 'both' };
+const defaults = { ...standard, nm: 532, rate: 30, path: 'both' };
 const targets = [
   {
+    name: 'Band spacing',
     settings: { spacing: 80 },
+    dials: ['spacing', 'distance', 'rate'],
     title: 'Double the band spacing',
     note: 'Aim for 13.30 mm at 532 nm.',
-    hint: 'Try moving the slits closer.',
-    why: 'Band spacing ≈ λL / d',
+    hint: (s) =>
+      s.distance < 0.75
+        ? 'Set distance to 1.00 m first.'
+        : 'Try a slit spacing of ' + Math.round(s.distance * 40) + ' µm.',
+    why(s) {
+      if (s.distance === 1) return 'Half the slit gap, twice the spacing.';
+      if (s.spacing === 80) return 'Double distance, double spacing.';
+      return 'Band spacing ≈ λL / d';
+    },
+    details: (s) => [
+      'The bright bands are about λL/d apart. Here λ is wavelength, L is screen distance and d is slit spacing.',
+      'At 532 nm, your ' +
+        s.spacing +
+        ' µm slit spacing and ' +
+        s.distance.toFixed(2) +
+        ' m distance give 13.30 mm between bands, up from 6.65 mm.',
+    ],
   },
   {
     settings: {},
-    title: 'Erase the stripes',
-    note: 'Keep both slits open.',
-    hint: 'Give each path a distinct tag.',
-    why: 'Tagged paths add intensities.',
+    dials: ['rate'],
+    name: 'Polarization',
+    title: 'Can the bands vanish?',
+    note: 'Rotate the filter at one slit.',
+    hint: () => 'Switch one slit to horizontal.',
+    why: () => 'The paths interfere again.',
+    details: () => [
+      'With one vertical and one horizontal filter, polarization can tell you which slit the photon passed through. The bands disappear even if nobody reads that information.',
+      'Matching the filters removes that clue. The waves interfere again. This model holds the detection rate fixed for comparison.',
+    ],
   },
   {
     settings: {},
+    name: 'Photon energy',
+    dials: ['nm'],
     title: 'Fire a 3.0 eV photon',
-    note: 'Tune the light, then fire once.',
-    hint: 'Bluer photons carry more energy.',
-    why: 'E = hc / λ ≈ 3.0 eV',
+    note: 'Round the energy to 0.1 eV.',
+    hint: () => 'Try violet light near 413 nm.',
+    why: () => 'E = hc / λ ≈ 3.0 eV',
+    details: (s) => [
+      'Each photon carries E = hc/λ. Planck’s constant h times the speed of light c is about 1,240 eV·nm.',
+      'At ' +
+        s.nm +
+        ' nm, that gives ' +
+        lightProperties(s.nm).energyEV.toFixed(2) +
+        ' eV per photon. Shorter wavelengths give each photon more energy. Raising the rate sends more photons.',
+    ],
   },
 ];
 
@@ -50,15 +83,20 @@ export function settingsFrom(params) {
   return result;
 }
 
+// The second goal needs both observations. Only a deliberate change of
+// polarization can complete it, even if the two slits start out matched.
+export function polarize(state, slit, axis) {
+  state.axes[slit] = axis;
+  state.path = state.axes.upper === state.axes.lower ? 'both' : 'marked';
+  if (state.path === 'marked') state.sawContrastLoss = true;
+}
+
+const onTarget = (nm) => lightProperties(nm).energyEV.toFixed(1) === '3.0';
+
 export function reached(goal, state, action) {
   if (goal === 0) return state.path === 'both' && state.nm === 532 && Math.abs(pitch(state) - 13.3) < 0.005;
-  if (goal === 1) return state.path === 'marked';
-  return (
-    goal === 2 &&
-    action === 'fire' &&
-    state.path !== 'closed' &&
-    lightProperties(state.nm).energyEV.toFixed(1) === '3.0'
-  );
+  if (goal === 1) return action === 'polarize' && state.sawContrastLoss === true && state.path === 'both';
+  return goal === 2 && action === 'fire' && state.path !== 'closed' && onTarget(state.nm);
 }
 function setup(settings, running = false) {
   return {
@@ -76,6 +114,12 @@ function setup(settings, running = false) {
     hint: false,
   };
 }
+function startGoal(goal, rate) {
+  const task = setup({ ...targets[goal].settings, rate });
+  if (goal === 1) task.axes = { upper: 'vertical', lower: 'vertical' };
+  return task;
+}
+
 function clear(s) {
   s.pulse = null;
   s.count = s.fraction = s.flash = 0;
@@ -85,11 +129,23 @@ function clear(s) {
 function caption(s, goal) {
   if (goal !== null) {
     const target = targets[goal];
-    if (s.path === 'closed') return [target.title, 'Open a slit to admit light.'];
-    if (s.won) return ['✓ ' + (goal + 1) + ' of ' + targets.length + ' solved', target.why];
-    if (goal === 2 && s.last === 'fire')
+    if (s.won) return ['✓ ' + (goal + 1) + ' of ' + targets.length + ' solved', target.why(s)];
+    if (goal === 0 && !s.hint && ['spacing', 'distance'].includes(s.last))
+      return [
+        target.title,
+        pitch(s) < 13.3 ? 'Too close. Aim for 13.30 mm.' : 'Too far apart. Aim for 13.30 mm.',
+      ];
+    if (goal === 1 && s.path === 'marked')
+      return [
+        'The bands vanished',
+        s.hint ? 'Set both slits to vertical.' : 'Match both filters to restore them.',
+      ];
+    if (goal === 2 && s.pulse !== null) return ['Photon in flight', 'Watch for one detector hit.'];
+    if (goal === 2 && onTarget(s.nm))
+      return ['Ready to fire', lightProperties(s.nm).energyEV.toFixed(2) + ' eV rounds to 3.0 eV.'];
+    if (goal === 2 && !s.hint && s.last === 'fire')
       return [target.title, s.nm > 413 ? 'Try a shorter wavelength.' : 'Try a longer wavelength.'];
-    return [target.title, s.hint ? target.hint : target.note];
+    return [target.title, s.hint ? target.hint(s) : target.note];
   }
   if (s.path === 'closed') return ['Beam blocked', 'Open a slit to admit light.'];
   if (s.pulse !== null)
@@ -136,8 +192,23 @@ export function photonBench({
       <button data-path="lower" aria-label="Lower slit open">Lower</button>
       <button data-path="marked" title="Give the slits perpendicular polarizations">Mark paths</button>
     </div>
+    <div class="polarizers" hidden>
+      <strong>Polarization</strong>
+      <div role="group" aria-label="Upper slit polarization">
+        <span>Upper slit</span>
+        <button data-slit="upper" data-axis="vertical">Vertical</button>
+        <button data-slit="upper" data-axis="horizontal">Horizontal</button>
+      </div>
+      <div role="group" aria-label="Lower slit polarization">
+        <span>Lower slit</span>
+        <button data-slit="lower" data-axis="vertical">Vertical</button>
+        <button data-slit="lower" data-axis="horizontal">Horizontal</button>
+      </div>
+      <span data-observation></span>
+    </div>
     <div class="dials"></div>
     <div class="settings">
+      <span data-progress hidden></span>
       <button data-optics aria-expanded="false">Geometry</button>
       <button data-reset>Reset</button>
       <button data-help>Details</button>
@@ -145,17 +216,24 @@ export function photonBench({
   actions.innerHTML = `
     <button data-fire aria-label="Fire one photon">Fire 1</button>
     <button data-stream>Start beam</button>
-    <button data-clear aria-label="Clear detector">Clear</button>`;
+    <button data-clear aria-label="Clear detector">Clear</button>
+    <button data-advance hidden></button>`;
   const single = actions.querySelector('[data-fire]'),
     stream = actions.querySelector('[data-stream]'),
     erase = actions.querySelector('[data-clear]');
+  const advance = actions.querySelector('[data-advance]');
+  const progress = controls.querySelector('[data-progress]');
+  const apertures = controls.querySelector('.apertures');
+  const polarizers = controls.querySelector('.polarizers');
+  const observation = controls.querySelector('[data-observation]');
+  const axes = controls.querySelectorAll('[data-axis]');
   const paths = controls.querySelectorAll('[data-path]');
   const help = controls.querySelector('[data-help]');
   const geometry = controls.querySelector('[data-optics]');
   const renderDials = createDials(controls.querySelector('.dials'), ranges, adjust);
   let explore = setup(settingsFrom(restore), !reduce.matches && !document.hidden);
   let goal = 0,
-    challenge = setup(targets[goal].settings),
+    challenge = startGoal(goal, explore.rate),
     s,
     mode,
     expanded = false;
@@ -163,13 +241,20 @@ export function photonBench({
 
   function adjust(key, value) {
     if (s[key] === value || (inTask() && s.won)) return;
-    if (key !== 'rate') clear(s);
-    s[key] = value;
+    if (inTask() && !targets[goal].dials.includes(key)) return;
+    if (key === 'rate') {
+      explore.rate = challenge.rate = value;
+    } else {
+      clear(s);
+      s[key] = value;
+    }
     if (s.path === 'closed') s.running = false;
     update(key);
   }
   function update(action, repaint = true) {
     s.last = action;
+    // Leave the new prediction visible until the learner starts a trial.
+    if (inTask() && ['spacing', 'distance', 'polarize'].includes(action)) s.running = false;
     const solved = inTask() && !s.won && reached(goal, s, action);
     if (solved) {
       s.won = true;
@@ -177,9 +262,18 @@ export function photonBench({
       if (goal === targets.length - 1) complete();
     }
     sync();
-    if (solved) single.focus({ preventScroll: true });
+    if (solved) advance.focus({ preventScroll: true });
     if (repaint) changed();
   }
+  for (const button of axes)
+    button.onclick = () => {
+      const { slit, axis } = button.dataset;
+      if (!s.axes || s.axes[slit] === axis) return;
+      clear(s);
+      polarize(s, slit, axis);
+      s.hint = false;
+      update('polarize');
+    };
   for (const button of paths)
     button.onclick = () => {
       const key = button.dataset.path;
@@ -194,29 +288,32 @@ export function photonBench({
   };
   controls.querySelector('[data-reset]').onclick = () => {
     expanded = false;
-    if (inTask()) s = challenge = setup(targets[goal].settings);
-    else s = explore = setup(defaults, !reduce.matches);
+    if (inTask()) s = challenge = startGoal(goal, s.rate);
+    else s = explore = setup({ ...defaults, rate: s.rate }, s.running && !reduce.matches);
     update('reset');
   };
   help.onclick = () => {
     if (!inTask()) return details(instructions);
+    if (s.won) return details(targets[goal].details(s), targets[goal].name);
     s.hint = !s.hint;
     update('hint');
   };
-  function nextTask() {
+  advance.onclick = () => {
+    if (!s.won) return;
     goal = (goal + 1) % targets.length;
-    s = challenge = setup(targets[goal].settings);
-    expanded = false;
+    s = challenge = startGoal(goal, s.rate);
     update('next');
-  }
+    controls
+      .querySelector(s.axes ? '[data-axis=horizontal]' : '.dials label:not([hidden]) input')
+      .focus({ preventScroll: true });
+  };
   function land() {
     s.pulse = null;
     s.count++;
     s.flash = 1;
   }
   single.onclick = () => {
-    if (s.won) return nextTask();
-    if (s.pulse !== null) return;
+    if (s.won || s.pulse !== null) return;
     s.running = false;
     if (s.count === events) clear(s);
     if (reduce.matches) {
@@ -240,7 +337,25 @@ export function photonBench({
     update('clear');
   };
   function sync() {
+    const task = inTask() ? targets[goal] : null;
     const blocked = s.path === 'closed';
+    const energyGoal = inTask() && goal === 2;
+    apertures.hidden = geometry.hidden = inTask();
+    progress.hidden = !inTask();
+    progress.textContent = 'Goal ' + (goal + 1) + '/' + targets.length;
+    polarizers.hidden = !s.axes;
+    if (s.axes) {
+      for (const button of axes) {
+        const { slit, axis } = button.dataset;
+        button.setAttribute('aria-pressed', String(s.axes[slit] === axis));
+        button.disabled = s.won;
+      }
+      observation.textContent =
+        s.path === 'marked' ? 'Polarization reveals the slit.' : 'Both filters pass the same polarization.';
+    }
+    s.adjustable = !s.won && (!task || task.dials.includes('spacing'));
+    s.preview = !!task && !energyGoal;
+    handle.hidden = !s.adjustable;
     const both = s.path === 'both' || s.path === 'marked';
     for (const button of paths) {
       const path = button.dataset.path;
@@ -250,17 +365,26 @@ export function photonBench({
     }
     renderDials(
       s,
-      (key) => (expanded ? !['nm', 'rate'].includes(key) : !['distance', 'width'].includes(key)),
-      (key) => s.won || (key === 'nm' && inTask() && goal === 0),
+      (key) =>
+        task
+          ? task.dials.includes(key)
+          : expanded
+            ? !['nm', 'rate'].includes(key)
+            : !['distance', 'width'].includes(key),
+      () => s.won,
     );
     geometry.textContent = expanded ? 'Light' : 'Geometry';
     geometry.setAttribute('aria-expanded', String(expanded));
-    help.textContent = !inTask() ? 'Details' : s.hint ? 'Goal' : 'Hint';
-    help.disabled = s.won;
-    const next = goal === targets.length - 1 ? 'Again' : 'Next goal';
-    single.textContent = s.won ? next : 'Fire 1';
-    single.setAttribute('aria-label', s.won ? next : 'Fire one photon');
-    single.classList.toggle('advance', s.won);
+    help.textContent = !task ? 'Details' : s.won ? 'Why?' : s.hint ? 'Goal' : 'Hint';
+    help.setAttribute('aria-haspopup', !task || s.won ? 'dialog' : 'false');
+    advance.hidden = !s.won;
+    advance.textContent =
+      goal === targets.length - 1 ? 'Play again' : 'Next goal · ' + targets[goal + 1].name;
+    advance.classList.toggle('restart', energyGoal);
+    single.hidden = s.won;
+    single.textContent = energyGoal ? 'Fire one photon' : 'Fire 1';
+    stream.hidden = erase.hidden = s.won || energyGoal;
+    actions.classList.toggle('solo', stream.hidden);
     stream.textContent = s.running ? 'Pause beam' : s.count === events ? 'New beam' : 'Start beam';
     stream.disabled = blocked || s.won || s.pulse !== null;
     single.disabled = blocked;
@@ -270,6 +394,13 @@ export function photonBench({
     s.caption = caption(s, inTask() ? goal : null);
     s.brightness = 0.31 + (0.69 * Math.log(s.rate)) / Math.log(500);
     const result =
+      (task ? progress.textContent + '. ' : '') +
+      (s.preview && !s.running && !s.count && s.pulse === null
+        ? s.path === 'marked'
+          ? 'Prediction, one broad peak. '
+          : 'Prediction, bright and dark bands. '
+        : '') +
+      (s.axes ? observation.textContent + ' ' : '') +
       s.count +
       (s.count === 1 ? ' detection. ' : ' detections. ') +
       s.caption.join('. ') +
@@ -286,7 +417,7 @@ export function photonBench({
   canvas.after(handle);
   signal.addEventListener('abort', () => handle.remove(), { once: true });
   handle.onpointerdown = (e) => {
-    if (s.won || e.button !== 0 || drag) return;
+    if (!s.adjustable || e.button !== 0 || drag) return;
     const { mid, scale } = maskLayout(canvas.clientWidth, canvas.clientHeight, s.spacing);
     drag = {
       id: e.pointerId,
@@ -374,9 +505,10 @@ export function photonBench({
     paint(ctx, w, h) {
       const { top, height, barrier } = maskLayout(w, h, s.spacing);
       if (
-        handle.offsetHeight !== Math.round(height) ||
-        handle.offsetLeft !== Math.round(barrier - 25) ||
-        handle.offsetTop !== Math.round(top)
+        !handle.hidden &&
+        (handle.offsetHeight !== Math.round(height) ||
+          handle.offsetLeft !== Math.round(barrier - 25) ||
+          handle.offsetTop !== Math.round(top))
       ) {
         Object.assign(handle.style, { left: barrier - 25 + 'px', top: top + 'px', height: height + 'px' });
       }
@@ -391,12 +523,15 @@ export function photonBench({
         ' eV per photon. ' +
         s.count +
         (s.count === 1 ? ' hit. ' : ' hits. ') +
-        (s.running ? s.rate + ' hits per second. ' : '') +
+        (s.running ? s.rate + (s.rate === 1 ? ' hit per second. ' : ' hits per second. ') : '') +
         s.caption.join('. ');
       if (canvas.getAttribute('aria-label') !== text) canvas.setAttribute('aria-label', text);
     },
     write(params) {
-      if (inTask()) return;
+      if (inTask()) {
+        if (s.rate !== defaults.rate) params.set('rate', s.rate);
+        return;
+      }
       for (const key of Object.keys(defaults)) if (s[key] !== defaults[key]) params.set(key, s[key]);
     },
   };
