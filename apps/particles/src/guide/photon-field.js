@@ -235,6 +235,49 @@ function waveMap(nm, two, color, phase, optics, path, pulse) {
   return surface;
 }
 
+// Freeze two equal-scale predictions for comparison. waveMap reuses a
+// single working canvas, so keep the before/after frames separate.
+let comparison;
+function predictions(bench, color) {
+  const before = bench.axes
+    ? { ...bench, axes: bench.before, path: bench.path === 'marked' ? 'both' : 'marked' }
+    : { ...standard, spacing: 80, nm: bench.nm, path: 'both' };
+  const key = [
+    bench.nm,
+    bench.spacing,
+    bench.distance,
+    bench.path,
+    bench.axes?.upper,
+    bench.axes?.lower,
+    bench.before?.upper,
+  ].join('/');
+  if (comparison?.key !== key) {
+    const frames = [before, bench].map((optics) => {
+      const { nm, path } = optics;
+      const wave = waveMap(nm, path === 'both', color, 0, optics, path, null);
+      const surface = document.createElement('canvas');
+      surface.width = wave.width;
+      surface.height = wave.height;
+      const ctx = surface.getContext('2d');
+      ctx.drawImage(wave, 0, 0);
+      // Keep the detector separate from the oscillating fields.
+      const detector = document.createElement('canvas');
+      detector.width = 1;
+      detector.height = wave.height;
+      const sensor = detector.getContext('2d');
+      sensor.fillStyle = color;
+      for (let i = 0; i < detector.height; i++) {
+        const angle = (screenRadius * ((2 * i + 1) / detector.height - 1)) / optics.distance;
+        sensor.globalAlpha = intensity(angle, nm, path === 'both', optics);
+        sensor.fillRect(0, i, 1, 1);
+      }
+      return { surface, detector };
+    });
+    comparison = { key, frames };
+  }
+  return [before, bench].map((optics, i) => ({ optics, ...comparison.frames[i] }));
+}
+
 // Hits are uniform across each row of the face-on detector.
 export const events = 2200;
 let cache;
@@ -410,6 +453,91 @@ export function photonField(ctx, w, h, t, v, view = {}) {
   const [title, note] = bench?.caption ?? cue(t, v, { energyEV, hz });
   text(title, w / 2, titleY, bench?.won ? '#85f4d0' : gold, 'center', Math.min(1.22, w / (13 * fs)));
   text(note, w / 2, noteY, white, 'center', Math.min(1.06, Math.max(1, w / (20 * fs))));
+  if (bench?.compare) {
+    const frames = predictions(bench, color);
+    const top = header + 1.28 * fs;
+    const height = keyY - 1.1 * fs - top;
+    const mid = top + height / 2;
+    const turn = ease(bench.turn ?? 1);
+    const mix = bench.path === 'both' ? Math.sin((turn * Math.PI) / 2) : Math.cos((turn * Math.PI) / 2);
+    // Fade the two endpoint illustrations as the filter turns. For the
+    // normalized detector, visibility V gives a coherent weight 2V/(1+V).
+    const coherent = (2 * mix) / (1 + mix);
+    for (const [i, { optics }] of frames.entries()) {
+      const x = w * (i ? 0.54 : 0.04);
+      const width = 0.42 * w;
+      const barrier = x + width * 0.08;
+      const screen = x + width * 0.655;
+      const face = x + width - screen;
+      const halfGap = (height * optics.spacing) / (4 * maskRadius);
+      const gap = Math.min(halfGap * 0.7, Math.max(fs * 0.28, (height * optics.width) / (4 * maskRadius)));
+      const center = x + width / 2;
+      text(i ? 'Now' : 'Before', center, header, i ? '#85f4d0' : ink);
+      const label = optics.axes
+        ? optics.path === 'marked'
+          ? 'Crossed'
+          : 'Matched'
+        : pitch(optics).toFixed(2) + ' mm';
+      text(label, center, keyY, i ? gold : ink);
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(screen, top, face, height, fs * 0.32);
+      ctx.fillStyle = '#04111a';
+      ctx.fill();
+      ctx.clip();
+      const amount = !i ? 0 : optics.path === 'both' ? coherent : 1 - coherent;
+      for (const [k, frame] of frames.entries()) {
+        ctx.globalAlpha = k ? amount : 1 - amount;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(frame.detector, screen, top, face, height);
+      }
+      ctx.restore();
+      ctx.strokeStyle = i ? '#85f4d0' : '#8fb5d6';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.save();
+      for (const [k, frame] of frames.entries()) {
+        ctx.globalAlpha = k ? amount : 1 - amount;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(frame.surface, barrier, top, screen - barrier - 2, height);
+      }
+      ctx.restore();
+      for (const [a, b] of [
+        [top, mid - halfGap - gap],
+        [mid - halfGap + gap, mid + halfGap - gap],
+        [mid + halfGap + gap, top + height],
+      ])
+        line(barrier, a, barrier, b, ink, fs * 0.24);
+      if (optics.axes) {
+        for (const [slit, sign] of [
+          ['upper', -1],
+          ['lower', 1],
+        ]) {
+          const y = mid + sign * halfGap;
+          const current = optics.axes[slit] === 'horizontal' ? 1 : 0;
+          const rotated = i && optics.axes[slit] !== bench.before[slit];
+          const u = rotated ? (current ? turn : 1 - turn) : current;
+          const tone = u > 0.5 ? blue : gold;
+          const r = Math.min(fs * 0.6, halfGap * 0.87);
+          const dx = Math.sin((u * Math.PI) / 2) * r * 0.64,
+            dy = Math.cos((u * Math.PI) / 2) * r * 0.64;
+          dot(barrier, y, r, '#08131f');
+          ctx.strokeStyle = tone;
+          ctx.lineWidth = rotated ? 2.5 : 1.5;
+          ctx.stroke();
+          line(barrier - dx, y - dy, barrier + dx, y + dy, tone, 2.6);
+        }
+      } else {
+        const offset = (height * pitch(optics)) / (2 * screenRadius);
+        const end = screen + face * 0.81;
+        line(end, mid - offset, end, mid, gold, 2);
+        for (const y of [mid - offset, mid]) line(screen + face * 0.18, y, end + 3, y, gold, 2);
+      }
+    }
+    text('→', w / 2, mid, ink, 'center', 1.24);
+    ctx.restore();
+    return;
+  }
   text('λ  ' + nm + ' nm', left, header, color, 'left');
   text('ν  ' + (hz / 1e12).toFixed(1) + ' THz', w / 2, header, ink);
   text(energyEV.toFixed(2) + ' eV', right, header, white, 'right');

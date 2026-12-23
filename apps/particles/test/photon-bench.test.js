@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { settingsFrom, reached, polarize } from '../src/guide/photon-bench.js';
+import { settingsFrom, reached, polarize, identifyPath } from '../src/guide/photon-bench.js';
 import {
   arrivals,
   intensity,
@@ -55,7 +55,14 @@ test('the polarization challenge requires observing both loss and recovery of in
       polarize(s, first, 'horizontal');
       assert.equal(s.path, 'marked');
       assert.ok(!reached(1, s, 'polarize'));
-      polarize(s, second, first === second ? 'vertical' : 'horizontal');
+      const restore = () => polarize(s, second, first === second ? 'vertical' : 'horizontal');
+      assert.equal(restore(), false);
+      identifyPath(s, first === 'upper' ? 'lower' : 'upper');
+      assert.equal(restore(), false);
+      assert.equal(s.path, 'marked');
+      identifyPath(s, first);
+      assert.ok(!reached(1, s, 'identify'));
+      assert.equal(restore(), true);
       assert.equal(s.path, 'both');
       assert.ok(!reached(1, s, 'clear'));
       assert.ok(reached(1, s, 'polarize'));

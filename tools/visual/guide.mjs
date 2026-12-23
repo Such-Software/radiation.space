@@ -187,7 +187,7 @@ try {
         assert.equal(await advance.evaluate((b) => getComputedStyle(b).animationName), 'none');
         if (width === 1280) {
           await p.emulateMedia({ reducedMotion: 'no-preference' });
-          assert.equal(await advance.evaluate((b) => getComputedStyle(b).animationDelay), '2s');
+          assert.equal(await advance.evaluate((b) => getComputedStyle(b).animationDelay), '5s');
           await p.emulateMedia({ reducedMotion: 'reduce' });
         }
         await advance.click();
@@ -200,6 +200,11 @@ try {
         assert.match(await p.innerText('#benchMessage'), /one broad peak/);
         assert.equal(await advance.isVisible(), false);
         await audit('polarized', width === 390 || width === 1280);
+        assert.equal(await p.isVisible('[data-slit=lower]'), false);
+        await p.click('[data-identify=lower]');
+        assert.match(await p.innerText('#benchFeedback'), /vertical/);
+        assert.equal(await advance.isVisible(), false);
+        await audit('wrongFilter');
         await p.click('[data-reset]');
         assert.equal(await p.inputValue('#bench-rate'), '1');
         assert.equal(await p.locator('[data-axis=vertical][aria-pressed=true]').count(), 2);
@@ -207,6 +212,9 @@ try {
         await mode('explore');
         await mode('challenge');
         assert.match(await reading(), /bands vanished/);
+        await p.click('[data-identify=lower]');
+        assert.match(await p.innerText('#benchFeedback'), /Correct · lower/);
+        await audit('filterMatchedToSlit');
         await changeSlit('upper');
         assert.match(await reading(), /2 of 3 solved/);
         await audit('matchingPolarization');
@@ -214,6 +222,7 @@ try {
         await advance.click();
         await p.click('[data-fire]');
         assert.match(await reading(), /shorter wavelength/);
+        await audit('missedEnergy');
         await dial('nm', 411);
         assert.match(await reading(), /3.02 eV rounds to 3.0 eV/);
         await audit('readyToFire');
@@ -354,12 +363,20 @@ try {
         assert.equal(await p.locator('#variants [aria-pressed=true]').count(), 0);
       }
       for (const k of [...l.variants.keys()]) {
+        if (k > 0 && (await p.isVisible('#retry'))) {
+          await p.evaluate(() => document.querySelector('#retry').click());
+          assert.equal(await p.isVisible('#variants'), true);
+          assert.equal(await p.locator('#variants [aria-pressed=true]').count(), 0);
+        }
         if (await p.locator('#variants button').nth(k).isHidden()) {
           assert.ok(l.id === 'fragments' && k === 2);
           continue;
         }
         await p.evaluate((k) => document.querySelector('#variants').children[k].click(), k);
         assert.equal(await p.getAttribute('#explain', 'data-result'), k === answer ? 'correct' : 'retry');
+        assert.equal(await p.isVisible('#variants'), false);
+        assert.equal(await p.innerText('#retry'), k === answer ? 'Compare' : 'Try again');
+        assert.ok((await p.innerText('#explain strong')).includes(l.variants[k]));
         if (k === answer) assert.ok((await p.innerText('#explain')).includes(why));
         else assert.ok((await p.innerText('#explain')).includes(retryHint(l.id, k)));
         assert.equal(await p.locator('#variants [aria-pressed=true]').count(), 1);

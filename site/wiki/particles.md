@@ -61,7 +61,7 @@ For small angles, the predicted spacing is approximately λL/d. Here λ is wavel
 
 The beam starts at 30 detections per second. **Reset** restores the optics and keeps the rate you chose. **Clear** empties the detector and pauses the beam. The wave animation compresses distance and time.
 
-In the [three challenges](../particles/?lesson=photon&mode=challenge), double the distance between bright bands, change polarization at each slit, then tune a photon to 3.0 eV. The first two show the predicted pattern until you fire. Compare it with the individual hits or [watch a demonstration](../particles/?lesson=photon&mode=watch).
+In the [three challenges](../particles/?lesson=photon&mode=challenge), double the distance between bright bands, turn one filter, then tune a photon to 3.0 eV. In the filter challenge, compare both patterns and identify the slit that passes horizontal light. Match the filters to bring back the bands. The first two show the predicted pattern until you fire. Compare it with the individual hits or [watch a demonstration](../particles/?lesson=photon&mode=watch).
 
 Use the [spectrum](../particles/?lesson=spectrum) to compare photon energy and wavelength. Then try three ways matter can absorb light.
 

@@ -1,3 +1,4 @@
+import { focusResult, showFeedback } from './feedback.js';
 import { createDials, readDials } from './activity.js';
 import {
   arrivals,
@@ -51,7 +52,7 @@ const targets = [
     title: 'Can the bands vanish?',
     note: 'Rotate the filter at one slit.',
     hint: () => 'Switch one slit to horizontal.',
-    why: () => 'The paths interfere again.',
+    why: (s) => 'Both filters are ' + s.axes.upper + '.',
     details: () => [
       'With one vertical and one horizontal filter, polarization can tell you which slit the photon passed through. The bands disappear even if nobody reads that information.',
       'Matching the filters removes that clue. The waves interfere again. This model holds the detection rate fixed for comparison.',
@@ -83,19 +84,34 @@ export function settingsFrom(params) {
   return result;
 }
 
-// The second goal needs both observations. Only a deliberate change of
-// polarization can complete it, even if the two slits start out matched.
+// A second tap on a filter must never skip the observation. The question
+// follows the actual filter the learner turned, whichever slit it belongs to.
 export function polarize(state, slit, axis) {
+  if (!state.axes || state.won || state.identifying || state.axes[slit] === axis) return false;
+  state.before = { ...state.axes };
   state.axes[slit] = axis;
   state.path = state.axes.upper === state.axes.lower ? 'both' : 'marked';
-  if (state.path === 'marked') state.sawContrastLoss = true;
+  if (state.path === 'marked') {
+    state.identifying = true;
+    state.horizontal = slit;
+  }
+  return true;
+}
+
+export function identifyPath(state, slit) {
+  if (!state.identifying) return;
+  state.answer = slit;
+  state.identifying = slit !== state.horizontal;
 }
 
 const onTarget = (nm) => lightProperties(nm).energyEV.toFixed(1) === '3.0';
 
 export function reached(goal, state, action) {
   if (goal === 0) return state.path === 'both' && state.nm === 532 && Math.abs(pitch(state) - 13.3) < 0.005;
-  if (goal === 1) return action === 'polarize' && state.sawContrastLoss === true && state.path === 'both';
+  if (goal === 1)
+    return (
+      action === 'polarize' && !!state.answer && state.answer === state.horizontal && state.path === 'both'
+    );
   return goal === 2 && action === 'fire' && state.path !== 'closed' && onTarget(state.nm);
 }
 function setup(settings, running = false) {
@@ -129,16 +145,18 @@ function clear(s) {
 function caption(s, goal) {
   if (goal !== null) {
     const target = targets[goal];
-    if (s.won) return ['✓ ' + (goal + 1) + ' of ' + targets.length + ' solved', target.why(s)];
+    if (s.won)
+      return [['Band spacing doubled', 'The bands returned', 'Photon detected'][goal], target.why(s)];
     if (goal === 0 && !s.hint && ['spacing', 'distance'].includes(s.last))
       return [
         target.title,
         pitch(s) < 13.3 ? 'Too close. Aim for 13.30 mm.' : 'Too far apart. Aim for 13.30 mm.',
       ];
-    if (goal === 1 && s.path === 'marked')
+    if (s.identifying) return ['The bands vanished', 'You turned the ' + s.horizontal + ' filter.'];
+    if (s.horizontal)
       return [
-        'The bands vanished',
-        s.hint ? 'Set both slits to vertical.' : 'Match both filters to restore them.',
+        'Bring the bands back',
+        s.hint ? 'Set both filters to vertical.' : 'Match the filter directions.',
       ];
     if (goal === 2 && s.pulse !== null) return ['Photon in flight', 'Watch for one detector hit.'];
     if (goal === 2 && onTarget(s.nm))
@@ -173,6 +191,67 @@ const instructions = [
   'Changing optics clears hits. Motion and brightness are illustrative.',
 ];
 
+function feedbackFor(s, goal) {
+  if (s.identifying) {
+    if (s.answer)
+      return [
+        'retry',
+        'That filter is vertical',
+        'It blocks horizontal light. Find the blue horizontal bar.',
+      ];
+    return [
+      'observe',
+      'Crossed filters',
+      'Polarization identifies the slit, so the paths no longer interfere.',
+    ];
+  }
+  if (s.won) {
+    const heading = '✓ ' + (goal + 1) + ' of ' + targets.length + ' solved';
+    if (goal === 0)
+      return [
+        'correct',
+        heading,
+        s.distance === 1
+          ? 'Halving the slit spacing to 40 µm doubled the distance between bright bands.'
+          : s.spacing === 80
+            ? 'Moving the screen twice as far away doubled the spacing between bands.'
+            : 'You doubled the ratio of screen distance to slit spacing. The bands spread apart.',
+      ];
+    if (goal === 1)
+      return [
+        'correct',
+        heading,
+        'Matching filters hide the path information, so the waves interfere again.',
+      ];
+    return [
+      'correct',
+      heading,
+      'Shorter wavelengths carry more energy. Your ' +
+        s.nm +
+        ' nm photon delivered ' +
+        lightProperties(s.nm).energyEV.toFixed(2) +
+        ' eV.',
+    ];
+  }
+  if (s.horizontal)
+    return [
+      'correct',
+      'Correct · ' + s.horizontal + ' slit',
+      'Only the ' + s.horizontal + ' filter passes horizontal light. That identifies the path.',
+    ];
+  if (goal === 2 && s.last === 'fire')
+    return [
+      'retry',
+      'You fired at ' + s.nm + ' nm',
+      lightProperties(s.nm).energyEV.toFixed(2) +
+        ' eV is too ' +
+        (s.nm > 413
+          ? 'low. A shorter wavelength raises the energy.'
+          : 'high. A longer wavelength lowers the energy.'),
+    ];
+  return null;
+}
+
 export function photonBench({
   controls,
   actions,
@@ -191,6 +270,12 @@ export function photonBench({
       <button data-path="upper" aria-label="Upper slit open">Upper</button>
       <button data-path="lower" aria-label="Lower slit open">Lower</button>
       <button data-path="marked" title="Give the slits perpendicular polarizations">Mark paths</button>
+    </div>
+    <div id="benchFeedback" tabindex="-1" hidden></div>
+    <div class="pathQuestion" role="group" aria-labelledby="pathQuestion" hidden>
+      <strong id="pathQuestion">Which slit passes horizontal light?</strong>
+      <button data-identify="upper">Upper slit</button>
+      <button data-identify="lower">Lower slit</button>
     </div>
     <div class="polarizers" hidden>
       <strong>Polarization</strong>
@@ -227,10 +312,13 @@ export function photonBench({
   const polarizers = controls.querySelector('.polarizers');
   const observation = controls.querySelector('[data-observation]');
   const axes = controls.querySelectorAll('[data-axis]');
+  const pathQuestion = controls.querySelector('.pathQuestion');
+  const feedback = controls.querySelector('#benchFeedback');
+  const dials = controls.querySelector('.dials');
   const paths = controls.querySelectorAll('[data-path]');
   const help = controls.querySelector('[data-help]');
   const geometry = controls.querySelector('[data-optics]');
-  const renderDials = createDials(controls.querySelector('.dials'), ranges, adjust);
+  const renderDials = createDials(dials, ranges, adjust);
   let explore = setup(settingsFrom(restore), !reduce.matches && !document.hidden);
   let goal = 0,
     challenge = startGoal(goal, explore.rate),
@@ -262,17 +350,28 @@ export function photonBench({
       if (goal === targets.length - 1) complete();
     }
     sync();
-    if (solved) advance.focus({ preventScroll: true });
     if (repaint) changed();
+    if (
+      solved ||
+      action === 'polarize' ||
+      action === 'identify' ||
+      (inTask() && goal === 2 && action === 'fire')
+    )
+      focusResult(feedback);
   }
   for (const button of axes)
     button.onclick = () => {
       const { slit, axis } = button.dataset;
-      if (!s.axes || s.axes[slit] === axis) return;
+      if (!polarize(s, slit, axis)) return;
       clear(s);
-      polarize(s, slit, axis);
+      s.turn = reduce.matches ? 1 : 0;
       s.hint = false;
       update('polarize');
+    };
+  for (const button of controls.querySelectorAll('[data-identify]'))
+    button.onclick = () => {
+      identifyPath(s, button.dataset.identify);
+      update('identify');
     };
   for (const button of paths)
     button.onclick = () => {
@@ -294,7 +393,7 @@ export function photonBench({
   };
   help.onclick = () => {
     if (!inTask()) return details(instructions);
-    if (s.won) return details(targets[goal].details(s), targets[goal].name);
+    if (s.won || s.identifying) return details(targets[goal].details(s), targets[goal].name);
     s.hint = !s.hint;
     update('hint');
   };
@@ -341,20 +440,27 @@ export function photonBench({
     const blocked = s.path === 'closed';
     const energyGoal = inTask() && goal === 2;
     apertures.hidden = geometry.hidden = inTask();
-    progress.hidden = !inTask();
+    progress.hidden = !inTask() || s.won;
     progress.textContent = 'Goal ' + (goal + 1) + '/' + targets.length;
-    polarizers.hidden = !s.axes;
+    const finding = task && feedbackFor(s, goal);
+    feedback.hidden = !finding;
+    if (finding) showFeedback(feedback, ...finding);
+    pathQuestion.hidden = !s.identifying;
+    polarizers.hidden = !s.axes || s.identifying || s.won;
+    dials.hidden = s.won || !!s.horizontal;
     if (s.axes) {
       for (const button of axes) {
         const { slit, axis } = button.dataset;
         button.setAttribute('aria-pressed', String(s.axes[slit] === axis));
-        button.disabled = s.won;
+        button.disabled = s.won || !!s.identifying;
       }
+      observation.hidden = !!s.horizontal;
       observation.textContent =
         s.path === 'marked' ? 'Polarization reveals the slit.' : 'Both filters pass the same polarization.';
     }
     s.adjustable = !s.won && (!task || task.dials.includes('spacing'));
     s.preview = !!task && !energyGoal;
+    s.compare = !!s.horizontal || (inTask() && goal === 0 && s.won);
     handle.hidden = !s.adjustable;
     const both = s.path === 'both' || s.path === 'marked';
     for (const button of paths) {
@@ -375,12 +481,14 @@ export function photonBench({
     );
     geometry.textContent = expanded ? 'Light' : 'Geometry';
     geometry.setAttribute('aria-expanded', String(expanded));
-    help.textContent = !task ? 'Details' : s.won ? 'Why?' : s.hint ? 'Goal' : 'Hint';
-    help.setAttribute('aria-haspopup', !task || s.won ? 'dialog' : 'false');
+    const why = s.won || s.identifying;
+    help.textContent = !task ? 'Details' : why ? 'Why?' : s.hint ? 'Goal' : 'Hint';
+    help.setAttribute('aria-haspopup', !task || why ? 'dialog' : 'false');
     advance.hidden = !s.won;
     advance.textContent =
       goal === targets.length - 1 ? 'Play again' : 'Next goal · ' + targets[goal + 1].name;
     advance.classList.toggle('restart', energyGoal);
+    actions.hidden = !!s.horizontal && !s.won;
     single.hidden = s.won;
     single.textContent = energyGoal ? 'Fire one photon' : 'Fire 1';
     stream.hidden = erase.hidden = s.won || energyGoal;
@@ -400,7 +508,9 @@ export function photonBench({
           ? 'Prediction, one broad peak. '
           : 'Prediction, bright and dark bands. '
         : '') +
-      (s.axes ? observation.textContent + ' ' : '') +
+      (s.axes && !s.horizontal ? observation.textContent + ' ' : '') +
+      (finding ? finding.slice(1).join('. ') + ' ' : '') +
+      (s.identifying ? 'Which slit passes horizontal light? ' : '') +
       s.count +
       (s.count === 1 ? ' detection. ' : ' detections. ') +
       s.caption.join('. ') +
@@ -456,6 +566,7 @@ export function photonBench({
         explore.running = false;
       }
       s = inTask() ? challenge : explore;
+      if (reduce.matches && s.before) s.turn = 1;
       sync();
     },
     pause() {
@@ -465,6 +576,7 @@ export function photonBench({
         update('fire', false);
       }
       s.flash = 0;
+      if (s.before) s.turn = 1;
       drag = null;
       sync();
     },
@@ -473,9 +585,10 @@ export function photonBench({
       return { control: s.nm };
     },
     moving() {
-      return s.running || s.pulse !== null || (!reduce.matches && s.flash > 0);
+      return s.running || s.pulse !== null || (!reduce.matches && (s.flash > 0 || s.turn < 1));
     },
     advance(dt) {
+      if (s.turn < 1) s.turn = reduce.matches ? 1 : Math.min(1, s.turn + dt / 1.8);
       if (!reduce.matches) s.flash = Math.max(0, s.flash - 2 * dt);
       if (s.pulse !== null) {
         s.pulse += dt / 0.82;
@@ -524,6 +637,7 @@ export function photonBench({
         s.count +
         (s.count === 1 ? ' hit. ' : ' hits. ') +
         (s.running ? s.rate + (s.rate === 1 ? ' hit per second. ' : ' hits per second. ') : '') +
+        (s.won ? goal + 1 + ' of ' + targets.length + ' solved. ' : '') +
         s.caption.join('. ');
       if (canvas.getAttribute('aria-label') !== text) canvas.setAttribute('aria-label', text);
     },

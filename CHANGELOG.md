@@ -372,6 +372,10 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 
 ### Changed
 
+- Compare the photon detector before and after each filter change. Identify the slit that passes
+  horizontal light before restoring the bands. Primer quizzes hold each result and explain the
+  selected answer until you choose to retry, compare or move on.
+
 - The photon beam starts at 30 detections per second and remembers its rate on reset. Change
   each slit’s polarization to switch interference off and on. Solved goals and lesson quizzes
   highlight the next step.

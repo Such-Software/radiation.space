@@ -1,3 +1,4 @@
+import { focusResult, showFeedback } from './feedback.js';
 import { activitySession } from './activity.js';
 import { decayEnergy, energyCaption, energy } from './decay-energy.js';
 import {
@@ -418,6 +419,8 @@ export function startGuide(query) {
   function question(on) {
     testing = on;
     answered = false;
+    $('retry').hidden = true;
+    $('variants').hidden = item.variants.length < 2;
     $('guide').classList.toggle('quiz', on);
     $('atomPicker').hidden = !atom || on;
     const definition = $('definition');
@@ -891,16 +894,24 @@ export function startGuide(query) {
       if ((sweepsEnergy() || wavelengthSweep()) && Math.abs(t - item.position(v)) >= 1e-6) answered = false;
       const [, answer, why] = tasks[item.id];
       const correct = answered && v === answer;
-      $('explain').dataset.result = correct ? 'correct' : answered ? 'retry' : '';
       if (correct) solved.add(item.id);
+      $('variants').hidden = answered;
+      $('retry').hidden = !answered;
       for (const [i, b] of [...$('variants').children].entries())
         b.setAttribute('aria-pressed', String(answered && v === i));
-      const feedback = correct
-        ? '✓ ' + why
-        : answered
-          ? retryHint(item.id, v) + ' Try again.'
-          : 'Choose an answer.';
-      if ($('explain').textContent !== feedback) $('explain').textContent = feedback;
+      if (answered) {
+        const review = correct ? 'Compare' : 'Try again';
+        if ($('retry').textContent !== review) $('retry').textContent = review;
+        showFeedback(
+          note,
+          correct ? 'correct' : 'retry',
+          (correct ? 'Correct' : 'Not quite') + ' · ' + item.variants[v],
+          correct ? why : retryHint(item.id, v),
+        );
+      } else if (note.dataset.result) {
+        delete note.dataset.result;
+        note.textContent = 'Choose an answer.';
+      }
     }
   };
   const pick = (x, y) => {
@@ -1008,6 +1019,11 @@ export function startGuide(query) {
         .querySelector('[data-kind="' + hit.kind + '"]')
         .click();
   });
+  $('retry').onclick = () => {
+    answered = false;
+    draw();
+    focusResult($('variants').children[v]);
+  };
   $('challenge').onclick = () => {
     touring = false;
     clearInspection();
@@ -1284,6 +1300,7 @@ export function startGuide(query) {
         b.onclick = () => {
           touring = false;
           compare(i, true);
+          if (testing && answered) focusResult($('explain'));
         };
         return b;
       }),
