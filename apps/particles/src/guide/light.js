@@ -551,6 +551,10 @@ export const light = [
         'https://sciencedemonstrations.fas.harvard.edu/presentations/single-photon-interference',
       ],
       [
+        'Rioux · Which path and the quantum eraser',
+        'https://faculty.csbsju.edu/frioux/two-slit/WhichPathEraser.pdf',
+      ],
+      [
         'UT Knoxville · Slit diffraction',
         'https://labs.phys.utk.edu/mbreinig/phys421/modules/m6/Slit%20interference.html',
       ],

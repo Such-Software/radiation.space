@@ -1,6 +1,6 @@
 # Features
 
-> Status: stable · Updated 2026-12-23 · Applies to: the whole repository
+> Status: stable · Updated 2026-12-24 · Applies to: the whole repository
 
 Everything the project does that a user or a developer can see, each with the document that
 owns it. A feature without an owner document is hidden; add the row when you add the feature.
@@ -22,8 +22,8 @@ owns it. A feature without an owner document is hidden; add the row when you add
 
 ## The explorers
 
-The [photon lesson](../site/wiki/particles.md#follow-a-photon) combines an optical bench, three challenges
-and a guided demonstration. The [activity workflow](workflows.md#add-a-primer-activity) covers the shared lesson controls.
+The [photon lesson](../site/wiki/particles.md#follow-a-photon) combines an optical bench, four challenges
+and a guided demonstration. The quantum eraser compares detector patterns before and after a rotating analyzer. The [activity workflow](workflows.md#add-a-primer-activity) covers the shared lesson controls.
 
 | Feature              | What it does                                                                           | Owner                                                              |
 | -------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { analyzer, projected, dialAngle } from '../src/guide/photon-eraser.js';
 import { settingsFrom, reached, polarize, identifyPath } from '../src/guide/photon-bench.js';
 import {
   arrivals,
@@ -105,12 +106,39 @@ test('rate changes keep hits in place, and a fresh exposure can use a different 
   assert.deepEqual(arrivals(532, true, standard), a);
 });
 
+test('the analyzer projects orthogonal paths onto a common axis with complementary outputs', () => {
+  const nm = 532;
+  for (let angle = 0; angle <= 180; angle += 5) {
+    const rad = (angle * Math.PI) / 180;
+    const { cross, visibility, horizontal, vertical } = analyzer(angle);
+    assert.ok(Math.abs(horizontal + vertical - 1) < 1e-12);
+    if (angle % 90 === 0) assert.equal(visibility, 0);
+    assert.equal(dialAngle(Math.cos(rad), -Math.sin(rad)), angle % 180);
+    const s = { angle, path: 'marked' };
+    assert.ok(!reached(2, s, 'angle'));
+    assert.ok(!reached(2, { ...s, path: 'both' }, 'check'));
+    assert.equal(reached(2, s, 'check'), angle === 45 || angle === 135);
+    for (let y = -screenRadius; y <= screenRadius; y++) {
+      const single = intensity(y, nm, false),
+        matched = intensity(y, nm, true);
+      const first = projected(single, matched, cross);
+      const second = projected(single, matched, analyzer(angle + 90).cross);
+      assert.ok(first >= 0 && first <= single + 1e-12);
+      assert.ok(Math.abs(first + second - single) < 1e-12);
+      if (angle % 90 === 0) assert.equal(first, single / 2);
+      if (angle === 45) assert.equal(first, matched);
+      if (angle === 135 && y === 0) assert.equal(first, 0);
+    }
+    assert.ok(Math.abs(visibility - 2 * Math.sqrt(horizontal * vertical)) < 1e-12);
+  }
+});
+
 test('the energy challenge requires an actual single detection at the requested precision', () => {
   const violet = read('nm=413');
-  assert.ok(!reached(2, violet, 'nm'));
-  assert.ok(!reached(2, { ...violet, path: 'closed' }, 'fire'));
+  assert.ok(!reached(3, violet, 'nm'));
+  assert.ok(!reached(3, { ...violet, path: 'closed' }, 'fire'));
   for (let nm = 400; nm <= 700; nm++) {
     const energy = lightProperties(nm).energyEV;
-    assert.equal(reached(2, { ...violet, nm }, 'fire'), Math.abs(energy - 3) < 0.05);
+    assert.equal(reached(3, { ...violet, nm }, 'fire'), Math.abs(energy - 3) < 0.05);
   }
 });

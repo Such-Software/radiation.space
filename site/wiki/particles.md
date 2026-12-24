@@ -3,7 +3,7 @@ title: Particle primer and interaction models
 nav: Particle primer
 summary: Explore atoms, light, ion beams and solar plasma. Compare calculated energy loss with illustrated particle tracks.
 status: stable
-updated: 2026-12-23
+updated: 2026-12-24
 ---
 
 [Open the particle primer](../particles/) or [download the standalone viewer](../download/radiation-space-particles.html).
@@ -57,11 +57,19 @@ In the [two-slit experiment](../particles/?lesson=photon), choose **Clear** and 
 
 For small angles, the predicted spacing is approximately λL/d. Here λ is wavelength, L is the distance to the screen and d is the distance between slit centers. **Geometry** lets you change L and the slit width. The width controls how far light spreads. [Slit diffraction](https://labs.phys.utk.edu/mbreinig/phys421/modules/m6/Slit%20interference.html)
 
-**Mark paths** gives the two openings orthogonal polarizations. The paths become distinguishable, so a detector that accepts both polarizations adds their intensities. The interference bands disappear. [Harvard’s single-photon demonstration](https://sciencedemonstrations.fas.harvard.edu/presentations/single-photon-interference)
+**Mark paths** gives the two openings orthogonal polarizations. The paths are **distinguishable** because polarization tells you which slit a photon came through. Only one slit transmits horizontal light. The other transmits vertical light. A detector that accepts both adds their intensities, so the interference bands disappear. [Harvard’s single-photon demonstration](https://sciencedemonstrations.fas.harvard.edu/presentations/single-photon-interference)
 
 The beam starts at 30 detections per second. **Reset** restores the optics and keeps the rate you chose. **Clear** empties the detector and pauses the beam. The wave animation compresses distance and time.
 
-In the [three challenges](../particles/?lesson=photon&mode=challenge), double the distance between bright bands, turn one filter, then tune a photon to 3.0 eV. In the filter challenge, compare both patterns and identify the slit that passes horizontal light. Match the filters to bring back the bands. The first two show the predicted pattern until you fire. Compare it with the individual hits or [watch a demonstration](../particles/?lesson=photon&mode=watch).
+In the [four challenges](../particles/?lesson=photon&mode=challenge), double the band spacing, [identify a slit by polarization](../particles/?lesson=photon&mode=challenge&goal=polarization), recover the bands with a third polarizer, then tune a photon to 3.0 eV. You can also [watch a demonstration](../particles/?lesson=photon&mode=watch).
+
+In the [quantum eraser](../particles/?lesson=photon&mode=challenge&goal=eraser), keep the slit filters crossed. The dial turns a third polarizer called an **analyzer** in front of the detector. Compare the predicted light patterns with and without it. The rates cover the entire beam.
+
+- At 0° the analyzer passes horizontal light alone. At 90° it passes vertical light alone. Each setting selects just one slit.
+- At 45° both paths contribute equally to the same output polarization. The transmitted photons carry no polarization clue to the slit. Bright and dark bands return.
+- At 135° the center turns dark. Add this pattern to the 45° pattern and the bands cancel, recovering the original smooth distribution.
+
+The model uses coherent light polarized at 45° incident on identical slits and ideal filters. The analyzer transmits half the total light at every angle for these equal inputs. The two screens use the same brightness scale. [Frank Rioux’s derivation](https://faculty.csbsju.edu/frioux/two-slit/WhichPathEraser.pdf)
 
 Use the [spectrum](../particles/?lesson=spectrum) to compare photon energy and wavelength. Then try three ways matter can absorb light.
 

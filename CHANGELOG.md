@@ -9,7 +9,8 @@ Notable changes to radiation.space. The format follows
 ### Added
 
 - Explore a two-slit experiment in the photon lesson. Drag the slits, mark the paths and collect
-  single hits. Try three challenges or take over a guided demonstration.
+  single hits. Try four challenges or take over a guided demonstration. Turn a third polarizer in the
+  quantum eraser to bring back interference bands and compare complementary patterns.
 
 - Preview a particle population from the 3D legend and open a single weather chart from its reading. Compare astronaut and silicon doses outside and inside, then expand particle contributions or measurement references.
 

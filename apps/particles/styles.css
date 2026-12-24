@@ -2249,6 +2249,7 @@ body.film #guide[data-lesson] #scene {
   color: #c7d8ea;
 }
 #activityModes button[aria-pressed='true'],
+#benchActions [data-check],
 #benchActions [data-fire],
 #benchActions [data-advance]:not(.restart) {
   color: #062124;
@@ -2446,6 +2447,13 @@ body.film #guide[data-lesson] #scene {
   }
 }
 
+.slitHandle.dialHandle {
+  cursor: grab;
+  border-radius: 50%;
+}
+.slitHandle.dialHandle:active {
+  cursor: grabbing;
+}
 .slitHandle {
   position: absolute;
   touch-action: none;
@@ -2562,6 +2570,10 @@ body.film #guide[data-lesson] #scene {
 @media (prefers-reduced-motion: no-preference) {
   #guide :is(#explain, #benchFeedback)[data-result] strong {
     animation: revealFinding 650ms ease-out;
+  }
+  #guide #workbench:has(.analyzer:not([hidden])) #benchFeedback[data-result='observe'] strong {
+    animation: none;
+    font-variant-numeric: tabular-nums;
   }
   @keyframes revealFinding {
     from {

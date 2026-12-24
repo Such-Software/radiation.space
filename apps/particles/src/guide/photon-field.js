@@ -1,5 +1,6 @@
 // Draw a classical plane-wave mode and compare its one- and two-slit
 // detection patterns. This is a field diagram, not a photon's trajectory.
+import { drawEraser } from './photon-eraser.js';
 import { glow } from '../material.js';
 const tau = Math.PI * 2;
 export const hEV = 4.135667696923859e-15;
@@ -400,6 +401,15 @@ export function maskLayout(w, h, spacing) {
     lower: mid + spacing * scale,
   };
 }
+// The eraser uses one fixed wavelength and mask. A turn changes only
+// the relative amplitudes passed by the third polarizer.
+function eraserProfiles(bench) {
+  const profile = (two) =>
+    Float64Array.from({ length: resolution }, (_, j) =>
+      intensity((screenRadius * ((2 * j + 1) / resolution - 1)) / bench.distance, bench.nm, two, bench),
+    );
+  return { single: profile(false), matched: profile(true), color: lightProperties(bench.nm).color };
+}
 export function photonField(ctx, w, h, t, v, view = {}) {
   const bench = view.bench;
   const nm = view.control ?? 532;
@@ -453,6 +463,12 @@ export function photonField(ctx, w, h, t, v, view = {}) {
   const [title, note] = bench?.caption ?? cue(t, v, { energyEV, hz });
   text(title, w / 2, titleY, bench?.won ? '#85f4d0' : gold, 'center', Math.min(1.22, w / (13 * fs)));
   text(note, w / 2, noteY, white, 'center', Math.min(1.06, Math.max(1, w / (20 * fs))));
+  if (bench?.angle !== undefined) {
+    bench.profiles ??= eraserProfiles(bench);
+    drawEraser(ctx, w, h, bench, bench.profiles, text, header, fs);
+    ctx.restore();
+    return;
+  }
   if (bench?.compare) {
     const frames = predictions(bench, color);
     const top = header + 1.28 * fs;
