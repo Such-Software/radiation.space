@@ -2447,19 +2447,30 @@ body.film #guide[data-lesson] #scene {
   }
 }
 
-.slitHandle.dialHandle {
+/* Keep the dial under the pointer as the explanation changes length. */
+#workbench:has(.analyzer:not([hidden])) #benchFeedback span {
+  display: block;
+  min-block-size: 2lh;
+}
+.slitHandle.dialHandle,
+.miniAnalyzer {
   cursor: grab;
   border-radius: 50%;
 }
-.slitHandle.dialHandle:active {
+.slitHandle.dialHandle:active,
+.miniAnalyzer:active {
   cursor: grabbing;
 }
-.slitHandle {
+.slitHandle,
+.miniAnalyzer {
   position: absolute;
   touch-action: none;
-  cursor: ns-resize;
 }
-#guide:not([data-activity='watch']) .slitHandle {
+#guide[data-activity='watch'] :is(.slitHandle, .miniAnalyzer) {
+  display: none;
+}
+.slitHandle:not(.dialHandle) {
+  cursor: ns-resize;
   width: 50px;
 }
 #benchActions [aria-disabled='true'] {

@@ -63,7 +63,9 @@ The beam starts at 30 detections per second. **Reset** restores the optics and k
 
 In the [four challenges](../particles/?lesson=photon&mode=challenge), double the band spacing, [identify a slit by polarization](../particles/?lesson=photon&mode=challenge&goal=polarization), recover the bands with a third polarizer, then tune a photon to 3.0 eV. You can also [watch a demonstration](../particles/?lesson=photon&mode=watch).
 
-In the [quantum eraser](../particles/?lesson=photon&mode=challenge&goal=eraser), keep the slit filters crossed. The dial turns a third polarizer called an **analyzer** in front of the detector. Compare the predicted light patterns with and without it. The rates cover the entire beam.
+In the [quantum eraser](../particles/?lesson=photon&mode=challenge&goal=eraser), keep the slit filters crossed. Follow the laser from left to right. The blue bar marks the horizontal slit filter and the gold bar marks the vertical one. The third polarizer, the **analyzer**, sits between the slits and the detector.
+
+Turn the analyzer in the beam, drag its larger dial or use the angle slider. All three control the same filter. The lower panels compare the detector without the analyzer and with it in place. The rates cover the entire beam. The drawing magnifies the slit separation and the gap between the analyzer and detector for clarity.
 
 - At 0° the analyzer passes horizontal light alone. At 90° it passes vertical light alone. Each setting selects just one slit.
 - At 45° both paths contribute equally to the same output polarization. The transmitted photons carry no polarization clue to the slit. Bright and dark bands return.

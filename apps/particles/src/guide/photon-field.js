@@ -147,7 +147,7 @@ export function slitField(x, y, nm, two, optics = standard, center = 0) {
 // For single and tagged openings, compute both halves for the upper
 // aperture. The lower aperture has the same profile reflected vertically.
 let field;
-function waveMap(nm, two, color, phase, optics, path, pulse) {
+function waveMap(nm, two, color, phase, optics, path, pulse, maskZoom = 1) {
   const asymmetric = path === 'upper' || path === 'lower' || path === 'marked';
   const w = 368,
     h = 640,
@@ -169,14 +169,18 @@ function waveMap(nm, two, color, phase, optics, path, pulse) {
   }
   const { surface, ctx, image, re, im, base } = field;
   const pixels = image.data;
-  const key = [nm, two, optics.width, optics.spacing, optics.distance, asymmetric].join('/');
+  const key = [nm, two, optics.width, optics.spacing, optics.distance, asymmetric, maskZoom].join('/');
   if (field.key !== key) {
     const rgb = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
     for (let row = 0, i = 0; row < rows; row++) {
       for (let col = 0; col < w; col++, i++) {
+        const x = col / (w - 1);
+        // Magnify the mask in the small apparatus view. Return to the full
+        // detector range before the analyzer, preserving the slit phases.
+        const zoom = maskZoom + (1 - maskZoom) * ease(x);
         const [a, b] = slitField(
-          col / (w - 1),
-          (2 * (row + 0.5)) / h - 1,
+          x,
+          ((2 * (row + 0.5)) / h - 1) / zoom,
           nm,
           two,
           optics,
@@ -408,7 +412,22 @@ function eraserProfiles(bench) {
     Float64Array.from({ length: resolution }, (_, j) =>
       intensity((screenRadius * ((2 * j + 1) / resolution - 1)) / bench.distance, bench.nm, two, bench),
     );
-  return { single: profile(false), matched: profile(true), color: lightProperties(bench.nm).color };
+  // The slit fields upstream of the analyzer stay fixed as it rotates.
+  // Copy the shared waveMap surface before another activity reuses it.
+  const color = lightProperties(bench.nm).color;
+  const zoom = 2;
+  const wave = waveMap(bench.nm, false, color, 0, bench, 'marked', null, zoom);
+  const incident = document.createElement('canvas');
+  incident.width = wave.width;
+  incident.height = wave.height;
+  incident.getContext('2d').drawImage(wave, 0, 0);
+  return {
+    single: profile(false),
+    matched: profile(true),
+    color,
+    incident,
+    slitOffset: (zoom * bench.spacing) / (4 * maskRadius),
+  };
 }
 export function photonField(ctx, w, h, t, v, view = {}) {
   const bench = view.bench;
@@ -465,7 +484,7 @@ export function photonField(ctx, w, h, t, v, view = {}) {
   text(note, w / 2, noteY, white, 'center', Math.min(1.06, Math.max(1, w / (20 * fs))));
   if (bench?.angle !== undefined) {
     bench.profiles ??= eraserProfiles(bench);
-    drawEraser(ctx, w, h, bench, bench.profiles, text, header, fs);
+    drawEraser(ctx, w, h, bench, bench.profiles, text, fs);
     ctx.restore();
     return;
   }

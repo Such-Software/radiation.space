@@ -226,6 +226,16 @@ try {
         await p.click('[data-check]');
         assert.match(await reading(), /Only one slit/);
         await audit('eraserRetry');
+        const mini = p.locator('.miniAnalyzer');
+        const relativeTop = () => mini.evaluate((el) => el.offsetTop);
+        const top = await relativeTop();
+        const box = await mini.boundingBox();
+        assert.ok(box.width >= 48 && box.height >= 48);
+        assert.match(await reading(), /lower filter is horizontal/);
+        await mini.click({ position: { x: box.width / 2, y: box.height * 0.2 } });
+        assert.equal(await p.inputValue('#bench-angle'), '90');
+        assert.equal(await relativeTop(), top);
+        assert.match(await reading(), /upper slit’s vertical/);
         await dial('angle', 45);
         assert.match(await reading(), /100%/);
         assert.equal(await advance.isVisible(), false);
@@ -233,6 +243,7 @@ try {
         await p.click('[data-check]');
         assert.match(await reading(), /3 of 4 solved/);
         assert.match(await reading(), /Bright center/);
+        assert.equal(await mini.isVisible(), false);
         await audit('eraserSolved');
         await p.click('[data-flip]');
         assert.match(await reading(), /135 degrees, 0.5/);

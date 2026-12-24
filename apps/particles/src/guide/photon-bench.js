@@ -169,7 +169,7 @@ function caption(s, goal) {
       if (s.won) return [contrast, (cross > 0 ? 'Bright' : 'Dark') + ' center · Half the rate'];
       if (visibility === 1) return [contrast, 'Check your angle.'];
       if (s.hint) return [contrast, 'Try halfway between 0° and 90°.'];
-      return [contrast, 'Turn the dial to reach 100%.'];
+      return [contrast, 'Turn the analyzer to reach 100%.'];
     }
     if (s.won)
       return [
@@ -257,12 +257,8 @@ function feedbackFor(s, goal) {
       const slit = horizontal === 1 ? s.horizontalSlit : s.horizontalSlit === 'upper' ? 'lower' : 'upper';
       return [
         'observe',
-        'Crossed slit filters',
-        'The analyzer passes only the ' +
-          slit +
-          ' slit’s ' +
-          (horizontal === 1 ? 'horizontal' : 'vertical') +
-          ' light.',
+        'Analyzer · Third polarizer',
+        'Only the ' + slit + ' slit’s ' + (horizontal === 1 ? 'horizontal' : 'vertical') + ' light passes.',
       ];
     }
     const upper = Math.round(100 * (s.horizontalSlit === 'upper' ? horizontal : 1 - horizontal));
@@ -576,7 +572,8 @@ export function photonBench({
     s.adjustable = !s.won && (!task || task.dials.includes('spacing'));
     s.preview = !!task && !energyGoal;
     s.compare = !!s.horizontal || (inTask() && goal === 0 && s.won);
-    handle.hidden = !s.adjustable && (!eraser || s.won);
+    miniHandle.hidden = !eraser || s.won;
+    handle.hidden = !s.adjustable && miniHandle.hidden;
     handle.classList.toggle('dialHandle', eraser);
     const both = s.path === 'both' || s.path === 'marked';
     for (const button of paths) {
@@ -627,9 +624,11 @@ export function photonBench({
         progress.textContent +
         '. ' +
         finding.slice(1).join('. ') +
-        ' Predicted detections per second with crossed slit filters. Before the analyzer, ' +
+        ' A laser illuminates two slits. The ' +
+        s.horizontalSlit +
+        ' filter is horizontal and the other vertical. The analyzer rotates between the slits and the detector. Predicted detections per second without the analyzer, ' +
         s.rate +
-        '. After the analyzer at ' +
+        '. With the analyzer at ' +
         s.angle +
         ' degrees, ' +
         s.rate / 2 +
@@ -655,16 +654,34 @@ export function photonBench({
     announce(result);
   }
 
-  // The mask can be dragged on the canvas or operated with the spacing
-  // slider. Keep the rest of the drawing available for page scrolling.
+  // Both views of the analyzer and the mask have slider equivalents.
+  // Keep the rest of the drawing available for page scrolling.
   let drag;
   const handle = document.createElement('div');
   handle.className = 'slitHandle';
   handle.setAttribute('aria-hidden', 'true');
-  canvas.after(handle);
-  signal.addEventListener('abort', () => handle.remove(), { once: true });
+  const miniHandle = handle.cloneNode();
+  miniHandle.className = 'miniAnalyzer';
+  canvas.after(handle, miniHandle);
+  signal.addEventListener(
+    'abort',
+    () => {
+      handle.remove();
+      miniHandle.remove();
+    },
+    { once: true },
+  );
+  function placeDial(node, { x, y, radius }) {
+    const r = Math.max(radius, 24);
+    Object.assign(node.style, {
+      left: x - r + 'px',
+      top: y - r + 'px',
+      width: 2 * r + 'px',
+      height: 2 * r + 'px',
+    });
+  }
   function rotate(e) {
-    const box = handle.getBoundingClientRect();
+    const box = e.currentTarget.getBoundingClientRect();
     const dx = e.clientX - box.left - box.width / 2,
       dy = e.clientY - box.top - box.height / 2;
     if (Math.hypot(dx, dy) > box.width * 0.08) turnDial(dialAngle(dx, dy));
@@ -673,7 +690,7 @@ export function photonBench({
     if (e.button !== 0 || drag) return;
     if (s.angle !== undefined) {
       drag = { id: e.pointerId, dial: true };
-      handle.setPointerCapture(e.pointerId);
+      e.currentTarget.setPointerCapture(e.pointerId);
       rotate(e);
       return;
     }
@@ -697,6 +714,9 @@ export function photonBench({
   handle.onlostpointercapture = () => {
     drag = null;
   };
+  miniHandle.onpointerdown = handle.onpointerdown;
+  miniHandle.onpointermove = handle.onpointermove;
+  miniHandle.onlostpointercapture = handle.onlostpointercapture;
   return {
     enter(next, watch) {
       drag = null;
@@ -779,14 +799,11 @@ export function photonBench({
     },
     paint(ctx, w, h) {
       if (s.angle !== undefined) {
-        const { x, y, radius } = dialLayout(w, h);
-        if (!handle.hidden)
-          Object.assign(handle.style, {
-            left: x - radius + 'px',
-            top: y - radius + 'px',
-            width: 2 * radius + 'px',
-            height: 2 * radius + 'px',
-          });
+        if (!handle.hidden) {
+          const layout = dialLayout(w, h);
+          placeDial(handle, layout);
+          placeDial(miniHandle, layout.mini);
+        }
         photonField(ctx, w, h, 0, 2, { control: s.nm, bench: s });
         if (canvas.getAttribute('aria-label') !== s.description)
           canvas.setAttribute('aria-label', s.description);
