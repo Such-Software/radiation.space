@@ -1,5 +1,5 @@
 import { focusResult, showFeedback } from './feedback.js';
-import { analyzer, dialAngle, dialLayout } from './photon-eraser.js';
+import { analyzer, dialAngle, dialLayout, photonRates } from './photon-eraser.js';
 import { createDials, readDials } from './activity.js';
 import {
   arrivals,
@@ -67,10 +67,19 @@ const targets = [
     name: 'Quantum eraser',
     link: 'eraser',
     dials: [],
-    details: () => [
-      'The slit filters stay crossed. A third polarizer, the analyzer, transmits one polarization. At 45° or 135° both paths contribute equally. Polarization can no longer identify the slit.',
-      'Each setting transmits half the total light here. The two patterns add to the original smooth glow.',
-    ],
+    details(s) {
+      const rates = photonRates(s.rate);
+      return [
+        'Each slit sends ' +
+          rates.perSlit +
+          '. The whole detector averages ' +
+          rates.without +
+          '. A third polarizer halves this to ' +
+          rates.withAnalyzer +
+          ' at every angle.',
+        'At 0° the analyzer passes one slit’s light. At 45° it passes half from each with the same polarization. Interference redistributes the hits.',
+      ];
+    },
   },
   {
     settings: {},
@@ -166,10 +175,10 @@ function caption(s, goal) {
       const { visibility, cross } = analyzer(s.displayAngle);
       const contrast = 'Band contrast · ' + Math.round(visibility * 100) + '%';
       if (s.turn < 1) return [contrast, 'Watch the center change.'];
-      if (s.won) return [contrast, (cross > 0 ? 'Bright' : 'Dark') + ' center · Half the rate'];
+      if (s.won) return [contrast, cross > 0 ? 'Bright center · Waves add' : 'Dark center · Waves cancel'];
       if (visibility === 1) return [contrast, 'Check your angle.'];
       if (s.hint) return [contrast, 'Try halfway between 0° and 90°.'];
-      return [contrast, 'Turn the analyzer to reach 100%.'];
+      return [contrast, 'Turn for 100% contrast.'];
     }
     if (s.won)
       return [
@@ -237,6 +246,7 @@ function feedbackFor(s, goal) {
   const heading = s.standalone ? '✓ Bands restored' : '✓ ' + (goal + 1) + ' of ' + targets.length + ' solved';
   if (s.angle !== undefined) {
     const { horizontal, visibility } = analyzer(s.angle);
+    const rates = photonRates(s.rate);
     if (s.won)
       return [
         'correct',
@@ -252,20 +262,28 @@ function feedbackFor(s, goal) {
         'Find an angle that passes half the light from each slit.',
       ];
     if (visibility === 1)
-      return ['observe', 'Equal contributions', 'The analyzer passes half the light from each slit.'];
+      return [
+        'observe',
+        'Half from each slit',
+        'Sharp bands appear. The total stays at ' + rates.withAnalyzer + '.',
+      ];
     if (visibility === 0) {
       const slit = horizontal === 1 ? s.horizontalSlit : s.horizontalSlit === 'upper' ? 'lower' : 'upper';
       return [
         'observe',
-        'Analyzer · Third polarizer',
-        'Only the ' + slit + ' slit’s ' + (horizontal === 1 ? 'horizontal' : 'vertical') + ' light passes.',
+        'Each slit · ' + rates.perSlit,
+        'The analyzer passes only the ' +
+          slit +
+          ' slit’s ' +
+          (horizontal === 1 ? 'horizontal' : 'vertical') +
+          ' light.',
       ];
     }
     const upper = Math.round(100 * (s.horizontalSlit === 'upper' ? horizontal : 1 - horizontal));
     return [
       'observe',
       'Upper ' + upper + '% · Lower ' + (100 - upper) + '%',
-      'The analyzer passes some light from each slit.',
+      'The pattern changes. The total stays at ' + rates.withAnalyzer + '.',
     ];
   }
   if (s.won) {
@@ -626,7 +644,7 @@ export function photonBench({
         finding.slice(1).join('. ') +
         ' A laser illuminates two slits. The ' +
         s.horizontalSlit +
-        ' filter is horizontal and the other vertical. The analyzer rotates between the slits and the detector. Predicted detections per second without the analyzer, ' +
+        ' filter is horizontal and the other vertical. The analyzer rotates between the slits and the detector. Average hits per second across the whole detector without the analyzer, ' +
         s.rate +
         '. With the analyzer at ' +
         s.angle +

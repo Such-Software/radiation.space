@@ -65,13 +65,15 @@ In the [four challenges](../particles/?lesson=photon&mode=challenge), double the
 
 In the [quantum eraser](../particles/?lesson=photon&mode=challenge&goal=eraser), keep the slit filters crossed. Follow the laser from left to right. The blue bar marks the horizontal slit filter and the gold bar marks the vertical one. The third polarizer, the **analyzer**, sits between the slits and the detector.
 
-Turn the analyzer in the beam, drag its larger dial or use the angle slider. All three control the same filter. The lower panels compare the detector without the analyzer and with it in place. The rates cover the entire beam. The drawing magnifies the slit separation and the gap between the analyzer and detector for clarity.
+Turn the analyzer in the beam, drag its larger dial or use the angle slider. All three control the same filter. The lower panels compare the detector without the analyzer and with it in place. The drawing magnifies the slit separation and the gap between the analyzer and detector for clarity.
+
+**Photons/s** is the average count per second across the whole detector. At the default rate, each slit contributes 15 photons/s. Without the analyzer the detector receives 30 photons/s. Adding the analyzer halves that total. Turning it changes where the 15 photons/s land.
 
 - At 0° the analyzer passes horizontal light alone. At 90° it passes vertical light alone. Each setting selects just one slit.
-- At 45° both paths contribute equally to the same output polarization. The transmitted photons carry no polarization clue to the slit. Bright and dark bands return.
+- At 45° the analyzer transmits half the light from each slit. Both contributions now share the same polarization. The transmitted photons carry no polarization clue to the slit. Bright and dark bands return.
 - At 135° the center turns dark. Add this pattern to the 45° pattern and the bands cancel, recovering the original smooth distribution.
 
-The model uses coherent light polarized at 45° incident on identical slits and ideal filters. The analyzer transmits half the total light at every angle for these equal inputs. The two screens use the same brightness scale. [Frank Rioux’s derivation](https://faculty.csbsju.edu/frioux/two-slit/WhichPathEraser.pdf)
+The model uses coherent light polarized at 45° incident on identical slits and ideal filters. By [Malus’s law](https://sciencedemonstrations.fas.harvard.edu/presentations/malus-law), the horizontal and vertical contributions transmit fractions cos² θ and sin² θ. They sum to one, so the total transmitted rate equals one slit’s input rate at every angle. The two screens use the same brightness scale. [Frank Rioux’s derivation](https://faculty.csbsju.edu/frioux/two-slit/WhichPathEraser.pdf)
 
 Use the [spectrum](../particles/?lesson=spectrum) to compare photon energy and wavelength. Then try three ways matter can absorb light.
 

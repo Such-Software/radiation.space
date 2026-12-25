@@ -21,6 +21,14 @@ export function projected(single, matched, cross) {
   return 0.5 * ((1 - cross) * single + 2 * cross * matched);
 }
 
+// Equal power in the two orthogonal slit polarizations. Integrated over
+// the full screen, the analyzer admits (rate/2) × (cos² θ + sin² θ).
+// The local interference term in projected() redistributes these hits.
+export function photonRates(rate) {
+  const label = (n) => n + (n === 1 ? ' photon/s' : ' photons/s');
+  return { without: label(rate), withAnalyzer: label(rate / 2), perSlit: label(rate / 2) };
+}
+
 export function dialLayout(w, h) {
   const fs = Math.max(16, Math.min(26, w / 24, h / 16));
   const title = Math.max(h * 0.838, h - 3.6 * fs);
@@ -286,21 +294,19 @@ export function drawEraser(ctx, w, h, bench, optics, text, fs) {
   const angle = bench.displayAngle;
   const { cross } = analyzer(angle);
   drawApparatus(ctx, w, layout, bench, optics, text, fs, cross);
+  const rates = photonRates(bench.rate);
+  const labelScale = Math.max(14, Math.min(fs, w / 21)) / fs;
   const face = w * 0.195;
   const height = bottom - top;
   for (const filtered of [false, true]) {
     const center = w * (filtered ? 0.83 : 0.17);
     const left = center - face / 2;
     const tone = filtered ? '#85f4d0' : '#bed6ec';
-    text(
-      filtered ? 'With analyzer' : 'No analyzer',
-      center,
-      header,
-      tone,
-      'center',
-      Math.max(14, Math.min(fs, w / 21)) / fs,
-    );
-    text(bench.rate * (filtered ? 0.5 : 1) + '/s', center, key, tone);
+    text(filtered ? 'With analyzer' : 'No analyzer', center, header, tone, 'center', labelScale);
+    const rate = filtered ? rates.withAnalyzer : rates.without;
+    // Measure in the header font so fractional rates also fit on small phones.
+    const inset = Math.max(w * 0.17, ctx.measureText(rate).width / 2 + 4);
+    text(rate, filtered ? w - inset : inset, key, tone, 'center', labelScale);
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(left, top, face, height, fs * 0.4);

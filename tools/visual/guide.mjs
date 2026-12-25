@@ -222,6 +222,7 @@ try {
         await advance.click();
         assert.match(await reading(), /lower slit/);
         assert.equal(await p.isVisible('[data-fire]'), false);
+        assert.match(await p.innerText('#benchFeedback'), /Each slit · 0\.5 photons\/s/);
         await audit('eraser');
         await p.click('[data-check]');
         assert.match(await reading(), /Only one slit/);
@@ -239,6 +240,7 @@ try {
         await dial('angle', 45);
         assert.match(await reading(), /100%/);
         assert.equal(await advance.isVisible(), false);
+        assert.match(await p.innerText('#benchFeedback'), /Half from each slit.*0\.5 photons\/s/s);
         await audit('eraserBalanced', width === 390 || width === 1280);
         await p.click('[data-check]');
         assert.match(await reading(), /3 of 4 solved/);
@@ -249,7 +251,7 @@ try {
         assert.match(await reading(), /135 degrees, 0.5/);
         assert.match(await reading(), /Dark center/);
         await audit('eraserComplement');
-        await why('eraserExplanation', 'half the total light');
+        await why('eraserExplanation', '0.5 photons/s at every angle');
         await advance.click();
         await p.click('[data-fire]');
         assert.match(await reading(), /shorter wavelength/);

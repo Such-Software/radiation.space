@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { analyzer, projected, dialAngle } from '../src/guide/photon-eraser.js';
+import { analyzer, projected, dialAngle, photonRates } from '../src/guide/photon-eraser.js';
 import { settingsFrom, reached, polarize, identifyPath } from '../src/guide/photon-bench.js';
 import {
   arrivals,
@@ -104,6 +104,18 @@ test('rate changes keep hits in place, and a fresh exposure can use a different 
   assert.deepEqual(arrivals(532, true, { ...defaults, rate: 1 }), a);
   assert.notDeepEqual(arrivals(532, true, defaults, 94), a);
   assert.deepEqual(arrivals(532, true, standard), a);
+});
+
+test('whole-detector rates use equal slit illumination at the chosen beam rate', () => {
+  assert.deepEqual(photonRates(30), {
+    without: '30 photons/s',
+    withAnalyzer: '15 photons/s',
+    perSlit: '15 photons/s',
+  });
+  assert.equal(photonRates(1).without, '1 photon/s');
+  assert.equal(photonRates(1).withAnalyzer, '0.5 photons/s');
+  assert.equal(photonRates(2).withAnalyzer, '1 photon/s');
+  assert.equal(photonRates(499).withAnalyzer, '249.5 photons/s');
 });
 
 test('the analyzer projects orthogonal paths onto a common axis with complementary outputs', () => {
