@@ -3,6 +3,8 @@ title: Shielding
 summary: We calculate particle spectra inside aluminum shells with Geant4 response matrices and use a distribution of shielding depths for the ISS.
 status: draft
 updated: 2026-12-13
+card: og-explorer
+card_alt: Proton spectra in the orbit of the Space Station
 ---
 
 We describe a wall by its **areal density**, the mass along a path divided by

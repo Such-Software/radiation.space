@@ -4,6 +4,8 @@ nav: Fly to Mars
 summary: How launch date, transit time and shielding affect modeled crew dose on six historical Mars transfers.
 status: draft
 updated: 2026-12-13
+card: og-mission
+card_alt: Fly to Mars: a transfer orbit from Earth to Mars around the Sun, and the game title
 ---
 
 In [Fly to Mars](../mission/), the 2003 economy transfer encounters four large solar

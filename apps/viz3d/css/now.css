@@ -93,6 +93,12 @@ body.hide-panels #nowcard {
   letter-spacing: 0.01em;
   color: var(--ink);
 }
+.nc-tag {
+  margin: -4px 0 14px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink2);
+}
 .nc-top {
   display: flex;
   align-items: baseline;
@@ -464,6 +470,7 @@ body.hide-panels #nowcard {
   cursor: default;
 }
 .now.open .nc-brand,
+.now.open .nc-tag,
 .now.open .nc-chips,
 .now.open .nc-rows,
 .now.open .nc-dose,
@@ -976,6 +983,7 @@ body.hide-panels #nowcard {
     cursor: default;
   }
   .nc-brand,
+  .nc-tag,
   .nc-top,
   .nc-foot .nc-open,
   .nc-why {

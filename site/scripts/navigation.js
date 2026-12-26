@@ -79,7 +79,8 @@ const current =
 const search = link('wiki/#find', 'find', 'Find isotopes, lessons or labs');
 search.prepend(create('span', 'lens'));
 const onward = link('', 'onward');
-sheet.append(header, search, grid, onward);
+const updates = link('wiki/contact.html', 'updates', 'Get updates by email');
+sheet.append(header, search, grid, onward, updates);
 function populate() {
   for (const [path, name, kind, hint] of routes) {
     const a = link(path, 'place');

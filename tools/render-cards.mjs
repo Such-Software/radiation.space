@@ -5,6 +5,7 @@
  * Writes into site/static/ (copied to the site root by build-site.mjs):
  *   og.jpg                1200 x 630   shared-link preview: the explorer near Earth, with the title
  *   og-mission.jpg        1200 x 630   preview of the Fly to Mars game: its title art and name
+ *   og-<app>.jpg          1200 x 630   previews of the primer and the labs (`--only apps`, or one id)
  *   apple-touch-icon.png  180 x 180    home-screen icon on iOS, from favicon.svg
  *   icon-192.png          192 x 192    install icon for the web manifest, from favicon.svg
  *   icon-512.png          512 x 512    install icon for the web manifest, from favicon.svg
@@ -200,6 +201,95 @@ if (only.has('mission')) {
   await card.screenshot({ path: path.join(out, 'og-mission.jpg'), type: 'jpeg', quality: 86 });
   await card.context().close();
   written.push('og-mission.jpg');
+}
+
+// 5. One card for each lab and the primer: its name on the left and, on the right, the part of its
+// page that is the picture (`clip`, in CSS pixels of a 1440 x 900 window), faded at the edges.
+const APP_CARDS = [
+  {
+    id: 'particles',
+    path: 'particles/',
+    query: { lesson: 'atom', isotope: 'Cu-63' },
+    clip: { x: 640, y: 80, width: 640, height: 610 },
+    title: 'Particle primer',
+    text: 'Build atoms, split light and follow ion beams in 21 interactive lessons.',
+  },
+  {
+    id: 'collisions',
+    path: 'collisions/',
+    query: { scene: 'wall', moment: 'impact' },
+    clip: { x: 570, y: 100, width: 640, height: 680 },
+    title: 'Cosmic ray collisions',
+    text: 'Replay one cosmic ray striking a spacecraft wall, track by track.',
+  },
+  {
+    id: 'lab',
+    path: 'lab/',
+    query: {},
+    clip: { x: 540, y: 80, width: 680, height: 650 },
+    title: 'Nuclear collision lab',
+    text: 'Aim one nucleus at another and count what comes out.',
+  },
+  {
+    id: 'silicon',
+    path: 'silicon/',
+    query: { mode: 'sweep' },
+    clip: { x: 80, y: 60, width: 820, height: 780 },
+    title: 'Silicon lab',
+    text: 'See how light and particles leave energy in a chip.',
+  },
+  {
+    id: 'explorer',
+    path: 'explorer/',
+    query: {},
+    clip: { x: 40, y: 180, width: 960, height: 480 },
+    title: 'Spectrum explorer',
+    text: 'Particle spectra for any orbit, outside or behind a spacecraft wall.',
+  },
+];
+for (const spec of APP_CARDS) {
+  if (!only.has('apps') && !only.has(spec.id)) continue;
+  const { page, context } = await openView(
+    browser,
+    server.url,
+    resolveView({
+      name: `og-${spec.id}`,
+      path: spec.path,
+      query: spec.query,
+      viewport: { width: 1440, height: 900 },
+    }),
+    { deviceScaleFactor: 2 },
+  );
+  await page.clock.runFor(1500);
+  const art =
+    'data:image/png;base64,' + (await page.screenshot({ type: 'png', clip: spec.clip })).toString('base64');
+  await context.close();
+  const card = await (
+    await browser.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 })
+  ).newPage();
+  await card.setContent(`<!doctype html><meta charset="utf-8"><style>
+  @font-face { font-family: Plex; src: url(${font(400)}); font-weight: 400; }
+  @font-face { font-family: Plex; src: url(${font(600)}); font-weight: 600; }
+  @font-face { font-family: Plex; src: url(${font(700)}); font-weight: 700; }
+  html, body { margin: 0; width: 1200px; height: 630px; background: #05070b; overflow: hidden; }
+  .bg { position: absolute; top: 0; bottom: 0; left: 540px; width: 660px; background: url(${art}) center / contain no-repeat; }
+  .wash { position: absolute; top: 0; bottom: 0; left: 540px; width: 660px; box-shadow: inset 0 0 50px 30px #05070b; }
+  .t { position: absolute; left: 72px; top: 170px; width: 450px; font-family: Plex; color: #f0efec; }
+  .k { display: flex; align-items: center; gap: 12px; font-size: 26px; font-weight: 600; color: #83f6d7; }
+  .k svg { width: 36px; height: 36px; }
+  h1 { font-size: 62px; font-weight: 700; letter-spacing: -1px; line-height: 1.05; margin: 22px 0 22px; }
+  p { font-size: 27px; line-height: 1.4; margin: 0; color: #b9b7b0; }
+</style>
+<div class="bg"></div><div class="wash"></div>
+<div class="t">
+  <div class="k">${fav}radiation.space</div>
+  <h1>${spec.title}</h1>
+  <p>${spec.text}</p>
+</div>`);
+  await card.evaluate(() => document.fonts.ready);
+  await card.screenshot({ path: path.join(out, `og-${spec.id}.jpg`), type: 'jpeg', quality: 86 });
+  await card.context().close();
+  written.push(`og-${spec.id}.jpg`);
 }
 
 await browser.close();

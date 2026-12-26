@@ -298,6 +298,33 @@ Verification: `make site` prints the analytics line, `make check` confirms that 
 page declares the matching policy and that the one-file copies carry nothing, and the wiki's
 privacy section states what the build does.
 
+## Turn the updates form on or off
+
+The contact page (`site/wiki/contact.md`) carries an email form only when the deployment
+configures one, as JSON in the `SITE_SIGNUP` environment variable at build time or in a
+committed `site/signup.json`. The variable wins when both are present. The file in this
+repository is radiation.space's own; a copy hosted elsewhere should delete it or name its own
+endpoint, which also refuses other origins.
+
+```json
+{ "endpoint": "https://api.example.org/subscribe", "app": "example", "contact": "hello@example.org" }
+```
+
+The form posts `{email, app}` as JSON to `endpoint` and expects `{ok: true}` or `{error}`. Our
+endpoint is the shared signup service (double opt-in, described in the company docs under
+`infra/shared-signup-service.md`). `contact` is optional and prints a mail link on the page.
+The build adds the endpoint's origin to `connect-src` and nothing else; `form-action` stays
+closed because the form is sent by script. A successful signup fires the Umami `lead` event
+without the address. The `{{signup}}`, `{{signup-notice}}` and `{{contact}}` directives render
+the form, what the privacy section says about it, and the address.
+
+## Search engines and link previews
+
+The build writes `sitemap.xml` with every hosted page, and each page names its public address
+in a canonical link. `site-check` fails when a hosted page is missing from the sitemap. A wiki
+page picks its link-preview card with `card: og-<name>` in its front matter; the cards are
+rendered by `node tools/render-cards.mjs --only apps` and committed under `site/static/`.
+
 ## Cut a release
 
 1. Set the version in `package.json` and `engine/pyproject.toml`; they must agree.

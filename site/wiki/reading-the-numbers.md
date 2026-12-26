@@ -4,6 +4,8 @@ nav: Units and conventions
 summary: Units, flux definitions, environmental parameters and component keys used throughout the models.
 status: draft
 updated: 2026-12-13
+card: og-explorer
+card_alt: Proton spectra in the orbit of the Space Station
 ---
 
 In the [proton spectrum](../explorer/?sp=H), the horizontal axis gives kinetic energy

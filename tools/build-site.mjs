@@ -22,7 +22,7 @@ import { gzipSync } from 'node:zlib';
 import { buildWiki } from './lib/wiki.mjs';
 import { repoRoot, walk } from './lib/files.mjs';
 import { serviceWorker, precacheList } from './lib/sw.mjs';
-import { loadAnalytics, sharedHead as buildHead, SITE_URL } from './lib/site.mjs';
+import { loadAnalytics, loadSignup, sharedHead as buildHead, sitemap, SITE_URL } from './lib/site.mjs';
 import { minify, hostedTable, inlineTable, putTable } from './lib/table-slot.mjs';
 import { DATA_ELEMENT as MISSION_DATA } from '../apps/mission/src/data.js';
 
@@ -143,8 +143,9 @@ async function measure(entry) {
 
 const analytics = loadAnalytics(ROOT);
 /** Head elements for a hosted page, with this build's analytics setting applied. */
+const signup = loadSignup(ROOT);
 const sharedHead = (root, page) =>
-  buildHead(root, page, analytics) +
+  buildHead(root, page, analytics, signup) +
   `\n<link rel="stylesheet" href="${root}${navCss}">\n<script defer src="${root}${navJs}" data-site-root="${root || './'}"></script>`;
 
 function fill(html, values) {
@@ -235,7 +236,9 @@ async function buildApp({
     : '';
   const page = fill(template.replace(/<!--\/?online-->\n?/g, ''), {
     ...values,
-    head: sharedHead(root, { title, description, image, imageAlt }) + engineMeta,
+    head:
+      sharedHead(root, { title, description, image, imageAlt, path: outDir ? `${outDir}/` : '' }) +
+      engineMeta,
     css: root + emitHashed(id, 'css', css),
     ...(firstJs ? { now_js: root + emitHashed(`${id}-now`, 'js', firstJs) } : {}),
     js: root + emitHashed(id, 'js', js),
@@ -279,6 +282,8 @@ const apps = [];
 apps.push(
   await buildApp({
     id: 'silicon',
+    image: 'og-silicon.jpg',
+    imageAlt: 'The silicon lab: photons crossing a silicon wafer',
     dir: 'apps/silicon',
     outDir: 'silicon',
     title: 'Silicon lab · radiation.space',
@@ -288,6 +293,8 @@ apps.push(
 apps.push(
   await buildApp({
     id: 'particles',
+    image: 'og-particles.jpg',
+    imageAlt: 'The particle primer: a copper atom with its electron shells',
     dir: 'apps/particles',
     outDir: 'particles',
     title: 'Particle primer · radiation.space',
@@ -319,6 +326,8 @@ emit('particles/catalog.json', read('apps/particles/data/catalog.json'));
 apps.push(
   await buildApp({
     id: 'collisions',
+    image: 'og-collisions.jpg',
+    imageAlt: 'A cosmic ray striking a spacecraft wall',
     dir: 'apps/collisions',
     outDir: 'collisions',
     title: 'Cosmic ray collisions · radiation.space',
@@ -329,6 +338,8 @@ apps.push(
 apps.push(
   await buildApp({
     id: 'lab',
+    image: 'og-lab.jpg',
+    imageAlt: 'The products of a simulated nuclear collision',
     dir: 'apps/lab',
     outDir: 'lab',
     title: 'Nuclear collision lab · radiation.space',
@@ -351,6 +362,8 @@ apps.push(
 apps.push(
   await buildApp({
     id: 'explorer',
+    image: 'og-explorer.jpg',
+    imageAlt: 'Proton spectra in the orbit of the Space Station',
     dir: 'apps/explorer',
     outDir: 'explorer',
     title: 'Spectrum explorer: radiation.space',
@@ -417,7 +430,18 @@ const wiki = buildWiki({
   sharedHead,
   emit,
   analytics,
+  signup,
 });
+// Every hosted page, for search engines. The one-file copies under download/ are not listed.
+emit(
+  'sitemap.xml',
+  sitemap([
+    ...['', 'particles/', 'explorer/', 'mission/', 'collisions/', 'lab/', 'silicon/'].map((p) => ({
+      path: p,
+    })),
+    ...wiki.sitemap,
+  ]),
+);
 
 fs.cpSync(path.join(ROOT, 'site/static'), OUT, { recursive: true });
 emit(
@@ -466,5 +490,6 @@ if (spark.gzip > SPARK.warnGzip)
   );
 console.log(`  wiki      ${wiki.pages} pages, ${wiki.citations} citations resolved`);
 console.log(
+  `  signup ${signup ? `${signup.app} at ${signup.origin}` : 'none'}`,
   `  analytics ${analytics ? `${analytics.provider} at ${analytics.origin}, reporting from ${analytics.domains.join(', ')}` : 'none'}`,
 );

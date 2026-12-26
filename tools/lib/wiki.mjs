@@ -12,6 +12,9 @@
  *   {{data-manifest}}          the precomputed tables and how each was produced
  *   {{not-modeled}}            what is left out and where to go instead, from data/provenance.json
  *   {{analytics-notice}}       what this build does about analytics, from site/analytics.json
+ *   {{signup}}                 the updates form, when this deployment configures one (tools/lib/site.mjs)
+ *   {{signup-notice}}          what this build does with an address typed into that form
+ *   {{contact}}                the public contact address, when one is configured
  *   {{figure: <path> | <caption>}}   an image from the repository, with its caption
  *   {{include: <repo path>}}   a generated Markdown file, for example the validation results
  *   {{storm-library}}          the curated storms of the historical library, with their sources,
@@ -24,7 +27,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { marked } from 'marked';
 import { loadRefs, escapeHtml } from './refs.mjs';
-import { analyticsNotice } from './site.mjs';
+import { analyticsNotice, signupNotice } from './site.mjs';
 import { stormLibrary } from './storm-library.mjs';
 
 const slug = (text) =>
@@ -58,6 +61,7 @@ export function buildWiki({
   sharedHead,
   emit,
   analytics = null,
+  signup = null,
 }) {
   const dir = path.join(root, 'site/wiki');
   const refs = loadRefs(root);
@@ -178,6 +182,29 @@ export function buildWiki({
     'analytics-notice'() {
       return `<p>${inline(analyticsNotice(analytics))}</p>`;
     },
+    signup() {
+      if (!signup) return '<p>Updates by email are not set up on this copy of the site.</p>';
+      // Sent by site/scripts/wiki.js. The second field is a trap for scripts and stays hidden.
+      return (
+        `<form class="signup" data-endpoint="${escapeHtml(signup.endpoint)}" data-app="${escapeHtml(signup.app)}" novalidate>` +
+        '<label for="signup-email">Email address</label>' +
+        '<div class="signup-row">' +
+        '<input id="signup-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.org" required>' +
+        '<input name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" class="signup-trap">' +
+        '<button type="submit">Get updates</button>' +
+        '</div>' +
+        '<p class="signup-status" role="status"></p>' +
+        '</form>'
+      );
+    },
+    'signup-notice'() {
+      return `<p>${inline(signupNotice(signup))}</p>`;
+    },
+    contact() {
+      if (!signup?.contact) return '';
+      const a = escapeHtml(signup.contact);
+      return `<p class="contact">Write to <a href="mailto:${a}">${a}</a>.</p>`;
+    },
     'not-modeled'() {
       return (
         '<ul>' +
@@ -291,7 +318,12 @@ export function buildWiki({
 
     const values = {
       siteMenu,
-      head: sharedHead('../', { title, description: meta.summary }),
+      head: sharedHead('../', {
+        title,
+        description: meta.summary,
+        path: id === 'index' ? 'wiki/' : `wiki/${id}.html`,
+        ...(meta.card ? { image: `${meta.card}.jpg`, imageAlt: meta.card_alt || meta.title } : {}),
+      }),
       title,
       css: `../${cssHref}`,
       js: `../${jsHref}`,
@@ -316,6 +348,17 @@ export function buildWiki({
     emit(`wiki/${id}.html`, html);
   }
 
-  for (const id of pageIds) render(id);
-  return { pages: pageIds.length, citations };
+  for (const id of pageIds) {
+    const card = sources[id].meta.card;
+    if (card && !fs.existsSync(path.join(root, 'site/static', `${card}.jpg`)))
+      throw new Error(
+        `wiki: ${id}.md names preview card "${card}", but site/static/${card}.jpg does not exist`,
+      );
+    render(id);
+  }
+  return {
+    pages: pageIds.length,
+    citations,
+    sitemap: pageIds.map((id) => ({ path: `wiki/${id}.html`, updated: sources[id].meta.updated })),
+  };
 }

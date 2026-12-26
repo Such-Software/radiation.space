@@ -4,6 +4,8 @@ nav: Summary of models
 summary: Method, independent comparison and expected accuracy of each model component.
 status: draft
 updated: 2026-12-13
+card: og-explorer
+card_alt: Proton spectra in the orbit of the Space Station
 ---
 
 ## Components

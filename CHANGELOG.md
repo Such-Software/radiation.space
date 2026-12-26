@@ -8,6 +8,8 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- Get updates by email from the new contact page, which also says how to use the site in a class, an exhibit or a video. The home page says in one sentence what it shows. Search engines get a sitemap and a canonical address for every page, and the primer and each lab have their own link preview.
+
 - Explore a two-slit experiment in the photon lesson. Drag the slits, mark the paths and collect
   single hits. Try four challenges or take over a guided demonstration. Turn a third polarizer in the
   quantum eraser to bring back interference bands and compare complementary patterns. The laser,

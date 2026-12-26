@@ -4,6 +4,8 @@ nav: Silicon lab
 summary: We calculate how often photons interact, how moving charges produce a signal, how many atoms a recoil can displace and how much power a decay source can supply.
 status: stable
 updated: 2026-12-15
+card: og-silicon
+card_alt: The silicon lab: photons crossing a silicon wafer
 ---
 
 [Open the silicon lab](../silicon/) and choose an experiment. Each starts with

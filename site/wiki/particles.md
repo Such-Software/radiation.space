@@ -4,6 +4,8 @@ nav: Particle primer
 summary: Explore atoms, light, ion beams and solar plasma. Compare calculated energy loss with illustrated particle tracks.
 status: stable
 updated: 2026-12-24
+card: og-particles
+card_alt: The particle primer: a copper atom with its electron shells
 ---
 
 [Open the particle primer](../particles/) or [download the standalone viewer](../download/radiation-space-particles.html).

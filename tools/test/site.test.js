@@ -10,6 +10,9 @@ import {
   analyticsTag,
   sharedHead,
   analyticsNotice,
+  loadSignup,
+  signupNotice,
+  sitemap,
 } from '../lib/site.mjs';
 
 const page = { title: 'T', description: 'D' };
@@ -111,4 +114,57 @@ test('link previews name an absolute card image on the public site, and the file
   const statics = new URL('../../site/static/', import.meta.url);
   for (const f of [path.basename(new URL(img[1]).pathname), touch[1]])
     assert.ok(fs.existsSync(new URL(f, statics)), `site/static/${f} exists`);
+});
+
+const signupConfig = {
+  endpoint: 'https://api.example.org/subscribe',
+  app: 'demo',
+  contact: 'hello@example.org',
+};
+const withSignup = (config, env = {}) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'site-test-'));
+  fs.mkdirSync(path.join(root, 'site'));
+  if (config !== undefined) fs.writeFileSync(path.join(root, 'site/signup.json'), JSON.stringify(config));
+  try {
+    return loadSignup(root, env);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+};
+
+test('signup is off unless configured, and the environment wins over the file', () => {
+  assert.equal(withSignup(undefined), null);
+  assert.match(signupNotice(null), /no signup form/);
+  assert.equal(withSignup(signupConfig).origin, 'https://api.example.org');
+  const fromEnv = withSignup(signupConfig, {
+    SITE_SIGNUP: JSON.stringify({ endpoint: 'https://other.example.org/s', app: 'other' }),
+  });
+  assert.equal(fromEnv.app, 'other');
+  assert.equal(fromEnv.contact, null);
+});
+
+test('configured signup opens its origin for requests only and keeps form-action closed', () => {
+  const policy = contentSecurityPolicy(null, withSignup(signupConfig));
+  assert.match(policy, /connect-src 'self' https:\/\/api\.example\.org;/);
+  assert.match(policy, /script-src 'self';/);
+  assert.match(policy, /form-action 'none'/);
+  const both = contentSecurityPolicy(withConfig(umami), withSignup(signupConfig));
+  assert.match(both, /connect-src 'self' https:\/\/stats\.example\.org https:\/\/api\.example\.org;/);
+});
+
+test('a malformed signup configuration is refused with its reason', () => {
+  assert.throws(() => withSignup({ ...signupConfig, endpoint: 'http://api.example.org/s' }), /must be https/);
+  assert.throws(() => withSignup({ ...signupConfig, app: 'Not Ok' }), /short lowercase name/);
+  assert.throws(() => withSignup({ ...signupConfig, contact: 'nobody' }), /email address/);
+});
+
+test('a page names its one public address, and the sitemap lists directory pages by directory', () => {
+  const head = sharedHead('../', { ...page, path: 'wiki/dose.html' });
+  assert.match(head, /<link rel="canonical" href="https:\/\/radiation\.space\/wiki\/dose\.html">/);
+  assert.match(head, /<meta property="og:url" content="https:\/\/radiation\.space\/wiki\/dose\.html">/);
+  assert.ok(!sharedHead('', page).includes('canonical'));
+  const xml = sitemap([{ path: '' }, { path: 'wiki/index.html', updated: '2026-12-26' }, { path: 'lab/' }]);
+  assert.match(xml, /<loc>https:\/\/radiation\.space\/<\/loc>/);
+  assert.match(xml, /<loc>https:\/\/radiation\.space\/wiki\/<\/loc><lastmod>2026-12-26<\/lastmod>/);
+  assert.match(xml, /<loc>https:\/\/radiation\.space\/lab\/<\/loc>/);
 });

@@ -4,6 +4,8 @@ nav: Cosmic ray collisions
 summary: Compare four incoming particles in air and aluminum. Follow a single track, rewind a collision or watch an entire shower.
 status: stable
 updated: 2026-12-14
+card: og-collisions
+card_alt: A cosmic ray striking a spacecraft wall
 ---
 
 ## Event selection and playback

@@ -240,3 +240,12 @@ body:has(#rs-directory[open]) {
     line-height: 1.15;
   }
 }
+
+#rs-directory .rs-updates {
+  display: block;
+  margin-top: 12px;
+  padding: 10px 4px 2px;
+  color: #83f5d3;
+  font: 600 15px var(--font-sans);
+  text-align: center;
+}

@@ -3,6 +3,8 @@ title: Atmospheric secondaries
 summary: Orbit-averaged neutron, photon and charged-particle spectra from cosmic-ray interactions in Earth’s atmosphere.
 status: draft
 updated: 2026-12-13
+card: og-collisions
+card_alt: A cosmic ray striking a spacecraft wall
 ---
 
 A [proton shower in air](../collisions/?scene=atmosphere&moment=impact) produces

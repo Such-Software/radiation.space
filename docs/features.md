@@ -67,6 +67,8 @@ and a guided demonstration. The quantum eraser compares detector patterns before
 | Parity tests       | The browser model held to the Python engine                                                                               | [architecture/overview.md](architecture/overview.md#two-engines-one-answer)              |
 | Site checks        | No cross-origin resource except configured analytics, the exact content security policy on every page, no dead local link | [architecture/overview.md](architecture/overview.md#the-build)                           |
 | Optional analytics | One cookieless Umami script, declared in `site/analytics.json`, off by default                                            | [workflows.md](workflows.md#turn-analytics-on-or-off)                                    |
+| Updates form       | Email signup on the contact page, off unless `SITE_SIGNUP` configures an endpoint; fires the `lead` event                 | [workflows.md](workflows.md#turn-the-updates-form-on-or-off)                             |
+| Sitemap and cards  | `sitemap.xml`, a canonical address on every page, and a link-preview card for each app                                    | [workflows.md](workflows.md#search-engines-and-link-previews)                            |
 
 ## The Python engine
 

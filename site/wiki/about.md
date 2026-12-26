@@ -3,7 +3,7 @@ title: License, credits and privacy
 nav: License and credits
 summary: License, third-party software and data, data collection, and disclaimer.
 status: draft
-updated: 2026-12-13
+updated: 2026-12-26
 ---
 
 ## License
@@ -56,6 +56,8 @@ measurements](live-space-weather.md#how-the-data-reach-the-page) and serves them
 site. The site sets no cookies.
 
 {{analytics-notice}}
+
+{{signup-notice}}
 
 We use the browser’s local storage and cache for the following purposes.
 

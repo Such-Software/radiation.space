@@ -269,3 +269,47 @@ function followReading() {
 }
 addEventListener('scroll', followReading, { passive: true });
 new ResizeObserver(followReading).observe(document.body);
+
+// The updates form (tools/lib/wiki.mjs, {{signup}}). The page's policy closes form-action, so the
+// address is sent by script to the endpoint this deployment configured, and nowhere else.
+for (const form of document.querySelectorAll('form.signup')) {
+  const status = form.querySelector('.signup-status');
+  const button = form.querySelector('button');
+  const say = (text, state) => {
+    status.textContent = text;
+    form.dataset.state = state;
+  };
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const email = form.elements.email.value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      say('Enter an email address.', 'error');
+      form.elements.email.focus();
+      return;
+    }
+    button.disabled = true;
+    say('Sending…', 'busy');
+    try {
+      const response = await fetch(form.dataset.endpoint, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email, app: form.dataset.app, website: form.elements.website.value }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Could not sign you up. Try again in a minute.');
+      say('Check your inbox and confirm to finish.', 'done');
+      form.elements.email.value = '';
+      // The standard lead event: a count for the dashboard, never the address.
+      window.umami?.track('lead', { form: 'updates' });
+    } catch (error) {
+      say(
+        error instanceof TypeError
+          ? 'Could not reach the signup service. Try again in a minute.'
+          : error.message,
+        'error',
+      );
+    } finally {
+      button.disabled = false;
+    }
+  });
+}

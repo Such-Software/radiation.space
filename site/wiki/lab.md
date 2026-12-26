@@ -4,6 +4,8 @@ nav: Nuclear collision lab
 summary: We vary the offset of a 56 GeV iron beam, count the nucleons in its path and compare the geometry with independent Geant4 reactions.
 status: stable
 updated: 2026-12-14
+card: og-lab
+card_alt: The products of a simulated nuclear collision
 ---
 
 [Open the geometry experiment](../lab/?mode=geometry), [inspect simulated reactions](../lab/?mode=events)

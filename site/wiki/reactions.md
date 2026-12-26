@@ -4,6 +4,8 @@ nav: Reaction samples
 summary: How we sample inelastic collisions, count the products and test the balance of charge, baryon number, energy and momentum.
 status: stable
 updated: 2026-12-14
+card: og-collisions
+card_alt: A cosmic ray striking a spacecraft wall
 ---
 
 [Open the reaction sample](../lab/?mode=events) or [download the event data and histograms](../reactions.json).

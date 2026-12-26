@@ -4,6 +4,8 @@ nav: Collision lab methods
 summary: Calculation of the projected overlap, first contact and electric deflection in two reference frames.
 status: stable
 updated: 2026-12-13
+card: og-lab
+card_alt: The products of a simulated nuclear collision
 ---
 
 For the same iron–aluminum encounter we estimate a projectile deflection of

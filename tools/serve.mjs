@@ -21,7 +21,9 @@ const port = portAt >= 0 ? +args[portAt + 1] : +(process.env.PORT || 8080);
 const liveAt = args.indexOf('--live');
 const liveArg = liveAt >= 0 ? args[liveAt + 1] : process.env.LIVE_DIR;
 const live = liveArg ? path.resolve(liveArg) : null;
-const dirArg = args.find((a, i) => !a.startsWith('--') && i !== portAt + 1 && i !== liveAt + 1);
+// A flag's value is not the directory; a missing flag (-1) must not rule out the first argument.
+const valueOf = (at) => (at >= 0 ? at + 1 : -1);
+const dirArg = args.find((a, i) => !a.startsWith('--') && i !== valueOf(portAt) && i !== valueOf(liveAt));
 const root = path.resolve(dirArg || process.env.SITE_OUT || path.join(repoRoot(import.meta.url), 'dist'));
 const TYPES = {
   '.html': 'text/html; charset=utf-8',

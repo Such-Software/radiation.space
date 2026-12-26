@@ -3,6 +3,8 @@ title: Dose
 summary: We estimate absorbed dose in water and silicon and dose equivalent in tissue. Comparisons with spacecraft instruments require matching the shielding, target and exposure interval.
 status: draft
 updated: 2026-12-13
+card: og-explorer
+card_alt: Proton spectra in the orbit of the Space Station
 ---
 
 A particle count alone cannot determine dose. A track may miss the target,

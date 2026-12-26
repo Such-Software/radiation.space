@@ -19,7 +19,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { walk, repoRoot } from './lib/files.mjs';
-import { loadAnalytics, contentSecurityPolicy } from './lib/site.mjs';
+import { loadAnalytics, loadSignup, contentSecurityPolicy } from './lib/site.mjs';
 
 const ROOT = repoRoot(import.meta.url);
 const OUT = path.resolve(process.argv[2] || process.env.SITE_OUT || path.join(ROOT, 'dist'));
@@ -29,7 +29,8 @@ if (!fs.existsSync(path.join(OUT, 'index.html'))) {
 }
 
 const analytics = loadAnalytics(ROOT);
-const policy = contentSecurityPolicy(analytics);
+const signup = loadSignup(ROOT);
+const policy = contentSecurityPolicy(analytics, signup);
 const errors = [];
 const anchors = new Map();
 const fragments = [];
@@ -88,11 +89,13 @@ for (const rel of files.filter((f) => f.endsWith('.html'))) {
     .replace(/<style>[\s\S]*?<\/style>/gi, '');
   for (const m of markup.matchAll(RESOURCE)) {
     const [tag, name, , url] = m;
+    // A canonical link names the page's own public address; it loads nothing.
+    if (name === 'link' && /rel=["']canonical/.test(tag)) continue;
     // The one cross-origin resource a page may load is this deployment's configured analytics script.
     if (analytics && name === 'script' && url === analytics.script_url) {
       if (offline) errors.push(`${rel}: a one-file copy must not carry analytics`);
     } else if (/^(https?:)?\/\//.test(url)) errors.push(`${rel}: <${name}> loads ${url} from another origin`);
-    else if (!/^(data:|blob:|#)/.test(url) && !(name === 'link' && /rel=["']canonical/.test(tag))) {
+    else if (!/^(data:|blob:|#)/.test(url)) {
       if (offline) errors.push(`${rel}: a one-file copy must inline <${name}> resource ${url}`);
       else local(rel, url);
     }
@@ -138,6 +141,21 @@ else {
   const pre = sw.match(/^const PRECACHE = (\[.*\]);$/m);
   for (const f of pre ? JSON.parse(pre[1]) : []) if (f !== './') local('sw.js', f);
   if (!pre) errors.push('sw.js: no precache list');
+}
+
+// The sitemap lists every hosted page once and nothing else, and robots.txt points at it.
+const mapFile = path.join(OUT, 'sitemap.xml');
+if (!fs.existsSync(mapFile)) errors.push('sitemap.xml: missing');
+else {
+  const listed = [...fs.readFileSync(mapFile, 'utf8').matchAll(/<loc>https:\/\/[^/]+\/([^<]*)<\/loc>/g)].map(
+    (m) => (m[1] === '' || m[1].endsWith('/') ? `${m[1]}index.html` : m[1]),
+  );
+  const hosted = files.filter((f) => f.endsWith('.html') && !f.startsWith('download/'));
+  for (const f of hosted) if (!listed.includes(f)) errors.push(`sitemap.xml: does not list ${f}`);
+  for (const f of listed)
+    if (!hosted.includes(f)) errors.push(`sitemap.xml: lists ${f}, which is not a hosted page`);
+  if (!/^Sitemap: https:\/\/\S+\/sitemap\.xml$/m.test(fs.readFileSync(path.join(OUT, 'robots.txt'), 'utf8')))
+    errors.push('robots.txt: does not name the sitemap');
 }
 
 function local(from, url) {

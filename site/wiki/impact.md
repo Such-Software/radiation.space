@@ -4,6 +4,8 @@ nav: Yields by offset
 summary: We compare the particles released in 98,304 simulated inelastic reactions, from nearly head-on collisions to grazing encounters.
 status: stable
 updated: 2026-12-14
+card: og-lab
+card_alt: The products of a simulated nuclear collision
 ---
 
 [Replay iron event 88](../lab/?mode=events&run=Fe56-1&event=88&view=side&t=1).
