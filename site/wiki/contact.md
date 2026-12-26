@@ -35,7 +35,7 @@ builds and hosts the site.
 
 ## Report a wrong number
 
-Send the link to the view. See [corrections](about.md#corrections) for what else helps us
-reproduce it.
+Copy the link to the view: the address holds the place, the time and the settings. The
+[corrections](about.md#corrections) section lists what else helps us reproduce it.
 
 {{contact}}
