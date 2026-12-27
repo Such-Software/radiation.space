@@ -200,8 +200,8 @@ export function signupNotice(signup) {
   const host = new URL(signup.endpoint).host;
   return (
     `The updates form sends the address you type, and nothing else, to our signup service at \`${host}\`. ` +
-    'We keep the list with Resend, the provider that sends the mail. You get one message asking you to confirm, ' +
-    'and we write only to confirmed addresses. Every message has an unsubscribe link. We do not sell or share the list.'
+    'We keep the list on that server. Resend, a mail provider, delivers the one message that asks you to confirm, ' +
+    'and we write only to confirmed addresses. Every message says how to leave the list. We do not sell or share it.'
   );
 }
 
