@@ -90,9 +90,11 @@ export function activitySession(create, host) {
     active,
     pause,
     start() {
-      // Older shared movie links identify a variant or a specific time.
+      // Older shared movie links identify a variant or a specific time. A first
+      // visit watches the story before it gets the bench.
       const request =
-        restore?.get('mode') ?? (Number(restore?.get('v')) > 0 || restore?.has('t') ? 'watch' : 'explore');
+        restore?.get('mode') ??
+        (Number(restore?.get('v')) > 0 || restore?.has('t') || host.first ? 'watch' : 'explore');
       select(['challenge', 'watch'].includes(request) ? request : 'explore', true);
     },
     paint(ctx, w, h) {

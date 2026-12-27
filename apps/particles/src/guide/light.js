@@ -613,7 +613,7 @@ export const light = [
     id: 'visible',
     title: 'The photoelectric effect',
     short: 'Visible light',
-    body: 'A photon needs 2.46 eV to free an electron from this sodium surface.',
+    body: 'Each photon acts alone. Its energy, not the brightness, decides.',
     detail: [
       'The work function φ sets the minimum escape energy for this surface. Above threshold, Kₘₐₓ = hν − φ. Higher electron momentum means shorter wavelength λ = h/p.',
       'The surface shares momentum. At fixed frequency, brighter light supplies more photons at the same energy. We omit multiphoton effects.',
@@ -654,7 +654,7 @@ export const light = [
     id: 'ultraviolet',
     title: 'Ultraviolet light',
     short: 'Ultraviolet',
-    body: 'Hydrogen absorbs specific UV wavelengths. Height shows energy.',
+    body: 'An atom takes a photon whose energy fits a level jump, or frees the electron.',
     detail:
       'A 121.6 nm photon can excite hydrogen from 1s to 2p. Ionization needs 13.6 eV. We show selected levels and neglect recoil. UV absorption also depends on the target. In DNA, excitation can link neighboring bases without ionization.',
     refs: [
@@ -678,7 +678,7 @@ export const light = [
     id: 'xray-gamma',
     title: 'X-rays and gamma rays',
     short: 'X-rays',
-    body: 'X-rays and gamma rays can have identical energies. Compare their origins.',
+    body: 'The name records the origin: X-rays from electrons, gamma rays from nuclei.',
     detail:
       'Iron has a characteristic Kα X-ray line. Electron braking (bremsstrahlung) produces a continuum. Here a 30 keV electron loses 14.4 keV, matching a gamma transition in iron-57. Iron recoils to conserve momentum. We enlarge this motion and neglect small recoil energies.',
     refs: [
@@ -718,7 +718,7 @@ export const light = [
     id: 'interactions',
     title: 'Photon interactions',
     short: 'Interactions',
-    body: 'Compare three possible outcomes for a 2 MeV photon.',
+    body: 'It can be absorbed, scatter off an electron or become an electron and a positron.',
     detail: [
       'Absorption leaves a vacancy. Compton scattering transfers energy to a free electron. Only Compton angles are calculated.',
       'Mass m has rest energy E₀ = mc², where c is light speed. Creating the pair takes 1,022 keV plus a little extra for silicon recoil.',

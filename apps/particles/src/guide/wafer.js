@@ -4,7 +4,7 @@ export const wafer = {
   id: 'silicon',
   title: 'Light through silicon',
   short: 'Silicon',
-  body: 'Green shows how much light gets through.',
+  body: 'Whether light crosses silicon depends on its energy.',
   variants: ['Infrared', 'Visible', 'UV', 'X-ray', 'Gamma'],
   position: (i) => markers[i],
   duration: 22000,

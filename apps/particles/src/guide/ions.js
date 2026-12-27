@@ -737,7 +737,7 @@ export const ions = [
     id: 'alpha-sources',
     title: 'Inside an alpha source',
     short: 'Alpha decay',
-    body: 'An alpha particle is a helium-4 nucleus.',
+    body: 'Some heavy nuclei eject an alpha particle, a helium-4 nucleus.',
     duration: 14200,
     detail:
       'An alpha tunnels out. The daughter recoils with equal and opposite momentum. We show the strongest alpha line for each source. An asterisk marks excited neptunium-237, which still has 59.54 keV to release. Size and timing are illustrative.',
@@ -766,7 +766,7 @@ export const ions = [
     id: 'stopping',
     title: 'Where the energy goes',
     short: 'Stopping',
-    body: 'Protons slow down by transferring energy to matter.',
+    body: 'Protons give up energy in many small collisions, most of it near the end.',
     duration: 9500,
     detail:
       'Here H⁺ takes about 0.003 eV of recoil energy. Its motion is enlarged. Stopping power measures energy lost per distance. In water the Bragg peak lies near the end of the range. Curves illustrate NIST PSTAR ranges. Dashes show the other beam.',

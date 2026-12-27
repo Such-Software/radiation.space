@@ -8,6 +8,8 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- Start the primer from a cover that shows the four chapters, your progress and a live scene. Each lesson now opens with a question, marks the steps you have looked at and highlights one thing to do next: the next step, then the quiz, then the next lesson. Progress stays on your device. The last lesson ends on a panel that leads to the live sky, the labs and email updates.
+
 - Get updates by email from the new contact page, which also says how to use the site in a class, an exhibit or a video. The home page says in one sentence what it shows. Search engines get a sitemap and a canonical address for every page, and the primer and each lab have their own link preview.
 
 - Explore a two-slit experiment in the photon lesson. Drag the slits, mark the paths and collect

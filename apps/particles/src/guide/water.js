@@ -179,7 +179,7 @@ export const water = {
   id: 'water',
   title: 'Energy loss in water',
   short: 'Water',
-  body: 'Compare ions at equal kinetic energy per nucleon.',
+  body: 'At equal speed, energy loss grows with the square of the ion’s charge.',
   variants: ['Proton', 'Alpha', 'Iron-56'],
   position: () => 0.5,
   duration: 16000,

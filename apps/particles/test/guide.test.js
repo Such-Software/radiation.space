@@ -138,3 +138,62 @@ test('Atom tour separates the nuclear merge from electron sampling', () => {
   assert.equal(atomStage(0.9).dissolve, 1);
   assert.equal(atomStage(1).count, 6000);
 });
+
+test('every lesson opens with a question and closes on its place in space', async () => {
+  const { course, promises } = await import('../src/guide/course.js');
+  const { chapters } = await import('../src/guide/index.js');
+  assert.deepEqual(Object.keys(course).sort(), lessons.map((l) => l.id).sort());
+  for (const [id, { ask, space }] of Object.entries(course)) {
+    assert.ok(ask.includes('?'), id + ' asks a question');
+    assert.ok(ask.length <= 72 && space.length <= 80, id + ' fits two lines on a phone');
+    assert.match(space, /\.$/);
+  }
+  assert.equal(promises.length, chapters.length);
+});
+
+test('photons are introduced before any lesson measures photon energy', () => {
+  const at = (id) => lessons.findIndex((l) => l.id === id);
+  assert.equal(lessons[0].id, 'atom');
+  assert.ok(at('photon') < at('spectrum') && at('spectrum') < at('ionization'));
+  assert.ok(at('ultraviolet') < at('ionization') && at('ionization') < at('xray-gamma'));
+  assert.equal(lessons.at(-1).id, 'sun');
+});
+
+test('progress survives a reload, ignores damaged data and works without storage', async () => {
+  const { progress, stageOf } = await import('../src/guide/course.js');
+  const memory = new Map();
+  const storage = { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v) };
+  const first = progress(storage);
+  assert.equal(first.started(), false);
+  first.visit('ion');
+  assert.equal(first.see('ion', 0), true);
+  assert.equal(first.see('ion', 0), false);
+  first.see('ion', [1, 2]);
+  assert.equal(first.solve('ion'), true);
+  assert.equal(first.solve('ion'), false);
+  const again = progress(storage);
+  assert.equal(again.last(), 'ion');
+  assert.deepEqual([...again.seen('ion')], [0, 1, 2]);
+  assert.ok(again.solved.has('ion'));
+  memory.set('rs-primer-1', '{"solved":["nonsense","atom"],"seen":{"atom":"x"},"last":7}');
+  const damaged = progress(storage);
+  assert.deepEqual([...damaged.solved], ['atom']);
+  assert.equal(damaged.last(), null);
+  memory.set('rs-primer-1', 'not json');
+  assert.equal(progress(storage).solved.size, 0);
+  const refusing = progress({
+    getItem() {
+      throw new Error('blocked');
+    },
+    setItem() {
+      throw new Error('blocked');
+    },
+  });
+  assert.equal(refusing.solve('atom'), true);
+  assert.equal(progress(null).see('atom', 1), true);
+
+  const lesson = { variants: ['a', 'b', 'c'] };
+  assert.deepEqual(stageOf(lesson, new Set([0]), false), { stage: 'explore', next: 1 });
+  assert.deepEqual(stageOf(lesson, new Set([0, 1, 2]), false), { stage: 'check', next: -1 });
+  assert.deepEqual(stageOf(lesson, new Set(), true), { stage: 'done', next: -1 });
+});

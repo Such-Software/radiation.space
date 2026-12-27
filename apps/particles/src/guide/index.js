@@ -27,6 +27,7 @@ import { radiation, spectrum, spectrumReading } from './radiation.js';
 import { matter, plasma } from './matter.js';
 import { light } from './light.js';
 import { ions } from './ions.js';
+import { course, promises, progress, stageOf } from './course.js';
 const $ = (id) => document.getElementById(id);
 const icon = (path) => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + path + '"/></svg>';
 const paths = [
@@ -36,8 +37,10 @@ const paths = [
   'M12 6a6 6 0 1 0 .01 0M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M4 20l2-2M18 6l2-2',
 ];
 export const chapters = [
-  ['Matter', [...matter, radiation]],
-  ['Light', [light[0], spectrum, ...light.slice(1), wafer]],
+  ['Matter', [matter[0], matter[1], radiation]],
+  // Light climbs in photon energy, so the ionization threshold sits between
+  // ultraviolet and X-rays, after photons have been introduced.
+  ['Light', [light[0], spectrum, ...light.slice(1, 4), matter[2], ...light.slice(4), wafer]],
   ['Ion beams', [...ions.slice(0, 4), water, ions[4]]],
   ['Space plasma', plasma],
 ];
@@ -146,7 +149,7 @@ export function openIndex(current, go, solved = new Set()) {
     a.append(emblem(name));
     const summary = el('span', name);
     const done = items.filter((x) => solved.has(x.id)).length;
-    summary.append(el('small', items.length + ' lessons' + (done ? ' · ' + done + ' solved' : '')));
+    summary.append(el('small', done + '/' + items.length + ' · ' + promises[i]));
     a.append(summary, el('span', '→', 'arrow'));
     if (lessons[current]?.group === i) a.setAttribute('aria-current', 'true');
     a.onclick = () => {
@@ -357,6 +360,7 @@ export function startGuide(query) {
     film = query.has('film');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   $('guide').hidden = false;
+
   let j,
     item,
     v,
@@ -409,9 +413,27 @@ export function startGuide(query) {
     if (item.id === 'ion' && v === 2) return 'Slowing ions can capture electrons.';
     if (atom && v === 1) return 'Protons and neutrons are nucleons.';
     if (atom && v === 2) return item.caption[v];
-    return item.body;
+    return lead();
   }
-  const solved = new Set();
+  const store = progress(film ? null : undefined);
+  const solved = store.solved;
+  // The one thing to do next: look at a step, take the quiz, or move on.
+  function stage() {
+    if (!item) return;
+    const { stage: name, next } =
+      item.activity || custom()
+        ? { stage: 'done', next: -1 }
+        : stageOf(item, store.seen(item.id), solved.has(item.id));
+    $('guide').dataset.stage = name;
+    for (const [i, b] of [...$('variants').children].entries()) {
+      b.classList.toggle('seen', store.seen(item.id).has(i));
+      b.classList.toggle('upNext', !testing && i === next && i !== v);
+    }
+  }
+  function lead() {
+    if (film) return item.body;
+    return solved.has(item.id) ? course[item.id].space : course[item.id].ask;
+  }
   function placeCaption() {
     if (atom && v !== 1 && !testing) $('scene').append($('explain'));
     else $('parameter').after($('explain'));
@@ -436,6 +458,7 @@ export function startGuide(query) {
     );
     $('challenge').setAttribute('aria-pressed', String(on));
     definition.textContent = on ? tasks[item.id][0] : introduction();
+    definition.classList.toggle('answered', !on && solved.has(item.id) && definition.textContent === lead());
     $('deeper').hidden = on;
     $('parameter').hidden = !item.control || on;
     placeCaption();
@@ -446,6 +469,7 @@ export function startGuide(query) {
       b.hidden = on && item.id === 'fragments' && i === 2;
       b.setAttribute('aria-pressed', String(!on && v === i));
     }
+    stage();
   }
   function updatePicker() {
     const mass = $('mass');
@@ -894,7 +918,7 @@ export function startGuide(query) {
       if ((sweepsEnergy() || wavelengthSweep()) && Math.abs(t - item.position(v)) >= 1e-6) answered = false;
       const [, answer, why] = tasks[item.id];
       const correct = answered && v === answer;
-      if (correct) solved.add(item.id);
+      if (correct && store.solve(item.id)) stage();
       $('variants').hidden = answered;
       $('retry').hidden = !answered;
       for (const [i, b] of [...$('variants').children].entries())
@@ -1138,6 +1162,16 @@ export function startGuide(query) {
     draw();
     if (t >= 1) {
       stop();
+      // One pass of an energy sweep crosses every band.
+      if (
+        sweepsEnergy() &&
+        !testing &&
+        store.see(
+          item.id,
+          item.variants.map((_, i) => i),
+        )
+      )
+        stage();
       if (touring && v + 1 < item.variants.length) return compare(v + 1, true);
       touring = false;
       save();
@@ -1191,6 +1225,7 @@ export function startGuide(query) {
     v = k;
 
     if (testing && animate) answered = true;
+    if (!testing && !film) store.see(item.id, k);
     if (!testing && model()) {
       $('definition').hidden = !!custom();
       $('definition').textContent = introduction();
@@ -1223,6 +1258,7 @@ export function startGuide(query) {
     if (item.id === 'visible')
       $('time').setAttribute('aria-label', wavelengthSweep() ? 'Wavelength' : 'Animation position');
     if (animate && model() && !atom && moving() && !testing && !reduce.matches) play();
+    stage();
     if (animate && !model()) {
       const hold = !restart && !testing && !frame && !poster && t < 1 && !item.position;
       stop();
@@ -1242,13 +1278,14 @@ export function startGuide(query) {
     draw();
   }
   function go(index, restore) {
-    if (index === lessons.length) return labs();
+    if (index === lessons.length) return finish();
     activity?.dispose();
     activity = undefined;
     touring = false;
     stop();
     j = index;
     item = lessons[j];
+    const first = !store.seen(item.id).size && !solved.has(item.id);
     atom =
       !film && item.id === 'atom' ? (isotopes.get(restore?.get('isotope')) ?? isotopes.get('He-4')) : null;
     viewer.state.atom = atom;
@@ -1275,6 +1312,7 @@ export function startGuide(query) {
     }
     stop();
     document.title = item.title + ' · Particle primer · radiation.space';
+    if (!film) store.visit(item.id);
     $('guide').dataset.lesson = item.id;
     $('time').setAttribute(
       'aria-label',
@@ -1289,10 +1327,10 @@ export function startGuide(query) {
     $('chapter').append(item.name);
     $('prev').disabled = j === 0;
     $('prev').title = lessons[j - 1]?.title ?? '';
-    $('next').title = lessons[j + 1]?.title ?? 'Explore labs';
+    $('next').title = lessons[j + 1]?.title ?? 'Finish the primer';
     $('position').querySelector('span').textContent = pad(j + 1) + '/' + pad(lessons.length);
     $('position').setAttribute('aria-label', 'All lessons, lesson ' + (j + 1) + ' of ' + lessons.length);
-    $('next').textContent = lessons[j + 1]?.short ?? 'Labs';
+    $('next').textContent = lessons[j + 1]?.short ?? 'Finish';
     $('steps').style.setProperty('--progress', (100 * (j + 1)) / lessons.length + '%');
     $('variants').replaceChildren(
       ...item.variants.map((name, i) => {
@@ -1322,8 +1360,9 @@ export function startGuide(query) {
           if (testing) question(false);
         },
         complete() {
-          solved.add(item.id);
+          store.solve(item.id);
         },
+        first,
         details(copy, title = item.title) {
           pauseLesson();
           detail({ ...item, title, detail: copy }, v);
@@ -1482,7 +1521,9 @@ export function startGuide(query) {
   }
   addEventListener('popstate', () => {
     $('atlas').close();
-    load(new URLSearchParams(location.search));
+    const q = new URLSearchParams(location.search);
+    load(q);
+    cover(landing(q));
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pauseLesson();
@@ -1496,7 +1537,114 @@ export function startGuide(query) {
       save();
     }
   }
+  function finish() {
+    pauseLesson();
+    const host = panel('You can read the sky now');
+    const done = lessons.filter((l) => solved.has(l.id)).length;
+    host.append(
+      el(
+        'p',
+        'You know what the particles are, how they gain energy and what stops them. ' +
+          done +
+          ' of ' +
+          lessons.length +
+          ' quizzes solved.',
+      ),
+    );
+    const grid = el('div', '', 'routes');
+    host.append(grid);
+    if (!offline) {
+      addLab(grid, ['See today’s radiation', '../', 3]);
+      addLab(grid, ['Spectrum explorer', '../explorer/', 3]);
+      addLab(grid, ['Collision lab', '../lab/', 2]);
+      addLab(grid, ['Get updates by email', '../wiki/contact.html', 1]);
+    }
+    moreLink(host, 'Explore the labs ↗', labs);
+  }
+  function cover(show) {
+    $('cover').hidden = !show;
+    $('guide').hidden = show;
+    if (!show) return draw();
+    pauseLesson();
+    document.title = 'Particle primer · radiation.space';
+    $('coverCount').textContent = lessons.length + ' hands-on lessons. About half an hour.';
+    hero();
+    const resume = lessons.findIndex((l) => l.id === store.last());
+    const begin = $('begin');
+    begin.textContent = resume > 0 || solved.size ? 'Continue' : 'Start';
+    const open = (index) => {
+      cover(false);
+      go(index);
+    };
+    begin.onclick = () => open(Math.max(0, resume));
+    $('path').replaceChildren(
+      ...chapters.map(([name, items], i) => {
+        const done = items.filter((x) => solved.has(x.id)).length;
+        const b = el('button', '', 'route');
+        const text = el('span', name);
+        text.append(el('small', promises[i]));
+        const count = el('span', done + '/' + items.length, 'tally');
+        count.setAttribute('aria-label', done + ' of ' + items.length + ' lessons solved');
+        b.style.setProperty('--done', done / items.length);
+        b.append(emblem(name), text, count);
+        // Open the first lesson of the chapter that still has an unsolved quiz.
+        const first = items.find((x) => !solved.has(x.id)) ?? items[0];
+        b.onclick = () => open(lessons.findIndex((x) => x.id === first.id));
+        return b;
+      }),
+    );
+  }
+  // The cover plays the scene where sunlight crosses to Earth, as a taste of
+  // the lessons. It stops when the cover closes or the page is hidden.
+  let heroFrame = 0;
+  function hero() {
+    const art = $('hero'),
+      c = art.getContext('2d'),
+      scene = lessons.find((l) => l.id === 'radiation');
+    const started = performance.now();
+    cancelAnimationFrame(heroFrame);
+    function paint(now) {
+      heroFrame = 0;
+      if ($('cover').hidden) return;
+      const w = art.clientWidth,
+        h = art.clientHeight,
+        d = Math.min(devicePixelRatio, 2);
+      if (w && h) {
+        if (art.width !== Math.round(w * d) || art.height !== Math.round(h * d)) {
+          art.width = Math.round(w * d);
+          art.height = Math.round(h * d);
+        }
+        c.save();
+        c.setTransform(d, 0, 0, d, 0, 0);
+        c.clearRect(0, 0, w, h);
+        c.beginPath();
+        scene.draw(c, w, h, reduce.matches ? 0.6 : ((now - started) / scene.duration) % 1, 0, {});
+        c.restore();
+      }
+      if (!reduce.matches && !document.hidden) heroFrame = requestAnimationFrame(paint);
+    }
+    paint(started);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !$('cover').hidden) hero();
+  });
+  new ResizeObserver(() => !$('cover').hidden && !heroFrame && hero()).observe($('hero'));
+  // Mark the chapter boundaries on the progress line.
+  let from = 0;
+  $('steps').style.setProperty(
+    '--chapters',
+    chapters
+      .slice(0, -1)
+      .map(([, items]) => {
+        from += items.length;
+        const at = (100 * from) / lessons.length;
+        return `transparent calc(${at}% - 2px), #040a12 calc(${at}% - 2px), #040a12 calc(${at}% + 2px), transparent calc(${at}% + 2px)`;
+      })
+      .join(','),
+  );
+  const landing = (q) => !film && !q.has('lesson');
   load(query);
+  if (landing(query)) cover(true);
   const ready = document.fonts.ready.then(draw);
   new ResizeObserver(draw).observe(canvas);
   if (film)

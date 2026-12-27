@@ -9,7 +9,7 @@
   </head>
   <body>
     <!-- radiation.space {{version}} ({{revision}}) -->
-    <main id="guide" hidden>
+    <section id="cover" hidden>
       <header>
         <!--online--><a class="guide-home" href="{{root}}" aria-label="Return to radiation.space"
           ><svg viewBox="0 0 32 32">
@@ -17,6 +17,24 @@
             <ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-35 16 16)" /></svg></a
         ><!--/online-->
         <b>Particle primer</b>
+        <!--online-->{{siteMenu}}<!--/online-->
+      </header>
+      <div class="pitch">
+        <h1>From one atom to a solar storm</h1>
+        <p id="coverCount"></p>
+        <button id="begin">Start</button>
+      </div>
+      <div class="heroBox"><canvas id="hero" aria-hidden="true"></canvas></div>
+      <nav id="path" aria-label="Chapters"></nav>
+    </section>
+    <main id="guide" hidden>
+      <header>
+        <!--online--><a class="guide-home" href="{{root}}" aria-label="Return to radiation.space"
+          ><svg viewBox="0 0 32 32">
+            <circle cx="16" cy="16" r="9" />
+            <ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-35 16 16)" /></svg></a
+        ><!--/online-->
+        <a id="coverHome" href="?" title="Course overview">Particle primer</a>
         <button id="topics" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M8 5h14M8 12h14M8 19h14M2 5h2M2 12h2M2 19h2" /></svg

@@ -1,6 +1,6 @@
 # Particle primer
 
-> Status: stable · Updated 2026-12-14 · Applies to: particle primer and film exports
+> Status: stable · Updated 2026-12-26 · Applies to: particle primer and film exports
 
 Keep the identity of a particle separate from its interactions. The versioned
 catalog in data/catalog.json is published at /particles/catalog.json. Preserve
@@ -22,6 +22,23 @@ the feedback in tools/visual/guide.mjs when changing the choices. Atom and
 ion views use the inspection controls in src/guide/view.js. Their camera and
 sampling state are independent of the film timeline. Keep bound nucleon
 colors, free matter waves and photon packets in src/material.js.
+
+## Lesson script and flow
+
+`src/guide/course.js` holds the teaching script. Each lesson has a question
+(`ask`) that leads the page and a line that places the idea in space (`space`),
+shown once its quiz is solved. The lesson's `body` stays the plain statement of
+the idea for the manifest and the films. Keep `ask` and `space` short: the UI
+audit allows 40 words on a lesson page.
+
+The same file keeps progress in `localStorage` under `rs-primer-1`: the steps
+seen, the quizzes solved and the last lesson. `#guide[data-stage]` is `explore`,
+`check` or `done`, and the styles highlight one control for each. Every control
+works at any stage. The bare address opens the cover, and any `lesson` link
+opens that lesson. The photon lesson opens in Watch on a first visit.
+
+Light climbs in photon energy, so the ionization threshold follows ultraviolet.
+A lesson's chapter comes from `chapters` in `src/guide/index.js`.
 
 ## Film export
 

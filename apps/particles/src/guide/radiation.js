@@ -203,9 +203,9 @@ function solarPhoton(v) {
 
 export const radiation = {
   id: 'radiation',
-  title: 'Radiation',
+  title: 'What radiation is',
   short: 'Radiation',
-  body: 'Photons and particles with mass carry energy.',
+  body: 'Radiation is energy on the move, carried by photons or by particles with mass.',
   detail:
     'One astronomical unit (AU) approximates the average Sun–Earth distance. In vacuum, light follows locally straight paths in curved spacetime. A massive galaxy can produce multiple images of a star. Sizes, wave spacing, bending and timing are schematic.',
   refs: [
@@ -381,7 +381,7 @@ export const spectrum = {
   id: 'spectrum',
   title: 'One spectrum',
   short: 'Spectrum',
-  body: 'Higher frequencies mean shorter wavelengths.',
+  body: 'It is all light. More energy per photon means a shorter wavelength.',
   detail:
     'Each tick multiplies photon energy and frequency by ten. Wavelength falls tenfold. Microwaves are a radio band. X-rays and gamma rays overlap in energy and can be named by origin. Boundaries and colors are illustrative.',
   refs: [

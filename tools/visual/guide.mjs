@@ -39,8 +39,30 @@ try {
       if (m.type() === 'error') errors.push(m.text().slice(0, 200));
     });
     await p.goto(base + 'particles/');
-    await p.waitForSelector('#guide:not([hidden])');
+    // The bare address opens the cover. It fits the width, its controls are
+    // large enough to tap, and Start opens the first lesson.
+    await p.waitForSelector('#cover:not([hidden])');
     await p.evaluate(() => document.fonts.ready);
+    assert.equal(await p.isHidden('#guide'), true);
+    assert.equal(await p.locator('#path .route').count(), 4);
+    assert.equal(await p.innerText('#begin'), 'Start');
+    const cover = await p.evaluate(() => {
+      const bad = [];
+      if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('overflow');
+      for (const b of document.querySelectorAll('#cover :is(button, a)')) {
+        const r = b.getBoundingClientRect();
+        if (r.width < 47.9 || r.height < 47.9 || b.scrollWidth > b.clientWidth + 1)
+          bad.push('size ' + (b.id || b.innerText));
+      }
+      if (document.querySelector('#cover').innerText.trim().split(/\s+/).length > 45) bad.push('words');
+      return bad;
+    });
+    if (cover.length) errors.push([width, 'cover', ...cover]);
+    if (width === 390 || width === 1280)
+      await p.screenshot({ path: out + '/' + width + '-cover.png', scale: 'css', fullPage: true });
+    await p.click('#begin');
+    await p.waitForSelector('#guide:not([hidden])');
+    assert.equal(await p.getAttribute('#guide', 'data-stage'), 'explore');
     if (rev)
       assert.ok(
         (await p.evaluate(async () => (await (await fetch('/version.json')).json()).revision)).startsWith(
@@ -124,6 +146,9 @@ try {
             input.dispatchEvent(new Event('input'));
           }, value);
         const reading = () => p.getAttribute('#illustration', 'aria-label');
+        // A first visit watches the story before it gets the bench.
+        assert.equal(await p.getAttribute('#guide', 'data-activity'), 'watch');
+        await mode('explore');
         assert.equal(await p.getAttribute('#guide', 'data-activity'), 'explore');
         assert.equal(await p.isVisible('#run'), false);
         assert.equal(await p.inputValue('#bench-rate'), '30');

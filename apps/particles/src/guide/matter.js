@@ -54,7 +54,7 @@ export const matter = [
     id: 'ion',
     title: 'Helium ions',
     short: 'Ions',
-    body: 'Electrons (e⁻) are negative.',
+    body: 'Removing electrons leaves a charged ion.',
     duration: 21000,
     detail:
       'Ionization removes electrons. As an alpha particle slows in matter, it can pick up electrons from its surroundings. Here each captured electron releases energy as a photon (γ).',
@@ -112,7 +112,7 @@ export const matter = [
     id: 'ionization',
     title: 'The ionization threshold',
     short: 'Threshold',
-    body: 'Photon energy equals frequency times Planck’s constant h.',
+    body: 'Above the threshold a photon ionizes. The surplus becomes electron motion.',
     duration: 14500,
     detail: [
       'Planck’s constant h ≈ 4.136 × 10⁻¹⁵ eV·s. Divide light speed c by wavelength λ to get frequency ν in vacuum.',
@@ -154,7 +154,7 @@ export const plasma = [
     id: 'plasma',
     title: 'What is plasma?',
     short: 'Plasma',
-    body: 'Plasma contains mobile charges that respond collectively.',
+    body: 'Plasma is gas whose atoms have split into free electrons and ions.',
     detail:
       'Ionizing hydrogen releases electrons. A plasma can be nearly neutral on large scales. In an electric field, negative charges accelerate against the field and positive charges along it. Both contribute to conventional current. The motion is exaggerated.',
     refs: [['DOE · Plasma', 'https://www.energy.gov/science/doe-explainsplasma'], fields],
@@ -205,7 +205,7 @@ export const plasma = [
     id: 'sun',
     title: 'Solar eruptions',
     short: 'Solar storms',
-    body: 'Compare arrival times for one example eruption.',
+    body: 'Light arrives in minutes, fast protons next and the plasma cloud days later.',
     duration: 10400,
     detail:
       'A flare releases light. A coronal mass ejection (CME) expels magnetized plasma. Its shock can accelerate protons that follow magnetic field lines. Arrival times vary. Here the clock speeds up after each arrival.',
