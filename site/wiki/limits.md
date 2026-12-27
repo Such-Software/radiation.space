@@ -21,6 +21,8 @@ comparisons](validation.md#trapped-protons-on-shuttle-flights) show how large th
 
 - **Planetary magnetospheres other than Earth's.** Jupiter's radiation belts are absent. The model
   evaluates interplanetary space at that distance, even beside the planet.
+- **Lunar terrain.** The [ground of the Moon](lunar-surface.md) is flat. Hills, craters and a lander
+  hide more of the sky. Other planets have no ground at all in the model.
 - **Solar electrons.** Solar particle events include protons and ions only.
 - **Event timing in the reference presets.** Peak flux and event fluence do not determine
   the intensity at each instant. [GOES replays](live-space-weather.md#replays) use time-stamped

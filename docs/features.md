@@ -7,18 +7,19 @@ owns it. A feature without an owner document is hidden; add the row when you add
 
 ## The model
 
-| Feature                            | What it does                                                              | Owner                                                                     |
-| ---------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Scenario evaluation                | Spectra of every population for an Earth orbit or a heliocentric distance | `model/src/evaluate.js`; wiki: Units and conventions                      |
-| Galactic and anomalous cosmic rays | Z = 1 to 28 and electrons, with solar modulation and radial dependence    | wiki: Galactic cosmic rays, Anomalous cosmic rays                         |
-| Solar events                       | Reference particle events, flare photons, solar neutrons                  | wiki: Solar energetic particles, Solar flares, Solar-flare neutrons       |
-| Near-Earth populations             | Trapped belts, geomagnetic cutoff, atmospheric secondaries                | wiki: The radiation belts, Geomagnetic shielding, Atmospheric secondaries |
-| Other populations                  | Jovian electrons, cosmic background, quiet Sun, plasma                    | wiki: Jovian electrons, Photons, Plasma                                   |
-| Shielding fold                     | Spectra behind 0.3 to 100 g/cm² of aluminum                               | wiki: Shielding                                                           |
-| Dose                               | Absorbed dose and dose equivalent, by species                             | wiki: Dose                                                                |
-| Dose to targets                    | A person and a chip behind any wall or habitat, at organ depth            | `model/src/targets.js`; wiki: Dose                                        |
-| Caveat flags                       | Notes that apply to the chosen scenario, returned with the result         | wiki: Units and conventions                                               |
-| Command-line tool                  | CSV of binned or differential spectra, and dose                           | [reference/cli.md](reference/cli.md)                                      |
+| Feature                            | What it does                                                              | Owner                                                                         |
+| ---------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Scenario evaluation                | Spectra of every population for an Earth orbit or a heliocentric distance | `model/src/evaluate.js`; wiki: Units and conventions                          |
+| Galactic and anomalous cosmic rays | Z = 1 to 28 and electrons, with solar modulation and radial dependence    | wiki: Galactic cosmic rays, Anomalous cosmic rays                             |
+| Solar events                       | Reference particle events, flare photons, solar neutrons                  | wiki: Solar energetic particles, Solar flares, Solar-flare neutrons           |
+| Near-Earth populations             | Trapped belts, geomagnetic cutoff, atmospheric secondaries                | wiki: The radiation belts, Geomagnetic shielding, Atmospheric secondaries     |
+| Other populations                  | Jovian electrons, cosmic background, quiet Sun, plasma                    | wiki: Jovian electrons, Photons, Plasma                                       |
+| Shielding fold                     | Spectra behind 0.3 to 100 g/cm² of aluminum                               | wiki: Shielding                                                               |
+| Dose                               | Absorbed dose and dose equivalent, by species                             | wiki: Dose                                                                    |
+| The lunar surface                  | Dose on the ground and under soil, checked against Chang'e 4              | `model/src/moon.js`, `engine/spacerad/moon.py`; wiki: The surface of the Moon |
+| Dose to targets                    | A person and a chip behind any wall or habitat, at organ depth            | `model/src/targets.js`; wiki: Dose                                            |
+| Caveat flags                       | Notes that apply to the chosen scenario, returned with the result         | wiki: Units and conventions                                                   |
+| Command-line tool                  | CSV of binned or differential spectra, and dose                           | [reference/cli.md](reference/cli.md)                                          |
 
 ## The explorers
 

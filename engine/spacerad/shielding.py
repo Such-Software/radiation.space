@@ -116,6 +116,8 @@ def _fold_one(res, t, material='Al'):
     oe = d['out_edges']
     out = {}                      # (out_species, component) -> spectrum on out bins
     for sp in res.species():
+        if sp in ('pi', 'mu'):        # no matrix: the few that leave the lunar ground stop here
+            continue
         rep, dz = rep_for(sp)
         if rep + '|R' not in d:
             continue

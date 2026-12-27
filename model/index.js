@@ -26,6 +26,7 @@ export { evaluate } from './src/evaluate.js';
 export { shield } from './src/shielding.js';
 export { dose } from './src/dose.js';
 export { ISS_INTERIOR, sectors } from './src/habitat.js';
+export { moonSurface, SHELTERS, regolithDepth } from './src/moon.js';
 export {
   SUIT,
   BODY,

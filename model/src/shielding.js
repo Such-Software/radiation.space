@@ -22,9 +22,11 @@
 import { EL } from './constants.js';
 import { binWeights } from './numerics.js';
 
-const _shieldCache = {};
+const _tables = new WeakMap(); // per table: 'species|thickness' -> unpacked matrix
 
 function _unpack(SH, sp, t) {
+  let _shieldCache = _tables.get(SH);
+  if (!_shieldCache) _tables.set(SH, (_shieldCache = {}));
   const key = sp + '|' + t;
   if (_shieldCache[key]) return _shieldCache[key];
   const ent = SH.species[sp],

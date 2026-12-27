@@ -17,6 +17,8 @@ export const COMPONENTS = {
   trapped_acr: { color: '#7fe3d4', dash: 'dash' },
   albedo: { color: '#d9a640', dash: 'solid' },
   secondary: { color: '#d55181', dash: 'solid' },
+  moon: { color: '#d9a640', dash: 'dashdot' },
+  moon_sep: { color: '#d9a640', dash: 'dot' },
   cxb: { color: '#2f9e44', dash: 'solid' },
   solar: { color: '#9085e9', dash: 'solid' },
   flare: { color: '#b39dff', dash: 'dash' },

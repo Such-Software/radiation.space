@@ -79,7 +79,8 @@ For the Voyagers, we assign the heliospheric region using measured crossings of
 the termination shock and heliopause [@stone_2005] [@stone_2008] [@stone_2013]
 [@stone_2019]. For the other probes we assume boundaries at 90 and 122 AU.
 Spacecraft icons are schematic. The lunar position comes from a low-precision
-series (about 0.3°). The radiation calculation omits lunar shielding.
+series (about 0.3°). At the Moon we calculate
+the dose [on the surface and under soil](lunar-surface.md).
 
 The timeline distinguishes **Live**, **Recorded** and **Modeled** conditions.
 A pause retains live status for ten minutes. Resuming during that interval

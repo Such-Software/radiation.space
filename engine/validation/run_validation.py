@@ -36,7 +36,7 @@ from matplotlib.colors import LinearSegmentedColormap, LogNorm    # noqa: E402
 
 import spacerad                                       # noqa: E402
 from spacerad import (gcr, sep, geomag, trapped, albedo, acr, jovian, photons, solar_neutrons,    # noqa: E402
-                      shielding, habitat, Conditions, Orbit, orbit_average, interplanetary)
+                      shielding, habitat, moon, Conditions, Orbit, orbit_average, interplanetary)
 from spacerad.constants import energy_from_rigidity, dR_dE        # noqa: E402
 from spacerad.plotting import _style, INK, INK2, MUTED            # noqa: E402
 
@@ -714,6 +714,57 @@ def shielding_tables():
     return lines
 
 
+
+# Chang'e 4 LND, charged particles, 3-12 January and 31 January to 10 February 2019 (Zhang et al. 2020)
+LND = dict(uGy_h=(10.2, 1.1), uSv_h=(57.1, 10.6), Q=(4.3, 0.7), si_to_water=1.30, wall=1.0, phi=436.0,
+           protons=(64.7, 76.7, 0.64, 0.07))
+# Published curves at solar minimum, mSv/yr. Dobynde & Guo: read by us off figure 1a of the preprint,
+# about +-10. Matthiae & Berger: quoted in the text, a half-sphere of soil over a 2 m room.
+BURIED = {98: 401, 194: 285, 283: 184, 372: 112, 461: 67}
+SHELTER = {90: 240, 180: 200}
+
+
+def moon_tables():
+    """The lunar surface against LND, and the dose under regolith against two published calculations."""
+    free = interplanetary(1.0, Conditions(date=datetime(2019, 2, 1, tzinfo=timezone.utc), phi_MV=LND['phi']))
+    top = moon.surface(free)
+    d = shielding.dose(shielding.fold(top, LND['wall']))
+    sky = shielding.dose(shielding.fold(free, LND['wall']))
+    h = 3600e6
+    D = d['charged_Gy_s'] * h / LND['si_to_water']
+    H = sum(v[1] for k, v in d['by_species'].items() if k not in ('n', 'gamma')) * h
+    Q = H / (d['charged_Gy_s'] * h)
+    lo, hi, ratio, err = LND['protons']
+    lines = ["\n## Lunar surface: Chang'e 4 LND, January and February 2019\n",
+             'Charged particles behind %g g/cm2 of aluminum, phi = %g MV. Silicon dose is the water dose over %.2f, '
+             'the factor LND uses. The proton ratio compares the intensity within 30 degrees of straight up with the '
+             'sky.\n' % (LND['wall'], LND['phi'], LND['si_to_water']),
+             '| | LND | model | model/LND |\n|---|---|---|---|']
+    for name, (m, e), v in (('absorbed dose, uGy/h in Si', LND['uGy_h'], D), ('dose equivalent, uSv/h', LND['uSv_h'], H),
+                            ('mean quality factor', LND['Q'], Q),
+                            ('upward/downward protons, %g to %g MeV' % (lo, hi), (ratio, err), moon.cone_ratio(free, lo, hi))):
+        lines.append('| %s | %g +- %g | %.3g | %.2f |' % (name, m, e, v, v / m))
+    lines.append('\nThe ground supplies %.0f %% of the charged dose; half of the free-space dose is %.2f uGy/h in Si.\n'
+                 % (100 * (1 - 0.5 * sky['charged_Gy_s'] / d['charged_Gy_s']),
+                    0.5 * sky['charged_Gy_s'] * h / LND['si_to_water']))
+    lines.append('\n## Dose under lunar soil at solar minimum, mSv/yr\n')
+    lines.append('The model gives the dose equivalent under the soil and 5 g/cm2 of body. Dobynde & Guo give effective dose '
+                 'in a buried shelter, Matthiae & Berger a whole-body dose equivalent under a half-sphere: three '
+                 'quantities, so the spread is not an error bar.\n')
+    lines.append('| soil, g/cm2 | model | from neutrons | Dobynde & Guo (2024) | Matthiae & Berger (2024) |\n|---|---|---|---|---|')
+    depth = habitat.DepthDose(moon.ions(free), material=moon.MATERIAL)
+    year = 86400e3 * 365.25
+    s = habitat.DepthDose(top).at(0.3 + moon.BODY)
+    lines.append('| 0 (suit) | %.0f | %.0f %% | - | 310 |' % (sum(v[1] for v in s.values()) * year,
+                                                             100 * s['n'][1] / sum(v[1] for v in s.values())))
+    for t in sorted(set(BURIED) | set(SHELTER)):
+        by = depth.at(t + moon.BODY)
+        tot = sum(v[1] for v in by.values())
+        lines.append('| %d | %.0f | %.0f %% | %s | %s |' % (t, tot * year, 100 * by['n'][1] / tot, BURIED.get(t, '-'),
+                                                         SHELTER.get(t, '-')))
+    return lines
+
+
 def provenance():
     """Closing section: what produced the numbers."""
     import scipy
@@ -754,6 +805,7 @@ def main(argv=None):
     lines += trapped_acr_table()
     lines += jovian_table()
     lines += shielding_tables()
+    lines += moon_tables()
     body = '\n'.join(lines) + '\n'
     header = ('# Validation results\n\n'
               '> Status: snapshot · Updated %s · Applies to: engine\n\n'

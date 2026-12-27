@@ -79,6 +79,22 @@
     "r18": {
       "description": "Interplanetary space at 1 AU, the event fluence of GLE42 (29 Sep 1989), whose second Band component has a negative first index",
       "python": "interplanetary(1.0, Conditions(date=D, phi_MV=900, sep_event='sep1989_sep29', sep_mode='fluence'))"
+    },
+    "r19": {
+      "description": "The surface of the Moon, quiet Sun",
+      "python": "moon.surface(interplanetary(1.0, Conditions(date=D, phi_MV=450)))"
+    },
+    "r20": {
+      "description": "The surface of the Moon, the event fluence of GLE42 (29 Sep 1989)",
+      "python": "moon.surface(interplanetary(1.0, Conditions(date=D, phi_MV=900, sep_event='sep1989_sep29', sep_mode='fluence')))"
+    },
+    "r21": {
+      "description": "The surface of the Moon behind 10 g/cm2 of aluminum, quiet Sun",
+      "python": "shielding.fold(moon.surface(interplanetary(1.0, Conditions(date=D, phi_MV=450))), 10.0)"
+    },
+    "r22": {
+      "description": "Under 170 g/cm2 of lunar soil, quiet Sun",
+      "python": "moon.under(interplanetary(1.0, Conditions(date=D, phi_MV=450)), 170.0)"
     }
   },
   "integrals": [
@@ -801,6 +817,60 @@
       "hi": 10,
       "component": "sep",
       "value": 5376165348.271739
+    },
+    {
+      "name": "lunar surface GCR p>10",
+      "case": "r19",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "gcr",
+      "value": 2.0333758239448727
+    },
+    {
+      "name": "lunar surface ground n>1",
+      "case": "r19",
+      "species": "n",
+      "lo": 1,
+      "hi": 100000.0,
+      "component": "moon",
+      "value": 3.2859709408667785
+    },
+    {
+      "name": "lunar surface ground p>10",
+      "case": "r19",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": "moon",
+      "value": 0.25325127213796417
+    },
+    {
+      "name": "lunar surface storm ground n>1",
+      "case": "r20",
+      "species": "n",
+      "lo": 1,
+      "hi": 100000.0,
+      "component": "moon_sep",
+      "value": 19157828.651111137
+    },
+    {
+      "name": "under 170 g/cm2 soil n>1",
+      "case": "r22",
+      "species": "n",
+      "lo": 1,
+      "hi": 100000.0,
+      "component": null,
+      "value": 7.662978408729183
+    },
+    {
+      "name": "under 170 g/cm2 soil p>10",
+      "case": "r22",
+      "species": "H",
+      "lo": 10,
+      "hi": 100000.0,
+      "component": null,
+      "value": 0.6415332190535095
     }
   ],
   "dose": [
@@ -857,6 +927,24 @@
       "mSv_day": 1.47154874812784,
       "charged_mGy_day": 0.5243682015003194,
       "neutral_mGy_day": 0.16230057803568004
+    },
+    {
+      "name": "lunar surface, 10 g/cm2 dose",
+      "case": "r21",
+      "material": "water",
+      "mGy_day": 0.2936187540549921,
+      "mSv_day": 1.0178334199849466,
+      "charged_mGy_day": 0.26202170233586203,
+      "neutral_mGy_day": 0.03159705171913002
+    },
+    {
+      "name": "under 170 g/cm2 soil dose",
+      "case": "r22",
+      "material": "water",
+      "mGy_day": 0.19469118669605973,
+      "mSv_day": 0.42290196529685514,
+      "charged_mGy_day": 0.1456557369961754,
+      "neutral_mGy_day": 0.04903544969988432
     }
   ],
   "phi": [

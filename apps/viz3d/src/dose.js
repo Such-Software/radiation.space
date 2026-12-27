@@ -28,6 +28,13 @@ export const CATS = [
   { k: 'pm', name: 'Pions and muons', color: '#008300' },
 ];
 export const WALLS = [1, 3, 10, 30, SR.ISS_INTERIOR.id];
+/** On the Moon: a lander's walls, or a shelter under soil. */
+export const MOON_WALLS = [1, 10, ...Object.keys(SR.SHELTERS)];
+/** Wall label in the menu and the summary. */
+const wallShort = (t) =>
+  SR.SHELTERS[t] ? SR.SHELTERS[t].short : HABITATS[t] ? 'ISS interior' : `${t} g/cm² Al`;
+const wallOptions = (walls, now) =>
+  walls.map((t) => `<option value="${t}"${t === now ? ' selected' : ''}>${wallShort(t)}</option>`).join('');
 
 // Reference doses (effective dose, Sv) and chip ratings (rad(Si)), with sources
 const HUMAN_REF = [
@@ -74,7 +81,7 @@ const CHIP_REF = [
   `Part guaranteed to ${fmtRad(v)}(Si) total ionizing dose (MIL-PRF-38535 RHA designator)`,
 ]);
 
-const METHODS = `<b>How the dose is computed</b><br>Free-space spectra at the probe location, folded through Geant4 11.4 (QBBC) responses of isotropically irradiated spherical aluminum shells from 0.3 to 100 g/cm², interpolated in log thickness. A habitat such as the ISS interior is a distribution of depths over directions, folded sector by sector.<br><b>People:</b> dose equivalent with the ICRP 60 Q(L), at ${BODY} g/cm² depth (blood-forming organs), behind the suit or the wall. Charged particles by stopping power in water; neutrons and photons by the Geant4 mean dose in a 15 cm water sphere.<br><b>Chips:</b> absorbed dose in silicon at the shell center = water dose × S<sub>Si</sub>/S<sub>water</sub> (0.80 for ions, 0.84 for e±, 0.90 for γ, ~0.05 for neutrons).<br>Trapped protons in LEO and SEP peaks are the least certain parts.`;
+const METHODS = `<b>How the dose is computed</b><br>Free-space spectra at the probe location, folded through Geant4 11.4 (QBBC) responses of isotropically irradiated spherical aluminum shells from 0.3 to 100 g/cm², interpolated in log thickness. A habitat such as the ISS interior is a distribution of depths over directions, folded sector by sector. On the Moon the ground hides half the sky; what it sends up, and the field under soil, come from Geant4 on flat ground.<br><b>People:</b> dose equivalent with the ICRP 60 Q(L), at ${BODY} g/cm² depth (blood-forming organs), behind the suit or the wall. Charged particles by stopping power in water; neutrons and photons by the Geant4 mean dose in a 15 cm water sphere.<br><b>Chips:</b> absorbed dose in silicon at the shell center = water dose × S<sub>Si</sub>/S<sub>water</sub> (0.80 for ions, 0.84 for e±, 0.90 for γ, ~0.05 for neutrons).<br>Trapped protons in LEO and SEP peaks are the least certain parts.`;
 const DUR = [
   ['1 h', 1 / 24],
   ['1 day', 1],
@@ -157,6 +164,7 @@ export class DosePanel {
     this.el = el;
     this.engine = engine;
     this.wall = 10;
+    this.walls = WALLS;
     this.dur = 1;
     this.where = '';
     this.gen = 0;
@@ -164,7 +172,7 @@ export class DosePanel {
       <p class="dr-fail" id="d-fail" role="status" hidden></p>
       <div class="dctl">
         <label class="dsel" data-tip="How long the exposure lasts at a constant rate. During a solar event, 'Whole event' gives the event-integrated dose instead.">For<select aria-label="Exposure duration" id="d-dur"></select></label>
-        <label class="dsel" data-tip="Aluminum wall of the spacecraft, as a spherical shell (Geant4 responses from 0.3 to 100 g/cm²). ISS interior: the as-built shielding distribution at a typical point inside the station, median 55 g/cm² (Koontz et al. 2005), folded direction by direction.">Wall<select aria-label="Wall shielding" id="d-wall">${WALLS.map((t) => `<option value="${t}"${t === 10 ? ' selected' : ''}>${HABITATS[t] ? 'ISS interior' : `${t} g/cm² Al`}</option>`).join('')}</select></label>
+        <label class="dsel" data-tip="Aluminum wall of the spacecraft, as a spherical shell (Geant4 responses from 0.3 to 100 g/cm²). ISS interior: the as-built shielding distribution at a typical point inside the station, median 55 g/cm² (Koontz et al. 2005), folded direction by direction. Soil: flat lunar ground above a shelter.">Wall<select aria-label="Wall shielding" id="d-wall">${wallOptions(WALLS, 10)}</select></label>
       </div>
       <div id="d-compare"></div>
       <p class="drec" id="d-rec" hidden></p>
@@ -201,6 +209,14 @@ export class DosePanel {
   /** Whether the tab is on screen (hud/panels.js sets it). */
   get isOpen() {
     return this.isVisible ? this.isVisible() : true;
+  }
+  /** The walls the place offers; one the new place lacks gives way to its default. */
+  setWalls(walls) {
+    if (walls === this.walls) return;
+    this.walls = walls;
+    this.defWall = null;
+    if (!walls.includes(this.wall)) this.wall = 10;
+    this.el.querySelector('#d-wall').innerHTML = wallOptions(walls, this.wall);
   }
   /**
    * The wall that fits the probe's location (the ISS interior on the ISS orbit). A choice made in
@@ -299,7 +315,7 @@ export class DosePanel {
     if (this.needsSummary?.()) {
       const total = T.find((row) => row.id === 'crew').perDay * d;
       const duration = whole ? 'storm only' : DUR.find(([, days]) => days === d)[0];
-      const wall = HABITATS[this.wall] ? 'ISS interior' : this.wall + ' g/cm² Al';
+      const wall = wallShort(this.wall);
       this.onSummary('Total dose · ' + fmtSv(total), 'Crew dose equivalent · ' + duration + ' · ' + wall);
     }
     if (!this.isOpen) return;
@@ -342,7 +358,7 @@ export class DosePanel {
     const H = T.filter((x) => x.kind === 'human'),
       C = T.filter((x) => x.kind === 'chip');
     el.querySelector('#d-compare').innerHTML =
-      compareDose(H, d, 'Astronaut', 'Spacewalk', fmtSv) +
+      compareDose(H, d, 'Astronaut', this.walls === MOON_WALLS ? 'Surface' : 'Spacewalk', fmtSv) +
       compareDose(C, d, 'Silicon', 'Exposed', (v) => fmtRad(v) + '(Si)') +
       (T.some((x) => x.capped) ? `<p>Shielding capped at ${SR.maxShell(SHIELD)} g/cm².</p>` : '');
     if (el.querySelector('#d-refs').open) {
@@ -419,7 +435,7 @@ export class DosePanel {
     rec.hidden = !why;
     rec.textContent = why ? `Not the Now value: ${why}.` : '';
     el.querySelector('#d-note').innerHTML =
-      `<span class="meth" data-tip="${esc(METHODS)}">Model uncertainty ×2–3</span> · ${wikiLink('dose', 'Method and sources')}`;
+      `<span class="meth" data-tip="${esc(METHODS)}">Model uncertainty ×2–3</span> · ${this.walls === MOON_WALLS ? wikiLink('lunar-surface', 'Method and sources') : wikiLink('dose', 'Method and sources')}`;
   }
 
   // Log ladder: references as icons (or short letters) above the axis, hover for name, value and source;

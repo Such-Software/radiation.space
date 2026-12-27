@@ -1,6 +1,6 @@
 # Validation results
 
-> Status: snapshot · Updated 2026-12-12 · Applies to: engine
+> Status: snapshot · Updated 2026-12-27 · Applies to: engine
 
 Model values against published measurements. Sources are listed in the bibliography of this repository.
 
@@ -260,6 +260,35 @@ A tissue-equivalent proportional counter inside Spacelab measured 53.4 uGy/day f
 The fold gives the average over the inside of the shell. There, oblique paths through the wall reduce the dose to ~0.6-0.8 of the center value for these steep spectra, so it should sit below the straight-ahead column, and it does. SHIELDOSE-2 through IRBEM comes out below both at thin depths. We have not resolved this; it looks like a normalization convention.
 
 (SEP in fluence mode, so "Gy/s" columns are event totals in Gy.)
+
+## Lunar surface: Chang'e 4 LND, January and February 2019
+
+Charged particles behind 1 g/cm2 of aluminum, phi = 436 MV. Silicon dose is the water dose over 1.30, the factor LND uses. The proton ratio compares the intensity within 30 degrees of straight up with the sky.
+
+| | LND | model | model/LND |
+|---|---|---|---|
+| absorbed dose, uGy/h in Si | 10.2 +- 1.1 | 9.1 | 0.89 |
+| dose equivalent, uSv/h | 57.1 +- 10.6 | 64.5 | 1.13 |
+| mean quality factor | 4.3 +- 0.7 | 5.46 | 1.27 |
+| upward/downward protons, 64.7 to 76.7 MeV | 0.64 +- 0.07 | 0.768 | 1.20 |
+
+The ground supplies 17 % of the charged dose; half of the free-space dose is 7.55 uGy/h in Si.
+
+
+## Dose under lunar soil at solar minimum, mSv/yr
+
+The model gives the dose equivalent under the soil and 5 g/cm2 of body. Dobynde & Guo give effective dose in a buried shelter, Matthiae & Berger a whole-body dose equivalent under a half-sphere: three quantities, so the spread is not an error bar.
+
+| soil, g/cm2 | model | from neutrons | Dobynde & Guo (2024) | Matthiae & Berger (2024) |
+|---|---|---|---|---|
+| 0 (suit) | 444 | 8 % | - | 310 |
+| 90 | 220 | 35 % | - | 240 |
+| 98 | 225 | 33 % | 401 | - |
+| 180 | 140 | 40 % | - | 200 |
+| 194 | 128 | 41 % | 285 | - |
+| 283 | 72 | 46 % | 184 | - |
+| 372 | 41 | 49 % | 112 | - |
+| 461 | 24 | 48 % | 67 | - |
 
 ## Provenance
 

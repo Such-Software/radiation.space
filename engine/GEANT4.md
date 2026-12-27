@@ -97,6 +97,11 @@ python scripts/build_shield_data.py                     # repack for the browser
 
 Run one process per thickness. A crashed run resumes from its `.partial.npz`.
 
+**Lunar ground.** `spacerad.moon` uses the same files for flat regolith instead of a shell. One slab
+geometry (`spacerad/g4/slab.py`) scores the upward field at the surface and the whole field at nine
+depths. `scripts/build_regolith_matrices.py` runs it in parts, one process each, and merges them.
+`scripts/build_moon_data.py` packs the result.
+
 ## Dose from the fold
 
 `shielding.dose(res, 'water' | 'Si')` adds two parts, reported separately:

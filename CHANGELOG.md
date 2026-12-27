@@ -8,6 +8,8 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- See the dose on the surface of the Moon and under 0.5, 1 or 2 m of soil. The Moon view now models the ground, which hides half the sky and sends neutrons back up. A new wiki page compares the result with the Chang'e 4 lander.
+
 - Look up an [isotope](https://radiation.space/isotopes/), a [lesson](https://radiation.space/lessons/) or a [solar storm](https://radiation.space/storms/) on a page of its own that loads fast and works without a script. Isotope pages give the half-life, decay energies, chain and neighbors on the nuclide chart. Storm pages chart X-rays, protons, solar wind and Kp hour by hour. Each page opens the matching scene in 3D.
 
 - On a phone, the first visit to the home page says what the view shows and offers the primer beside the tour. Each lesson's line about space now has its own source in the lesson's source list. The collision lab opens by asking what comes out, and the spectrum explorer puts its question beside the slider that answers it.

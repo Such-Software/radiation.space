@@ -9,7 +9,7 @@
  * by NOAA while the clock is live (architecture T16), the value the Now card's dose uses.
  */
 import { Probe } from '../probe.js';
-import { DosePanel, MEASURED } from '../dose.js';
+import { DosePanel, MEASURED, MOON_WALLS, WALLS } from '../dose.js';
 import { createEngine } from '../../../shared/engine/client.js';
 import { locate } from '../scene/probes3d.js';
 import { isValid, kpForProbe, phiForProbe, KP_DEFAULT } from '../now/derived.js';
@@ -112,9 +112,12 @@ export function installPanels(app) {
   probe.onUnpin = () => app.clearPin();
   probe.onOpen = () => open();
   // Shielding the place calls for: the station's as-built distribution on the ISS orbit, otherwise 10 g/cm2 Al
-  const placeWall = (p) => (p.loc === 'earth' && p.orbit === ISS ? SR.ISS_INTERIOR.id : 10);
+  // and under 2 m of soil on the Moon, so that the panel opens on the surface against a shelter
+  const placeWall = (p) =>
+    p.onMoon() ? 'soil200' : p.loc === 'earth' && p.orbit === ISS ? SR.ISS_INTERIOR.id : 10;
   probe.onResult = (out, where, flags, evi) => {
     app.sampling?.result(evi);
+    dose.setWalls(probe.onMoon() ? MOON_WALLS : WALLS);
     dose.defaultWall(placeWall(probe));
     dose.update(out, where, flags, { ...evi, place: probe.loc === 'earth' ? probe.orbit : null });
   };

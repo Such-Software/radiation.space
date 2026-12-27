@@ -441,6 +441,21 @@
     "verified_via": "Crossref",
     "accessed": "2026-11-15"
   },
+  "dobynde_guo_2024": {
+    "kind": "paper",
+    "label": "Dobynde and Guo (2024)",
+    "authors": "M. Dobynde, J. Guo",
+    "title": "Guidelines for radiation-safe human activities on the Moon",
+    "year": 2024,
+    "venue": "Nature Astronomy, 8(8), 991–999",
+    "doi": "10.1038/s41550-024-02287-8",
+    "url": "https://doi.org/10.1038/s41550-024-02287-8",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "Crossref",
+    "accessed": "2026-12-27",
+    "note": "Geant4 effective dose in buried shelters. We read the preprint (Research Square rs-2364937)."
+  },
   "ecss_e_st_10_04c": {
     "kind": "standard",
     "label": "ECSS-E-ST-10-04C",
@@ -953,6 +968,21 @@
     "accessed": "2026-11-15",
     "note": "Published online in 2011; volume 176 is dated 2013."
   },
+  "lunar_sourcebook_1991": {
+    "kind": "text",
+    "label": "Heiken et al. (1991)",
+    "authors": "G. H. Heiken, D. T. Vaniman, B. M. French (eds.)",
+    "title": "Lunar Sourcebook: A User's Guide to the Moon",
+    "year": 1991,
+    "venue": "Cambridge University Press",
+    "publisher": "Cambridge University Press",
+    "url": "https://www.lpi.usra.edu/publications/books/lunar_sourcebook/",
+    "strength": "secondary",
+    "verify": true,
+    "verified_via": "publisher page",
+    "accessed": "2026-12-27",
+    "note": "Table 7.15: average soil compositions. Chapter 9: density and mass depth of the regolith."
+  },
   "marquardt_2018": {
     "kind": "paper",
     "label": "Marquardt et al. (2018)",
@@ -966,6 +996,21 @@
     "verify": true,
     "verified_via": "Crossref",
     "accessed": "2026-11-15"
+  },
+  "matthiae_berger_2024": {
+    "kind": "paper",
+    "label": "Matthiä and Berger (2024)",
+    "authors": "D. Matthiä, T. Berger",
+    "title": "Radiation Exposure and Shielding Effects on the Lunar Surface",
+    "year": 2024,
+    "venue": "Space Weather, 22(12), e2024SW004095",
+    "doi": "10.1029/2024sw004095",
+    "url": "https://doi.org/10.1029/2024sw004095",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "Crossref",
+    "accessed": "2026-12-27",
+    "note": "Geant4 dose equivalent averaged over a voxel phantom under a half-sphere of regolith."
   },
   "matzka_2021": {
     "kind": "paper",
@@ -1891,6 +1936,21 @@
     "accessed": "2026-11-15",
     "note": "An erratum exists: ApJS 269, 62 (2023), doi:10.3847/1538-4365/ad07de. Whether it affects the 1.94 median was not checked."
   },
+  "xu_2022_lnd": {
+    "kind": "paper",
+    "label": "Xu et al. (2022)",
+    "authors": "Z. Xu, J. Guo, R. F. Wimmer-Schweingruber et al.",
+    "title": "Primary and albedo protons detected by the Lunar Lander Neutron and Dosimetry experiment on the lunar farside",
+    "year": 2022,
+    "venue": "Frontiers in Astronomy and Space Sciences, 9, 974946",
+    "doi": "10.3389/fspas.2022.974946",
+    "url": "https://doi.org/10.3389/fspas.2022.974946",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "Crossref",
+    "accessed": "2026-12-27",
+    "note": "Upward to downward proton intensity 0.64 ± 0.07 between 64.7 and 76.7 MeV."
+  },
   "zeitlin_2013": {
     "kind": "paper",
     "label": "Zeitlin et al. (2013)",
@@ -1950,5 +2010,20 @@
     "verified_via": "Full text (scanned report, read by OCR)",
     "accessed": "2026-12-12",
     "note": "Table 5: thermoluminescence dosimeter dose rates on Shuttle flights from 1983 to 2000 by dosimeter location, from the compilation of Badhwar; STS-31 (April 1990, 28.5°, 617 km, Table 2) 2141 µGy/day and STS-82 (February 1997) 2978 µGy/day, both at location 1. The altitude of STS-82 is not in the report."
+  },
+  "zhang_2020_lnd": {
+    "kind": "paper",
+    "label": "Zhang et al. (2020)",
+    "authors": "S. Zhang, R. F. Wimmer-Schweingruber, J. Yu et al.",
+    "title": "First measurements of the radiation dose on the lunar surface",
+    "year": 2020,
+    "venue": "Science Advances, 6(39), eaaz1334",
+    "doi": "10.1126/sciadv.aaz1334",
+    "url": "https://doi.org/10.1126/sciadv.aaz1334",
+    "strength": "primary",
+    "verify": true,
+    "verified_via": "Crossref",
+    "accessed": "2026-12-27",
+    "note": "Chang'e 4 LND, January and February 2019: charged particles 10.2 ± 1.1 µGy/h in silicon and 57.1 ± 10.6 µSv/h, mean quality factor 4.3 ± 0.7, behind about 1 g/cm². The published 1369 µSv/day counts charged particles only."
   }
 }

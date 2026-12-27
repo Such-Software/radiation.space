@@ -16,6 +16,8 @@ const EXPLORER_IDS = [
   'trapped',
   'albedo',
   'secondary',
+  'moon',
+  'moon_sep',
   'cxb',
   'solar',
   'flare',

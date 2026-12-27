@@ -13,7 +13,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as SR from '../index.js';
-import { ORBITS, SHIELD, PHI, orbit, fixture } from './helpers.js';
+import { ORBITS, SHIELD, MOON, PHI, orbit, fixture } from './helpers.js';
 
 const REF = fixture('python_reference.json');
 const DATE = Date.UTC(2025, 0, 1);
@@ -93,8 +93,22 @@ const CASES = {
   r17: () => onOrbit('gto', { phi: 1000, kp: 4, solar: 'max' }),
   r18: () =>
     SR.evaluate({ where: 'ip', r_AU: 1.0, phi: 900, sep: 'sep1989_sep29', sepMode: 'fluence', dateMs: DATE }),
+  r19: () => SR.moonSurface(quiet1AU(), MOON),
+  r20: () => SR.moonSurface(run('r18'), MOON),
+  r21: () => SR.shield(run('r19'), 10, SHIELD),
+  r22: () => SR.shield(ionsOnly(quiet1AU()), 170, MOON.under),
 };
-const SHIELDED = new Set(['r6', 'r7', 'r8', 'r12', 'r15', 'r16']);
+/** What the ground transports: nuclei, without the solar wind (spacerad.moon.ions). */
+function ionsOnly(res) {
+  const data = {};
+  for (const sp of Object.keys(res.data))
+    if (!['e-', 'e+', 'gamma', 'n'].includes(sp)) {
+      data[sp] = { ...res.data[sp] };
+      delete data[sp].solar_wind;
+    }
+  return { ...res, data };
+}
+const SHIELDED = new Set(['r6', 'r7', 'r8', 'r12', 'r15', 'r16', 'r19', 'r20', 'r21', 'r22']);
 const cache = {};
 const run = (id) => {
   assert.ok(CASES[id], `fixture case "${id}" has no scenario in this test; add it to CASES`);

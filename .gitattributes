@@ -8,4 +8,5 @@
 # Generated tables: one long line each, so a textual diff says nothing useful.
 data/orbit_data.json -diff
 data/shield_data.json -diff
+data/moon_data.json -diff
 data/trapped.json -diff

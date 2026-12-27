@@ -30,7 +30,8 @@ export function locate(key, ms) {
     return {
       name: 'the Moon',
       pos: moonPos(ms),
-      note: "Free space at the Moon. The Moon itself is not modeled yet: it blocks half the sky, adds albedo neutrons and protons from its surface, and spends about six days a month inside Earth's magnetotail.",
+      ground: 'moon',
+      note: 'On the surface. The ground hides half the sky, and cosmic rays knock neutrons out of it.',
     };
   }
   const p = PROBE_BY_KEY[key];

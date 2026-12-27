@@ -173,6 +173,15 @@
       "refs": ["icrp_60", "icru_37", "zeitlin_2013", "berger_2016"]
     },
     {
+      "id": "moon",
+      "name": "Lunar surface and soil",
+      "page": "lunar-surface",
+      "method": "Geant4 11.4.1 (QBBC) on flat ground of average Apollo 17 soil under the half of the sky it leaves open: the upward field at the surface, and the field under 80 to 500 g/cm² of soil.",
+      "checked_against": "The charged-particle dose of LND on Chang'e 4, early 2019.",
+      "expect": "Absorbed dose 11 % below LND and dose equivalent 13 % above, both within its error. Under soil, up to 2.8 times below published effective doses.",
+      "refs": ["geant4_2016", "lunar_sourcebook_1991", "zhang_2020_lnd"]
+    },
+    {
       "id": "dose_shieldose",
       "name": "Dose against depth (Python engine only)",
       "page": "dose",

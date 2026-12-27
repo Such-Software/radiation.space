@@ -23,14 +23,15 @@
 import { shield } from './shielding.js';
 import { dose } from './dose.js';
 import { ISS_INTERIOR, sectors } from './habitat.js';
+import { SHELTERS, skyOf } from './moon.js';
 
 /** g/cm²: an EVA suit (the thinnest simulated shell). */
 export const SUIT = 0.3;
 /** g/cm²: depth of the blood-forming organs, the depth at which dose equivalent to a person is given. */
 export const BODY = 5;
 
-/** Habitats a wall can name instead of a thickness, by id. */
-export const HABITATS = { [ISS_INTERIOR.id]: ISS_INTERIOR };
+/** Habitats a wall can name instead of a thickness, by id. A lunar shelter needs a place on the Moon. */
+export const HABITATS = { [ISS_INTERIOR.id]: ISS_INTERIOR, ...SHELTERS };
 
 /** Particle categories of the dose split, in display order. */
 export const CATEGORIES = ['p', 'he', 'hz', 'e', 'n', 'g', 'pm'];
@@ -70,12 +71,12 @@ export const maxShell = (SH) => SH.thicknesses[SH.thicknesses.length - 1];
 
 // Dose behind each simulated shell, per result and per table: folding is the expensive step.
 const shellCache = new WeakMap();
-function doseAtShell(raw, t, SH) {
-  let bySH = shellCache.get(SH);
-  if (!bySH) shellCache.set(SH, (bySH = new WeakMap()));
+function doseAtShell(raw, t, SH, table) {
+  let bySH = shellCache.get(table);
+  if (!bySH) shellCache.set(table, (bySH = new WeakMap()));
   let c = bySH.get(raw);
   if (!c) bySH.set(raw, (c = {}));
-  if (!c[t]) c[t] = dose(shield(raw, t, SH), SH, [], false);
+  if (!c[t]) c[t] = dose(shield(raw, t, table), SH, [], false);
   return c[t];
 }
 
@@ -85,17 +86,18 @@ function doseAtShell(raw, t, SH) {
  * @param {object} raw result of evaluate() (free-space spectra)
  * @param {number} t areal thickness, g/cm²
  * @param {object} SH contents of data/shield_data.json
+ * @param {object} [table] the matrices to fold through, when not the aluminum shells of SH
  * @returns {Object<string, {mGy_day: number, mSv_day: number}>} absorbed dose in water and dose
  *   equivalent, per species key
  */
-export function doseAt(raw, t, SH) {
-  const g = SH.thicknesses;
-  if (t <= g[0]) return doseAtShell(raw, g[0], SH).by;
-  if (t >= g[g.length - 1]) return doseAtShell(raw, g[g.length - 1], SH).by;
+export function doseAt(raw, t, SH, table = SH) {
+  const g = table.thicknesses;
+  if (t <= g[0]) return doseAtShell(raw, g[0], SH, table).by;
+  if (t >= g[g.length - 1]) return doseAtShell(raw, g[g.length - 1], SH, table).by;
   let i = 0;
   while (g[i + 1] < t) i++;
-  const a = doseAtShell(raw, g[i], SH).by,
-    b = doseAtShell(raw, g[i + 1], SH).by,
+  const a = doseAtShell(raw, g[i], SH, table).by,
+    b = doseAtShell(raw, g[i + 1], SH, table).by,
     f = Math.log(t / g[i]) / Math.log(g[i + 1] / g[i]),
     out = {};
   const lerp = (x, y) =>
@@ -115,12 +117,14 @@ const habitatSectors = {};
  * the depth of every sector.
  * @param {object} raw result of evaluate()
  * @param {number|string} wall g/cm² Al, or a key of HABITATS
- * @param {object} SH contents of data/shield_data.json
+ * @param {object} SH contents of data/shield_data.json; for a lunar shelter with data/moon_data.json
+ *   as its `moon`
  * @param {number} [extra] further depth, g/cm² (the body in front of an organ)
  */
 export function doseBehind(raw, wall, SH, extra = 0) {
   const h = HABITATS[wall];
   if (!h) return doseAt(raw, wall + extra, SH);
+  if (h.regolith) return doseAt(skyOf(raw), h.regolith + extra, SH, SH.moon.under);
   const S = (habitatSectors[wall] ||= sectors(h)),
     out = {};
   for (const { t, w } of S)

@@ -174,6 +174,7 @@ for the environment.
 python engine/scripts/build_orbit_data.py       # trapped spectra and field sampling per orbit
 python engine/scripts/build_trapped_data.py     # belt structure for the 3D explorer
 python engine/scripts/build_shield_data.py      # repack the Geant4 matrices for the browser
+python engine/scripts/build_moon_data.py        # the same for lunar ground
 node tools/data-manifest.mjs --write            # record the new hashes
 make fixture && make check
 ```

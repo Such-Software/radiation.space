@@ -8,6 +8,7 @@ data/mission.json
 data/orbit_data.json
 data/phi_monthly.json
 data/shield_data.json
+data/moon_data.json
 data/spacecraft.json
 data/storm_series.json
 data/trapped.json

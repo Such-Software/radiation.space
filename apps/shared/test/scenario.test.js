@@ -50,6 +50,8 @@ test('a simulated event at its peak, or its average when it has no peak spectrum
   const off = probeScenario({ ...cond, event: { ...ev, on: false } }, { kind: 'ip', r_AU: 1 }, ORBITS);
   assert.equal(off.sep, null);
   assert.equal('hlon' in off, false, 'no longitude for a place given by distance only');
+  assert.equal('ground' in off, false, 'free space has no ground');
+  assert.equal(probeScenario(cond, { kind: 'ip', r_AU: 1, ground: 'moon' }, ORBITS).ground, 'moon');
 });
 
 test('a measured spectrum runs in rate mode, unless a simulated event is on', () => {

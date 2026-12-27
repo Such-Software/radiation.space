@@ -42,13 +42,14 @@ A median depth alone cannot reproduce that average.
 
 From the repository root, with the Python engine and SpacePy installed, we rebuild the
 orbit and trapped-particle tables and repack the existing Geant4 matrices. Recomputing
-particle transport itself requires `engine/scripts/build_shield_matrices.py` and the
-environment described in `engine/GEANT4.md`.
+particle transport itself requires `engine/scripts/build_shield_matrices.py` or
+`build_regolith_matrices.py` and the environment described in `engine/GEANT4.md`.
 
 ```sh
 python engine/scripts/build_orbit_data.py
 python engine/scripts/build_trapped_data.py
 python engine/scripts/build_shield_data.py
+python engine/scripts/build_moon_data.py
 node tools/data-manifest.mjs --write
 python engine/scripts/build_parity_fixture.py
 npm test

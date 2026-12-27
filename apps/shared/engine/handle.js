@@ -6,16 +6,19 @@
  */
 import * as SR from '../../../model/index.js';
 import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
+import MOON from '../../../data/moon_data.json' with { type: 'json' };
 import { ENGINE_PROTOCOL, OPS, RESULTS } from './protocol.js';
 
 /** Event components: in fluence mode their spectra are event totals, not rates. */
-const EVENT_COMPS = ['sep', 'solar_n'];
+const EVENT_COMPS = ['sep', 'solar_n', 'moon_sep'];
+/** The aluminum shells, with the response of lunar ground beside them. */
+const TABLES = { ...SHIELD, moon: MOON };
 
 /**
  * A handler with its own store of results. `revision` is reported by ping; `shieldTable` is for
  * tests.
  */
-export function createHandler({ revision = 'dev', shieldTable = SHIELD } = {}) {
+export function createHandler({ revision = 'dev', shieldTable = TABLES } = {}) {
   const kept = new Map();
   let next = 1;
   const keep = (raw) => {
@@ -33,22 +36,31 @@ export function createHandler({ revision = 'dev', shieldTable = SHIELD } = {}) {
   };
   const shellOK = (t) => typeof t === 'number' && t > 0;
 
+  /** The field at the scenario's place: free space or an orbit, or the ground of the Moon. */
+  const onGround = (sc, res) =>
+    sc.ground === 'moon' ? SR.moonSurface(res, shieldTable.moon) : res;
+  const evaluate = (sc) => onGround(sc, SR.evaluate(sc));
+
   /** The event's fluence spectra at the probe's place: SEP and solar neutrons only. */
   function eventFluence(sc) {
     const f = SR.evaluate({ ...sc, sepMode: 'fluence' });
     const data = {};
     for (const sp in f.data)
       for (const c of EVENT_COMPS) if (f.data[sp][c]) (data[sp] = data[sp] || {})[c] = f.data[sp][c];
-    return { E: f.E, data, flags: [], meta: f.meta };
+    // The ground answers the event alone, so the choice comes first. Return this very object: a dose
+    // under soil looks up the field above the ground by it (model/src/moon.js skyOf).
+    const res = onGround(sc, { E: f.E, data, flags: [], meta: f.meta });
+    res.flags = [];
+    return res;
   }
 
   const ops = {
     evaluate({ sc }) {
-      const res = SR.evaluate(sc);
+      const res = evaluate(sc);
       return { rid: keep(res), res };
     },
     probe({ sc, shield = 0, fluence = false, stripWall = null }) {
-      const raw = SR.evaluate(sc);
+      const raw = evaluate(sc);
       const out = { rid: keep(raw), raw, res: raw, dose: null };
       if (fluence && sc.sep && typeof sc.sep === 'string') {
         out.evRaw = eventFluence(sc);
@@ -67,7 +79,7 @@ export function createHandler({ revision = 'dev', shieldTable = SHIELD } = {}) {
       return out;
     },
     spectrum({ sc, shield = 0, eventComps = EVENT_COMPS, fluenceMode = false }) {
-      const raw = SR.evaluate(sc);
+      const raw = evaluate(sc);
       const rid = keep(raw);
       if (!shellOK(shield)) return { rid, res: raw, dose: null };
       const res = SR.shield(raw, shield, shieldTable);

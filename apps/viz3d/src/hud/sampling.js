@@ -30,9 +30,9 @@ export function lightTime(au) {
 }
 
 /** No flux extrapolation on the close-up Sun or outside the pin model. */
-export function spaceSample(au, body) {
+export function spaceSample(au, body, ground = false) {
   const distance = au < 0.01 ? integer.format(au * AU_KM) + ' km' : au.toFixed(3) + ' AU';
-  const name = body ? 'Space near ' + body : distance + ' from Sun';
+  const name = ground ? 'Surface of the ' + body : body ? 'Space near ' + body : distance + ' from Sun';
   const light = 'Light from Sun · ' + lightTime(au);
   if (au < 0.3)
     return { name, detail: light, note: 'Inside 0.3 AU the model can only extrapolate. Try farther out.' };
@@ -42,7 +42,11 @@ export function spaceSample(au, body) {
     detail: light,
     model: true,
     au,
-    note: body ? 'Free space near body' : 'In Earth’s orbital plane',
+    note: ground
+      ? 'Half the sky, plus particles from the ground'
+      : body
+        ? 'Free space near body'
+        : 'In Earth’s orbital plane',
   };
 }
 export function orbitSample(key) {

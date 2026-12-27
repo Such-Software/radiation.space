@@ -92,3 +92,24 @@ test('results cross a structured clone unchanged', () => {
   const r = handle('probe', { sc, shield: 10, fluence: true, stripWall: 10 });
   assert.deepEqual(structuredClone(r), r);
 });
+
+test('a storm on the Moon: the whole event at the surface and under soil', () => {
+  const handle = createHandler();
+  const sc = {
+    where: 'ip',
+    r_AU: 1,
+    ground: 'moon',
+    phi: 600,
+    sep: 'sep2003_oct28',
+    sepMode: 'peak',
+    dateMs: Date.UTC(2003, 9, 28),
+  };
+  const out = handle('probe', { sc, fluence: true });
+  const { rate, event } = handle('doses', { rid: out.rid, evRid: out.evRid, wall: 'soil50' });
+  const mSv = (rows, id) => rows.find((r) => r.id === id).perDay * 1e3;
+  assert.ok(mSv(event, 'eva') / 86400 > 100, 'an unprotected astronaut');
+  assert.ok(mSv(event, 'crew') < 0.02 * mSv(event, 'eva'), 'half a meter of soil');
+  assert.ok(mSv(rate, 'crew') > 0);
+  assert.equal(out.evRaw.data.n.moon, undefined, 'no cosmic-ray albedo in an event total');
+  assert.ok(out.evRaw.data.n.moon_sep);
+});

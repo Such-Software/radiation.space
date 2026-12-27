@@ -65,12 +65,12 @@ def pack_matrix(M2):
     return lmin, bytes(buf)
 
 
-def build():
-    """Return the packed table as a JSON-serializable dict."""
-    out = dict(thicknesses=shielding.available(), cats=list(CATS), step=STEP, species={}, note=NOTE)
+def pack_table(material, thicknesses, fine=FINE):
+    """Pack every matrix of `material` at `thicknesses`: {thicknesses, cats, step, species, out_edges_log10}."""
+    out = dict(thicknesses=list(thicknesses), cats=list(CATS), step=STEP, species={})
     oe = None
     for t in out['thicknesses']:
-        d = shielding._load(t)                       # fragment rows with <3 MC hits already zeroed
+        d = shielding._load(t, material)             # fragment rows with <3 MC hits already zeroed
         cats = [str(c) for c in d['out_cats']]
         e = d['out_edges']
         dE = np.diff(e)
@@ -81,7 +81,7 @@ def build():
                 continue
             R = d[sp + '|R'].astype(float)
             M = np.stack([R[:, cats.index(c), :] for c in CATS], axis=1)             # (nb, ncat, 140)
-            merge = 1 if sp in FINE else MERGE
+            merge = 1 if sp in fine else MERGE
             if merge > 1:                             # count-conserving: mean density over the merged bin
                 Mw = M * dE[None, None, :]
                 M = sum(Mw[:, :, k::merge] for k in range(merge)) / np.diff(e[::merge])[None, None, :]
@@ -90,6 +90,14 @@ def build():
                                                      merge=merge, data={}))
             ent['data']['%g' % t] = dict(lmin=round(float(lmin), 4), b64=base64.b64encode(buf).decode())
     out['out_edges_log10'] = [round(float(np.log10(x)), 4) for x in oe]
+    return out
+
+
+def build():
+    """Return the packed table as a JSON-serializable dict."""
+    packed = pack_table('Al', shielding.available())
+    edges = packed.pop('out_edges_log10')
+    out = dict(packed, note=NOTE, out_edges_log10=edges)
     # water stopping powers (MeV cm^2/g) for the dose estimate, 5 per decade 1e-3..1e5 MeV(/n)
     st = shielding._stopping()
     Eg = np.logspace(-3, 5, 41)

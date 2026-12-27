@@ -317,8 +317,9 @@ export function installPointer(app) {
     const obj = frame.pickables.find((c) => c.key === key);
     const name = obj?.name || app.NAV.find((b) => b.key === key)?.name;
     if (!name) return;
-    const reading = spaceSample(Math.hypot(...p), name);
-    if (reading.model) setPin({ kind: 'helio', p: [...p] });
+    const ground = key === 'moon' ? 'moon' : null;
+    const reading = spaceSample(Math.hypot(...p), name, !!ground);
+    if (reading.model) setPin({ kind: 'helio', p: [...p], ground });
     else clearPin();
     sampling.select({ ...reading, anchor: () => projectPoint(p) });
   }

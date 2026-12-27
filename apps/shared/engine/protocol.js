@@ -22,7 +22,8 @@
  *         -> { rid, res, dose }                   the spectrum explorer's compute
  *   ping     {} -> { protocol, revision }
  *
- * `sc` is the scenario exactly as model evaluate() takes it, orbit entry and EP/EE included, so the
+ * `sc` is the scenario exactly as model evaluate() takes it, plus `ground: 'moon'` for the lunar
+ * surface (model/src/moon.js), orbit entry and EP/EE included, so the
  * engine holds no orbit table. `rid` names a raw result the engine keeps (the last RESULTS of
  * them), so a later `doses` call for another wall does not send the spectra back.
  */

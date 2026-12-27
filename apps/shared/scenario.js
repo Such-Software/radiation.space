@@ -12,11 +12,13 @@
  *   event   the simulated event, { on, key, flare, neutrons }: a reference event at its peak
  *           (its average when the event has no peak spectrum), its flare and its neutrons
  *   ms      the date, UTC ms
- * place: { kind: 'orbit', key } | { kind: 'point', entry } | { kind: 'ip', r_AU, hlon? }
+ * place: { kind: 'orbit', key } | { kind: 'point', entry } | { kind: 'ip', r_AU, hlon?, ground? }
  *   orbit   an orbit of data/orbit_data.json by key
  *   point   a near-Earth point as an orbit entry (apps/viz3d/src/orbits.js pointEntry); the
  *           orbit-average trapped correction does not apply to a single point
  *   ip      free space at r_AU from the Sun, at ecliptic longitude hlon when the place has one
+ *
+ *           ground 'moon' puts it on the lunar surface (model/src/moon.js)
  *
  * Pure. ORBITS is data/orbit_data.json, passed in so the engine never needs it.
  */
@@ -59,6 +61,7 @@ export function probeScenario({ phi, solar, kp = 2, sep = null, event = null, ms
     sc.where = 'ip';
     sc.r_AU = place.r_AU;
     if (place.hlon != null) sc.hlon = place.hlon;
+    if (place.ground) sc.ground = place.ground;
   } else throw new Error(`probeScenario: unknown place ${place && place.kind}`);
   return sc;
 }

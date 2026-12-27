@@ -1,6 +1,14 @@
 {
   "note": "Provenance of the precomputed tables. Hashes and sizes are written by `node tools/data-manifest.mjs --write`; the descriptions are written by hand.",
   "files": {
+    "data/moon_data.json": {
+      "description": "Geant4 responses of flat lunar ground, packed for the browser (0.06 dex steps, 5 output bins per decade): the upward field at the surface, and the field under 80, 120, 170, 250, 350 and 500 g/cm² of soil.",
+      "generator": "engine/scripts/build_moon_data.py",
+      "inputs": "engine/spacerad/data/shield/Regolith*.npz",
+      "tools": "NumPy",
+      "sha256": "ed41e71d2ce8bd8519e86f1d70821d58300fcdc83c79d3da25db97322da2114b",
+      "bytes": 339251
+    },
     "data/orbit_data.json": {
       "description": "Orbit-averaged AP8/AE8 trapped proton and electron spectra (solar minimum and maximum, with and without the low-orbit proton correction), and the sampling of McIlwain L and magnetic latitude along each of 68 orbits: 13 altitudes by 5 inclinations, plus GEO, Molniya and GTO.",
       "generator": "engine/scripts/build_orbit_data.py",
@@ -116,6 +124,76 @@
       "tools": "Geant4 11.4.1 (QBBC physics list, 0.1 mm production cut) through geant4_pybind 0.1.3",
       "sha256": "377a1664e630d723b30395ff13d46c9fdfb828116fe2de5b25cbd566d4a814eb",
       "bytes": 321970
+    },
+    "engine/spacerad/data/shield/RegolithAlbedo_0gcm2.npz": {
+      "description": "What flat lunar ground sends up at its surface under an isotropic sky, by incident species and energy.",
+      "generator": "engine/scripts/build_regolith_matrices.py",
+      "tools": "Geant4 11.4.1 (QBBC physics list, 0.7 mm production cut) through geant4_pybind 0.1.3",
+      "sha256": "8a472e345d76a4ad5f39f5f4e30989a55d7fbcf6d4661dbe48e65a029b600513",
+      "bytes": 404824
+    },
+    "engine/spacerad/data/shield/Regolith_5gcm2.npz": {
+      "description": "The field under 5 g/cm² of flat lunar ground, moving down and up, under an isotropic sky, by incident species and energy.",
+      "generator": "engine/scripts/build_regolith_matrices.py",
+      "tools": "Geant4 11.4.1 (QBBC physics list, 0.7 mm production cut) through geant4_pybind 0.1.3",
+      "sha256": "c5c95c7a6cecb57bb709222eb334bbaffa311ddbc84256ba4ad9ee0c861a398c",
+      "bytes": 325168
+    },
+    "engine/spacerad/data/shield/Regolith_15gcm2.npz": {
+      "description": "The field under 15 g/cm² of flat lunar ground, moving down and up, under an isotropic sky, by incident species and energy.",
+      "generator": "engine/scripts/build_regolith_matrices.py",
+      "tools": "Geant4 11.4.1 (QBBC physics list, 0.7 mm production cut) through geant4_pybind 0.1.3",
+      "sha256": "cd0d7a606e8b957ccf42c260a9629ae48e8bfdb2d8eb714a60891dc741d5e166",
+      "bytes": 325171
+    },
+    "engine/spacerad/data/shield/Regolith_40gcm2.npz": {
+      "description": "The field under 40 g/cm² of flat lunar ground, moving down and up, under an isotropic sky, by incident species and energy.",
+      "generator": "engine/scripts/build_regolith_matrices.py",
+      "tools": "Geant4 11.4.1 (QBBC physics list, 0.7 mm production cut) through geant4_pybind 0.1.3",
+      "sha256": "ff7c575bcccc3a94100e9b165617c577970b27fad9d2dba9518b20cdd88214ba",
+      "bytes": 319378
+    },
+    "engine/spacerad/data/shield/Regolith_80gcm2.npz": {
+      "description": "The field under 80 g/cm² of flat lunar ground, moving down and up, under an isotropic sky, by incident species and energy.",
+      "generator": "engine/scripts/build_regolith_matrices.py",
+      "tools": "Geant4 11.4.1 (QBBC physics list, 0.7 mm production cut) through geant4_pybind 0.1.3",
+      "sha256": "7cae9520bbf4e856f395cbacf3f235b96a12ddea06a5eecc74918ad72bf5c233",
+      "bytes": 305318
+    },
+    "engine/spacerad/data/shield/Regolith_120gcm2.npz": {
+      "description": "The field under 120 g/cm² of flat lunar ground, moving down and up, under an isotropic sky, by incident species and energy.",
+      "generator": "engine/scripts/build_regolith_matrices.py",
+      "tools": "Geant4 11.4.1 (QBBC physics list, 0.7 mm production cut) through geant4_pybind 0.1.3",
+      "sha256": "cf3f9664a86a7b31d88d5b3c5ebc61c670f4bbf10cd38a70832566e98fbe8acf",
+      "bytes": 290842
+    },
+    "engine/spacerad/data/shield/Regolith_170gcm2.npz": {
+      "description": "The field under 170 g/cm² of flat lunar ground, moving down and up, under an isotropic sky, by incident species and energy.",
+      "generator": "engine/scripts/build_regolith_matrices.py",
+      "tools": "Geant4 11.4.1 (QBBC physics list, 0.7 mm production cut) through geant4_pybind 0.1.3",
+      "sha256": "8936a75cdc8f54a6ce972ccbed93f7d0761c390ddb42f31dca5d2d72aa20a606",
+      "bytes": 274107
+    },
+    "engine/spacerad/data/shield/Regolith_250gcm2.npz": {
+      "description": "The field under 250 g/cm² of flat lunar ground, moving down and up, under an isotropic sky, by incident species and energy.",
+      "generator": "engine/scripts/build_regolith_matrices.py",
+      "tools": "Geant4 11.4.1 (QBBC physics list, 0.7 mm production cut) through geant4_pybind 0.1.3",
+      "sha256": "38513059bb02691374765aa57398cc3f3443b634dc4a7ebad224014a42a9ee40",
+      "bytes": 249940
+    },
+    "engine/spacerad/data/shield/Regolith_350gcm2.npz": {
+      "description": "The field under 350 g/cm² of flat lunar ground, moving down and up, under an isotropic sky, by incident species and energy.",
+      "generator": "engine/scripts/build_regolith_matrices.py",
+      "tools": "Geant4 11.4.1 (QBBC physics list, 0.7 mm production cut) through geant4_pybind 0.1.3",
+      "sha256": "00bd9bf6992f791dc4b507b3c0e8e0a327e977136f8eb0b752916940865ebaea",
+      "bytes": 223899
+    },
+    "engine/spacerad/data/shield/Regolith_500gcm2.npz": {
+      "description": "The field under 500 g/cm² of flat lunar ground, moving down and up, under an isotropic sky, by incident species and energy.",
+      "generator": "engine/scripts/build_regolith_matrices.py",
+      "tools": "Geant4 11.4.1 (QBBC physics list, 0.7 mm production cut) through geant4_pybind 0.1.3",
+      "sha256": "5a18bf56b2ddbdaf2872b5d9eaf87efc2c2cc47d13a15e8ef343cb1dff70aa79",
+      "bytes": 191057
     },
     "data/spacecraft.json": {
       "description": "Heliocentric J2000 ecliptic positions and velocities of Voyager 1 and 2, New Horizons and Pioneer 10 and 11 from launch to 2050, from JPL Horizons, sampled densely after launch and around planetary flybys for cubic Hermite interpolation, with the measured heliosphere boundary crossings of the Voyagers.",

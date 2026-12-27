@@ -48,6 +48,8 @@ const COMP = {
   trapped_acr: 'Trapped ACR',
   albedo: 'Albedo',
   secondary: 'Secondary',
+  moon: 'From the ground',
+  moon_sep: 'From the ground (storm)',
   cxb: 'CXB',
   solar: 'Sun',
   flare: 'Flare SXR',
@@ -203,7 +205,7 @@ export class Probe {
       <div class="ps-h"><span class="ps-t" id="p-what">Spectra</span><span class="ps-m" id="p-kp"></span></div>
       <div class="tabs" id="p-tabs" role="tablist" aria-label="Species">${SPECIES.map(([k, l, t]) => `<button type="button" role="tab" data-k="${k}" aria-selected="${k === this.sp}" data-tip="${t}" aria-label="${t}">${l}</button>`).join('')}</div>
       <div class="p-chart" id="p-chart"></div>
-      <label class="p-wall" data-tip="<b>Geant4 aluminum-shell responses</b><br>Folds the spectra above through an isotropically irradiated Al sphere (Geant4 11.4, QBBC). Primaries slow down and stop, and neutrons, γ, e±, π and fragments from the wall appear. Dose is to water.">Inside a spacecraft wall<select id="p-shield"><option value="0">No wall: free-space spectra</option>
+      <label class="p-wall" data-tip="<b>Geant4 aluminum-shell responses</b><br>Folds the spectra above through an isotropically irradiated Al sphere (Geant4 11.4, QBBC). Primaries slow down and stop, and neutrons, γ, e±, π and fragments from the wall appear. Dose is to water.">Inside a spacecraft wall<select id="p-shield"><option value="0">No wall</option>
         ${SHELLS.map((t) => `<option value="${t}">${t} g/cm² Al (${((t / 2.699) * 10).toPrecision(2)} mm)</option>`).join('')}</select></label>
       <div class="ptiles" id="p-tiles"></div>
       <div class="pflags" id="p-flags"></div>`;
@@ -272,6 +274,11 @@ export class Probe {
     this.setLocation('pin');
   }
 
+  /** On the ground of the Moon: its view, or a pin the visitor put on it. */
+  onMoon() {
+    return this.loc === 'moon' || (this.loc === 'pin' && this.pin?.ground === 'moon');
+  }
+
   /** The place's name for the drawer's head: [eyebrow, name, detail]. */
   placeName() {
     if (this.loc === 'earth') {
@@ -279,7 +286,11 @@ export class Probe {
       return ['Earth orbit', o.name, o.label];
     }
     if (this.loc === 'pin')
-      return ['Pinned point', this.pin && this.pin.kind === 'near' ? 'Near Earth' : 'Free space', ''];
+      return [
+        'Pinned point',
+        this.onMoon() ? 'The Moon' : this.pin && this.pin.kind === 'near' ? 'Near Earth' : 'Free space',
+        '',
+      ];
     if (this.loc === 'sun') return ['Free space', `${this.r.toFixed(2)} AU from the Sun`, ''];
     const info = this.place(this.loc, this.get().ms);
     return ['At', info.name.replace(/^the /, 'The '), ''];
@@ -446,8 +457,10 @@ export class Probe {
         pe.innerHTML = `${rg < 2.5 ? Math.round(s.alt).toLocaleString('en-US') + ' km altitude' : rg.toFixed(2) + ' R_E from Earth'} over ${lat} ${lon}<br><span class="m">L ${s.L < 50 ? s.L.toFixed(2) : '> 50'} · B/B₀ ${s.bb0 < 100 ? s.bb0.toFixed(1) : '> 100'} · cutoff ${s.Rc.toFixed(2)} GV · fixed to Earth's surface below</span>`;
     } else if (this.loc === 'pin') {
       const p = this.pin.p;
-      place = { kind: 'ip', r_AU: Math.hypot(...p), hlon: lonDeg(p) };
-      label = `point in free space, r = ${place.r_AU.toFixed(2)} AU`;
+      place = { kind: 'ip', r_AU: Math.hypot(...p), hlon: lonDeg(p), ground: this.pin.ground };
+      label = this.onMoon()
+        ? 'on the surface of the Moon'
+        : `point in free space, r = ${place.r_AU.toFixed(2)} AU`;
       const pe = this.whereEl.querySelector('#p-pin');
       if (pe)
         pe.innerHTML = `${place.r_AU.toFixed(3)} AU from the Sun, ecliptic longitude ${place.hlon.toFixed(0)}°<br><span class="m">interplanetary: GCR, ACR, Jovian electrons, solar wind${st.event.on ? ', SEP' : ''}</span>`;
@@ -457,8 +470,10 @@ export class Probe {
     } else {
       const info = this.place(this.loc, st.ms),
         p = info.pos;
-      place = { kind: 'ip', r_AU: Math.hypot(...p), hlon: lonDeg(p) };
-      label = `free space at ${info.name}, r = ${place.r_AU.toFixed(2)} AU`;
+      place = { kind: 'ip', r_AU: Math.hypot(...p), hlon: lonDeg(p), ground: info.ground };
+      label = info.ground
+        ? `on the surface of ${info.name}`
+        : `free space at ${info.name}, r = ${place.r_AU.toFixed(2)} AU`;
     }
     return { sc: probeScenario(cond, place, ORBITS), label, kp, phi, measured };
   }

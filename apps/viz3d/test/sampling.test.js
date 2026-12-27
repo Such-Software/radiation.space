@@ -11,6 +11,8 @@ test('near-Sun sampling shows context, reserving spectra for the supported range
   assert.ok(spaceSample(0.3).model);
   assert.ok(spaceSample(60).model);
   assert.ok(!spaceSample(61).model);
+  assert.equal(spaceSample(1, 'Moon', true).name, 'Surface of the Moon');
+  assert.equal(spaceSample(1, 'Mars').name, 'Space near Mars');
 });
 test('a point at ISS altitude and a whole ISS orbit are distinct readings', () => {
   const orbit = orbitSample('c_400_51.6');

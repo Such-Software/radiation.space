@@ -637,6 +637,36 @@
       ]
     },
     {
+      "id": "moon",
+      "title": "Lunar surface and soil",
+      "rows": [
+        {
+          "used_for": "Transport into flat ground: Geant4 11.4.1, QBBC, 0.7 mm production cut; protons, helium, carbon, oxygen, neon, magnesium, silicon and iron from 1 MeV to 100 GeV per nucleon",
+          "refs": ["geant4_2016"],
+          "detail": "engine/scripts/build_regolith_matrices.py",
+          "basis": "code"
+        },
+        {
+          "used_for": "Soil composition: Apollo 17 average, weight % SiO₂ 43.2, TiO₂ 4.2, Al₂O₃ 17.1, FeO 12.2, MgO 10.4, CaO 11.8, Na₂O 0.4, normalized",
+          "refs": ["lunar_sourcebook_1991"],
+          "detail": "table 7.15",
+          "basis": "primary measurement"
+        },
+        {
+          "used_for": "Depth in meters to areal depth: 1.92 z − 11.2 ln((z + 18)/18) g/cm², z in cm",
+          "refs": ["lunar_sourcebook_1991"],
+          "detail": "chapter 9",
+          "basis": "standard"
+        },
+        {
+          "used_for": "Dose on the surface, for comparison only",
+          "refs": ["zhang_2020_lnd", "xu_2022_lnd"],
+          "detail": "Not used to adjust the model",
+          "basis": "primary measurement"
+        }
+      ]
+    },
+    {
       "id": "dose_ladder",
       "title": "Dose ladder references (3D explorer, \"Dose here\" panel)",
       "rows": [

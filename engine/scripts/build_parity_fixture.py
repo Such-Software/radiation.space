@@ -39,7 +39,7 @@ import numpy as np
 
 from _paths import REPO_DIR
 import spacerad
-from spacerad import Conditions, Orbit, orbit_average, interplanetary, shielding, gcr, habitat, planets
+from spacerad import Conditions, Orbit, orbit_average, interplanetary, shielding, gcr, habitat, moon, planets
 
 GENERATOR = 'engine/scripts/build_parity_fixture.py'
 DEFAULT_OUT = os.path.join(REPO_DIR, 'model', 'test', 'fixtures', 'python_reference.json')
@@ -124,6 +124,14 @@ CASES = {
     'r18': ('Interplanetary space at 1 AU, the event fluence of GLE42 (29 Sep 1989), whose second Band '
             'component has a negative first index',
             "interplanetary(1.0, Conditions(date=D, phi_MV=900, sep_event='sep1989_sep29', sep_mode='fluence'))"),
+    'r19': ('The surface of the Moon, quiet Sun', "moon.surface(interplanetary(1.0, Conditions(date=D, phi_MV=450)))"),
+    'r20': ('The surface of the Moon, the event fluence of GLE42 (29 Sep 1989)',
+            "moon.surface(interplanetary(1.0, Conditions(date=D, phi_MV=900, sep_event='sep1989_sep29', "
+            "sep_mode='fluence')))"),
+    'r21': ('The surface of the Moon behind 10 g/cm2 of aluminum, quiet Sun',
+            "shielding.fold(moon.surface(interplanetary(1.0, Conditions(date=D, phi_MV=450))), 10.0)"),
+    'r22': ('Under 170 g/cm2 of lunar soil, quiet Sun',
+            "moon.under(interplanetary(1.0, Conditions(date=D, phi_MV=450)), 170.0)"),
 }
 
 # (name, case, species, lo, hi, component or None for the total)
@@ -217,6 +225,15 @@ INTEGRALS = [
     ('GLE42 fluence p 1-10', 'r18', 'H', 1, 10, 'sep'),
 ]
 
+INTEGRALS += [
+    ('lunar surface GCR p>10', 'r19', 'H', 10, 1e5, 'gcr'),
+    ('lunar surface ground n>1', 'r19', 'n', 1, 1e5, 'moon'),
+    ('lunar surface ground p>10', 'r19', 'H', 10, 1e5, 'moon'),
+    ('lunar surface storm ground n>1', 'r20', 'n', 1, 1e5, 'moon_sep'),
+    ('under 170 g/cm2 soil n>1', 'r22', 'n', 1, 1e5, None),
+    ('under 170 g/cm2 soil p>10', 'r22', 'H', 10, 1e5, None),
+]
+
 # Moments (UTC, ISO 8601) for the phi table: the first month, a month boundary, a GLE, the last
 # month, and one past the table's end, where the newest value is held and its age reported.
 PHI_DATES = ['1951-02-01T00:00:00Z', '1989-10-20T16:05:00Z', '2003-10-29T06:15:00Z', '2009-09-15T00:00:00Z',
@@ -230,6 +247,8 @@ DOSES = [
     ('0.72 AU table 10 g/cm2 dose', 'r12', 'water'),
     ('60 g/cm2 dose', 'r15', 'water'),
     ('100 g/cm2 dose', 'r16', 'water'),
+    ('lunar surface, 10 g/cm2 dose', 'r21', 'water'),
+    ('under 170 g/cm2 soil dose', 'r22', 'water'),
 ]
 
 # (name, unshielded case, habitat, further depth in g/cm2)
@@ -292,7 +311,7 @@ def build():
 def eval_names():
     """The names the case expressions are evaluated with."""
     return dict(D=D, T2003=T2003, T1989=T1989, SPECTRA=SPECTRA, Conditions=Conditions, Orbit=Orbit,
-                orbit_average=orbit_average, interplanetary=interplanetary, shielding=shielding, gcr=gcr,
+                orbit_average=orbit_average, interplanetary=interplanetary, shielding=shielding, gcr=gcr, moon=moon,
                 datetime=datetime, timezone=timezone)
 
 

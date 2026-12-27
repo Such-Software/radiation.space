@@ -136,6 +136,8 @@ write elsewhere.
 | `scripts/build_shield_data.py` | `../data/shield_data.json`: packed shielding matrices, stopping powers, neutral dose coefficients | NumPy | seconds |
 | `scripts/build_parity_fixture.py` | `../model/test/fixtures/python_reference.json`: reference values for the browser model's test | SpacePy | seconds |
 | `scripts/build_shield_matrices.py` | `spacerad/data/shield/*.npz`: Geant4 response matrices | Geant4 | about 30 minutes per thickness |
+| `scripts/build_regolith_matrices.py` | `spacerad/data/shield/Regolith*.npz`: the field above and under lunar ground | Geant4 | about 30 minutes on 8 cores |
+| `scripts/build_moon_data.py` | `../data/moon_data.json`: those responses, packed | NumPy | seconds |
 | `scripts/build_neutral_dose.py` | `spacerad/data/shield/neutral_dose.npz` | Geant4 | about 10 minutes |
 | `scripts/fetch_g4_data.py` | Geant4 data sets and `g4env.sh` | `zstandard` | minutes, 1.2 GB download |
 
