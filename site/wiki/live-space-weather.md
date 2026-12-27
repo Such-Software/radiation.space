@@ -280,4 +280,6 @@ shows the sensitivity to the end time chosen for each event.
 
 ### Storm library
 
+Each storm has [its own page](../storms/) with hourly charts, a timeline and daily peaks.
+
 {{sources: library}}

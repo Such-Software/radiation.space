@@ -15,6 +15,9 @@ const routes = [
   ['wiki/', 'Wiki', 'Light', 'Methods and sources'],
 ];
 const next = {
+  'isotopes/': ['particles/?lesson=atom', 'Build an atom, shell by shell'],
+  'lessons/': ['particles/', 'Start the particle primer'],
+  'storms/': ['?watch=storm', 'Watch a solar storm in 3D'],
   '': ['explorer/', 'Measure the radiation spectrum'],
   'particles/': ['silicon/?mode=sweep', 'See photons interact with silicon'],
   'explorer/': ['mission/', 'Shield a crew on the way to Mars'],
@@ -74,8 +77,14 @@ close.setAttribute('aria-label', 'Close site menu');
 close.onclick = () => sheet.close();
 header.append(title, close);
 const grid = create('div', 'places');
+// The static reference pages (tools/lib/pages.mjs) are not places on the map: none is marked.
+const reference = ['isotopes/', 'lessons/', 'storms/'].find((path) =>
+  location.pathname.startsWith(new URL(path, root).pathname),
+);
 const current =
-  routes.find(([path]) => location.pathname.startsWith(new URL(path, root).pathname) && path)?.[0] || '';
+  reference ||
+  routes.find(([path]) => location.pathname.startsWith(new URL(path, root).pathname) && path)?.[0] ||
+  '';
 const search = link('wiki/#find', 'find', 'Find isotopes, lessons or labs');
 search.prepend(create('span', 'lens'));
 const onward = link('', 'onward');

@@ -31,6 +31,14 @@
       "sha256": "6da46f5d4530bd869fa381d34ffe75e83e916db42dbe7f7ee2adfd9570562f93",
       "bytes": 575311
     },
+    "data/storm_series.json": {
+      "description": "The four curated storms of the storm library, hour by hour, for their static pages: the highest ≥10 MeV proton flux and 0.1 to 0.8 nm X-ray flux in each hour, the mean solar wind speed, and Kp by 3-hour interval. An hour with no measurement is null.",
+      "generator": "tools/build-storm-series.mjs",
+      "inputs": "The hourly rollups and Kp day files of the live archive, imported from NCEI GOES, OMNI and GFZ (docs/architecture/live-data.md)",
+      "tools": "Node.js",
+      "sha256": "9939f33801b9e007f656c22ccc8b9c23930143205d5524ede653e1b8fb90cd51",
+      "bytes": 42069
+    },
     "data/trapped.json": {
       "description": "AP8/AE8 equatorial flux against L, and its dependence on B/B0, in three energy bands per species and for solar minimum and maximum. It places the radiation-belt tracers and the local readouts of the 3D explorer.",
       "generator": "engine/scripts/build_trapped_data.py",

@@ -1,6 +1,6 @@
 # Features
 
-> Status: stable · Updated 2026-12-24 · Applies to: the whole repository
+> Status: stable · Updated 2026-12-27 · Applies to: the whole repository
 
 Everything the project does that a user or a developer can see, each with the document that
 owns it. A feature without an owner document is hidden; add the row when you add the feature.
@@ -68,6 +68,7 @@ and a guided demonstration. The quantum eraser compares detector patterns before
 | Site checks        | No cross-origin resource except configured analytics, the exact content security policy on every page, no dead local link | [architecture/overview.md](architecture/overview.md#the-build)                           |
 | Optional analytics | One cookieless Umami script, declared in `site/analytics.json`, off by default                                            | [workflows.md](workflows.md#turn-analytics-on-or-off)                                    |
 | Updates form       | Email signup on the contact page, off unless `SITE_SIGNUP` configures an endpoint; fires the `lead` event                 | [workflows.md](workflows.md#turn-the-updates-form-on-or-off)                             |
+| Reference pages    | A static page per isotope, element, lesson and curated storm, built from the data the apps use                            | [workflows.md](workflows.md#change-the-reference-pages)                                  |
 | Sitemap and cards  | `sitemap.xml`, a canonical address on every page, and a link-preview card for each app                                    | [workflows.md](workflows.md#search-engines-and-link-previews)                            |
 
 ## The Python engine

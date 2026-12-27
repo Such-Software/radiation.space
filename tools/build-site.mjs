@@ -3,7 +3,7 @@
  * Build the static site: the 3D explorer at the root (two scripts: a small first one with the live
  * Now card, then the scene), the spectrum explorer under explorer/, the Fly to Mars game under
  * mission/, the collision replay under collisions/, the nuclear collision lab under lab/, the
- * wiki under wiki/, one-file offline copies of the apps under download/, and the service worker
+ * wiki under wiki/, static reference pages under isotopes/, lessons/ and storms/, one-file offline copies of the apps under download/, and the service worker
  * sw.js with this build's files (tools/lib/sw.mjs).
  *
  *   node tools/build-site.mjs [--out DIR] [--dev]
@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { buildWiki } from './lib/wiki.mjs';
+import { buildPages } from './lib/pages.mjs';
 import { repoRoot, walk } from './lib/files.mjs';
 import { serviceWorker, precacheList } from './lib/sw.mjs';
 import { loadAnalytics, loadSignup, sharedHead as buildHead, sitemap, SITE_URL } from './lib/site.mjs';
@@ -432,6 +433,14 @@ const wiki = buildWiki({
   analytics,
   signup,
 });
+// The static reference pages: isotopes, lessons and storms (tools/lib/pages.mjs).
+const pagesCss = emitHashed(
+  'pages',
+  'css',
+  ['tokens', 'wiki', 'pages'].map((f) => read(`site/styles/${f}.css`)).join('\n'),
+);
+const stormJs = emitHashed('storm', 'js', (await bundle('site/scripts/storm.js')).text);
+const pages = buildPages({ root: ROOT, site, siteMenu, cssHref: pagesCss, stormJs, sharedHead, emit });
 // Every hosted page, for search engines. The one-file copies under download/ are not listed.
 emit(
   'sitemap.xml',
@@ -440,6 +449,7 @@ emit(
       path: p,
     })),
     ...wiki.sitemap,
+    ...pages.sitemap,
   ]),
 );
 
@@ -488,6 +498,7 @@ if (spark.gzip > SPARK.warnGzip)
   console.warn(
     `build: warning: ${SPARK.entry} is ${kb1(spark.gzip)} gzip, over its ${kb1(SPARK.warnGzip)} budget`,
   );
+console.log(`  pages     ${pages.sitemap.length} isotope, lesson and storm pages`);
 console.log(`  wiki      ${wiki.pages} pages, ${wiki.citations} citations resolved`);
 console.log(
   `  signup ${signup ? `${signup.app} at ${signup.origin}` : 'none'}`,

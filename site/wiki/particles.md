@@ -3,7 +3,7 @@ title: Particle primer and interaction models
 nav: Particle primer
 summary: Explore atoms, light, ion beams and solar plasma. Compare calculated energy loss with illustrated particle tracks.
 status: stable
-updated: 2026-12-24
+updated: 2026-12-27
 card: og-particles
 card_alt: The particle primer: a copper atom with its electron shells
 ---
@@ -15,7 +15,7 @@ Select **Challenge** and choose an example to test your prediction. **Explore** 
 
 [Rotate helium-4](../particles/?lesson=atom) and tap a particle to highlight others of its kind. The color key also works as a set of buttons. Pinch or scroll to zoom. On a keyboard, use the arrow keys to rotate, Shift and arrows to pan, + and − to zoom, and Home to reset the view.
 
-Choose **Periodic table**, then a symbol. Tile colors indicate chemical families. Classifications at group boundaries are conventional. Search by symbol, atomic number or isotope (H-3 and 3-H both work). Switch to **Nuclide chart** to compare nearby nuclei. Protons increase upward and neutrons to the right. Select any occupied square to inspect that isotope. Select the isotope beside the table button to open a chart centered on it. The blue band follows the selected element. The filled tile marks your isotope. Color and symbol show stability or the first listed decay family. Dots mark additional modes. Listing order does not imply branching probability. **Z** highlights protons, **N** neutrons and **A** all nucleons. A = Z + N. A neutral atom has Z electrons. The packed nucleus and the spacing between shells are schematic.
+Choose **Periodic table**, then a symbol. Tile colors indicate chemical families. Classifications at group boundaries are conventional. The [isotope pages](../isotopes/) list the same data as text. Search by symbol, atomic number or isotope (H-3 and 3-H both work). Switch to **Nuclide chart** to compare nearby nuclei. Protons increase upward and neutrons to the right. Select any occupied square to inspect that isotope. Select the isotope beside the table button to open a chart centered on it. The blue band follows the selected element. The filled tile marks your isotope. Color and symbol show stability or the first listed decay family. Dots mark additional modes. Listing order does not imply branching probability. **Z** highlights protons, **N** neutrons and **A** all nucleons. A = Z + N. A neutral atom has Z electrons. The packed nucleus and the spacing between shells are schematic.
 
 Try [carbon-14](../particles/?lesson=atom&isotope=C-14) or [fluorine-18](../particles/?lesson=atom&isotope=F-18). **Play decay** illustrates a reported mode when supported. Pause or drag the timeline across the conversion to compare proton and neutron counts. **Replay decay** returns to the parent for another look. The rotating color boundary represents a change of identity. Beta minus emits an electron and an antineutrino. Beta plus emits a positron and a neutrino. Alpha emission releases a helium-4 nucleus. Spontaneous fission shows an illustrative split with variable products. The animation omits subsequent transitions and electron rearrangement. Playback time and directions are illustrative. Half-life describes a population, and an individual decay time is unpredictable.
 

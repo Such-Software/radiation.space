@@ -41,7 +41,7 @@ const short = (t) => {
   return `${p.d} ${MONTHS[p.m]}${p.hm ? ` ${p.hm}` : ''}`;
 };
 /** '2003-10-29T06:15:00Z' -> '29 October 2003'. */
-const dayText = (t) => {
+export const dayText = (t) => {
   const p = parts(t);
   return `${p.d} ${LONG[p.m]} ${p.y}`;
 };
@@ -57,7 +57,7 @@ const listText = (xs) =>
   xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
 const pfu = (v) => `${v.toLocaleString('en-US')} pfu`;
 /** '2003-10-29T06:15:00Z' -> the 3D explorer's link time, '20031029T0615Z'. */
-const linkTime = (t) => t.slice(0, 16).replace(/[-:]/g, '') + 'Z';
+export const linkTime = (t) => t.slice(0, 16).replace(/[-:]/g, '') + 'Z';
 
 /** Group entries by (as, ref) so a source is cited once per group. */
 function grouped(list, fmt, cite) {

@@ -56,7 +56,7 @@ export function transitions(row) {
   return choices;
 }
 
-function position(z) {
+export function position(z) {
   if (z >= 57 && z <= 71) return [8, z - 54];
   if (z >= 89 && z <= 103) return [9, z - 86];
   const period = [0, 2, 10, 18, 36, 54, 86, 118].findIndex((end) => z <= end);
@@ -89,7 +89,7 @@ function tile(row, current, choose) {
 }
 
 // Use group membership for the outer columns, including the superheavy elements.
-const families = {
+export const families = {
   'Alkali metal': '#ff9c94',
   'Alkaline earth': '#ffc586',
   'Transition metal': '#ffe78d',
@@ -102,7 +102,7 @@ const families = {
   Actinide: '#92f0d5',
 };
 
-function family(z, row, col) {
+export function family(z, row, col) {
   if (row === 8) return 'Lanthanide';
   if (row === 9) return 'Actinide';
   if (z === 1) return 'Other nonmetal';

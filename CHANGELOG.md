@@ -8,6 +8,8 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- Look up an [isotope](https://radiation.space/isotopes/), a [lesson](https://radiation.space/lessons/) or a [solar storm](https://radiation.space/storms/) on a page of its own that loads fast and works without a script. Isotope pages give the half-life, decay energies, chain and neighbors on the nuclide chart. Storm pages chart X-rays, protons, solar wind and Kp hour by hour. Each page opens the matching scene in 3D.
+
 - On a phone, the first visit to the home page says what the view shows and offers the primer beside the tour. Each lesson's line about space now has its own source in the lesson's source list. The collision lab opens by asking what comes out, and the spectrum explorer puts its question beside the slider that answers it.
 
 - Start the primer from a cover that shows the four chapters, your progress and a live scene. Each lesson now opens with a question, marks the steps you have looked at and highlights one thing to do next: the next step, then the quiz, then the next lesson. Progress stays on your device. The last lesson ends on a panel that leads to the live sky, the labs and email updates.

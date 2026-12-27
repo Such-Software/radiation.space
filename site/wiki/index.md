@@ -3,7 +3,7 @@ title: radiation.space
 nav: Overview
 summary: What IS space radiation, and how does it interact with matter? Follow one particle, sample a whole orbit or try to protect a crew on the way to Mars.
 status: draft
-updated: 2026-12-13
+updated: 2026-12-27
 ---
 
 Space radiation includes fast-moving particles and electromagnetic waves. This site focuses on
@@ -27,6 +27,12 @@ shield the crew and produce radiation of its own.
 | [Orbital exposure](reading-the-numbers.md) | [Follow the ISS](../?v=2&f=iss) and select Probe.                                                                                      | Distinguish a local estimate from an orbit average.             |
 | [Proton spectra](models.md)                | Compare 10 and 1,000 MeV in the [spectrum explorer](../explorer/).                                                                     | Identify the largest contribution at each energy.               |
 | [Crew dose](mission.md)                    | Change only the hull thickness in a [Mars mission](../mission/).                                                                       | Measure the change in estimated dose for a fixed itinerary.     |
+
+## Look something up
+
+- [Isotopes](../isotopes/): half-life, decay chain, mass and binding energy.
+- [Lessons](../lessons/): each primer lesson on one page, with its sources.
+- [Solar storms](../storms/): four storms from the satellite record, hour by hour.
 
 ## Scope and uncertainty
 

@@ -1,6 +1,6 @@
 # Workflows
 
-> Status: stable · Updated 2026-12-23 · Applies to: the whole repository
+> Status: stable · Updated 2026-12-27 · Applies to: the whole repository
 
 The common tasks, step by step. Commands run from the repository root.
 
@@ -324,6 +324,22 @@ The build writes `sitemap.xml` with every hosted page, and each page names its p
 in a canonical link. `site-check` fails when a hosted page is missing from the sitemap. A wiki
 page picks its link-preview card with `card: og-<name>` in its front matter; the cards are
 rendered by `node tools/render-cards.mjs --only apps` and committed under `site/static/`.
+
+## Change the reference pages
+
+`tools/lib/pages.mjs` writes `isotopes/`, `lessons/` and `storms/` on every build. The text comes
+from the owners of the data, so change it there:
+
+- **Isotopes:** the primer's nuclide table, through `tools/lib/isotopes.mjs`. An isotope gets a page
+  when it is stable, natural, lives at least a day or is on the short list `ALSO`, and so does
+  everything it decays into. The others are listed on their element's page.
+- **Lessons:** the lesson modules, `course.js` and the quizzes. Each page needs a still. After a scene
+  changes, build the site and run `node tools/render-lessons.mjs <lesson>`.
+- **Storms:** `services/ingest/library/storms.json`. After adding a storm, give it an address in
+  `SLUG`, run `node tools/build-storm-series.mjs` once the live archive holds it, then
+  `node tools/data-manifest.mjs --write`.
+
+Check the look with `node tools/visual/pages.mjs`, or pass a revision to check the live site.
 
 ## Cut a release
 
