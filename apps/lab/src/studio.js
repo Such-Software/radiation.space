@@ -250,7 +250,7 @@ export function studio(params) {
       return [
         'Approach · ' + frame.toUpperCase(),
         beamName(run) + ' on Al-27',
-        energy(result.projectile.kinetic) + ' total beam kinetic energy.',
+        energy(result.projectile.kinetic) + ' beam. What comes out?',
       ];
     if (p)
       return [
@@ -273,7 +273,7 @@ export function studio(params) {
     }
     if (angle.value === 'polar') return ['Speed vs angle', total + ' products', 'Select a ray.'];
     if (angle.value === 'plot') return ['Energy vs angle', total + ' products', 'Select a point.'];
-    if (t < 0.47) return ['Geant4 · inelastic', total + ' products', 'Rays show outgoing velocities.'];
+    if (t < 0.47) return ['One collision', total + ' products', 'Each ray is one piece.'];
     if (t < 0.76) return ['Velocity map', total + ' products', 'Rotate to see depth.'];
     return [beamName(run) + '/Al-27', total + ' products', 'Ray length shows speed.'];
   }

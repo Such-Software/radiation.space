@@ -143,7 +143,11 @@ test('every lesson opens with a question and closes on its place in space', asyn
   const { course, promises } = await import('../src/guide/course.js');
   const { chapters } = await import('../src/guide/index.js');
   assert.deepEqual(Object.keys(course).sort(), lessons.map((l) => l.id).sort());
-  for (const [id, { ask, space }] of Object.entries(course)) {
+  for (const [id, { ask, space, refs }] of Object.entries(course)) {
+    assert.ok(
+      refs.length && refs.every(([label, url]) => label.includes(' · ') && url.startsWith('https://')),
+      id,
+    );
     assert.ok(ask.includes('?'), id + ' asks a question');
     assert.ok(ask.length <= 72 && space.length <= 80, id + ' fits two lines on a phone');
     assert.match(space, /\.$/);

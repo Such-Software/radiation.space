@@ -52,7 +52,19 @@ body.card-open #coach {
   font-weight: 500;
   cursor: pointer;
 }
-.co-tour:hover {
+.co-learn {
+  display: grid;
+  place-items: center;
+  border-color: transparent;
+  background: var(--mint, #85f4d0);
+  color: #082122;
+  font-weight: 600;
+  text-decoration: none;
+}
+.co-learn:hover {
+  background: #b3ffe9;
+}
+button.co-tour:hover {
   background: #2b5585;
 }
 .co-x {
@@ -104,10 +116,11 @@ body.card-open #coach {
 @media (pointer: coarse) {
   .co-tour,
   .co-x {
-    height: 40px;
+    height: 48px;
+    min-width: 48px;
   }
   .co-x {
-    width: 40px;
+    width: 48px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

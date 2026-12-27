@@ -8,6 +8,8 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- On a phone, the first visit to the home page says what the view shows and offers the primer beside the tour. Each lesson's line about space now has its own source in the lesson's source list. The collision lab opens by asking what comes out, and the spectrum explorer puts its question beside the slider that answers it.
+
 - Start the primer from a cover that shows the four chapters, your progress and a live scene. Each lesson now opens with a question, marks the steps you have looked at and highlights one thing to do next: the next step, then the quiz, then the next lesson. Progress stays on your device. The last lesson ends on a panel that leads to the live sky, the labs and email updates.
 
 - Get updates by email from the new contact page, which also says how to use the site in a class, an exhibit or a video. The home page says in one sentence what it shows. Search engines get a sitemap and a canonical address for every page, and the primer and each lab have their own link preview.

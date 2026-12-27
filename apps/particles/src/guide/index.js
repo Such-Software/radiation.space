@@ -45,7 +45,7 @@ export const chapters = [
   ['Space plasma', plasma],
 ];
 export const lessons = chapters.flatMap(([name, items], group) =>
-  items.map((item, i) => ({ ...item, group, name, i })),
+  items.map((item, i) => ({ ...item, refs: [...item.refs, ...course[item.id].refs], group, name, i })),
 );
 const experiments = [
   ['Compton scattering', '?id=gamma&mode=compton', 1],

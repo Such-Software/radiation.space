@@ -212,7 +212,7 @@ const APP_CARDS = [
     query: { lesson: 'atom', isotope: 'Cu-63' },
     clip: { x: 640, y: 80, width: 640, height: 610 },
     title: 'Particle primer',
-    text: 'Build atoms, split light and follow ion beams in 21 interactive lessons.',
+    text: 'From one atom to a solar storm, in 21 interactive lessons.',
   },
   {
     id: 'collisions',

@@ -49,6 +49,12 @@ test('the coach line speaks to a mouse or a finger', () => {
   assert.match(coachText({ touch: true, phone: true }).line, /pinch to zoom, tap a planet/);
   assert.equal(coachText({ touch: false, phone: false }).tour, 'Take the tour');
   assert.equal(coachText({ touch: true, phone: true }).tour, 'Tour');
+  // a phone's first showing says what the site is and offers the primer
+  const first = coachText({ touch: true, phone: true, first: true });
+  assert.match(first.line, /radiation around Earth, measured now/);
+  assert.equal(first.learn, 'Basics');
+  assert.equal(coachText({ touch: true, phone: true }).learn, null);
+  assert.equal(coachText({ touch: false, phone: false, first: true }).learn, null);
 });
 
 test('a shared view is named by its preset, else by where it is', () => {

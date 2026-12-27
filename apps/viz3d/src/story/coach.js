@@ -12,13 +12,21 @@ export const COACH_S = 12;
 /** Visits that show it before it stops coming back on its own. */
 export const COACH_VISITS = 3;
 
-/** The coach line's words for a touch screen or a mouse, and the tour button's. Pure. */
-export function coachText({ touch, phone }) {
+/**
+ * The coach line's words for a touch screen or a mouse, and its buttons'. On a phone the card
+ * that says what the site is stays folded, so the first showing says it here and offers the
+ * primer (`learn`); later showings give the gestures. Pure.
+ */
+export function coachText({ touch, phone, first = false }) {
+  const intro = phone && first;
   return {
-    line: touch
-      ? 'Drag to look around, pinch to zoom, tap a planet.'
-      : 'Drag to look around, scroll to zoom, click a planet to fly there.',
+    line: intro
+      ? 'The radiation around Earth, measured now.'
+      : touch
+        ? 'Drag to look around, pinch to zoom, tap a planet.'
+        : 'Drag to look around, scroll to zoom, click a planet to fly there.',
     tour: phone ? 'Tour' : 'Take the tour',
+    learn: intro ? 'Basics' : null,
   };
 }
 
@@ -38,9 +46,16 @@ export function installCoach(app) {
     const t = coachText({
       touch: matchMedia('(pointer: coarse)').matches,
       phone: matchMedia(PHONE).matches,
+      first: shown === 1,
     });
+    // the one-file copy has no primer beside it
+    const learn =
+      t.learn && location.protocol !== 'file:'
+        ? `<a class="co-tour co-learn" id="co-learn" href="particles/">${t.learn}</a>`
+        : '';
     el.innerHTML =
       `<span class="co-t">${t.line}</span>` +
+      learn +
       `<button type="button" class="co-tour" id="co-tour">${t.tour}</button>` +
       `<button type="button" class="co-x" id="co-x" aria-label="Dismiss">×</button>`;
     el.hidden = false;
@@ -71,7 +86,7 @@ export function installCoach(app) {
     }, 400);
   }
   el?.addEventListener('click', (e) => {
-    const b = e.target.closest('button');
+    const b = e.target.closest('button, a');
     if (!b) return;
     hide({ dismiss: true });
     if (b.id === 'co-tour') app.tourStep(0);
