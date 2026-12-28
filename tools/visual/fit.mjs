@@ -1,6 +1,7 @@
 // What a launch visitor would trip on: menu heights in Safari's engine, panels over the planet on an
 // upright tablet, a caption over the scale line, and a Moon link that keeps its shelter and time span.
-// Run after building the site; a revision argument checks the live site instead.
+// Run after building the site; a revision argument checks the live site instead, and a second
+// argument runs only the views whose name starts with it (`fit.mjs '' moon-link`).
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -9,7 +10,7 @@ import { FIXTURE_NOW } from './views.mjs';
 
 const out = homedir() + '/Build/radiation.space/visual/fit';
 mkdirSync(out, { recursive: true });
-const rev = process.argv[2];
+const [rev, only = ''] = process.argv.slice(2);
 const { browser: chrome } = await launch();
 const safari = await (await loadPlaywright(process.env, 'webkit')).launch();
 const site = rev ? null : await serveSite('dist');
@@ -20,6 +21,7 @@ const overlap = (a, b) =>
   Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 
 async function view(browser, name, options, run) {
+  if (!name.startsWith(only)) return;
   const p = await browser.newPage(options);
   p.setDefaultTimeout(rev ? 55000 : 15000);
   p.on('pageerror', (e) => /ResizeObserver/.test(e.message) || problems.push(`${name}: ${e.message}`));
@@ -150,13 +152,19 @@ jobs.push(() =>
       await p.waitForFunction(() => /[?&]w=soil100&h=1y/.test(location.search));
       const query = await p.evaluate(() => location.search);
       await p.waitForFunction(() => !document.querySelector('#dose').classList.contains('pending'));
-      const want = await p.innerText('#d-compare');
+      // The first dose uses assumed inputs until the live summary arrives, so wait for it to settle.
+      const settled = async () => {
+        await p.waitForFunction(() => /\d/.test(document.querySelector('#now-dose-body').textContent));
+        await p.waitForTimeout(2500);
+        return p.innerText('#d-compare');
+      };
+      const want = await settled();
       for (const q of [query, '?v=2&f=moon&w=al10&h=30d&u=dose&shot=1', '?v=2&w=al30&h=1h&u=dose&shot=1']) {
         await go(q);
         const w = /w=(\w+)/.exec(q)[1].replace('al', '');
         assert.equal((await chosen())[0], w, q);
         if (q === query) {
-          assert.equal(await p.innerText('#d-compare'), want);
+          assert.equal(await settled(), want);
           await shot();
         }
       }
