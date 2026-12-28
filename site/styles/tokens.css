@@ -69,3 +69,26 @@
   --chart-bg: #0e1015; /* exported images only; the live chart is transparent */
   --chart-font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
+
+/*
+ * Menus. Safari draws a native menu at its own height and ignores min-height, which left menus
+ * 23 px tall on a phone. Drawn by us, a menu takes the size each app gives it; the arrow outranks
+ * the apps' background shorthands. --menu-edge moves the arrow where room is short. The spectrum explorer's title menu draws
+ * its own.
+ */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  text-overflow: ellipsis;
+}
+select:where(:not(#chart-title select)) {
+  padding-right: calc(var(--menu-edge, 11px) + 19px) !important;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(-45deg, transparent 50%, currentColor 50%) !important;
+  background-position:
+    right calc(var(--menu-edge, 11px) + 5px) center,
+    right var(--menu-edge, 11px) center !important;
+  background-size: 5px 5px !important;
+  background-repeat: no-repeat !important;
+}

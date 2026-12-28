@@ -1,7 +1,15 @@
 /**
  * The Plan screen: three choices (window, transit, wall) and a live summary, all lookups.
  */
-import { CAREER_MSV, WALLS, TRANSITS, TRANSIT_NAMES, pastWindows, phiSeries } from '../data.js';
+import {
+  CAREER_MSV,
+  WALLS,
+  TRANSITS,
+  TRANSIT_NAMES,
+  pastWindows,
+  phiLatestText,
+  phiSeries,
+} from '../data.js';
 import { planMission, estimate, wallMassT, windowNow } from '../sim/plan.js';
 import { panelsToReach } from '../sim/dose.js';
 import { comparison, wallNote, cruiseDose } from './flight-notes.js';
@@ -67,7 +75,7 @@ export function renderPlan(cfg, ctx) {
       html:
         `<span class="badge">${open ? 'Open now' : 'Next'}</span><b>${nowWin.id}</b>` +
         `<span>${open ? 'Depart today' : 'Opens ' + dateText(Date.parse(nowWin.open))}</span>` +
-        `<span class="ph">φ ${show(nPlan.phiFixed, 'MV', '[ref:usoskin_2017]')}, newest month</span>`,
+        `<span class="ph">φ ${show(nPlan.phiFixed, 'MV', '[ref:usoskin_2017]')}, newest published (${phiLatestText()})</span>`,
     });
   }
   const shownWins = cfg.mode === 'd' ? pastWindows().filter((w) => w.id === plan.winId) : pastWindows();

@@ -15,7 +15,7 @@ import {
 } from '../src/live/dosehistory.js';
 import { createPhysics, sig, doseNowEntry } from '../../../services/ingest/physics.mjs';
 import MODELS from '../../../data/models.json' with { type: 'json' };
-import { doseNow, stormText, kpForProbe, phiForProbe } from '../src/now/derived.js';
+import { doseNow, doseLine, stormText, kpForProbe, phiForProbe } from '../src/now/derived.js';
 
 // A row of the server's history for 2003-10-29 (Halloween storm), as written by history.mjs.
 const STORM = [
@@ -121,6 +121,19 @@ test('a storm row reads as a compact entry with its storm rates and spectrum', (
   assert.equal(d.storm.kind, 'rates');
   const text = stormText(d.storm, 'Storm protons then');
   assert.match(text, /^Storm protons then: deep space 5,430 µSv\/h, 84 mSv since/);
+
+  // and its rows lead with the storm: 5,430 µSv/h is 130 mSv/day over a quiet 0.787
+  const line = Object.fromEntries(d.places.map((p) => [p.id, doseLine(p)]));
+  assert.equal(line.deep.kind, 'storm');
+  assert.ok(Math.abs(line.deep.total - (0.787 + 5.43 * 24)) < 1e-9);
+  assert.equal(line.deep.times, 'about 200×');
+  assert.equal(line.iss.times, 'about 4×');
+  const under = stormText(d.storm, 'Storm protons then', true);
+  assert.match(under, /^Storm and background at this hour's rate\. From the storm since 12:15 UTC 28 Oct: /);
+  assert.match(under, /ISS crew 0\.83 mSv, deep space 84 mSv\.$/);
+  // a quiet place, or one a weak storm barely changes, keeps its likely range
+  assert.equal(doseLine({ mSv_day: 0.61, sep: null }).kind, 'quiet');
+  assert.equal(doseLine({ mSv_day: 0.61, sep: { uSv_h: 0.3 } }).kind, 'quiet');
 });
 
 test('a fitted row gives a Band spectrum; a quiet row none', () => {

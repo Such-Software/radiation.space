@@ -3,7 +3,7 @@ title: Updates, classroom use and contact
 nav: Updates and contact
 summary: Get an email when we add a lesson, a lab or a storm replay. Use the site in a class, an exhibit or a video, free.
 status: stable
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 ## Get updates
@@ -18,7 +18,8 @@ message every few weeks at most.
 ## Use it in your work
 
 Everything here is free to use, copy and change under the [MIT License](about.md#license).
-You do not need to ask.
+You do not need to ask. The code, the models and the tables are
+[on GitHub](https://github.com/Such-Software/radiation.space).
 
 | You are                   | Start with                                                                                       | Take with you                                                                 |
 | ------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |

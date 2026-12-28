@@ -24,7 +24,7 @@ import {
   REPLAY_NOTE,
   archiveSources,
 } from './model.js';
-import { doseNow, dose2, stormText } from './derived.js';
+import { doseNow, dose2, doseLine, stormText } from './derived.js';
 import { gLevel } from '../../../shared/swpc-scales.js';
 import { drawSpark } from '../../../shared/chart/spark.js';
 import { levelColor, COMPONENTS } from '../../../shared/palette.js';
@@ -310,18 +310,23 @@ export function mountNow(rs) {
       }</p>`;
       return;
     }
-    const storm = stormText(d.storm, c ? 'Storm protons then' : undefined);
+    const lines = d.places.map((p) => ({ p, line: doseLine(p) }));
+    const leads = lines.some(({ line }) => line.kind === 'storm');
+    const storm = stormText(d.storm, c ? 'Storm protons then' : undefined, leads);
     // The likely range, not the model's single value, which Details keeps: one number from a model
     // good to these factors would read as a measurement.
     body.innerHTML =
-      d.places
-        .map((p) => {
+      lines
+        .map(({ p, line }) => {
           const r = p.range && p.range.mSv;
-          const v = r
-            ? `<span class="nc-dl">likely</span> <b>${dose2(r[0])}–${dose2(r[1])}</b>`
-            : `<b>${dose2(p.mSv_day)}</b>`;
-          const tip = `Model ${dose2(p.mSv_day)} mSv/day${r ? `, likely ${dose2(r[0])} to ${dose2(r[1])}` : ''}`;
-          return `<div class="nc-drow" title="${esc(tip)}"><span>${esc(p.name)}</span><span class="nc-dv">${v} mSv/day</span></div>`;
+          const lead = line.kind === 'storm';
+          const v = lead
+            ? `<b>${dose2(line.total)}</b>`
+            : r
+              ? `<span class="nc-dl">likely</span> <b>${dose2(r[0])}–${dose2(r[1])}</b>`
+              : `<b>${dose2(p.mSv_day)}</b>`;
+          const tip = `${lead ? 'Quiet model' : 'Model'} ${dose2(p.mSv_day)} mSv/day${r ? `, likely ${dose2(r[0])} to ${dose2(r[1])}` : ''}`;
+          return `<div class="nc-drow${lead ? ' storm' : ''}" title="${esc(tip)}"><span>${esc(p.name)}</span><span class="nc-dv">${v} mSv/day${lead ? `<span class="nc-times">${line.times} quiet</span>` : ''}</span></div>`;
         })
         .join('') + (storm ? `<p class="nc-storm">${esc(storm)}</p>` : '');
   }

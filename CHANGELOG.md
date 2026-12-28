@@ -8,6 +8,8 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- Read, copy and change the source at [Such-Software/radiation.space](https://github.com/Such-Software/radiation.space) on GitHub.
+
 - See the dose on the surface of the Moon and under 0.5, 1 or 2 m of soil. The Moon view now models the ground, which hides half the sky and sends neutrons back up. A new wiki page compares the result with the Chang'e 4 lander.
 
 - Look up an [isotope](https://radiation.space/isotopes/), a [lesson](https://radiation.space/lessons/) or a [solar storm](https://radiation.space/storms/) on a page of its own that loads fast and works without a script. Isotope pages give the half-life, decay energies, chain and neighbors on the nuclide chart. Storm pages chart X-rays, protons, solar wind and Kp hour by hour. Each page opens the matching scene in 3D.
@@ -384,6 +386,10 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 - Link previews: a page can name its own card; the game's is `og-mission.jpg`.
 
 ### Changed
+
+- In a solar storm the dose line leads with the storm: the rate with the background included, and how many times the quiet rate that is. A 2003 replay used to show the quiet day's dose in bold.
+
+- A link to the Moon, or to any dose, keeps the wall and the time span you chose. Menus are as tall in Safari as elsewhere. On a tablet held upright, the weather card is a one-line bar and the planet sits clear of the panels. Captions no longer cover the scale line. The Mars game names the month of its newest solar activity value.
 
 - Compare the photon detector before and after each filter change. Identify the slit that passes
   horizontal light before restoring the bands. Primer quizzes hold each result and explain the

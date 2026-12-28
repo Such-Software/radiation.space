@@ -136,6 +136,7 @@ const shareState = () =>
     panel: openPanel(),
     tour: app.tour ? app.tour.i : null,
     spot: app.spotId,
+    ...app.dose.choice(),
   });
 Object.assign(app, { shareState, applyShare: (share, opts) => applyShare(app, share, opts) });
 installShare(app);

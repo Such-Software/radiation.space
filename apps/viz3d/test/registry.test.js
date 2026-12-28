@@ -17,6 +17,7 @@ import { ORBIT_DEFS } from '../src/orbits.js';
 import { PLANETS, MOON } from '../src/astro.js';
 import { PROBES } from '../src/spacecraft.js';
 import { DEFAULT_CTX } from '../src/state/schema.js';
+import { WALLS, MOON_WALLS, DUR } from '../src/dose.js';
 import { isUnreserved } from '../../shared/url.js';
 import * as SR from '../../../model/index.js';
 
@@ -35,6 +36,8 @@ const current = () => ({
   events: { ...R.EVENT_SLUGS },
   flares: [...R.FLARES],
   panels: [...R.PANELS],
+  walls: { ...R.WALL_SLUGS },
+  durations: { ...R.DURATION_SLUGS },
 });
 
 test('every population, preset, place, orbit and event has a slug', () => {
@@ -44,6 +47,11 @@ test('every population, preset, place, orbit and event has a slug', () => {
   assert.deepEqual(Object.keys(R.BODY_SLUGS).sort(), ['sun', ...PLANETS.map((p) => p.key), MOON.key].sort());
   assert.deepEqual(Object.keys(R.PROBE_SLUGS).sort(), PROBES.map((p) => p.key).sort());
   assert.deepEqual(Object.keys(R.EVENT_SLUGS).sort(), Object.keys(SR.EVENTS).sort());
+  assert.deepEqual(
+    Object.keys(R.WALL_SLUGS).sort(),
+    [...new Set([...WALLS, ...MOON_WALLS].map(String))].sort(),
+  );
+  assert.deepEqual(Object.keys(R.DURATION_SLUGS).sort(), [...DUR.map(([, d]) => String(d)), 'event'].sort());
 });
 
 test('flare classes and display flags are the ones the interface offers', () => {
@@ -90,7 +98,12 @@ test('slugs are link-safe and unambiguous', () => {
   assert.equal(new Set(places).size, places.length, 'a focus slug names one place');
   for (const s of places) assert.match(s, /^[a-z][a-z0-9]*$/);
   for (const s of Object.values(R.EVENT_SLUGS)) assert.match(s, /^\d{4}[a-z]{3}\d{2}$/);
-  for (const s of [...R.FLARES, ...R.PANELS])
+  for (const s of [
+    ...R.FLARES,
+    ...R.PANELS,
+    ...Object.values(R.WALL_SLUGS),
+    ...Object.values(R.DURATION_SLUGS),
+  ])
     assert.ok(isUnreserved(s) && !s.includes('_') && !s.includes('.'));
 });
 

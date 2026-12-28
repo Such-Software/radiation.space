@@ -12,6 +12,7 @@
  *   layers, ctx                 populations on ({ rowId: [band, ...] }) and display flags
  *   phi, solar, Dp, Bz, userCond conditions; Dp and Bz count only when set by hand (userCond)
  *   event                       the running simulated event { key, flare, west, tau }, else null
+ *   wall, dur                   the dose panel's wall and duration, when the visitor chose them
  *   panel, tour, spot           the open panel, the tour stop (0-based), the open population card
  */
 import { EVERYTHING, ROWS, TOUR } from '../layers.js';
@@ -26,6 +27,8 @@ import {
   ORBIT_SLUGS,
   BODY_SLUGS,
   PROBE_SLUGS,
+  WALL_SLUGS,
+  DURATION_SLUGS,
 } from './registry.js';
 
 /** The display flags on by default. */
@@ -63,6 +66,8 @@ export const SHARE_KEYS = Object.freeze([
   'userCond',
   'event',
   'pin',
+  'wall',
+  'dur',
   'panel',
   'tour',
   'spot',
@@ -140,6 +145,8 @@ export function defaultShare(now) {
     userCond: false,
     event: null,
     pin: null,
+    wall: null,
+    dur: null,
     panel: null,
     tour: null,
     spot: null,
@@ -253,6 +260,8 @@ export function normalize(s, now) {
       tau: Math.round(s.event.tau) + 0,
     };
   if (s.pin) out.pin = qPin(s.pin);
+  if (s.wall != null && Object.hasOwn(WALL_SLUGS, s.wall)) out.wall = String(s.wall);
+  if (s.dur != null && Object.hasOwn(DURATION_SLUGS, s.dur)) out.dur = String(s.dur);
   if (PANELS.includes(s.panel)) out.panel = s.panel;
   if (Object.hasOwn(ROW_SLUGS, s.spot) && ROW_BY_ID[s.spot]) out.spot = s.spot;
   return out;

@@ -42,6 +42,9 @@ checklist. Wiki pages carry the same facts in their front matter.
 
 ## Sending a change
 
+- Open an issue or a pull request at [Such-Software/radiation.space](https://github.com/Such-Software/radiation.space).
+  It mirrors the repository we publish the site from: we apply an accepted change there, and it
+  reaches GitHub with the next update.
 - Keep a change to one purpose.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/):
   `fix(model): ...`, `feat(viz3d): ...`, `docs: ...`.

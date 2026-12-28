@@ -237,6 +237,24 @@ export function installRenderer(app) {
     if (bottom - top < H * 0.2 || right < W * 0.3) return { cx: W / 2, cy: H / 2 };
     return { cx: right / 2, cy: (top + bottom) / 2 };
   }
+  /**
+   * The center of what an upright tablet's panels leave free: between the left column's open panel
+   * and the drawer, and between the top bar and the dock.
+   */
+  function clearOfPanels(W, H) {
+    const box = (id) => {
+      const el = $(id);
+      return el && !el.hidden && el.getClientRects().length ? el.getBoundingClientRect() : null;
+    };
+    const { left, right } = document.body.dataset;
+    const wide = left || document.body.classList.contains('now-open');
+    const x0 = wide ? (box('leftcol')?.right ?? 0) : 0;
+    const x1 = right ? (box('drawer')?.left ?? W) : W;
+    const top = Math.max(box('toolbar')?.bottom ?? 0, wide ? 0 : (box('nowcard')?.bottom ?? 0));
+    const bottom = box('dock')?.top ?? H;
+    if (x1 - x0 < W * 0.3 || bottom - top < H * 0.2) return { cx: W / 2, cy: H / 2 };
+    return { cx: (x0 + x1) / 2, cy: (top + bottom) / 2 };
+  }
   function viewShift(dt) {
     const W = canvas.clientWidth,
       H = canvas.clientHeight;
@@ -246,13 +264,8 @@ export function installRenderer(app) {
         phoneMq.matches && (!app.storm.active || app.drawer.isOpen())
           ? uncovered(W, H)
           : { cx: W / 2, cy: H / 2 };
-      // Portrait tablets retain the desktop weather card. Leave a quarter of the
-      // viewport width on either side of a planet and keep the timeline clear.
-      if (!phoneMq.matches && H > W && app.bodies[st.focus]) {
-        const card = $('nowcard').getBoundingClientRect();
-        const room = W / 4 + 16;
-        if (card.right > cx - room) cy = Math.max(cy, Math.min(card.bottom + room, H - room - 80));
-      }
+      // An upright tablet keeps the desktop's panels, which leave too little beside the center.
+      if (!phoneMq.matches && H > W && !app.storm.active) ({ cx, cy } = clearOfPanels(W, H));
       shift.tx = W / 2 - cx;
       shift.ty = H / 2 - cy;
     }

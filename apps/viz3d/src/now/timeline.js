@@ -290,16 +290,21 @@ export function installTimeline(app) {
     if (tick % 6 === 0) drawClock(false);
     if (tick % 60 === 0) syncMode();
   }
-  // What sits above the dock (cards, captions, phone sheets) reads its top edge from --dock-top.
+  // What sits above the dock (cards, captions, phone sheets) reads its top edge from --dock-top. The
+  // scale line hangs above the dock's own box, so it counts too where it shows.
   const dockTop = () => {
     dockWidth = $('dock').clientWidth;
     drawClock(true);
-    document.body.style.setProperty(
-      '--dock-top',
-      `${Math.round(innerHeight - $('dock').getBoundingClientRect().top)}px`,
-    );
+    const tops = [$('dock'), $('scale')]
+      .filter((el) => el && el.getClientRects().length)
+      .map((el) => el.getBoundingClientRect().top);
+    if (tops.length)
+      document.body.style.setProperty('--dock-top', `${Math.round(innerHeight - Math.min(...tops))}px`);
   };
-  if (typeof ResizeObserver === 'function') new ResizeObserver(dockTop).observe($('dock'));
+  if (typeof ResizeObserver === 'function') {
+    const seen = new ResizeObserver(dockTop);
+    for (const el of [$('dock'), $('scale')]) if (el) seen.observe(el);
+  }
   addEventListener('resize', dockTop);
   dockTop();
 

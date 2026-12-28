@@ -16,6 +16,8 @@ import {
   EVENT_SLUGS,
   FLARES,
   PANELS,
+  WALL_SLUGS,
+  DURATION_SLUGS,
 } from '../src/state/registry.js';
 import { ROWS, PRESETS, TOUR, EVERYTHING } from '../src/layers.js';
 import { R_E_AU } from '../src/astro.js';
@@ -71,6 +73,8 @@ function randomShare(r) {
         ? { kind: 'near', g: [r() * 20 - 10, r() * 20 - 10, r() * 6 - 3] }
         : { kind: 'helio', p: [r() * 60 - 30, r() * 60 - 30, r() * 2 - 1] },
     ),
+    wall: maybe(0.3, () => pick(Object.keys(WALL_SLUGS))),
+    dur: maybe(0.3, () => pick(Object.keys(DURATION_SLUGS))),
     panel: maybe(0.4, () => pick(PANELS)),
     tour: maybe(0.05, () => Math.floor(r() * TOUR.length)),
     spot: maybe(0.2, () => pick(Object.keys(ROW_SLUGS))),
@@ -221,6 +225,16 @@ test('place, camera, orbit, conditions, event, pin, panel and card', () => {
     'sats',
     'spiral',
   ]);
+});
+
+test('a Moon link keeps the shelter and the time span', () => {
+  const q = encodeV2(share({ focus: 'moon', panel: 'dose', wall: 'soil100', dur: '365.25' }));
+  assert.equal(q, 'v=2&f=moon&w=soil100&h=1y&u=dose');
+  const s = dec(q).share;
+  assert.deepEqual([s.focus, s.wall, s.dur, s.panel], ['moon', 'soil100', '365.25', 'dose']);
+  // a link without them, or with a damaged one, opens on the panel's defaults
+  for (const old of ['v=2&f=moon&u=dose', 'v=2&f=moon&w=soil1&h=2y&u=dose', 'v=2&w=constructor&h=toString'])
+    assert.deepEqual([dec(old).share.wall, dec(old).share.dur], [null, null], old);
 });
 
 test('the tour is the whole view', () => {

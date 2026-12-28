@@ -66,5 +66,24 @@
     "sep1972_aug04": "1972aug04"
   },
   "flares": ["M1", "X1", "X5", "X10", "X17", "X28"],
-  "panels": ["now", "dose", "spectra", "layers", "time", "help", "places"]
+  "panels": ["now", "dose", "spectra", "layers", "time", "help", "places"],
+  "walls": {
+    "1": "al1",
+    "3": "al3",
+    "10": "al10",
+    "30": "al30",
+    "iss": "iss",
+    "soil50": "soil50",
+    "soil100": "soil100",
+    "soil200": "soil200"
+  },
+  "durations": {
+    "1": "1d",
+    "30": "30d",
+    "5479": "15y",
+    "0.041666666666666664": "1h",
+    "182.6": "6mo",
+    "365.25": "1y",
+    "event": "event"
+  }
 }

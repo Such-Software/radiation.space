@@ -3,13 +3,13 @@ title: License, credits and privacy
 nav: License and credits
 summary: License, third-party software and data, data collection, and disclaimer.
 status: draft
-updated: 2026-12-26
+updated: 2026-12-28
 ---
 
 ## License
 
-Source code, models and precomputed tables are released under the MIT License by Such Software
-LLC.
+[Source code](https://github.com/Such-Software/radiation.space), models and precomputed tables are
+released under the MIT License by Such Software LLC.
 
 ## Corrections
 

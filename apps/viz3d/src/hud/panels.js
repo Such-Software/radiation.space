@@ -121,6 +121,7 @@ export function installPanels(app) {
     dose.defaultWall(placeWall(probe));
     dose.update(out, where, flags, { ...evi, place: probe.loc === 'earth' ? probe.orbit : null });
   };
+  dose.onChoice = () => app.store.touch('dose');
   dose.needsSummary = () => !!app.sampling?.modeled;
   dose.onSummary = (total, context) => app.sampling?.dose(total, context);
   dose.onStartEvent = () => app.simulateEvent();

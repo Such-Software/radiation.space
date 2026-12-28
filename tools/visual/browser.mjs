@@ -123,12 +123,12 @@ export function findChrome(env = process.env) {
   return candidates.find((p) => p && fs.existsSync(p)) || null;
 }
 
-/** playwright-core's `chromium`, or null. */
-export async function loadPlaywright(env = process.env) {
+/** playwright-core's `chromium` (or another of its engines, by name), or null. */
+export async function loadPlaywright(env = process.env, engine = 'chromium') {
   try {
     if (env.PLAYWRIGHT_CORE)
-      return (await import(pathToFileURL(path.join(env.PLAYWRIGHT_CORE, 'index.mjs')).href)).chromium;
-    return (await import('playwright-core')).chromium;
+      return (await import(pathToFileURL(path.join(env.PLAYWRIGHT_CORE, 'index.mjs')).href))[engine];
+    return (await import('playwright-core'))[engine];
   } catch {
     return null;
   }

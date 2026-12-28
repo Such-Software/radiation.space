@@ -1,6 +1,6 @@
 # State and links
 
-> Status: draft · Updated 2026-11-22 · Applies to: apps/viz3d/src/state, apps/viz3d/src/boot.js, apps/shared/url.js, apps/shared/share.js
+> Status: draft · Updated 2026-12-28 · Applies to: apps/viz3d/src/state, apps/viz3d/src/boot.js, apps/shared/url.js, apps/shared/share.js
 
 How the 3D explorer turns what is on screen into an address and back: the share state, the v2
 link format, the address bar following the view, and the links written before v2.
@@ -11,7 +11,7 @@ The explorer's state (`st`) holds everything the scene needs. A link carries par
 share state (`state/schema.js`): the clock (live, or a moment with a rate and whether it plays),
 where the camera looks and from where, the probe's orbit or pinned point, the populations and
 display flags, conditions set by hand, a running simulated event and how long ago it started,
-the open panel, a tour stop, and an open population card.
+the wall and duration chosen in the dose panel, the open panel, a tour stop, and an open population card.
 
 It never carries what describes the visitor's screen rather than the view: hover, highlights,
 the glow switch, magnification, local flags. Live and measured conditions are never written:
@@ -27,23 +27,25 @@ only. Values use the characters a chat app keeps in a link (`A-Z a-z 0-9 - . _ ~
 percent-encoding; a link never ends in `.`, `_` or `~`. Defaults are left out, so the live view at
 Earth is the bare address.
 
-| Key    | Meaning                                                                  | Example                    |
-| ------ | ------------------------------------------------------------------------ | -------------------------- |
-| `v`    | codec version, present with any other key                                | `v=2`                      |
-| `t`    | the moment, UTC                                                          | `t=20241010T1815Z`         |
-| `r`    | clock rate in seconds per second; it plays                               | `r=3600`                   |
-| `p`    | paused                                                                   | `p=1`                      |
-| `f`    | focus: a body, a probe, an orbit, or free                                | `f=voyager1`, `f=iss`      |
-| `c`    | camera: distance (`re`, `au`), azimuth, elevation                        | `c=30re_215_22`            |
-| `o`    | the probe's orbit, when not following                                    | `o=geo`                    |
-| `l`    | populations: a preset, then changes                                      | `l=belts.sep01.~te`        |
-| `d`    | display flags added (`field`) or removed (`~stars`)                      | `d=field.~stars`           |
-| `k`    | conditions set by hand                                                   | `k=phi550_smax_dp4.5_bz-8` |
-| `e`    | simulated event, flare, site, seconds since onset                        | `e=2003oct28_X17_W60_7200` |
-| `pin`  | pinned point, Earth-fixed (Earth radii) or heliocentric (AU)             | `pin=g_1.8_0.2_-0.4`       |
-| `u`    | open panel: `dose`, `help`, `layers`, `now`, `places`, `spectra`, `time` | `u=dose`                   |
-| `tour` | tour stop, from 1                                                        | `tour=5`                   |
-| `s`    | open population card                                                     | `s=gcrp`                   |
+| Key    | Meaning                                                                                | Example                    |
+| ------ | -------------------------------------------------------------------------------------- | -------------------------- |
+| `v`    | codec version, present with any other key                                              | `v=2`                      |
+| `t`    | the moment, UTC                                                                        | `t=20241010T1815Z`         |
+| `r`    | clock rate in seconds per second; it plays                                             | `r=3600`                   |
+| `p`    | paused                                                                                 | `p=1`                      |
+| `f`    | focus: a body, a probe, an orbit, or free                                              | `f=voyager1`, `f=iss`      |
+| `c`    | camera: distance (`re`, `au`), azimuth, elevation                                      | `c=30re_215_22`            |
+| `o`    | the probe's orbit, when not following                                                  | `o=geo`                    |
+| `l`    | populations: a preset, then changes                                                    | `l=belts.sep01.~te`        |
+| `d`    | display flags added (`field`) or removed (`~stars`)                                    | `d=field.~stars`           |
+| `k`    | conditions set by hand                                                                 | `k=phi550_smax_dp4.5_bz-8` |
+| `e`    | simulated event, flare, site, seconds since onset                                      | `e=2003oct28_X17_W60_7200` |
+| `pin`  | pinned point, Earth-fixed (Earth radii) or heliocentric (AU)                           | `pin=g_1.8_0.2_-0.4`       |
+| `w`    | the dose panel's wall, when chosen: aluminum in g/cm², `iss`, or soil in cm            | `w=soil100`                |
+| `h`    | the dose panel's duration, when chosen: `1h`, `1d`, `30d`, `6mo`, `1y`, `15y`, `event` | `h=1y`                     |
+| `u`    | open panel: `dose`, `help`, `layers`, `now`, `places`, `spectra`, `time`               | `u=dose`                   |
+| `tour` | tour stop, from 1                                                                      | `tour=5`                   |
+| `s`    | open population card                                                                   | `s=gcrp`                   |
 
 **Live.** A link is live when it has none of `t`, `r`, `p`, `e` and `tour`: the rule the explorer
 always had, with the v2 names. A moment link (`t`) opens paused; with `r` it plays at that rate,

@@ -2,7 +2,7 @@
  * The result: the headline against the career limit, band, stars and score, the dose chart, the
  * what-ifs (all lookups), the facts of the flight, the Curiosity check, and sharing.
  */
-import { DATA, TRANSIT_NAMES } from '../data.js';
+import { DATA, TRANSIT_NAMES, phiLatestText } from '../data.js';
 import { planMission, estimate, wallMassT } from '../sim/plan.js';
 import { band, stars, starMask, score, shareWords, fmt2 } from '../sim/score.js';
 import { show } from '../show.js';
@@ -167,7 +167,7 @@ export function renderResult(res, { root }) {
     ],
     [
       'The Sun',
-      `${p.phase}, φ ${show(Math.round(p.phiMean), 'MV', '[ref:usoskin_2017]')}${p.mode === 'n' ? ', held at its newest month' : ''}`,
+      `${p.phase}, φ ${show(Math.round(p.phiMean), 'MV', '[ref:usoskin_2017]')}${p.mode === 'n' ? `, held at the newest published month (${phiLatestText()})` : ''}`,
     ],
     [
       'Storms met',

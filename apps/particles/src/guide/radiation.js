@@ -219,7 +219,7 @@ export const radiation = {
       'NASA · Gravitational lenses',
       'https://science.nasa.gov/mission/hubble/science/universe-uncovered/hubbles-gravitational-lenses/',
     ],
-    ['IAU · Astronomical unit', 'https://www.iau.org/static/resolutions/IAU2012_English.pdf#page=3'],
+    ['NASA JPL · Astronomical unit', 'https://ssd.jpl.nasa.gov/astro_par.html'],
     ['NASA · Solar storms', 'https://science.nasa.gov/sun/solar-storms-and-flares/'],
     ['NOAA · Solar X-ray bands', 'https://www.swpc.noaa.gov/products/goes-x-ray-flux'],
   ],

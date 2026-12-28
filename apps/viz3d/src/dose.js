@@ -82,7 +82,8 @@ const CHIP_REF = [
 ]);
 
 const METHODS = `<b>How the dose is computed</b><br>Free-space spectra at the probe location, folded through Geant4 11.4 (QBBC) responses of isotropically irradiated spherical aluminum shells from 0.3 to 100 g/cm², interpolated in log thickness. A habitat such as the ISS interior is a distribution of depths over directions, folded sector by sector. On the Moon the ground hides half the sky; what it sends up, and the field under soil, come from Geant4 on flat ground.<br><b>People:</b> dose equivalent with the ICRP 60 Q(L), at ${BODY} g/cm² depth (blood-forming organs), behind the suit or the wall. Charged particles by stopping power in water; neutrons and photons by the Geant4 mean dose in a 15 cm water sphere.<br><b>Chips:</b> absorbed dose in silicon at the shell center = water dose × S<sub>Si</sub>/S<sub>water</sub> (0.80 for ions, 0.84 for e±, 0.90 for γ, ~0.05 for neutrons).<br>Trapped protons in LEO and SEP peaks are the least certain parts.`;
-const DUR = [
+/** Exposure durations: [label, days]. */
+export const DUR = [
   ['1 h', 1 / 24],
   ['1 day', 1],
   ['30 days', 30],
@@ -189,6 +190,9 @@ export class DosePanel {
       <div class="dnote" id="d-note"></div>`;
     el.querySelector('#d-dur').onchange = (e) => {
       this.dur = e.target.value === 'event' ? 'event' : +e.target.value;
+      this.userDur = true;
+      this.linkDur = null;
+      this.onChoice?.();
       this.render();
     };
     el.querySelector('#d-ctx').onclick = (e) => {
@@ -201,10 +205,37 @@ export class DosePanel {
     el.querySelector('#d-wall').onchange = (e) => {
       this.wall = HABITATS[e.target.value] ? e.target.value : +e.target.value;
       this.userWall = true;
+      this.linkWall = null;
+      this.onChoice?.();
       this.recompute();
     };
     el.addEventListener('pointermove', (e) => this.hover(e));
     el.addEventListener('pointerleave', () => hideTip());
+  }
+  /** The wall and duration a link carries: those the visitor or a link chose, else null. */
+  choice() {
+    return {
+      wall: this.linkWall ?? (this.userWall ? String(this.wall) : null),
+      dur: this.linkDur ?? (this.userDur ? String(this.dur) : null),
+    };
+  }
+  /**
+   * Take a link's wall and duration (null: the defaults). They wait for the first place that offers
+   * them, since the place and the event a link names arrive with the probe's next result.
+   */
+  choose({ wall = null, dur = null }) {
+    this.linkWall = wall;
+    this.linkDur = dur;
+    this.userWall = this.userDur = false;
+    if (wall === null && this.defWall != null) {
+      this.wall = this.defWall;
+      this.el.querySelector('#d-wall').value = String(this.wall);
+    }
+    if (dur === null) {
+      this.dur = this.evi?.on && this.evi.evRid != null ? 'event' : 1;
+      this.durOptions();
+    }
+    if (this.rid != null) this.recompute();
   }
   /** Whether the tab is on screen (hud/panels.js sets it). */
   get isOpen() {
@@ -226,6 +257,13 @@ export class DosePanel {
     if (w !== this.defWall) {
       this.defWall = w;
       this.userWall = false;
+    }
+    const linked = this.walls.find((x) => String(x) === this.linkWall);
+    if (linked !== undefined) {
+      this.linkWall = null;
+      this.userWall = true;
+      this.wall = linked;
+      this.el.querySelector('#d-wall').value = String(linked);
     }
     if (!this.userWall && w !== this.wall) {
       this.wall = w;
@@ -250,6 +288,13 @@ export class DosePanel {
     if (!!was !== !!this.evi.on) {
       if (this.evi.on && this.evi.evRid != null) this.dur = 'event';
       else if (this.dur === 'event') this.dur = 1;
+      this.userDur = false;
+      this.durOptions();
+    }
+    if (this.linkDur != null && (this.linkDur !== 'event' || this.evi.evRid != null)) {
+      this.dur = this.linkDur === 'event' ? 'event' : +this.linkDur;
+      this.linkDur = null;
+      this.userDur = true;
       this.durOptions();
     }
     if (this.isOpen || this.needsSummary?.()) this.recompute();

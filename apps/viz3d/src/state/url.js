@@ -75,7 +75,7 @@ export function decode(searchParams, now = Date.now()) {
  * @param {object} st  the explorer state
  * @param {{ cam?: object, panel?: string|null, tour?: number|null, spot?: string|null }} view
  *   what lives outside the state: the camera's settled position around the focus, the open panel,
- *   the tour stop and the open population card
+ *   the tour stop, the open population card, and the dose panel's wall and duration when chosen
  */
 export function toShareState(st, view = {}) {
   return {
@@ -99,6 +99,8 @@ export function toShareState(st, view = {}) {
       ? { key: st.event.key, flare: st.event.flare, west: st.event.west, tau: (st.ms - st.event.t0) / 1000 }
       : null,
     pin: st.pin,
+    wall: view.wall ?? null,
+    dur: view.dur ?? null,
     panel: view.panel ?? null,
     tour: view.tour ?? null,
     spot: view.spot ?? null,

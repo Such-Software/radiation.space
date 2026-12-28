@@ -350,6 +350,19 @@ body.hide-panels #nowcard {
   font-weight: 500;
   color: var(--ink);
 }
+.nc-drow.storm .nc-dv {
+  text-align: right;
+}
+.nc-drow.storm b {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--warn);
+}
+.nc-times {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ink2);
+}
 .nc-na {
   margin: 3px 0 1px;
   font-size: 12.5px;
@@ -773,7 +786,9 @@ body.hide-panels #nowcard {
 /* ---------------------------------------------------------------- short desktop windows */
 /* Under 640 px of height the card would leave the panel below no room: it shows as a one-line
    pill, the same bar a phone shows, and opens into Details. */
-@media (min-width: 761px) and (min-height: 501px) and (max-height: 640px) {
+/* A tablet held upright shows the same pill, or the card would lie over the planet in view. */
+@media (min-width: 761px) and (min-height: 501px) and (max-height: 640px),
+  (min-width: 761px) and (max-width: 1100px) and (min-height: 501px) and (orientation: portrait) {
   .now:not(.open) .nc-sheet {
     display: none;
   }
@@ -783,6 +798,7 @@ body.hide-panels #nowcard {
   .now .nc-bar {
     align-items: center;
     gap: 10px;
+    min-height: 56px;
     width: 100%;
     padding: 8px 12px;
     border: 0;
@@ -825,6 +841,23 @@ body.hide-panels #nowcard {
   .nc-bar-go {
     color: var(--muted);
     font-size: 18px;
+  }
+}
+
+/* Opened from the pill, an upright tablet's card holds what the pill left out, then Details. */
+@media (min-width: 761px) and (max-width: 1100px) and (min-height: 501px) and (orientation: portrait) {
+  .now.open .nc-main {
+    position: static;
+  }
+  .now.open .nc-chips {
+    display: flex;
+    margin-top: 8px;
+  }
+  .now.open .nc-rows {
+    display: grid;
+  }
+  .now.open .nc-dose {
+    display: block;
   }
 }
 

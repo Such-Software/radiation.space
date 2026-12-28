@@ -13,7 +13,7 @@ SITE_OUT ?= dist
 PYTHON ?= python3
 export SITE_OUT
 
-.PHONY: check install format test audit reference site serve visual engine-check validate fixture clean
+.PHONY: check install format test audit reference site serve mirror visual engine-check validate fixture clean
 
 check: ## the gate: formatting, tests, audits, build, checks on the built site
 	npx prettier --check .
@@ -49,6 +49,9 @@ site: ## build the static site
 
 serve: ## serve the built site on this machine only
 	node tools/serve.mjs
+
+mirror: ## publish main to the public GitHub mirror, after pushing it to our own remote
+	node tools/mirror.mjs
 
 visual: ## render the views from BASE (default main) and the working tree, and compare them
 	node tools/visual/run.mjs --base $(or $(BASE),main)

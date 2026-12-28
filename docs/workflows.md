@@ -1,6 +1,6 @@
 # Workflows
 
-> Status: stable · Updated 2026-12-27 · Applies to: the whole repository
+> Status: stable · Updated 2026-12-28 · Applies to: the whole repository
 
 The common tasks, step by step. Commands run from the repository root.
 
@@ -341,6 +341,20 @@ from the owners of the data, so change it there:
   `node tools/data-manifest.mjs --write`.
 
 Check the look with `node tools/visual/pages.mjs`, or pass a revision to check the live site.
+
+## Update the public mirror
+
+After a push to our own remote, publish `main` to
+[GitHub](https://github.com/Such-Software/radiation.space):
+
+```
+make mirror
+node tools/mirror.mjs --check     # says whether the mirror is up to date
+```
+
+The mirror has the same files, messages and dates. Its commit hashes differ from ours, because each
+author's address becomes a GitHub no-reply address. A push never rewrites what the mirror holds.
+Apply an accepted pull request here, then publish; never merge it on GitHub.
 
 ## Cut a release
 

@@ -14,6 +14,8 @@
  *   k     conditions set by hand: phi<MV>, smin/smax, dp<nPa>, bz<nT>, '_'-separated
  *   e     simulated event: <event>_<flare>_<W|E><deg>_<seconds since onset>
  *   pin   pinned point: g_<x>_<y>_<z> (Earth radii, Earth-fixed) or h_<x>_<y>_<z> (AU)
+ *   w     the dose panel's wall, when chosen: al<g/cm²>, iss or soil<cm>
+ *   h     the dose panel's duration, when chosen: 1h, 1d, 30d, 6mo, 1y, 15y or event
  *   u     open panel
  *   tour  tour stop, 1-based
  *   s     open population card
@@ -36,6 +38,8 @@ import {
   EVENT_SLUGS,
   FLARES,
   PANELS,
+  WALL_SLUGS,
+  DURATION_SLUGS,
   bySlug,
 } from './registry.js';
 import {
@@ -71,6 +75,8 @@ export const V2_KEYS = Object.freeze([
   'k',
   'e',
   'pin',
+  'w',
+  'h',
   'u',
   'tour',
   's',
@@ -83,6 +89,8 @@ const PRESET_BY_SLUG = bySlug(PRESET_SLUGS);
 const ORBIT_BY_SLUG = bySlug(ORBIT_SLUGS);
 const PLACE_BY_SLUG = bySlug(BODY_SLUGS, PROBE_SLUGS);
 const EVENT_BY_SLUG = bySlug(EVENT_SLUGS);
+const WALL_BY_SLUG = bySlug(WALL_SLUGS);
+const DURATION_BY_SLUG = bySlug(DURATION_SLUGS);
 const PLACE_SLUG = { ...BODY_SLUGS, ...PROBE_SLUGS };
 
 /** Base layer sets the `l` key can start from: none named (the default), each preset, nothing. */
@@ -305,6 +313,8 @@ export function encodeV2(share) {
   pairs.push(['l', writeLayers(s.layers)], ['d', writeCtx(s.ctx)], ['k', writeConditions(s)]);
   if (s.event) pairs.push(['e', writeEvent(s.event)]);
   if (s.pin) pairs.push(['pin', writePin(s.pin)]);
+  if (s.wall) pairs.push(['w', WALL_SLUGS[s.wall]]);
+  if (s.dur) pairs.push(['h', DURATION_SLUGS[s.dur]]);
   if (s.panel) pairs.push(['u', s.panel]);
   if (s.spot) pairs.push(['s', ROW_SLUGS[s.spot]]);
   const body = writeQuery(pairs);
@@ -366,6 +376,8 @@ export function decodeV2(params, now) {
   if (!s.userCond) Object.assign(s, { Dp: DEFAULT_DP, Bz: DEFAULT_BZ });
   s.event = event;
   if (g('pin')) s.pin = parsePin(g('pin'));
+  if (WALL_BY_SLUG[g('w')]) s.wall = WALL_BY_SLUG[g('w')];
+  if (DURATION_BY_SLUG[g('h')]) s.dur = DURATION_BY_SLUG[g('h')];
   if (PANELS.includes(g('u'))) s.panel = g('u');
   if (ROW_BY_SLUG[g('s')]) s.spot = ROW_BY_SLUG[g('s')];
   return { share: s, named };

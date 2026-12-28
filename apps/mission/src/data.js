@@ -127,6 +127,15 @@ export function phiAt(ms) {
 }
 /** The newest month of the series in the table: { month: 'YYYY-MM', phi }. */
 export const phiLatest = () => ({ month: M.phi.last, phi: M.phi.mv[M.phi.mv.length - 1] });
+/** That month in words: 'Dec 2025'. The source publishes with a delay, so a page names the month. */
+export function phiLatestText() {
+  const [y, m] = M.phi.last.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, 15)).toLocaleString('en-US', {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
 /** Monthly series for a sparkline: [{ ms, phi }]. */
 export function phiSeries() {
   return M.phi.mv.map((phi, k) => ({

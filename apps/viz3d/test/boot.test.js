@@ -34,7 +34,7 @@ function fakeApp(st) {
     probe,
     calls,
     $: () => el,
-    dose: { isOpen: false, open() {}, close() {} },
+    dose: { isOpen: false, open() {}, close() {}, choose() {} },
     drawer: { isOpen: () => false, open() {}, close() {} },
     tour: null,
     spotId: null,

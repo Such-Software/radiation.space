@@ -1,6 +1,6 @@
 # Architecture overview
 
-> Status: stable · Updated 2026-11-22 · Applies to: the whole repository
+> Status: stable · Updated 2026-12-28 · Applies to: the whole repository
 
 How the pieces fit, and why they are shaped this way.
 
@@ -222,9 +222,12 @@ The card (`src/now/card.js`; its words and rules are pure functions in `model.js
 - the model's dose, labeled "Dose, model", in mSv/day for the ISS crew and for deep space, from
   the server's derived product (`summary.derived`; [Live data](live-data.md), "Dose now"). The
   page never computes this number. Missing or past its `valid_until`, the line reads "Dose model
-  unavailable". During a solar radiation storm it adds the storm's own dose rate where the model
-  has the event, or "Does not include this storm's protons yet." where it does not. µSv/h appears
-  in that storm line only.
+  unavailable". During a solar radiation storm, a place whose rate the storm raises to 1.5 times
+  the quiet one or more leads with the two together and says how many times the quiet rate that is
+  ("97 mSv/day, about 100× quiet"; `doseLine`), and a line under the rows gives the dose since the
+  event began. A weaker storm keeps the likely ranges and adds its own rate in µSv/h, the only
+  place that unit appears. Where the model does not have the event, the line reads "Does not
+  include this storm's protons yet.".
 
 The whole card body opens Details (`details.js`): NOAA's scales and forecast; the measured last
 24 hours with five charts (chart.md T8: protons with the S lines on the ≥10 MeV series, X-rays
@@ -248,7 +251,7 @@ missing one. The sparklines are the 24 hours up to that time, built by the inges
 `spark.mjs` from the series. The dose line is the one the server computed for that moment, read
 from its dose history (`live/derived/YYYY/YYYY-MM-DD.ndjson`, live-data.md) by
 `apps/viz3d/src/live/dosehistory.js`, with the likely range from the same factors; during an event
-it reads "Storm protons then", and where the server has no row it says so. While S is 1 or more, one line says "Measured values. The 3D view does not draw measured solar
+the storm leads the same way, and where the server has no row it says so. While S is 1 or more, one line says "Measured values. The 3D view does not draw measured solar
 protons." The source line reads "Recorded by this site", or "NOAA archival data" for the
 historical library. Modeled: the card collapses to "No measurements for this time", why (before
 the record, a gap of every feed, the future) and Go live. Details follows: the scales and
@@ -259,7 +262,7 @@ those of the server's dose now. A measured event is used in 'rate' mode when no 
 on, and the drawer says so.
 
 On a desktop the card is the top of the left column and Details expands it in place; under
-640 px of height it shows as a one-line pill. On a phone it is a two-line header (in a storm, the
+640 px of height, and on a tablet held upright, it shows as a one-line pill. On a phone it is a two-line header (in a storm, the
 short headline: "S1 radiation storm · 41 pfu"), and the card with its Details opens as one sheet
 under it. A scale change makes one polite announcement and its chip glows for two seconds; a
 changed value fades in over 150 ms. The offline copy says that live data are not part of it.

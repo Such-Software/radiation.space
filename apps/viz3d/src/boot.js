@@ -196,6 +196,8 @@ export function applyShare(app, share, { instant = false, place = true } = {}) {
     st.pin = share.pin;
     app.probe.setPin(share.pin);
   } else if (st.pin) app.clearPin();
+  // The dose panel's wall and duration, before the place's result asks for its defaults.
+  app.dose.choose(share);
   // Panels: the Dose and spectra drawer on its tab, Layers or Places, the Now card's
   // Details, the help, the time panel.
   if (share.panel === 'dose' || share.panel === 'spectra') {

@@ -401,13 +401,40 @@ export function countedText(s) {
   return late ? ` since ${utcDay(from)} (the event began ${utcDay(s.since)})` : ` since ${utcDay(from)}`;
 }
 
+/** A storm leads a place's dose line once it raises the rate this many times above the quiet one. */
+export const STORM_LEADS = 1.5;
+
+/**
+ * What the dose line prints for a place, in mSv/day. Quiet: the likely range. In a storm that
+ * raises the rate (STORM_LEADS): the storm's rate and the quiet one together, which add up
+ * (live-data.md, "Dose now"), and how many times the quiet rate that is; the quiet range beside a
+ * storm's name would read as the storm's dose. Pure.
+ * { kind: 'storm', total, times } or { kind: 'quiet' }.
+ */
+export function doseLine(p) {
+  const perDay = p.sep && Number.isFinite(p.sep.uSv_h) ? (p.sep.uSv_h * 24) / 1000 : 0;
+  const total = p.mSv_day + perDay;
+  if (p.mSv_day > 0 && total >= STORM_LEADS * p.mSv_day)
+    return { kind: 'storm', total, times: timesText(total / p.mSv_day) };
+  return { kind: 'quiet' };
+}
+/** "about 4×", "about 100×": one significant digit, since each rate is good to a factor of a few. */
+const timesText = (x) => `about ${x < 2 ? x.toFixed(1) : +x.toPrecision(1)}×`;
+
 /**
  * The storm sentence of the dose line (µSv/h is allowed here only, D6), or null. `lead` names the
- * moment: now, or then in a replay.
+ * moment: now, or then in a replay. Where the rows already lead with the storm (`leads`), the
+ * sentence says what they add up and gives only the dose since the event began.
  */
-export function stormText(storm, lead = 'Storm protons now') {
+export function stormText(storm, lead = 'Storm protons now', leads = false) {
   if (!storm) return null;
   if (storm.kind === 'missing') return "Does not include this storm's protons yet.";
+  if (leads) {
+    const sums = storm.places.filter((p) => Number.isFinite(p.sep.event_mSv));
+    const since = sums.length ? countedText(sums[0].sep) : '';
+    const list = sums.map((p) => `${p.inline} ${dose2(p.sep.event_mSv)} mSv`).join(', ');
+    return `Storm and background at this hour's rate.${list ? ` From the storm${since}: ${list}.` : ''}`;
+  }
   const parts = storm.places
     .slice()
     .sort((a, b) => (a.id === 'deep' ? -1 : b.id === 'deep' ? 1 : 0))

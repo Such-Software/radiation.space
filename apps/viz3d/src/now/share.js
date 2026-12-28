@@ -67,7 +67,19 @@ export function installShare(app) {
     else s = { ...s, live: true };
     if (!place) {
       const d = defaultShare(Date.now());
-      for (const k of ['focus', 'free', 'follow', 'cam', 'orbit', 'layers', 'ctx', 'pin', 'panel'])
+      for (const k of [
+        'focus',
+        'free',
+        'follow',
+        'cam',
+        'orbit',
+        'layers',
+        'ctx',
+        'pin',
+        'wall',
+        'dur',
+        'panel',
+      ])
         s[k] = d[k];
     }
     return s;

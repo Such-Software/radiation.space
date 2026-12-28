@@ -625,10 +625,7 @@ export const light = [
         'https://openstax.org/books/university-physics-volume-3/pages/6-5-de-broglies-matter-waves',
       ],
       ['Sodium crystal spacing', 'https://www.nda.ac.jp/cc/mse/laboratories/Abe/abe_p004.html'],
-      [
-        'Sodium coordination',
-        'https://www.winter.group.shef.ac.uk/webelements/sodium/crystal_structure.html',
-      ],
+      ['Sodium coordination', 'https://winter.group.shef.ac.uk/webelements/sodium/crystal_structure.html'],
     ],
     variants: ['Tune color', 'Brighter red', 'Blue light'],
     caption: [

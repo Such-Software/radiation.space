@@ -1332,6 +1332,7 @@ dialog strong {
     font-size: 23px;
   }
   #studio #beamChoice {
+    --menu-edge: 1px;
     padding: 0 4px;
   }
 }
@@ -1476,8 +1477,9 @@ dialog strong {
     gap: 8px;
   }
   #studio #beamChoice {
-    appearance: none;
     text-align: center;
+    /* no room for the arrow beside the beam's name */
+    --menu-edge: -19px;
     padding: 0;
   }
   #labNav {
@@ -1720,8 +1722,9 @@ dialog strong {
 }
 @media (min-width: 390px) and (max-width: 435px) {
   #studio #beamChoice {
-    appearance: none;
     text-align: center;
+    /* no room for the arrow beside the beam's name */
+    --menu-edge: -19px;
     padding: 0;
   }
   #studio #toAim,

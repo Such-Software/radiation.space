@@ -109,6 +109,29 @@ export const FLARES = freeze(['M1', 'X1', 'X5', 'X10', 'X17', 'X28']);
  */
 export const PANELS = freeze(['now', 'dose', 'spectra', 'layers', 'time', 'help', 'places']);
 
+/** Walls of the dose panel (dose.js WALLS and MOON_WALLS): g/cm² of aluminum, or a habitat's id. */
+export const WALL_SLUGS = freeze({
+  1: 'al1',
+  3: 'al3',
+  10: 'al10',
+  30: 'al30',
+  iss: 'iss',
+  soil50: 'soil50',
+  soil100: 'soil100',
+  soil200: 'soil200',
+});
+
+/** Durations of the dose panel (dose.js DUR), by days, and the whole of a simulated event. */
+export const DURATION_SLUGS = freeze({
+  [1 / 24]: '1h',
+  1: '1d',
+  30: '30d',
+  182.6: '6mo',
+  365.25: '1y',
+  5479: '15y',
+  event: 'event',
+});
+
 /**
  * Reverse lookup: slug to key, for one or more tables above. The result has no prototype, because
  * it is indexed with text straight from a link: on a plain object `toString` and `constructor`
