@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { launch, serveSite } from './browser.mjs';
 const { browser } = await launch();
-const site = await serveSite('dist');
+// A revision argument checks the live site instead of dist/.
+const site = process.argv[2] ? { url: 'https://radiation.space/', close() {} } : await serveSite('dist');
 try {
   for (const [width, height] of [
     [1280, 720],

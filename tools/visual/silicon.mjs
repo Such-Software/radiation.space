@@ -34,6 +34,8 @@ try {
       if (m.type() === 'error') errors.push(m.text().slice(0, 240));
     });
     await p.goto(base + 'particles/');
+    // The bare address opens the cover; Start leads to the first lesson and its labs.
+    await p.click('#begin');
     await p.click('#labs');
     await p.click('#pages a[href="../silicon/"]');
     await p.waitForSelector('#thicknessUm');

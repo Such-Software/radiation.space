@@ -36,6 +36,8 @@ try {
     await p.goto(base);
     await p.locator('[aria-controls=moremenu]:visible').first().click();
     await p.click('#moremenu a[href="particles/"]');
+    // The bare address opens the cover; Start leads to the first lesson and its labs.
+    await p.click('#begin');
     await p.click('#labs');
     await p.click('#pages a[href="?id=gamma&mode=compton"]');
     await p.waitForSelector('#readings:not(:empty)');

@@ -16,7 +16,8 @@ const matrix = [
   [1180, 820, 2],
 ];
 const { browser } = await launch();
-const server = await serveSite('dist');
+// A revision argument checks the live site instead of dist/.
+const server = process.argv[2] ? { url: 'https://radiation.space/', close() {} } : await serveSite('dist');
 const errors = [];
 function layout() {
   const problems = [];

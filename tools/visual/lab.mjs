@@ -7,7 +7,8 @@ import { mkdirSync } from 'node:fs';
 const out = path.join(os.homedir(), 'Build/radiation.space/visual/lab');
 mkdirSync(out, { recursive: true });
 const { browser } = await launch();
-const server = await serveSite('dist');
+// A revision argument checks the live site instead of dist/.
+const server = process.argv[2] ? { url: 'https://radiation.space/', close() {} } : await serveSite('dist');
 const errors = [];
 function layout() {
   const dialog = document.querySelector('dialog[open]');
