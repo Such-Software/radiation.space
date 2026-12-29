@@ -4,8 +4,9 @@
  *   node tools/mirror.mjs            write the mirror's commits and push them
  *   node tools/mirror.mjs --check    say whether the mirror is up to date; changes nothing
  *
- * The mirror carries every commit of `main` with the same tree, message and dates. Only the e-mail
- * addresses differ: each author's becomes a GitHub no-reply address, so the hashes differ from ours.
+ * The mirror carries every commit of `main` with the same tree, message and dates. Only e-mail
+ * addresses differ: a such.software address stays, and any other becomes a GitHub no-reply address,
+ * so the hashes differ from ours.
  * The same commit always gives the same mirrored commit, so a push only ever adds to the mirror and
  * is never forced. Nothing but `main` is published: no other branch, no tag.
  */
@@ -23,7 +24,7 @@ const refuse = (why) => {
   process.exit(1);
 };
 
-/** A raw commit object with its parents mapped and its addresses replaced. */
+/** A raw commit object with its parents mapped and its addresses outside such.software replaced. */
 export function rewrite(raw, parents, email = NOREPLY) {
   const end = raw.indexOf('\n\n');
   const head = raw
@@ -36,7 +37,7 @@ export function rewrite(raw, parents, email = NOREPLY) {
         if (!to) throw new Error(`mirror: parent ${l.slice(7)} was not mirrored`);
         return `parent ${to}`;
       }
-      return l.replace(/^((?:author|committer) .*)<[^>]*>/, `$1<${email}>`);
+      return l.replace(/^((?:author|committer) .*)<(?![^>]*@such\.software>)[^>]*>/, `$1<${email}>`);
     })
     .join('\n');
   return Buffer.concat([Buffer.from(head), raw.subarray(end)]);

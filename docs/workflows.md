@@ -352,8 +352,8 @@ make mirror
 node tools/mirror.mjs --check     # says whether the mirror is up to date
 ```
 
-The mirror has the same files, messages and dates. Its commit hashes differ from ours, because each
-author's address becomes a GitHub no-reply address. A push never rewrites what the mirror holds.
+The mirror has the same files, messages and dates. Its commit hashes differ from ours, because an
+address outside such.software becomes a GitHub no-reply address. A push never rewrites what the mirror holds.
 Apply an accepted pull request here, then publish; never merge it on GitHub.
 
 ## Cut a release
