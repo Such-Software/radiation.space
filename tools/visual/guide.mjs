@@ -25,6 +25,7 @@ try {
           [1270, 1320, 2],
           [844, 390, 3],
           [1180, 820, 2],
+          [1440, 810, 1],
           [1512, 982, 2],
           [1920, 1080, 1],
         ]),
@@ -52,6 +53,7 @@ try {
       const bad = [];
       if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('overflow');
       for (const b of document.querySelectorAll('#cover :is(button, a)')) {
+        if (b.closest('.rs-site, .rs-mark')) continue; // the shared header's
         const r = b.getBoundingClientRect();
         const least = matchMedia('(pointer: coarse)').matches ? 47.9 : 43.9;
         if (r.width < least || r.height < least || b.scrollWidth > b.clientWidth + 1)
@@ -77,7 +79,7 @@ try {
         const root = document.querySelector('dialog[open]') ?? document.querySelector('#guide'),
           bad = [];
         // The brand, the site links and the menu are the shared header's, on every page.
-        const shared = '.rs-site, .rs-menu-trigger, .rs-brand';
+        const shared = '.rs-site, .rs-mark';
         const buttons = [...root.querySelectorAll('button,input,a')].filter(
           (b) => b.offsetWidth && !b.closest(shared),
         );
@@ -125,7 +127,7 @@ try {
                   b.top < a.bottom + 7.9,
               )
           )
-            bad.push('gap ' + el.id);
+            bad.push('gap ' + (el.id || el.innerText));
         });
         if (root.scrollWidth > root.clientWidth + 1) bad.push('overflow');
         // Audit the instructions separately from the searchable data rows.

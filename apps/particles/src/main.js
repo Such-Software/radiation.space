@@ -356,7 +356,7 @@ function startLab() {
     if (tab === 'particle') {
       add('p', p.description);
       add('p', p.interaction);
-      if (paths[p.id]) add('p', 'The simulated event is a separate Geant4 run.');
+      if (paths[p.id]) add('p', 'The replay is a separate Geant4 run.');
     }
     if (tab === 'method') {
       add('p', models[mode]);

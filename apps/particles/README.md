@@ -1,6 +1,6 @@
 # Particle primer
 
-> Status: stable · Updated 2026-12-26 · Applies to: particle primer and film exports
+> Status: stable · Updated 2026-12-31 · Applies to: particle primer and film exports
 
 Keep the identity of a particle separate from its interactions. The versioned
 catalog in data/catalog.json is published at /particles/catalog.json. Preserve
@@ -27,14 +27,28 @@ colors, free matter waves and photon packets in src/material.js.
 
 `src/guide/course.js` holds the teaching script. Each lesson has a question
 (`ask`) that leads the page and a line that places the idea in space (`space`),
-shown once its quiz is solved. The lesson's `body` stays the plain statement of
-the idea for the manifest and the films. Keep `ask` and `space` short: the UI
-audit allows 40 words on a lesson page.
+shown in the quiz box once its quiz is solved. The lesson's `body` stays the plain
+statement of the idea for the manifest and the films. Keep `ask` and `space` short:
+the UI audit allows 36 words in a lesson, beside the header, the quiz box and the
+row that leads on.
+
+`units` lists the symbols the lesson draws on its canvas. Details opens with them,
+because a canvas cannot explain itself. Everywhere else, `write` and `rich` in
+`src/guide/words.js` turn the units in a plain string into terms from
+`apps/shared/terms`. On a canvas, `say(words, symbols)` in `src/guide/readout.js`
+spells a quantity out on the page and keeps the symbols in a recorded film, so new
+clips cut together with old ones.
+
+## Quiz box
+
+`src/guide/quiz.js` holds the box's states: closed, open, wrong, right and solved.
+It is on the page in every lesson and mode, and `Answer` is the main action until
+the quiz is solved. After that the main action is `Next`. `Skip to` moves on
+without solving. An open quiz replaces the steps and puts an activity on hold.
 
 The same file keeps progress in `localStorage` under `rs-primer-1`: the steps
 seen, the quizzes solved and the last lesson. `#guide[data-stage]` is `explore`,
-`check` or `done`, and the styles highlight one control for each. Every control
-works at any stage. The bare address opens the cover, and any `lesson` link
+`check` or `done`. Every control works at any stage. The bare address opens the cover, and any `lesson` link
 opens that lesson. The photon lesson opens in Watch on a first visit.
 
 Light climbs in photon energy, so the ionization threshold follows ultraviolet.

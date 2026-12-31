@@ -57,7 +57,10 @@ try {
       const faults = await p.evaluate(() => {
         const root = document.querySelector('dialog[open]') ?? document.querySelector('#lab'),
           bad = [];
-        const nodes = [...root.querySelectorAll('button,select,input,a')].filter((el) => el.offsetWidth);
+        const nodes = [...root.querySelectorAll('button,select,input,a')].filter(
+          // The brand, the site links and the menu are the shared header's, on every page.
+          (el) => el.offsetWidth && !el.closest('.rs-site, .rs-mark'),
+        );
         for (const [i, n] of nodes.entries()) {
           const a = n.getBoundingClientRect();
           const least = matchMedia('(pointer: coarse)').matches ? 47.9 : 43.9;
@@ -76,6 +79,8 @@ try {
         }
         if (root.scrollWidth > root.clientWidth + 1) bad.push('overflow');
         let words = root.innerText;
+        const head = root.querySelector('.rs-head');
+        if (head) words = words.replace(head.innerText, '');
         for (const el of root.querySelectorAll('select'))
           if (el.offsetWidth) words = words.replace(el.innerText, el.selectedOptions[0].label);
         const count = words.trim().split(/\s+/).length;

@@ -294,6 +294,9 @@ input[type='range']::-moz-range-thumb {
 #variants:has(> :nth-child(7)) {
   grid-template-columns: repeat(4, auto);
 }
+#variants:has(> :nth-child(7)) button {
+  padding-inline: 6px;
+}
 .stepNumber {
   margin-right: 2px;
   color: var(--ink2);
@@ -674,6 +677,9 @@ a.rs-page {
 #guide[data-lesson] #parts [data-kind='electron'] strong + .kind {
   font-size: 0;
 }
+#resetModel {
+  flex: none;
+}
 #parts button:disabled {
   opacity: 1;
   cursor: default;
@@ -731,6 +737,7 @@ a.rs-page {
   border-color: var(--family);
 }
 .shellTitle {
+  row-gap: var(--s2);
   grid-column: 1 / -1;
   margin-top: var(--s3);
   font-size: var(--fs-body);
@@ -1029,6 +1036,8 @@ a.rs-page {
 }
 .branch {
   justify-content: space-between;
+  white-space: normal;
+  text-align: left;
 }
 #pages > .branch {
   justify-self: stretch;
@@ -1185,12 +1194,13 @@ button[aria-pressed='true'] small {
   margin-top: var(--s3);
 }
 .chartNav .rs-btn:not(.recenter) {
+  flex: none;
   width: 48px;
   padding: 0;
 }
 .chartNav .recenter {
-  min-width: 0;
-  padding: 0 var(--s2);
+  min-width: 48px;
+  padding: 0 4px;
 }
 .nuclides {
   position: relative;
@@ -1260,6 +1270,10 @@ button[aria-pressed='true'] small {
 @media (max-width: 420px) {
   :is(#atlas, #infoDialog) {
     padding: var(--s4);
+  }
+  /* The nuclide tiles need the width to stay large enough to tap. */
+  #atlas:has(.pickerTabs) {
+    padding: var(--s3);
   }
 }
 @media (max-height: 630px) {
@@ -1586,6 +1600,47 @@ button[aria-pressed='true'] small {
     min-height: 120px;
   }
 }
+/* The smallest phones: names keep their full text, and the space around them gives way. */
+@media (max-width: 370px) {
+  #topics {
+    padding-inline: 4px;
+  }
+  .rs-page {
+    white-space: nowrap;
+  }
+  #variants {
+    flex-wrap: wrap;
+  }
+  #variants:has(> :nth-child(7)) {
+    grid-template-columns: repeat(3, auto);
+  }
+  #modelHead {
+    gap: var(--s2);
+  }
+  #modelHead .rs-seg button {
+    padding-inline: 6px;
+  }
+  #modelHead #run {
+    min-width: 0;
+    padding-inline: var(--s2);
+  }
+  #modelHead:has(#nuclearViews:not([hidden])) #run svg {
+    display: none;
+  }
+  #parts,
+  #benchActions {
+    gap: var(--s2);
+  }
+  #parts [data-kind] {
+    padding-inline: 2px;
+  }
+  #parts [data-kind]::before {
+    margin-right: 4px;
+  }
+  #guide[data-lesson='atom'] #parts [data-kind='electron'] .kind::after {
+    display: none;
+  }
+}
 /* The bar has room for two menus; Details moves under them on a phone. */
 @media (max-width: 520px) {
   #lab .rs-bar {
@@ -1635,6 +1690,10 @@ button[aria-pressed='true'] small {
   }
   #scene {
     min-height: 260px;
+  }
+  /* The atom's caption and controls sit under the model, which still needs its height. */
+  #guide[data-lesson='atom'] #scene {
+    min-height: 356px;
   }
   .scrub,
   #parts,
