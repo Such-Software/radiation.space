@@ -32,6 +32,9 @@ export function installPopulations(app) {
   const { st } = app;
   const { camera, canvas } = app.three;
   const weather = installWeatherField(app);
+  // The tracer shader subtracts the floating origin itself, before the numbers lose precision. The
+  // world group is already shifted by it, so these clouds hang on the scene, not on the world.
+  const heliosphere = app.three.scene;
   const layers = {}; // id|band -> {obj, kind, ...}
   function bandKey(row, b) {
     return row.id + '|' + b;
@@ -53,30 +56,30 @@ export function installPopulations(app) {
         const rw = radialWeights(fn);
         obj.material.uniforms.uW.value = rw.w;
         info.flux1AU = 4 * Math.PI * fn(1.0);
-        app.world.add(obj);
+        heliosphere.add(obj);
         break;
       }
       case 'sw':
         obj = solarWind({ count: n(60000), color, seed });
-        app.world.add(obj);
+        heliosphere.add(obj);
         info.note = 'n ∝ r⁻², 400 km/s';
         break;
       case 'jov':
         obj = jovianElectrons({ count: n(24000), color, seed, speed: 0.6 + 0.6 * b });
         info.flux1AU = 4 * Math.PI * bandIntensity(0, band.lo, band.hi, st.phi, 1.0, 'jov');
-        app.world.add(obj);
+        heliosphere.add(obj);
         break;
       case 'sep':
         obj = sepEvent({ count: n(26000), color, seed, beta: band.beta });
-        app.world.add(obj);
+        heliosphere.add(obj);
         break;
       case 'flare':
         obj = flarePhotons({ count: n(20000), color, seed, duration: band.dur, size: 1.6 + 0.4 * b });
-        app.world.add(obj);
+        heliosphere.add(obj);
         break;
       case 'sn':
         obj = solarNeutrons({ count: n(20000), color, seed });
-        app.world.add(obj);
+        heliosphere.add(obj);
         break;
       case 'trapped':
         obj = app.earth.trappedLayer(row.sp, [band.lo, band.hi], st.solar, { count: n(26000), color, seed });
