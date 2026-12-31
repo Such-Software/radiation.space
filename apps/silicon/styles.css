@@ -143,6 +143,8 @@ strong {
   gap: var(--s2) var(--s4);
 }
 #next p {
+  flex-basis: 100%;
+  margin-bottom: var(--s2);
   color: var(--ink2);
   font-size: var(--fs-label);
 }
