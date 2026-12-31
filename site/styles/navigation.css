@@ -9,14 +9,14 @@ body button.rs-menu-trigger {
   padding: 0;
   border-radius: 14px;
   background: #10222e;
-  color: #83f5d3;
+  color: var(--mint);
   border: 1px solid #325064;
   cursor: pointer;
 }
 body button.rs-menu-trigger:hover,
 body button.rs-menu-trigger:focus-visible {
   background: #174138;
-  border-color: #85f4d0;
+  border-color: var(--mint);
 }
 body:has(#rs-directory[open]) {
   overflow: hidden;
@@ -33,13 +33,10 @@ body:has(#rs-directory[open]) {
   max-height: calc(100dvh - 28px);
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid #355267;
-  border-radius: 24px;
-  color: #edf6ff;
-  background:
-    radial-gradient(ellipse at 90% 0%, #193b49, transparent 56%),
-    linear-gradient(145deg, #102338, #060e18 80%);
-  box-shadow: 0 30px 110px #000b;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-card);
+  color: var(--ink);
+  background: var(--surface);
   font: 500 16px/1.3 var(--font-sans);
   text-align: left;
   pointer-events: auto;
@@ -72,15 +69,17 @@ body:has(#rs-directory[open]) {
   justify-content: space-between;
 }
 #rs-directory .rs-title {
+  padding: 0;
+  border: 0;
   font: 650 clamp(21px, 3vw, 32px)/1.14 var(--font-sans);
   margin: 0;
-  letter-spacing: -0.038em;
+  letter-spacing: normal;
   color: inherit;
 }
 #rs-directory :is(button, a) {
-  border: 1px solid #2b4256;
-  background: #0c1827dd;
-  border-radius: 14px;
+  border: 1px solid transparent;
+  background: none;
+  border-radius: var(--r-control);
   padding: 10px 14px;
   cursor: pointer;
 }
@@ -98,16 +97,28 @@ body:has(#rs-directory[open]) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
+#rs-directory .rs-group {
+  grid-column: 1 / -1;
+  margin: 12px 0 -4px 14px;
+  color: var(--ink2);
+  font: 500 14px/1.3 var(--font-sans);
+  letter-spacing: normal;
+  text-transform: none;
+}
+#rs-directory .rs-group:first-child {
+  margin-top: 0;
+}
 #rs-directory .rs-find {
   margin: 14px 0;
-  color: #c7dced;
-  background: #07121b;
+  color: var(--ink2);
+  border-color: var(--line);
+  background: var(--control);
 }
 #rs-directory .rs-lens {
   position: relative;
   width: 15px;
   height: 15px;
-  border: 2px solid #83f5d3;
+  border: 2px solid var(--mint);
   border-radius: 50%;
   flex: none;
 }
@@ -116,7 +127,7 @@ body:has(#rs-directory[open]) {
   position: absolute;
   width: 7px;
   height: 2px;
-  background: #83f5d3;
+  background: var(--mint);
   left: 85%;
   top: 100%;
   transform: rotate(45deg);
@@ -137,40 +148,38 @@ body:has(#rs-directory[open]) {
 }
 #rs-directory .rs-hint {
   display: block;
-  color: #acc4d9;
+  color: var(--ink2);
   font-size: 14px;
   font-weight: 400;
   letter-spacing: normal;
   margin-top: 3px;
 }
 #rs-directory [aria-current] {
-  background: #113432;
-  border-color: #3f8074;
+  background: var(--mint-wash);
 }
 #rs-directory [aria-current] .rs-hint,
 #rs-directory .rs-kicker {
-  color: #85f4d0;
+  color: var(--mint);
 }
 #rs-directory .rs-onward {
   margin-top: 14px;
-  background: linear-gradient(110deg, #0f3133, #0e2334);
-  border-color: #285452;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
 }
 #rs-directory .rs-kicker {
-  font: 500 14px var(--font-mono);
+  font: 500 14px var(--font-sans);
   white-space: nowrap;
 }
 #rs-directory .rs-arrow {
   margin-left: auto;
-  color: #85f4d0;
+  color: var(--mint);
   font-size: 21px;
 }
 #rs-directory :is(a, button):hover {
-  background: #173147;
-  border-color: #87eed4;
+  background: var(--control);
 }
 #rs-directory :focus-visible {
-  outline: 2px solid #ffd289;
+  outline: 2px solid var(--mint);
   outline-offset: 2px;
 }
 @media (max-width: 680px), (max-height: 580px) {
@@ -245,7 +254,7 @@ body:has(#rs-directory[open]) {
   display: block;
   margin-top: 12px;
   padding: 10px 4px 2px;
-  color: #83f5d3;
+  color: var(--mint);
   font: 600 15px var(--font-sans);
   text-align: center;
 }

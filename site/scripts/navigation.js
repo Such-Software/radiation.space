@@ -1,18 +1,19 @@
 import { nuclei } from '../../apps/collisions/src/abrasion.js';
 import { emblem } from '../../apps/particles/src/guide/tiles.js';
+import { initTerms } from '../../apps/shared/terms/terms.js';
 
 // Hosted apps share the same map. Resolve from the page so subdirectory
 // deployments work and no UI state needs to travel through a remote service.
 const root = new URL(document.currentScript.dataset.siteRoot, location.href);
 const routes = [
-  ['', '3D home', 'Earth orbit', 'Map Earth’s belts'],
-  ['particles/', 'Particle primer', 'Matter', 'Explore atoms'],
-  ['explorer/', 'Spectrum explorer', 'Spectrum explorer', 'Measure ISS flux'],
-  ['mission/', 'Fly to Mars', 'Fly to Mars', 'Plan a flight'],
-  ['collisions/', 'Cosmic ray collisions', 'Air shower', 'Trace particle showers'],
-  ['lab/', 'Collision lab', 'Collision lab', 'Collide nuclei'],
-  ['silicon/', 'Silicon lab', 'Silicon lab', 'Test a detector'],
-  ['wiki/', 'Wiki', 'Light', 'Methods and sources'],
+  ['particles/', 'Particle primer', 'Matter', '21 short lessons', 'Learn'],
+  ['wiki/', 'Wiki', 'Light', 'Methods and sources', 'Learn'],
+  ['mission/', 'Fly to Mars', 'Fly to Mars', 'Plan and fly a mission', 'Play'],
+  ['explorer/', 'Spectrum explorer', 'Spectrum explorer', 'Measure ISS flux', 'Labs'],
+  ['collisions/', 'Cosmic ray collisions', 'Air shower', 'Trace particle showers', 'Labs'],
+  ['lab/', 'Collision lab', 'Collision lab', 'Collide nuclei', 'Labs'],
+  ['silicon/', 'Silicon lab', 'Silicon lab', 'Test a detector', 'Labs'],
+  ['', '3D home', 'Earth orbit', 'Radiation around Earth, live', 'Home'],
 ];
 const next = {
   'isotopes/': ['particles/?lesson=atom', 'Build an atom, shell by shell'],
@@ -91,7 +92,9 @@ const onward = link('', 'onward');
 const updates = link('wiki/contact.html', 'updates', 'Get updates by email');
 sheet.append(header, search, grid, onward, updates);
 function populate() {
-  for (const [path, name, kind, hint] of routes) {
+  let group = '';
+  for (const [path, name, kind, hint, heading] of routes) {
+    if (heading !== group) grid.append(create('h3', 'group', (group = heading)));
     const a = link(path, 'place');
     const label = create('span', 'name', name);
     const here = path === current;
@@ -119,7 +122,7 @@ function open() {
   sheet.showModal();
   sheet.scrollTop = 0;
 }
-document.querySelectorAll('.rs-menu-trigger').forEach((button) => {
+document.querySelectorAll('.rs-menu-trigger, [data-site-menu]').forEach((button) => {
   button.addEventListener('click', open);
 });
 sheet.addEventListener('click', (e) => {
@@ -131,3 +134,6 @@ sheet.addEventListener('keydown', (e) => e.stopPropagation());
 sheet.addEventListener('click', (e) => {
   if (e.target.closest('a')) sheet.close();
 });
+
+// The wiki and the reference pages have no script of their own that starts the terms.
+initTerms();

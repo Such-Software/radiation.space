@@ -17,6 +17,7 @@
  *   {{contact}}                the public contact address, when one is configured
  *   {{figure: <path> | <caption>}}   an image from the repository, with its caption
  *   {{include: <repo path>}}   a generated Markdown file, for example the validation results
+ *   {{glossary}}               every unit and abbreviation the apps explain on tap, one anchor each
  *   {{storm-library}}          the curated storms of the historical library, with their sources,
  *                              from services/ingest/library/storms.json and requests.json
  *
@@ -56,6 +57,7 @@ export function buildWiki({
   root,
   site,
   siteMenu = '',
+  siteHeader = (html) => html,
   cssHref,
   jsHref,
   sharedHead,
@@ -144,6 +146,22 @@ export function buildWiki({
           ];
         }),
       );
+    },
+    glossary() {
+      const entries = Object.entries(
+        JSON.parse(fs.readFileSync(path.join(root, 'apps/shared/terms/glossary.json'), 'utf8')),
+      ).sort(([, a], [, b]) => a.name.localeCompare(b.name));
+      return `<dl class="glossary">${entries
+        .map(([id, g]) => {
+          const page = sources[g.page];
+          if (!page) throw new Error(`wiki: glossary entry "${id}" names missing page "${g.page}"`);
+          const symbols = [g.label, ...(g.also || [])].filter((s) => s !== g.name).join(', ');
+          return (
+            `<dt id="${id}">${escapeHtml(g.name)}${symbols ? ` <span class="sym">${escapeHtml(symbols)}</span>` : ''}</dt>` +
+            `<dd>${escapeHtml(g.say)} <a href="${g.page}.html">${escapeHtml(page.meta.title)}</a></dd>`
+          );
+        })
+        .join('')}</dl>`;
     },
     references(arg, page) {
       const ids = Object.keys(refs.refs).sort((a, b) => refs.label(a).localeCompare(refs.label(b)));
@@ -341,7 +359,7 @@ export function buildWiki({
       version: site.version,
       revision: site.revision,
     };
-    let html = template;
+    let html = siteHeader(template, '../');
     for (const [key, value] of Object.entries(values)) html = html.split(`{{${key}}}`).join(value);
     const left = html.match(/\{\{[a-z_]+\}\}/);
     if (left) throw new Error(`wiki: template placeholder ${left[0]} was not filled`);

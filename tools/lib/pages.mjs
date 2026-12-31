@@ -41,7 +41,16 @@ const listText = (xs, word = 'and') =>
   xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${word} ${xs.at(-1)}`;
 const capital = (s) => s[0].toUpperCase() + s.slice(1);
 
-export function buildPages({ root, site, siteMenu = '', cssHref, stormJs, sharedHead, emit }) {
+export function buildPages({
+  root,
+  site,
+  siteMenu = '',
+  siteHeader = (html) => html,
+  cssHref,
+  stormJs,
+  sharedHead,
+  emit,
+}) {
   const template = fs.readFileSync(path.join(root, 'site/templates/page.html'), 'utf8');
   const sitemap = [];
 
@@ -98,7 +107,7 @@ export function buildPages({ root, site, siteMenu = '', cssHref, stormJs, shared
       version: site.version,
       revision: site.revision,
     };
-    let html = template;
+    let html = siteHeader(template, '../');
     for (const [key, value] of Object.entries(values)) html = html.split(`{{${key}}}`).join(value);
     const left = html.match(/\{\{[a-zA-Z_]+\}\}/);
     if (left) throw new Error(`pages: ${rel} has the unfilled placeholder ${left[0]}`);

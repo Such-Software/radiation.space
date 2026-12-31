@@ -54,6 +54,28 @@
   --acc: #4f8fe0; /* links, focus rings */
   --acc-ink: #8fd0ff; /* live readouts, probes */
   --warn: #ffcf7a; /* caveats, pins */
+  --mint: #84f1ce; /* the one accent for controls: primary fill, selected, focus ring */
+  --mint-ink: #04201a; /* text on mint */
+  --mint-wash: #123735; /* selected or pressed fill */
+  --control: #111926; /* secondary button and menu fill */
+  --line-strong: #3a4656; /* hover border */
+  --danger: #ff8a7a;
+  /* shape and rhythm (site/styles/ui.css): 8 px inside a group, 24 between groups, 32 between regions */
+  --r-control: 10px;
+  --r-card: 14px;
+  --h-control: 44px;
+  --h-primary: 48px;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  /* four text sizes */
+  --fs-title: clamp(28px, 3.2vw, 44px);
+  --fs-head: 20px;
+  --fs-body: 16px;
+  --fs-label: 14px;
   /* type */
   --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;

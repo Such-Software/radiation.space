@@ -217,10 +217,11 @@ async function buildApp({
   imageAlt,
   first,
   engine: usesEngine = false,
+  section = '',
 }) {
   const root = outDir ? '../' : '';
   const tokens = read('site/styles/tokens.css');
-  const css = [tokens, ...shared.map(read), ...ownCss(dir)].join('\n');
+  const css = [tokens, ...[...UI_CSS, ...shared].map(read), ...ownCss(dir)].join('\n');
   const { text: js, parts } = await bundle(`${dir}/src/main.js`);
   // A first script, loaded before the main one and sharing nothing with it but globalThis.
   const firstJs = first ? (await bundle(`${dir}/${first}`)).text : null;
@@ -230,7 +231,11 @@ async function buildApp({
       `build: ${id}'s first script ${first} is ${(firstGzip / 1024).toFixed(1)} kB gzip, over its ` +
         `${FIRST_SCRIPT_GZIP / 1024} kB budget: move what the first paint does not need into the main script`,
     );
-  const template = read(`${dir}/index.html`).replaceAll('{{siteMenu}}', siteMenu);
+  const template = siteHeader(
+    read(`${dir}/index.html`).replaceAll('{{siteMenu}}', siteMenu),
+    '{{root}}',
+    section,
+  );
   const values = { root, version: site.version, revision: site.revision, title };
   const engineMeta = usesEngine
     ? `\n<meta name="radiation-space-engine" content="${root}${engine.path}">`
@@ -269,6 +274,22 @@ async function buildApp({
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 const siteMenu = read('site/templates/menu.html');
+/**
+ * The shared header (site/styles/ui.css): {{siteBrand}}, the mark that leads home, and {{siteNav}},
+ * Learn, Play and the site menu. A page writes its name and its own actions between them.
+ */
+const [, brandHtml, navHtml] = read('site/templates/header.html').split(/<!-- (?:brand|nav) -->\n/);
+const siteHeader = (html, root, section = '') =>
+  html
+    .replaceAll('{{siteBrand}}', brandHtml.trim())
+    .replaceAll(
+      '{{siteNav}}',
+      navHtml
+        .trim()
+        .replace(/ data-section="(\w+)"/g, (_, s) => (s === section ? ' aria-current="true"' : '')),
+    )
+    .replaceAll('{{root}}', root);
+const UI_CSS = ['site/styles/ui.css', 'apps/shared/terms/terms.css'];
 const navCss = emitHashed('navigation', 'css', read('site/styles/navigation.css'));
 const navJs = emitHashed('navigation', 'js', (await bundle('site/scripts/navigation.js')).text);
 
@@ -297,6 +318,7 @@ apps.push(
     image: 'og-particles.jpg',
     imageAlt: 'The particle primer: a copper atom with its electron shells',
     dir: 'apps/particles',
+    section: 'learn',
     outDir: 'particles',
     title: 'Particle primer · radiation.space',
     description:
@@ -379,6 +401,7 @@ apps.push(
   await buildApp({
     id: 'mission',
     dir: 'apps/mission',
+    section: 'play',
     outDir: 'mission',
     title: 'Fly to Mars: radiation.space',
     description:
@@ -419,13 +442,14 @@ for (const m of fontFiles) {
 const wikiCss = emitHashed(
   'wiki',
   'css',
-  `${read('site/styles/tokens.css')}\n${read('site/styles/wiki.css')}`,
+  ['site/styles/tokens.css', ...UI_CSS, 'site/styles/wiki.css'].map(read).join('\n'),
 );
 const wikiJs = emitHashed('wiki', 'js', (await bundle('site/scripts/wiki.js')).text);
 const wiki = buildWiki({
   root: ROOT,
   site,
   siteMenu,
+  siteHeader,
   cssHref: wikiCss,
   jsHref: wikiJs,
   sharedHead,
@@ -437,10 +461,19 @@ const wiki = buildWiki({
 const pagesCss = emitHashed(
   'pages',
   'css',
-  ['tokens', 'wiki', 'pages'].map((f) => read(`site/styles/${f}.css`)).join('\n'),
+  ['site/styles/tokens.css', ...UI_CSS, 'site/styles/wiki.css', 'site/styles/pages.css'].map(read).join('\n'),
 );
 const stormJs = emitHashed('storm', 'js', (await bundle('site/scripts/storm.js')).text);
-const pages = buildPages({ root: ROOT, site, siteMenu, cssHref: pagesCss, stormJs, sharedHead, emit });
+const pages = buildPages({
+  root: ROOT,
+  site,
+  siteMenu,
+  siteHeader,
+  cssHref: pagesCss,
+  stormJs,
+  sharedHead,
+  emit,
+});
 // Every hosted page, for search engines. The one-file copies under download/ are not listed.
 emit(
   'sitemap.xml',

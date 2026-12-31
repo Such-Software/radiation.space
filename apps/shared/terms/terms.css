@@ -1,0 +1,67 @@
+/* Terms (terms.js): a dotted word explains itself; one tip for the page. */
+.rs-term {
+  text-decoration: underline dotted var(--muted);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+.rs-term:hover,
+.rs-term:focus-visible,
+.rs-term[aria-expanded='true'] {
+  text-decoration-color: var(--mint);
+}
+.rs-term:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+@media (pointer: coarse) {
+  .rs-term {
+    padding-block: 13px;
+    margin-block: -13px;
+  }
+}
+#rs-tip {
+  position: fixed;
+  inset: auto;
+  z-index: 60;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 16px));
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 14px/1.4 var(--font-sans);
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  pointer-events: auto;
+}
+#rs-tip[hidden] {
+  display: none;
+}
+#rs-tip b {
+  display: block;
+  font-weight: 600;
+}
+#rs-tip a {
+  display: inline;
+  color: var(--acc-ink);
+  font: inherit;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #rs-tip:not([hidden]) {
+    animation: rs-tip-in 120ms ease-out;
+  }
+  @keyframes rs-tip-in {
+    from {
+      opacity: 0;
+    }
+  }
+}

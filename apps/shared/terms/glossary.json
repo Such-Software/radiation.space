@@ -1,0 +1,421 @@
+{
+  "ev": {
+    "label": "eV",
+    "name": "Electronvolt",
+    "say": "A tiny unit of energy. A photon of visible light carries about 2 eV.",
+    "page": "reading-the-numbers"
+  },
+  "kev": {
+    "label": "keV",
+    "name": "Kiloelectronvolt",
+    "say": "1,000 electronvolts. A typical X-ray photon energy.",
+    "page": "reading-the-numbers"
+  },
+  "mev": {
+    "label": "MeV",
+    "name": "Megaelectronvolt",
+    "say": "One million electronvolts. Typical for particles from solar storms and radioactive decay.",
+    "page": "reading-the-numbers"
+  },
+  "gev": {
+    "label": "GeV",
+    "name": "Gigaelectronvolt",
+    "say": "One billion electronvolts. Typical for a galactic cosmic ray.",
+    "page": "reading-the-numbers"
+  },
+  "mevn": {
+    "label": "MeV/n",
+    "name": "MeV per nucleon",
+    "say": "A nucleus's energy divided by its number of protons and neutrons.",
+    "page": "reading-the-numbers"
+  },
+  "gevn": {
+    "label": "GeV/n",
+    "name": "GeV per nucleon",
+    "say": "Energy for each proton or neutron in the nucleus.",
+    "page": "reading-the-numbers"
+  },
+  "pfu": {
+    "label": "pfu",
+    "name": "Proton flux unit",
+    "say": "Protons per cm² per second per steradian, above the stated energy.",
+    "page": "live-space-weather"
+  },
+  "flux": {
+    "label": "cm⁻² s⁻¹",
+    "name": "Flux",
+    "say": "Particles crossing one square centimeter each second, counted from all directions.",
+    "page": "reading-the-numbers"
+  },
+  "dflux": {
+    "label": "cm⁻² s⁻¹ MeV⁻¹",
+    "name": "Differential flux",
+    "say": "Flux per unit of energy: particles per cm² per second in each 1 MeV slice.",
+    "page": "reading-the-numbers"
+  },
+  "fluence": {
+    "label": "cm⁻²",
+    "name": "Fluence",
+    "say": "Total particles per square centimeter over a whole event.",
+    "page": "reading-the-numbers"
+  },
+  "sr": {
+    "label": "sr",
+    "name": "Steradian",
+    "say": "A unit of solid angle. The whole sky is about 12.6 sr.",
+    "page": "reading-the-numbers"
+  },
+  "sv": {
+    "label": "mSv",
+    "name": "Sievert",
+    "say": "Dose weighted for harm to people. A chest X-ray is about 0.02 mSv.",
+    "page": "dose",
+    "also": ["Sv", "µSv", "nSv"]
+  },
+  "gy": {
+    "label": "mGy",
+    "name": "Gray",
+    "say": "Energy absorbed per kilogram. 1 Gy is one joule per kilogram.",
+    "page": "dose",
+    "also": ["Gy", "µGy"]
+  },
+  "rad": {
+    "label": "rad(Si)",
+    "name": "Dose in silicon",
+    "say": "Absorbed dose in silicon, used for electronics. 100 rad is 1 gray.",
+    "page": "dose",
+    "also": ["mrad(Si)", "krad(Si)", "krad"]
+  },
+  "doseeq": {
+    "label": "dose equivalent",
+    "name": "Dose equivalent",
+    "say": "Absorbed dose weighted by how damaging each kind of particle is. In sieverts.",
+    "page": "dose"
+  },
+  "gcm2": {
+    "label": "g/cm²",
+    "name": "Grams per square centimeter",
+    "say": "Shield thickness as mass per area. 1 g/cm² of aluminum is 3.7 mm.",
+    "page": "shielding"
+  },
+  "kp": {
+    "label": "Kp",
+    "name": "Kp index",
+    "say": "Index of geomagnetic activity worldwide, from 0 (calm) to 9 (extreme storm).",
+    "page": "reading-the-numbers"
+  },
+  "bz": {
+    "label": "Bz",
+    "name": "Solar wind field, Bz",
+    "say": "North-south part of the solar wind's magnetic field. Negative values feed geomagnetic storms.",
+    "page": "live-space-weather"
+  },
+  "nt": {
+    "label": "nT",
+    "name": "Nanotesla",
+    "say": "A unit of magnetic field. Earth's field at the ground is about 50,000 nT.",
+    "page": "live-space-weather"
+  },
+  "rscale": {
+    "label": "R0",
+    "name": "Radio blackouts, R0 to R5",
+    "say": "NOAA radio blackout scale, set by solar X-ray flares. R1 minor, R5 extreme.",
+    "page": "live-space-weather",
+    "also": ["R1", "R2", "R3", "R4", "R5"]
+  },
+  "sscale": {
+    "label": "S0",
+    "name": "Radiation storms, S0 to S5",
+    "say": "NOAA solar radiation storm scale, set by proton flux. S1 minor, S5 extreme.",
+    "page": "live-space-weather",
+    "also": ["S1", "S2", "S3", "S4", "S5"]
+  },
+  "gscale": {
+    "label": "G0",
+    "name": "Geomagnetic storms, G0 to G5",
+    "say": "NOAA geomagnetic storm scale, set by Kp. G1 minor, G5 extreme.",
+    "page": "live-space-weather",
+    "also": ["G1", "G2", "G3", "G4", "G5"]
+  },
+  "xclass": {
+    "label": "X-ray class",
+    "name": "X-ray class",
+    "say": "Solar X-ray brightness class. Each letter is ten times brighter than the one before.",
+    "page": "solar-flares"
+  },
+  "noaa": {
+    "label": "NOAA",
+    "name": "NOAA",
+    "say": "The US Space Weather Prediction Center, which publishes these measurements.",
+    "page": "live-space-weather",
+    "also": ["SWPC"]
+  },
+  "utc": {
+    "label": "UTC",
+    "name": "Universal Time",
+    "say": "Coordinated Universal Time: one clock for the whole world, used for space weather.",
+    "page": "live-space-weather"
+  },
+  "phi": {
+    "label": "φ",
+    "name": "Solar modulation",
+    "say": "How strongly the solar wind keeps cosmic rays out. Higher means fewer.",
+    "page": "reading-the-numbers"
+  },
+  "mv": {
+    "label": "MV",
+    "name": "Megavolt",
+    "say": "The unit of the solar modulation φ.",
+    "page": "reading-the-numbers"
+  },
+  "gv": {
+    "label": "GV",
+    "name": "Gigavolt",
+    "say": "The unit of rigidity, how hard a particle is to bend with a magnet.",
+    "page": "geomagnetic-shielding"
+  },
+  "cutoff": {
+    "label": "cutoff",
+    "name": "Cutoff",
+    "say": "The lowest rigidity a cosmic ray needs to reach this place through Earth's field.",
+    "page": "geomagnetic-shielding"
+  },
+  "lshell": {
+    "label": "L",
+    "name": "Magnetic shell",
+    "say": "How many Earth radii out its field line crosses the equator.",
+    "page": "geomagnetic-shielding"
+  },
+  "gcr": {
+    "label": "GCR",
+    "name": "Galactic cosmic rays",
+    "say": "Fast atomic nuclei from outside the solar system.",
+    "page": "galactic-cosmic-rays"
+  },
+  "acr": {
+    "label": "ACR",
+    "name": "Anomalous cosmic rays",
+    "say": "Slower ions sped up at the edge of the solar system.",
+    "page": "anomalous-cosmic-rays"
+  },
+  "sep": {
+    "label": "SEP",
+    "name": "Solar energetic particles",
+    "say": "Protons and ions thrown out by flares and eruptions.",
+    "page": "solar-energetic-particles"
+  },
+  "gle": {
+    "label": "GLE",
+    "name": "Ground level enhancement",
+    "say": "A solar storm strong enough to register at the ground.",
+    "page": "solar-energetic-particles"
+  },
+  "cme": {
+    "label": "CME",
+    "name": "Coronal mass ejection",
+    "say": "A cloud of plasma thrown off the Sun.",
+    "page": "solar-energetic-particles"
+  },
+  "heavy": {
+    "label": "heavy ions",
+    "name": "Heavy ions",
+    "say": "Nuclei heavier than helium, from lithium to nickel.",
+    "page": "galactic-cosmic-rays",
+    "also": ["Z≥3"]
+  },
+  "z": {
+    "label": "Z",
+    "name": "Atomic number",
+    "say": "The count of protons in a nucleus.",
+    "page": "particles"
+  },
+  "nnum": {
+    "label": "N",
+    "name": "Neutron number",
+    "say": "The count of neutrons in a nucleus.",
+    "page": "particles"
+  },
+  "a": {
+    "label": "A",
+    "name": "Mass number",
+    "say": "Protons plus neutrons.",
+    "page": "particles"
+  },
+  "eminus": {
+    "label": "e⁻",
+    "name": "Electron",
+    "say": "An electron. e⁺ is a positron, its positive twin.",
+    "page": "particles",
+    "also": ["e⁺"]
+  },
+  "gamma": {
+    "label": "γ",
+    "name": "Photon",
+    "say": "A photon: one packet of light. Here usually an X-ray or gamma ray.",
+    "page": "photons"
+  },
+  "ap8": {
+    "label": "AP8/AE8",
+    "name": "Belt model",
+    "say": "NASA's standard maps of trapped protons (AP8) and electrons (AE8) in the belts.",
+    "page": "radiation-belts",
+    "also": ["AE8", "AP8"]
+  },
+  "saa": {
+    "label": "South Atlantic Anomaly",
+    "name": "South Atlantic Anomaly",
+    "say": "A region where the inner belt dips closest to Earth.",
+    "page": "radiation-belts"
+  },
+  "leo": {
+    "label": "LEO",
+    "name": "Low Earth orbit",
+    "say": "Below about 2,000 km. The Space Station flies here.",
+    "page": "quick-start"
+  },
+  "meo": {
+    "label": "MEO",
+    "name": "Medium Earth orbit",
+    "say": "Between low orbit and geostationary. GPS flies here.",
+    "page": "quick-start"
+  },
+  "geo": {
+    "label": "GEO",
+    "name": "Geostationary orbit",
+    "say": "35,786 km up, where a satellite stays over one spot.",
+    "page": "quick-start"
+  },
+  "heo": {
+    "label": "HEO",
+    "name": "Highly elliptical orbit",
+    "say": "Swings from near Earth to far out each lap.",
+    "page": "quick-start"
+  },
+  "gto": {
+    "label": "GTO",
+    "name": "Transfer orbit",
+    "say": "Geostationary transfer orbit: the stretched path a satellite takes up to GEO.",
+    "page": "quick-start"
+  },
+  "sso": {
+    "label": "SSO",
+    "name": "Sun-synchronous orbit",
+    "say": "Near the poles, crossing each place at the same local time.",
+    "page": "quick-start"
+  },
+  "iss": {
+    "label": "ISS",
+    "name": "International Space Station",
+    "say": "International Space Station, about 400 km above Earth.",
+    "page": "quick-start"
+  },
+  "au": {
+    "label": "AU",
+    "name": "Astronomical unit",
+    "say": "The average Earth to Sun distance, about 150 million km.",
+    "page": "quick-start"
+  },
+  "l1": {
+    "label": "L1",
+    "name": "L1",
+    "say": "A point 1.5 million km sunward of Earth where solar wind monitors sit.",
+    "page": "live-space-weather"
+  },
+  "nm": {
+    "label": "nm",
+    "name": "Nanometer",
+    "say": "A billionth of a meter. Visible light is 400 to 700 nm.",
+    "page": "photons"
+  },
+  "um": {
+    "label": "µm",
+    "name": "Micrometer",
+    "say": "A thousandth of a millimeter. A hair is about 70 µm thick.",
+    "page": "silicon"
+  },
+  "fm": {
+    "label": "fm",
+    "name": "Femtometer",
+    "say": "A millionth of a billionth of a meter. A proton is 1.7 fm across.",
+    "page": "lab"
+  },
+  "ns": {
+    "label": "ns",
+    "name": "Nanosecond",
+    "say": "A billionth of a second. Light travels 30 cm in that time.",
+    "page": "collisions"
+  },
+  "us": {
+    "label": "µs",
+    "name": "Microsecond",
+    "say": "A millionth of a second.",
+    "page": "collisions"
+  },
+  "ys": {
+    "label": "ys",
+    "name": "Yoctosecond",
+    "say": "A trillionth of a trillionth of a second.",
+    "page": "lab"
+  },
+  "hz": {
+    "label": "Hz",
+    "name": "Hertz",
+    "say": "Wave cycles per second. Mega is a million, giga a billion, tera a trillion.",
+    "page": "photons",
+    "also": ["MHz", "GHz", "THz"]
+  },
+  "lambda": {
+    "label": "λ",
+    "name": "Wavelength",
+    "say": "The distance from one wave crest to the next.",
+    "page": "photons"
+  },
+  "nu": {
+    "label": "ν",
+    "name": "Frequency",
+    "say": "How many wave crests pass each second.",
+    "page": "photons"
+  },
+  "c": {
+    "label": "c",
+    "name": "Speed of light",
+    "say": "The speed of light, about 300,000 km per second.",
+    "page": "particles"
+  },
+  "cm": {
+    "label": "CM",
+    "name": "Center of momentum",
+    "say": "The viewpoint where the two nuclei approach with equal, opposite momentum.",
+    "page": "lab"
+  },
+  "b": {
+    "label": "impact parameter",
+    "name": "Impact parameter",
+    "say": "Sideways distance between the two nuclei's centers as they pass.",
+    "page": "lab"
+  },
+  "inelastic": {
+    "label": "inelastic",
+    "name": "Inelastic",
+    "say": "A collision that breaks up or excites a nucleus instead of only deflecting it.",
+    "page": "lab-methods"
+  },
+  "geant4": {
+    "label": "Geant4",
+    "name": "Geant4",
+    "say": "CERN's open code for simulating particles passing through matter.",
+    "page": "lab-methods"
+  },
+  "abslen": {
+    "label": "absorption length",
+    "name": "Absorption length",
+    "say": "The depth at which 37% of the light is left.",
+    "page": "silicon"
+  },
+  "tid": {
+    "label": "total ionizing dose",
+    "name": "Total ionizing dose",
+    "say": "Energy that radiation deposits in a chip over time. It slowly degrades electronics.",
+    "page": "dose"
+  }
+}

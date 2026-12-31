@@ -814,3 +814,20 @@ form.signup[data-state='error'] .signup-status {
 main footer a.updates {
   font-weight: 600;
 }
+
+/* The glossary ({{glossary}}): the term, its symbols, one sentence. */
+.glossary dt {
+  margin-top: 20px;
+  font-weight: 600;
+  scroll-margin-top: 24px;
+}
+.glossary dt:target {
+  color: var(--mint);
+}
+.glossary .sym {
+  color: var(--ink2);
+  font-weight: 400;
+}
+.glossary dd {
+  margin: 4px 0 0;
+}
