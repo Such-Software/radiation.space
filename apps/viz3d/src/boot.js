@@ -12,7 +12,6 @@
  */
 import { legacyTourStop } from './state/legacy.js';
 import { EVENT_SLUGS } from './state/registry.js';
-import { R_E_AU } from './astro.js';
 import { ORBIT_DEFS } from './orbits.js';
 import { ROWS } from './layers.js';
 import { remember } from './ui.js';
@@ -64,8 +63,7 @@ function bootLegacy(app, link) {
       instant: true,
     });
   } else if (!boot.preset) {
-    if (st.scripted || app.reducedMotion)
-      app.flyTo(st.focus, { dist: 30 * R_E_AU, az: 215, el: 22, instant: true });
+    if (st.scripted || app.reducedMotion) app.flyTo(st.focus, { ...HOME_CAM, instant: true });
     else app.opening({ coach: !remember.get('welcomed') });
   }
   if (boot.event && EVENT_SLUGS[boot.event]) {

@@ -34,7 +34,7 @@ Earth is the bare address.
 | `r`    | clock rate in seconds per second; it plays                                             | `r=3600`                   |
 | `p`    | paused                                                                                 | `p=1`                      |
 | `f`    | focus: a body, a probe, an orbit, or free                                              | `f=voyager1`, `f=iss`      |
-| `c`    | camera: distance (`re`, `au`), azimuth, elevation                                      | `c=30re_215_22`            |
+| `c`    | camera: distance (`re`, `au`), azimuth, elevation                                      | `c=18re_215_22`            |
 | `o`    | the probe's orbit, when not following                                                  | `o=geo`                    |
 | `l`    | populations: a preset, then changes                                                    | `l=belts.sep01.~te`        |
 | `d`    | display flags added (`field`) or removed (`~stars`)                                    | `d=field.~stars`           |

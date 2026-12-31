@@ -10,6 +10,7 @@ import { installHistory, SETTLE_MS } from '../src/state/history.js';
 import { createStore } from '../src/state/store.js';
 import { toShareState } from '../src/state/url.js';
 import { initialState, HOME_CAM } from '../src/state/schema.js';
+import { EVERYTHING } from '../src/layers.js';
 
 const NOW = Date.UTC(2026, 10, 22, 18, 40);
 const realNow = Date.now;
@@ -21,7 +22,7 @@ globalThis.MutationObserver ??= class {
 };
 
 /** The default layers, so an address names only what a test changed. */
-const DEFAULT_ON = ['sw|0', 'gcr_p|1', 'gcr_he|1', 'gcr_hz|1', 'acr|1', 'jov|1', 'tp|1', 'te|1', 'alb|0'];
+const DEFAULT_ON = Object.entries(EVERYTHING).flatMap(([id, bands]) => bands.map((b) => `${id}|${b}`));
 
 /**
  * A tab: its address, its history entries, its timers on a clock the test advances. The policy
@@ -116,7 +117,7 @@ test('nothing is written before start(), and a navigational change then pushes',
   assert.deepEqual(tab.log, []);
   hist.start();
   set({ focus: 'sun' }, { nav: true });
-  assert.deepEqual(tab.log, [['push', '?v=2&f=sun&c=30re_215_22']]);
+  assert.deepEqual(tab.log, [['push', '?v=2&f=sun&c=18re_215_22']]);
 });
 
 test('other changes replace after the settle time', () => {

@@ -387,6 +387,8 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 
 ### Changed
 
+- The 3D view opens closer to Earth and brighter. It shows every energy band of cosmic rays and trapped electrons, and particles grow with the window, so a large screen looks as full as a small one. A shared link that leaves out the camera or the populations opens this new view. Doses and spectra are unchanged.
+
 - In a solar storm the dose line leads with the storm: the rate with the background included, and how many times the quiet rate that is. A 2003 replay used to show the quiet day's dose in bold.
 
 - A link to the Moon, or to any dose, keeps the wall and the time span you chose. Menus are as tall in Safari as elsewhere. On a tablet held upright, the weather card is a one-line bar and the planet sits clear of the panels. Captions no longer cover the scale line. The Mars game names the month of its newest solar activity value.

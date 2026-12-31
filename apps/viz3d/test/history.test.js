@@ -15,7 +15,8 @@ import {
 } from '../src/state/history.js';
 import { decode, versionOf, toShareState, addressQuery, encode } from '../src/state/url.js';
 import { decodeLegacy } from '../src/state/legacy.js';
-import { initialState, HOME_CAM } from '../src/state/schema.js';
+import { initialState, HOME_CAM, canonLayers } from '../src/state/schema.js';
+import { EVERYTHING } from '../src/layers.js';
 
 /** A fake tab and clock: what the policy wrote, and timers that run when the clock is advanced. */
 function harness() {
@@ -219,7 +220,7 @@ test('toShareState reads the explorer state and what lives outside it', () => {
   // The live default state, at the home camera, is the bare address.
   assert.equal(encode(toShareState(initialState(NOW), { cam: HOME_CAM })), 'v=2&l=none');
   const dflt = initialState(NOW);
-  dflt.on = new Set(['sw|0', 'gcr_p|1', 'gcr_he|1', 'gcr_hz|1', 'acr|1', 'jov|1', 'tp|1', 'te|1', 'alb|0']);
+  dflt.on = new Set(Object.entries(EVERYTHING).flatMap(([id, bands]) => bands.map((b) => `${id}|${b}`)));
   assert.equal(encode(toShareState(dflt, { cam: HOME_CAM })), '');
 });
 
@@ -227,20 +228,10 @@ test('the address keeps the tab’s presentation and developer parameters, verba
   const s = toShareState(initialState(NOW), { cam: HOME_CAM });
   s.focus = 'mars';
   const here = new URLSearchParams('v=2&f=venus&nohl=1&debug=1&glow=0&focus=x&gS=1.5');
-  assert.equal(addressQuery(s, here), 'v=2&f=mars&c=30re_215_22&l=none&nohl=1&glow=0&debug=1&gS=1.5');
+  assert.equal(addressQuery(s, here), 'v=2&f=mars&c=18re_215_22&l=none&nohl=1&glow=0&debug=1&gS=1.5');
   // The live default with presentation parameters only.
   s.focus = 'earth';
-  s.layers = {
-    sw: [0],
-    gcr_p: [1],
-    gcr_he: [1],
-    gcr_hz: [1],
-    acr: [1],
-    jov: [1],
-    tp: [1],
-    te: [1],
-    alb: [0],
-  };
+  s.layers = canonLayers(EVERYTHING);
   assert.equal(addressQuery(s, new URLSearchParams('nohl=1')), 'nohl=1');
   assert.equal(addressQuery(s, new URLSearchParams('')), '');
 });

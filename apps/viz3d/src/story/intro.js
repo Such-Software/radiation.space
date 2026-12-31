@@ -4,7 +4,6 @@
  * Either way the coach line (story/coach.js) follows, until it is dismissed. Any input ends the
  * flight where it is.
  */
-import { R_E_AU } from '../astro.js';
 import { HOME_CAM } from '../state/schema.js';
 import { remember } from '../ui.js';
 import { expose } from '../app.js';
@@ -30,9 +29,7 @@ export function installIntro(app) {
     setTimeout(() => {
       if (!intro) return;
       app.flyTo('earth', {
-        dist: 30 * R_E_AU,
-        az: 215,
-        el: 22,
+        ...HOME_CAM,
         dur: 8,
         onDone: () => endIntro(false),
       });

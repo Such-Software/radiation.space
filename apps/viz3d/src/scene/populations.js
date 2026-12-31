@@ -20,6 +20,7 @@ import {
 } from '../helio.js';
 import { installWeatherField } from './weather-field.js';
 import { GLOW } from './renderer.js';
+import { PHONE } from '../now/media.js';
 
 const D2R = Math.PI / 180;
 export const smooth = (k) => k * k * (3 - 2 * k);
@@ -32,6 +33,7 @@ export function installPopulations(app) {
   const { st } = app;
   const { camera, canvas } = app.three;
   const weather = installWeatherField(app);
+  const phone = matchMedia(PHONE);
   // The tracer shader subtracts the floating origin itself, before the numbers lose precision. The
   // world group is already shifted by it, so these clouds hang on the scene, not on the world.
   const heliosphere = app.three.scene;
@@ -179,14 +181,23 @@ export function installPopulations(app) {
     if (!field) app.idleHighlight(now, camDist, sE);
     const eAge = app.emph ? (now - app.emph.t0) / 1000 : 0,
       eOut = app.emph && app.emph.until < Infinity ? Math.min(1, (app.emph.until - now) / 900) : 1;
-    // Particles are sized in pixels; on a large canvas they grow with it (about as the square root
-    // of its height against a 900 px reference), so a 4K screen at scale 1 is not a sprinkle of dust.
+    // Particles are sized in pixels and grow with the canvas, in proportion to its height against a
+    // 740 px reference, so the belts look as full on a large monitor as in a small window.
+    // A phone packs them closer already, so there they grow about as the square root.
     const pixK =
       Math.min(window.devicePixelRatio || 1, 2) *
+      (phone.matches
+        ? Math.min(1.8, Math.max(0.85, 1.18 * Math.sqrt(canvas.clientHeight / 900)))
+        : Math.min(2.4, Math.max(0.85, canvas.clientHeight / 740)));
+    // Solar-event particles pour out of one spot, so they keep the square root everywhere.
+    const eventK =
+      Math.min(window.devicePixelRatio || 1, 2) *
       Math.min(1.8, Math.max(0.85, Math.sqrt(canvas.clientHeight / 900)));
+    // The proton bands overlap in the inner belt: shown together, each is drawn fainter.
+    const protonK = Math.pow(Math.max(1, [0, 1, 2].filter((b) => st.on.has(`tp|${b}`)).length), -0.35);
     for (const L of Object.values(layers)) {
       const u = L.obj.material.uniforms;
-      u.uPix.value = pixK;
+      u.uPix.value = L.row.event ? eventK : pixK;
       u.uOrigin.value.set(app.origin[0], app.origin[1], app.origin[2]);
       u.uFlow.value = st.flow;
       u.uTau.value = tau;
@@ -207,6 +218,7 @@ export function installPopulations(app) {
         (app.storm.active && !L.row.event ? 0.05 : 1) *
         smooth(Math.min(1, (now - L.born) / 900)) *
         (L.row.section === 'Earth' ? earthFade : 1) *
+        (L.row.id === 'tp' ? protonK : 1) *
         L.dimK;
       if (u.uR) u.uR.value = 1.4 * camDist;
       if (u.uJup) u.uJup.value.set(...pos.jupiter);

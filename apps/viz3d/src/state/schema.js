@@ -44,7 +44,7 @@ export const OFF_LIVE_RATE = 60;
 export const MIN_RATE = 1;
 export const MAX_RATE = 432000;
 /** Where the explorer settles at Earth (the opening flight's end): 30 Earth radii, az 215, el 22. */
-export const HOME_CAM = Object.freeze({ dist: 30 * R_E_AU, az: 215, el: 22 });
+export const HOME_CAM = Object.freeze({ dist: 18 * R_E_AU, az: 215, el: 22 });
 
 /** State keys a share link carries. */
 export const SHARE_KEYS = Object.freeze([

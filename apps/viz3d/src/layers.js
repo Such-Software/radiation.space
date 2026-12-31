@@ -216,18 +216,19 @@ export const ROWS = [
 ];
 
 /**
- * Every steady population at one representative band: the default view and the tour's backdrop.
+ * Every steady population: the default view and the tour's backdrop. Cosmic rays and trapped
+ * electrons show every band, so the first view has its full color; the others show one.
  * The solar-event populations need an event and are not in it.
  */
 export const EVERYTHING = {
   sw: [0],
-  gcr_p: [1],
-  gcr_he: [1],
-  gcr_hz: [1],
-  acr: [1],
+  gcr_p: [0, 1, 2],
+  gcr_he: [0, 1, 2],
+  gcr_hz: [0, 1, 2],
+  acr: [0, 1],
   jov: [1],
   tp: [1],
-  te: [1],
+  te: [0, 1, 2],
   alb: [0],
 };
 
@@ -296,7 +297,7 @@ export const PRESETS = {
   Everything: {
     focus: 'earth',
     layers: EVERYTHING,
-    tip: 'Every steady population at once, one band each: the default view',
+    tip: 'Every steady population at once: the default view',
   },
   'All bands': {
     focus: 'earth',

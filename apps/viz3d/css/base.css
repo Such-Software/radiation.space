@@ -52,6 +52,7 @@ body {
   color: var(--ink2);
   white-space: nowrap;
   text-shadow:
+    0 0 2px #000,
     0 0 3px #000,
     0 0 6px #000;
   pointer-events: auto;

@@ -105,9 +105,9 @@ export function installRenderer(app) {
   // screen packs the same particles into fewer pixels, so it gets a gentler glow.
   const SMALL = matchMedia(PHONE).matches;
   const GLOW_TUNE = {
-    s: +(app.link.dev.gS || (SMALL ? 1.0 : 1.4)),
+    s: +(app.link.dev.gS || (SMALL ? 1.1 : 1.4)),
     t: +(app.link.dev.gT || 0.05),
-    k: +(app.link.dev.gK || (SMALL ? 0.3 : 0.5)),
+    k: +(app.link.dev.gK || (SMALL ? 0.36 : 0.5)),
   };
   let composer = null,
     bloom = null,
