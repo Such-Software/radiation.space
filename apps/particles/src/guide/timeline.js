@@ -8,7 +8,8 @@ function ease(t, start, end) {
 }
 
 const stages = [
-  [0.12, 'Each sphere represents one nucleon.', 'One sphere per nucleon.'],
+  [0.09, 'From the nucleus out to the electron cloud.', 'One sphere per nucleon.'],
+  [0.2, 'Each sphere represents one nucleon.', 'One sphere per nucleon.'],
   [0.36, 'Shading reveals the nuclear density.', 'Nuclear density'],
   [0.46, 'The nucleus is shown enlarged.', 'Nucleus enlarged'],
   [0.59, 'Each marker represents one electron.', 'One marker per electron.'],
@@ -17,9 +18,12 @@ const stages = [
   [Infinity, 'Denser regions mean higher electron probability.', 'Density shows probability.'],
 ];
 
+// The step tab that names what the tour shows at t: nucleus, then shells, then cloud.
+export const tourStep = (t) => (t < 0.46 ? 1 : t < 0.69 ? 0 : 2);
+
 export function atomStage(t, atom) {
   let [, caption, shortCaption] = stages.find(([end]) => t < end);
-  if (atom?.a === 1 && t < 0.12) {
+  if (atom?.a === 1 && t >= 0.09 && t < 0.2) {
     caption = 'One proton forms the nucleus.';
     shortCaption = 'One proton';
   } else if (atom?.z === 1 && t >= 0.46 && t < 0.59) {

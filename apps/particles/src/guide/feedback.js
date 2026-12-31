@@ -1,3 +1,5 @@
+import { write } from './words.js';
+
 // Explanations occupy their own space beside the scene. A redraw must
 // never restart the reveal or repeat an announcement while someone reads.
 export function showFeedback(host, kind, heading, reason) {
@@ -8,9 +10,9 @@ export function showFeedback(host, kind, heading, reason) {
   )
     return;
   const title = document.createElement('strong');
-  title.textContent = heading;
+  write(title, heading);
   const detail = document.createElement('span');
-  detail.textContent = reason;
+  write(detail, reason);
   host.dataset.result = kind;
   host.replaceChildren(title, detail);
 }

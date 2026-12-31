@@ -1,4 +1,4 @@
-import { highlightReadout, leader } from './readout.js';
+import { highlightReadout, leader, say } from './readout.js';
 import { packing } from './nucleus.js';
 import { heliumTransfer } from './energy.js';
 import { densityLength, drawIonField } from './ion-field.js';
@@ -481,8 +481,13 @@ function energyDiagram(c, w, y, size, t, v, target) {
   const stacked = rows.length > 1 && compact;
   const tones = ['#88f7d5', '#ffcf86', '#90ccff'];
   const labels = compact
-    ? ['EUV photon', 'Binding', 'Electron']
-    : ['Extreme UV photon', 'Binding energy', 'e⁻ kinetic energy'];
+    ? [say('Extreme UV', 'EUV photon'), 'Binding', 'Electron']
+    : ['Extreme UV photon', 'Binding energy', say('Electron', 'e⁻ kinetic energy')];
+  const [wave, light, motion] = say(compact ? ['', '', ''] : ['Wavelength ', 'Energy ', 'Energy '], [
+    'λ = ',
+    'E = ',
+    'KE = ',
+  ]);
   const center = (i) => w / 2 + (i - 1) * span * 0.33;
   const side = span * 0.336;
   const line = stacked ? small * 1.08 : size * 1.16;
@@ -505,7 +510,7 @@ function energyDiagram(c, w, y, size, t, v, target) {
   }
   for (const [i, label] of labels.entries()) write(label, center(i), 0, tones[i]);
   for (const [j, row] of rows.entries()) {
-    const light = row.photon.toFixed(0) + ' eV';
+    const photon = row.photon.toFixed(0) + ' eV';
     const wavelength = row.photonNm.toFixed(1) + ' nm';
     const kinetic = row.kinetic.toFixed(1) + ' eV';
     const binding = row.binding.toFixed(1) + ' eV';
@@ -516,13 +521,13 @@ function energyDiagram(c, w, y, size, t, v, target) {
     const detail = rows.length === 1 || stacked;
     const n = detail ? 2 * (j + 1) : j + 1;
     if (detail) {
-      write('λ = ' + wavelength, center(0), n - 1, '#b0d9cf');
+      write(wave + wavelength, center(0), n - 1, '#b0d9cf');
       write(transition, center(1), n - 1, '#e3c89f');
-      write('λ = ' + electronNm(row), center(2), n - 1, '#bbd9f7');
+      write(wave + electronNm(row), center(2), n - 1, '#bbd9f7');
     }
     const values = detail
-      ? ['E = ' + light, binding, 'KE = ' + kinetic]
-      : [wavelength + ' · ' + light, binding, electronNm(row) + ' · ' + kinetic];
+      ? [light + photon, binding, motion + kinetic]
+      : [wavelength + ' · ' + photon, binding, electronNm(row) + ' · ' + kinetic];
     for (const [i, value] of values.entries())
       write(value, center(i), n, tones[i], detail && !stacked ? size : small);
     for (const [i, op] of ['≈', '+'].entries())

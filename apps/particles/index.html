@@ -10,80 +10,63 @@
   <body>
     <!-- radiation.space {{version}} ({{revision}}) -->
     <section id="cover" hidden>
-      <header>
-        <!--online--><a class="guide-home" href="{{root}}" aria-label="Return to radiation.space"
-          ><svg viewBox="0 0 32 32">
-            <circle cx="16" cy="16" r="9" />
-            <ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-35 16 16)" /></svg></a
-        ><!--/online-->
-        <b>Particle primer</b>
-        <!--online-->{{siteMenu}}<!--/online-->
+      <header class="rs-head">
+        <!--online-->{{siteBrand}}<!--/online-->
+        <b class="rs-page">Particle primer</b>
+        <!--online-->{{siteNav}}<!--/online-->
       </header>
       <div class="pitch">
         <h1>From one atom to a solar storm</h1>
         <p id="coverCount"></p>
-        <button id="begin">Start</button>
+        <button id="begin" class="rs-btn rs-btn--primary">Start</button>
       </div>
-      <div class="heroBox"><canvas id="hero" aria-hidden="true"></canvas></div>
+      <figure class="heroBox">
+        <canvas id="hero" aria-hidden="true"></canvas>
+        <figcaption>
+          Visible light, 590 <span class="rs-term" data-term="nm">nm</span> and 2.1
+          <span class="rs-term" data-term="ev">eV</span>, crosses 1
+          <span class="rs-term" data-term="au">AU</span> in 8 minutes 19 seconds.
+        </figcaption>
+      </figure>
       <nav id="path" aria-label="Chapters"></nav>
     </section>
     <main id="guide" hidden>
-      <header>
-        <!--online--><a class="guide-home" href="{{root}}" aria-label="Return to radiation.space"
-          ><svg viewBox="0 0 32 32">
-            <circle cx="16" cy="16" r="9" />
-            <ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-35 16 16)" /></svg></a
-        ><!--/online-->
-        <a id="coverHome" href="?" title="Course overview">Particle primer</a>
-        <button id="topics" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8 5h14M8 12h14M8 19h14M2 5h2M2 12h2M2 19h2" /></svg
-          >Chapters
-        </button>
-        <button id="labs" aria-haspopup="dialog">
-          Labs <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 19 4M5 4h14v14" /></svg>
-        </button>
-        <!--online-->{{siteMenu}}<!--/online-->
+      <header class="rs-head">
+        <!--online-->{{siteBrand}}<!--/online-->
+        <a id="coverHome" class="rs-page" href="?" title="Course overview">Particle primer</a>
+        <button id="topics" class="rs-btn rs-btn--quiet" aria-haspopup="dialog">Chapters</button>
+        <button id="labs" class="rs-btn rs-btn--quiet" aria-haspopup="dialog">Labs</button>
+        <!--online-->{{siteNav}}<!--/online-->
       </header>
       <div class="introduction">
-        <div id="chapter"></div>
         <h1 id="lessonTitle" tabindex="-1"></h1>
-        <div id="activityModes" role="group" aria-label="Lesson mode" hidden>
+        <div id="activityModes" class="rs-seg" role="group" aria-label="Lesson mode" hidden>
           <button data-mode="explore">Explore</button>
           <button data-mode="challenge">Challenge</button>
           <button data-mode="watch">Watch</button>
         </div>
         <p id="definition" tabindex="-1"></p>
         <div id="atomPicker" hidden>
-          <button id="element" aria-haspopup="dialog">Periodic table</button>
-          <button id="mass" aria-haspopup="dialog" title="Choose isotope"></button>
+          <button id="element" class="rs-btn" aria-haspopup="dialog">Periodic table</button>
+          <button id="mass" class="rs-btn" aria-haspopup="dialog" title="Choose isotope"></button>
+          <button id="decay" class="rs-btn" hidden>Play decay</button>
           <div id="stability" aria-live="polite"></div>
-          <button id="decay" hidden>▶ Play decay</button>
         </div>
       </div>
       <div id="scene">
         <div id="modelHead" hidden>
           <strong id="isotope"></strong>
-          <div id="nuclearViews" role="group" aria-label="Nucleus view" hidden>
+          <div id="nuclearViews" class="rs-seg" role="group" aria-label="Nucleus view" hidden>
             <button id="schematic" aria-pressed="true" title="Show individual protons and neutrons">
-              <svg viewBox="0 0 26 26" aria-hidden="true">
-                <circle cx="8" cy="8" r="5" fill="#e57861" />
-                <circle cx="18" cy="8" r="5" fill="#f5dfba" />
-                <circle cx="8" cy="18" r="5" fill="#f5dfba" />
-                <circle cx="18" cy="18" r="5" fill="#e57861" /></svg
-              >Schematic
+              Schematic
             </button>
-            <button id="density" aria-pressed="false" title="Show the smoothed nuclear matter density">
-              <svg viewBox="0 0 26 26" aria-hidden="true">
-                <defs>
-                  <radialGradient id="nuclearTint" cx=".35" cy=".38" r=".65">
-                    <stop stop-color="#ffeed3" />
-                    <stop offset=".55" stop-color="#ee9078" />
-                    <stop offset="1" stop-color="#e57861" stop-opacity="0" />
-                  </radialGradient>
-                </defs>
-                <circle cx="13" cy="13" r="13" fill="url(#nuclearTint)" /></svg
-              >Nuclear density
+            <button
+              id="density"
+              aria-pressed="false"
+              aria-label="Nuclear density"
+              title="Show the smoothed nuclear matter density"
+            >
+              Density
             </button>
           </div>
           <span
@@ -91,23 +74,21 @@
             title="The nucleus and electron cloud use different scales. Shell spacing is schematic."
             >Nucleus enlarged</span
           >
-          <span id="rotateHint">Drag to rotate</span>
           <button
             id="resample"
+            class="rs-btn rs-btn--icon"
             aria-label="Sample new electron positions"
             title="Resample electron positions"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M20 9a8.5 8.5 0 0 0-16-1m0 7a8.5 8.5 0 0 0 16 1M20 3v6h-6M4 21v-6h6M10 11h.1m4 2h.1"
-              /></svg
-            ><span>Resample</span>
+              <path d="M20 9a8.5 8.5 0 0 0-16-1m0 7a8.5 8.5 0 0 0 16 1M20 3v6h-6M4 21v-6h6M10 11h.1m4 2h.1" />
+            </svg>
           </button>
         </div>
         <canvas id="illustration" role="img" aria-describedby="definition explain"></canvas>
       </div>
       <div class="choices">
-        <div id="variants" role="group" aria-label="Compare examples"></div>
+        <div id="variants" class="rs-seg" role="group" aria-label="Lesson steps"></div>
         <label id="parameter" hidden>
           <span id="parameterName"></span>
           <input type="range" id="tune" aria-labelledby="parameterName" />
@@ -115,57 +96,101 @@
         </label>
         <p id="explain" tabindex="-1" aria-live="polite" aria-atomic="true"></p>
         <div id="actions">
-          <button id="sideRun" aria-controls="illustration time" hidden></button>
-          <button id="retry" hidden></button>
-          <button id="challenge" aria-pressed="false">Quiz</button>
-          <button id="deeper" aria-haspopup="dialog">Details</button>
+          <button id="sideRun" class="rs-btn" aria-controls="illustration time" hidden></button>
+          <button id="deeper" class="rs-btn rs-btn--quiet" aria-haspopup="dialog">Details</button>
         </div>
       </div>
       <section id="workbench" aria-label="Experiment settings" hidden></section>
       <div id="benchActions" role="group" aria-label="Experiment actions" hidden></div>
       <div id="parts" hidden>
-        <button data-kind="proton">Protons</button>
-        <button data-kind="neutron">Neutrons</button>
-        <button data-kind="nucleon">Nucleons</button>
-        <button data-kind="electron">Electrons</button>
-        <button id="resetModel" aria-label="Reset model view" title="Reset view">
+        <div class="rs-seg" role="group" aria-label="Highlight particles">
+          <button data-kind="proton">
+            <strong
+              ><span class="symbol"><span class="rs-term" data-term="z">Z</span>=</span
+              ><span class="count"></span
+            ></strong>
+            <span class="kind">protons</span>
+          </button>
+          <button data-kind="neutron">
+            <strong
+              ><span class="symbol"><span class="rs-term" data-term="nnum">N</span>=</span
+              ><span class="count"></span
+            ></strong>
+            <span class="kind">neutrons</span>
+          </button>
+          <button data-kind="nucleon">
+            <strong
+              ><span class="symbol"><span class="rs-term" data-term="a">A</span>=</span
+              ><span class="count"></span
+            ></strong>
+            <span class="kind">nucleons</span>
+          </button>
+          <button data-kind="electron">
+            <strong
+              ><span class="count"></span
+              ><span class="symbol"><span class="rs-term" data-term="eminus">e⁻</span></span></strong
+            >
+            <span class="kind">electrons</span>
+          </button>
+        </div>
+        <button id="resetModel" class="rs-btn rs-btn--icon" aria-label="Reset model view" title="Reset view">
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7" /></svg>
         </button>
       </div>
       <div class="scrub">
-        <button id="run" aria-label="Play"></button>
+        <button id="run" class="rs-btn" aria-label="Play"></button>
         <input type="range" min="0" max="1000" id="time" aria-label="Animation position" />
       </div>
+      <section id="quiz" class="rs-card" aria-labelledby="quizTitle">
+        <div class="ask">
+          <p id="quizTitle">Quiz</p>
+          <h2 id="question" tabindex="-1"></h2>
+        </div>
+        <p id="quizHint" hidden>Choose an answer.</p>
+        <div id="answers" role="group" aria-labelledby="question" hidden></div>
+        <p id="verdict" tabindex="-1" aria-live="polite" aria-atomic="true" hidden></p>
+        <div class="quizActions">
+          <button id="retry" class="rs-btn" hidden></button>
+          <button id="challenge" class="rs-btn rs-btn--primary">Answer</button>
+        </div>
+      </section>
       <nav id="steps" aria-label="Lesson navigation">
-        <button id="prev" aria-label="Previous lesson">
+        <div id="progress" aria-hidden="true"></div>
+        <button id="prev" class="rs-btn rs-btn--icon" aria-label="Previous lesson">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
         </button>
-        <button id="position" aria-haspopup="dialog" aria-controls="atlas" title="All lessons">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8 5h14M8 12h14M8 19h14M2 5h2M2 12h2M2 19h2" /></svg
-          ><span></span>
-        </button>
-        <button id="next"></button>
+        <button
+          id="position"
+          class="rs-btn rs-btn--quiet"
+          aria-haspopup="dialog"
+          aria-controls="atlas"
+          title="All lessons"
+        ></button>
+        <button id="next" class="rs-btn"></button>
       </nav>
     </main>
     <span id="benchMessage" role="status" aria-atomic="true"></span>
     <dialog id="atlas" aria-labelledby="atlasTitle">
-      <form method="dialog"><button aria-label="Close">×</button></form>
+      <form method="dialog">
+        <button class="rs-btn rs-btn--icon" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg>
+        </button>
+      </form>
       <h2 id="atlasTitle" tabindex="-1"></h2>
       <div id="pages"></div>
     </dialog>
     <main id="lab" hidden>
-      <header>
-        <!--online--><a href="{{root}}" aria-label="Return to radiation.space" id="home"
-          ><svg viewBox="0 0 32 32">
-            <circle cx="16" cy="16" r="9" />
-            <ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-35 16 16)" /></svg></a
-        ><!--/online-->
-        <button id="primerLink" aria-haspopup="dialog">Primer</button>
-        <select id="particle" aria-label="Choose a particle"></select
-        ><button id="info" aria-haspopup="dialog">Learn</button>
-        <!--online-->{{siteMenu}}<!--/online-->
+      <header class="rs-head">
+        <!--online-->{{siteBrand}}<!--/online-->
+        <a class="rs-page" href="?" title="Course overview">Particle primer</a>
+        <button id="primerLink" class="rs-btn rs-btn--quiet" aria-haspopup="dialog">Chapters</button>
+        <!--online-->{{siteNav}}<!--/online-->
       </header>
+      <div class="rs-bar">
+        <select id="particle" class="rs-select" aria-label="Choose a particle"></select>
+        <select id="experiment" class="rs-select" aria-label="Choose an experiment"></select>
+        <button id="info" class="rs-btn rs-btn--quiet" aria-haspopup="dialog">Details</button>
+      </div>
       <section id="stage">
         <canvas id="diagram" aria-label="Particle interaction diagram"></canvas>
         <canvas
@@ -174,7 +199,7 @@
           aria-label="Silicon crystal. Drag to rotate, pinch or scroll to zoom."
         ></canvas>
         <div id="stamp"></div>
-        <button id="reset" hidden aria-label="Reset crystal view">
+        <button id="reset" class="rs-btn rs-btn--icon" hidden aria-label="Reset crystal view">
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7" /></svg>
         </button>
         <p id="caption"></p>
@@ -187,22 +212,24 @@
             <span id="charge"></span>
           </div>
         </div>
-
-        <select id="experiment" aria-label="Choose an experiment"></select>
         <div id="knobs"></div>
         <div id="readings"></div>
-        <!--online--><a id="track">Geant4 replay</a><!--/online-->
+        <!--online--><a id="track" class="rs-btn">Watch a simulated event</a><!--/online-->
       </aside>
       <footer>
-        <button id="play" aria-label="Play">
-          <svg viewBox="0 0 24 24"><path d="M6 3v18l15-9z" /></svg>
+        <button id="play" class="rs-btn rs-btn--primary" aria-label="Play">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z" /></svg><span>Play</span>
         </button>
         <input type="range" id="clock" min="0" max="1000" aria-label="Playback position" />
         <output id="percent" for="clock"></output>
       </footer>
     </main>
     <dialog id="infoDialog" aria-labelledby="heading">
-      <form method="dialog"><button aria-label="Close">×</button></form>
+      <form method="dialog">
+        <button class="rs-btn rs-btn--icon" aria-label="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg>
+        </button>
+      </form>
       <h2 id="heading"></h2>
       <div id="body"></div>
     </dialog>

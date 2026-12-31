@@ -135,9 +135,9 @@ export function emblem(kind) {
     core(65, 38, 10);
     ray(3, 25, 18, 25, mint);
     ray(90, 38, 78, 38, violet);
-  } else if (kind === 'Cosmic ray collisions' || kind === 'Air shower' || kind === 'ISS wall') {
+  } else if (kind === 'Cosmic ray collisions' || kind === 'Air shower' || kind === 'Space Station wall') {
     ray(45, 0, 45, 20, red);
-    if (kind === 'ISS wall') line(7, 19, 89, 19, '#86a5c7', 4);
+    if (kind === 'Space Station wall') line(7, 19, 89, 19, '#86a5c7', 4);
     for (let i = 0; i < 9; i++) ray(45, 20, 13 + 8 * i, 51 + 8 * Math.cos(i * 4), [mint, blue, gold][i % 3]);
   } else if (kind === 'Spectrum explorer') {
     for (let i = 0; i < 24; i++)

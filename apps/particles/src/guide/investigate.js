@@ -148,7 +148,7 @@ const hints = {
   infrared: [
     null,
     'The bonds lengthen and shorten. This stretch absorbs near 4.26 µm.',
-    'FTIR reveals absorption peaks. Which vibration produces the peak near 15 µm?',
+    'These fingerprints are absorption peaks. Which vibration produces the peak near 15 µm?',
   ],
   visible: [
     'Each red photon starts below the escape threshold.',

@@ -337,9 +337,9 @@ const forNm = (nm) => (planck * speed * 1e9) / nm;
 const bands = [
   ['Radio', planck * 1e8, '#84a9ff', 'FM stations broadcast near 100 MHz.'],
   ['Microwave', planck * 2.45e9, '#d7a2ff', 'Microwave ovens commonly use 2.45 GHz.'],
-  ['IR', forNm(10000), '#ff9a73', 'Thermal cameras detect infrared from warm objects.'],
+  ['IR', forNm(10000), '#ff9a73', 'Thermal cameras detect infrared (IR) from warm objects.'],
   ['Visible', forNm(550), '#93ec86', 'Your eyes detect green light near 550 nm.'],
-  ['UV', forNm(365), '#c099fe', 'UV lamps make some materials fluoresce.'],
+  ['UV', forNm(365), '#c099fe', 'Ultraviolet (UV) lamps make some materials fluoresce.'],
   ['X-ray', 60000, '#75ccff', 'Medical scanners use X-rays to image tissue.'],
   ['Gamma', 511000, mint, 'PET scanners detect 511 keV annihilation photons.'],
 ];

@@ -1,5 +1,6 @@
 // Draw a classical plane-wave mode and compare its one- and two-slit
 // detection patterns. This is a field diagram, not a photon's trajectory.
+import { say } from './readout.js';
 import { drawEraser } from './photon-eraser.js';
 import { glow } from '../material.js';
 const tau = Math.PI * 2;
@@ -573,9 +574,11 @@ export function photonField(ctx, w, h, t, v, view = {}) {
     ctx.restore();
     return;
   }
-  text('λ  ' + nm + ' nm', left, header, color, 'left');
-  text('ν  ' + (hz / 1e12).toFixed(1) + ' THz', w / 2, header, ink);
-  text(energyEV.toFixed(2) + ' eV', right, header, white, 'right');
+  // The three names fit side by side from about 28 letters of width; below that the units do.
+  const named = (name) => (w > 28 * fs ? name + ' ' : '');
+  text(say(named('Wavelength'), 'λ  ') + nm + ' nm', left, header, color, 'left');
+  text(say(named('Frequency'), 'ν  ') + (hz / 1e12).toFixed(1) + ' THz', w / 2, header, ink);
+  text(say(named('Energy'), '') + energyEV.toFixed(2) + ' eV', right, header, white, 'right');
   if (!v) {
     // Separate projections retain the common phase at every x. A skewed
     // projection folds back on itself at high amplitude or short λ.
@@ -678,7 +681,7 @@ export function photonField(ctx, w, h, t, v, view = {}) {
       line(scanX, y + fs * 0.8, scanX, scanY, gold + '82', 1.4);
       glow(ctx, scanX, scanY, fs, gold, '99');
       dot(scanX, scanY, fs * 0.21, gold);
-      text('λ = ' + nm + ' nm', w / 2, y, gold);
+      text(say('Wavelength ', 'λ = ') + nm + ' nm', w / 2, y, gold);
     } else if (counting) {
       const x = w / 2,
         d = phase(x);
@@ -735,11 +738,11 @@ export function photonField(ctx, w, h, t, v, view = {}) {
         ? 'In flight'
         : bench
           ? bench.running
-            ? rate + ' hits/s'
+            ? rate + say(' hits per s', ' hits/s')
             : mode === 'closed'
               ? 'Blocked'
               : 'Paused'
-          : '≈ ' + (rate < 10 ? rate.toFixed(1) : Math.round(rate)) + ' hits/s';
+          : '≈ ' + (rate < 10 ? rate.toFixed(1) : Math.round(rate)) + say(' hits per s', ' hits/s');
     text(rateText, w * (narrow ? 0.367 : 0.389), labelY, color);
     const phase = bench ? bench.phase : (tau * t * 22 * 532) / nm;
     const wavelength = (panel - barrier) / cycles(nm);

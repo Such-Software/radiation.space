@@ -1,7 +1,7 @@
 import { atomDuration, atomStage } from './timeline.js';
 import { solarSurface, earthDisk, lightSeconds } from './radiation.js';
 import { hcEVnm, hEV } from './photon-field.js';
-import { highlightReadout, leader, pointTo, packetLabel } from './readout.js';
+import { highlightReadout, leader, pointTo, packetLabel, say } from './readout.js';
 import { energyBudget, electronPc, heliumBinding, heliumTransfer } from './energy.js';
 import { bead, matterWave, photonPacket, particleColors } from '../material.js';
 import { drawAtom, drawIon, ionCharge, ionEquation, ionReading, cloudCount, heliumTarget } from './helium.js';
@@ -70,7 +70,7 @@ export const matter = [
         'https://heasarc.gsfc.nasa.gov/docs/xrayschool-2007/smith_emissionI.pdf#page=23',
       ],
     ],
-    variants: ['Lose one e⁻', 'Lose both e⁻', 'Recombine'],
+    variants: ['Lose one electron', 'Lose both', 'Recombine'],
     caption: [
       'One electron remains. Helium now carries charge +e.',
       'The bare helium nucleus is an alpha particle.',
@@ -371,9 +371,9 @@ function drawIonization(c, w, height, t, v) {
   text('E = hν = hc/λ', w / 2, header * 0.195, white, fs * 1.22);
   if (!event) highlightReadout(c, w / 2, header * 0.69, w - 4, header * 0.6, tint);
   const values = [
-    ['Photon energy', 'E  ' + incoming + ' eV'],
-    ['Frequency', 'ν  ' + frequency],
-    ['Wavelength', 'λ  ' + nm.toFixed(1) + ' nm'],
+    ['Photon energy', say('', 'E  ') + incoming + ' eV'],
+    ['Frequency', say('', 'ν  ') + frequency],
+    ['Wavelength', say('', 'λ  ') + nm.toFixed(1) + ' nm'],
   ];
   for (const [index, [name, value]] of values.entries()) {
     const x = (w * (index + 0.5)) / 3;
@@ -465,8 +465,8 @@ function drawIonization(c, w, height, t, v) {
     highlightReadout(c, ex, mid, Math.min(0.37 * w, 8.7 * fs), box, blue);
     pointTo(c, ex, mid - box / 2, [end, ey, Math.max(7, r * 0.09)], blue, fs);
     text('Electron', ex, y, dim, small);
-    text('λ = ' + electronNmLabel(event.electronNm), ex, y + fs * 1.18, blue);
-    text('KE = ' + event.kinetic.toFixed(1) + ' eV', ex, y + fs * 2.36, blue);
+    text(say('', 'λ = ') + electronNmLabel(event.electronNm) + say(' wave', ''), ex, y + fs * 1.18, blue);
+    text(say('Energy ', 'KE = ') + event.kinetic.toFixed(1) + ' eV', ex, y + fs * 2.36, blue);
     c.restore();
   }
 
@@ -761,7 +761,7 @@ function drawXray(c, w, h, t) {
     w,
     u < 0 ? w * 0.2 : w * 0.81,
     u < 0 ? h * 0.29 : h * 0.9,
-    [u < 0 ? '20 keV e⁻' : '≈14 keV e⁻'],
+    [(u < 0 ? '20 keV ' : '≈14 keV ') + say('electron', 'e⁻')],
     blue,
     fs,
     [...end, 10 * s],

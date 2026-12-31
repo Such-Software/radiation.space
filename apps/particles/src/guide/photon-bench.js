@@ -17,7 +17,7 @@ const ranges = [
   ['nm', 'Wavelength', 400, 700, 1, 'nm'],
   ['spacing', 'Slit spacing', 30, 120, 1, 'µm'],
   ['distance', 'Distance', 0.6, 2, 0.05, 'm'],
-  ['rate', 'Beam rate', 1, 500, 1, '/s', 'detections per second'],
+  ['rate', 'Beam rate', 1, 500, 1, 'per second', 'detections per second'],
   ['width', 'Slit width', 5, 20, 1, 'µm'],
 ];
 const defaults = { ...standard, nm: 532, rate: 30, path: 'both' };
@@ -342,7 +342,7 @@ export function photonBench({
 }) {
   // Templates are static. Restored numbers and status messages enter as text.
   controls.innerHTML = `
-    <div class="apertures" role="group" aria-label="Slits and path markers">
+    <div class="apertures rs-seg" role="group" aria-label="Slits and path markers">
       <button data-path="upper" aria-label="Upper slit open">Upper</button>
       <button data-path="lower" aria-label="Lower slit open">Lower</button>
       <button data-path="marked" title="Give the slits perpendicular polarizations">Mark paths</button>
@@ -350,38 +350,42 @@ export function photonBench({
     <div id="benchFeedback" tabindex="-1" hidden></div>
     <div class="pathQuestion" role="group" aria-labelledby="pathQuestion" hidden>
       <strong id="pathQuestion">Which slit passes horizontal light?</strong>
-      <button data-identify="upper">Upper slit</button>
-      <button data-identify="lower">Lower slit</button>
+      <button class="rs-btn" data-identify="upper">Upper slit</button>
+      <button class="rs-btn" data-identify="lower">Lower slit</button>
     </div>
     <div class="polarizers" hidden>
       <strong>Polarization</strong>
       <div role="group" aria-label="Upper slit polarization">
         <span>Upper slit</span>
-        <button data-slit="upper" data-axis="vertical">Vertical</button>
-        <button data-slit="upper" data-axis="horizontal">Horizontal</button>
+        <div class="rs-seg">
+          <button data-slit="upper" data-axis="vertical">Vertical</button>
+          <button data-slit="upper" data-axis="horizontal">Horizontal</button>
+        </div>
       </div>
       <div role="group" aria-label="Lower slit polarization">
         <span>Lower slit</span>
-        <button data-slit="lower" data-axis="vertical">Vertical</button>
-        <button data-slit="lower" data-axis="horizontal">Horizontal</button>
+        <div class="rs-seg">
+          <button data-slit="lower" data-axis="vertical">Vertical</button>
+          <button data-slit="lower" data-axis="horizontal">Horizontal</button>
+        </div>
       </div>
       <span data-observation></span>
     </div>
     <div class="dials"></div>
     <div class="dials analyzer" hidden></div>
-    <button data-flip hidden>Rotate 90°</button>
+    <button class="rs-btn" data-flip hidden>Rotate 90°</button>
     <div class="settings">
       <span data-progress hidden></span>
-      <button data-optics aria-expanded="false">Geometry</button>
-      <button data-reset>Reset</button>
-      <button data-help>Details</button>
+      <button class="rs-btn rs-btn--quiet" data-optics aria-expanded="false">Geometry</button>
+      <button class="rs-btn rs-btn--quiet" data-reset>Reset</button>
+      <button class="rs-btn rs-btn--quiet" data-help>Details</button>
     </div>`;
   actions.innerHTML = `
-    <button data-fire aria-label="Fire one photon">Fire 1</button>
-    <button data-stream>Start beam</button>
-    <button data-clear aria-label="Clear detector">Clear</button>
-    <button data-check hidden>Check angle</button>
-    <button data-advance hidden></button>`;
+    <button class="rs-btn" data-fire aria-label="Fire one photon">Fire one</button>
+    <button class="rs-btn" data-stream>Start beam</button>
+    <button class="rs-btn" data-clear aria-label="Clear detector">Clear</button>
+    <button class="rs-btn" data-check hidden>Check angle</button>
+    <button class="rs-btn" data-advance hidden></button>`;
   const single = actions.querySelector('[data-fire]'),
     stream = actions.querySelector('[data-stream]'),
     erase = actions.querySelector('[data-clear]');
@@ -625,7 +629,7 @@ export function photonBench({
     advance.classList.toggle('restart', energyGoal);
     actions.hidden = !!s.horizontal && !s.won;
     single.hidden = s.won || eraser;
-    single.textContent = energyGoal ? 'Fire one photon' : 'Fire 1';
+    single.textContent = energyGoal ? 'Fire one photon' : 'Fire one';
     stream.hidden = erase.hidden = s.won || energyGoal || eraser;
     actions.classList.toggle('solo', stream.hidden);
     stream.textContent = s.running ? 'Pause beam' : s.count === events ? 'New beam' : 'Start beam';

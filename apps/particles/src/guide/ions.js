@@ -1,6 +1,6 @@
 import { bead, matterWave, particleColors } from '../material.js';
 import { alphaLines } from './alpha-lines.js';
-import { packetLabel } from './readout.js';
+import { packetLabel, say } from './readout.js';
 import { drawDrop } from './drop.js';
 import { isotopes, transitions } from './nuclides.js';
 import { packing } from './nucleus.js';
@@ -486,7 +486,11 @@ const stopping = diagram(({ c, w, h, s, size, label }, t, v) => {
       w,
       w * 0.76,
       h * 0.1,
-      [hit ? 'e⁻  ' + impact.electron.toFixed(1) + ' eV' : 'Bound e⁻'],
+      [
+        hit
+          ? say('Electron ', 'e⁻  ') + impact.electron.toFixed(1) + ' eV'
+          : say('Bound electron', 'Bound e⁻'),
+      ],
       blue,
       size,
       hit ? [ex, ey, 8 * s] : null,
