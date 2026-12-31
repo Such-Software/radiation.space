@@ -267,12 +267,12 @@ function chart(grid, current, choose) {
     ['↓', 'Fewer protons', -1, 0],
     ['↑', 'More protons', 1, 0],
   ]) {
-    const button = node('button', text);
+    const button = node('button', text, 'rs-btn');
     button.setAttribute('aria-label', label);
     nav.append(button);
     arrows.push([button, dz, dn]);
   }
-  const reset = node('button', current.id, 'recenter');
+  const reset = node('button', current.id, 'rs-btn recenter');
   reset.setAttribute('aria-label', 'Center on ' + current.id);
   reset.onclick = () => {
     center = current;
@@ -290,7 +290,7 @@ function chart(grid, current, choose) {
 }
 
 export function openPicker(host, current, choose, startChart = false) {
-  const tabs = node('div', '', 'pickerTabs');
+  const tabs = node('div', '', 'pickerTabs rs-seg');
   const input = node('input');
   input.type = 'search';
   input.placeholder = 'Symbol, Z or isotope';

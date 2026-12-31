@@ -4,7 +4,7 @@ import { bead, matterWave, particleColors, photonPacket } from '../material.js';
 import { photonField, fieldReading, hcEVnm, exposureSeconds } from './photon-field.js';
 import { sodium, tunePosition, photoemission, emissionReading } from './sodium.js';
 import { photonSources } from '../photon.js';
-import { packetLabel } from './readout.js';
+import { packetLabel, say } from './readout.js';
 import { electronPc, energyBudget, hydrogenEV, scattering, withBudget, describeBudget } from './energy.js';
 
 const mint = '#88f7d5',
@@ -294,7 +294,7 @@ const levels = figure(({ c, w, h, fs, label, line, glow, charge, free, photon },
   }
   label('13.6 eV', 0.2 * w, y(13.6) - 0.056 * h, mint);
   label('10.2 eV', 0.2 * w, y(10.2) - 0.056 * h, blue);
-  label('λ ≈ ' + (hcEVnm / energy).toFixed(1) + ' nm', w * 0.5, h * 0.075, violet);
+  label(say('Wavelength ', 'λ ≈ ') + (hcEVnm / energy).toFixed(1) + ' nm', w * 0.5, h * 0.075, violet);
   // All three reach the atom at the same instant. The 4 eV photon keeps going.
   const fraction = 0.12 + (0.88 * t) / 0.38;
   const wave = photon(
@@ -591,7 +591,7 @@ export const light = [
       ['NIST · Methane vibrations', 'https://webbook.nist.gov/cgi/cbook.cgi?ID=C74828&Mask=800'],
       ['EPA · FTIR gas analysis', 'https://www.epa.gov/sites/default/files/2016-07/documents/m-320.pdf'],
     ],
-    variants: ['Bend', 'Stretch', 'FTIR'],
+    variants: ['Bend', 'Stretch', 'Fingerprints'],
     caption: [
       'The angle changes as CO₂ bends.',
       'One bond lengthens as the other shortens.',

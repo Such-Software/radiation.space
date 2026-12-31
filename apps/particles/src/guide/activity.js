@@ -1,3 +1,5 @@
+import { rich } from './words.js';
+
 // Optional lesson companion. The primer owns navigation and guided playback.
 // The activity owns its controls and data. Only one clock can run at a time.
 export function activitySession(create, host) {
@@ -89,6 +91,8 @@ export function activitySession(create, host) {
   return {
     active,
     pause,
+    select,
+    mode: () => mode,
     start() {
       // Older shared movie links identify a variant or a specific time. A first
       // visit watches the story before it gets the bench.
@@ -138,21 +142,23 @@ export function createDials(container, ranges, adjust) {
     const input = document.createElement('input');
     Object.assign(input, { type: 'range', min, max, step, id: 'bench-' + key });
     input.setAttribute('aria-label', label);
+    // Only the number changes as the dial moves; the unit stays one term that explains itself.
     const value = document.createElement('span');
-    value.setAttribute('aria-hidden', 'true');
+    const amount = document.createTextNode('');
+    value.append(amount, ...rich((unit.startsWith('°') ? '' : ' ') + unit));
     row.append(name, input, value);
     container.append(row);
     input.oninput = () => adjust(key, input.valueAsNumber);
     const decimals = String(step).split('.')[1]?.length ?? 0;
-    return { key, input, value, row, decimals, unit, spokenUnit };
+    return { key, input, amount, row, decimals, unit, spokenUnit };
   });
   return (state, visible, locked) => {
-    for (const { key, row, input, value, unit, spokenUnit, decimals } of rows) {
+    for (const { key, row, input, amount, unit, spokenUnit, decimals } of rows) {
       row.hidden = !visible(key);
       input.disabled = locked(key);
       input.value = state[key];
       const number = state[key].toFixed(decimals);
-      value.textContent = number + (unit.startsWith('/') ? '' : ' ') + unit;
+      amount.data = number;
       input.setAttribute('aria-valuetext', number + ' ' + (spokenUnit ?? unit));
       input.style.setProperty('--position', (100 * (state[key] - input.min)) / (input.max - input.min) + '%');
     }

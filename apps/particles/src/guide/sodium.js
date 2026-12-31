@@ -1,6 +1,6 @@
 import { lightProperties, hcEVnm } from './photon-field.js';
 import { electronWavelengthNm } from './energy.js';
-import { packetLabel } from './readout.js';
+import { packetLabel, say } from './readout.js';
 import { matterWave, photonPacket, particleColors, bead } from '../material.js';
 
 // Orthographic view of an ideal, unreconstructed Na (001) face with the
@@ -248,11 +248,12 @@ export function sodium(c, w, h, t, v, view = {}) {
     w * 0.753,
     row,
     [
-      emits ? 'e⁻ λ ≥ ' + Number(model.minimumWavelengthNm.toPrecision(3)) + ' nm' : 'No emission',
       emits
-        ? model.maximumKineticEV < 0.001
-          ? 'KE < 0.001 eV'
-          : 'KE ≤ ' + amount(model.maximumKineticEV)
+        ? say('Wave ≥ ', 'e⁻ λ ≥ ') + Number(model.minimumWavelengthNm.toPrecision(3)) + ' nm'
+        : 'No emission',
+      emits
+        ? say('Electron ', 'KE ') +
+          (model.maximumKineticEV < 0.001 ? '< 0.001 eV' : '≤ ' + amount(model.maximumKineticEV))
         : amount(model.workEV - model.energyEV) + ' short',
     ],
     emits ? mint : gold,

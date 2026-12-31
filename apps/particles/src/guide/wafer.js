@@ -11,7 +11,7 @@ export const wafer = {
   caption: [
     'Half pass through. Most others reflect.',
     'Most visible photons here are absorbed.',
-    'Most UV here reflects. The rest barely enters.',
+    'Most ultraviolet (UV) here reflects. The rest barely enters.',
     'About 9 in 10 interact in this wafer.',
     'Over 99% cross without interacting.',
   ],

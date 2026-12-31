@@ -1,4 +1,4 @@
-import { focusResult, showFeedback } from './feedback.js';
+import { focusResult } from './feedback.js';
 import { activitySession } from './activity.js';
 import { decayEnergy, energyCaption, energy } from './decay-energy.js';
 import {
@@ -11,7 +11,10 @@ import {
 } from './orbitals.js';
 import { drawDecay, decayCaption, decayDuration, decayPhase, decayExplanation, flight } from './decay.js';
 import { elements, isotopes, transitions, openPicker } from './nuclides.js';
-import { atomStage } from './timeline.js';
+import { atomStage, tourStep } from './timeline.js';
+import { recordSymbols } from './readout.js';
+import { forward, quizBox, quizState, stepName } from './quiz.js';
+import { rich, unitsHere, write } from './words.js';
 import { highlightElectrons, ionCharge } from './helium.js';
 import { nucleusModel } from './nucleus.js';
 import { nuclearProfile } from './woods-saxon.js';
@@ -55,7 +58,7 @@ const experiments = [
   ['Silicon crystal', '?id=alpha&mode=lattice', 0],
   ['Silicon lab', '../silicon/', 0],
   ['Collision lab', '../lab/', 2],
-  ['ISS wall', '../collisions/?scene=wall&particle=Fe56', 2],
+  ['Space Station wall', '../collisions/?scene=wall&particle=Fe56', 2],
   ['Air shower', '../collisions/?scene=atmosphere', 3],
   ['Spectrum explorer', '../explorer/', 3],
   ['Silicon sweep', '?lesson=silicon', 1],
@@ -63,12 +66,17 @@ const experiments = [
   ['Trace solar particles', '?lesson=sun&v=2', 3],
 ];
 const offline = globalThis.location?.protocol === 'file:';
-const pad = (i) => String(i).padStart(2, '0');
 const el = (tag, text = '', cls = '') => {
   const a = document.createElement(tag);
   a.textContent = text;
   a.className = cls;
   return a;
+};
+/** A paragraph whose units explain themselves. */
+const para = (text) => {
+  const p = document.createElement('p');
+  p.append(...rich(text));
+  return p;
 };
 function panel(title) {
   $('atlasTitle').textContent = title;
@@ -80,7 +88,7 @@ function panel(title) {
   return host;
 }
 function moreLink(host, title, fn) {
-  const a = el('button', title, 'moreLink');
+  const a = el('button', title, 'rs-btn rs-btn--quiet');
   a.onclick = fn;
   host.append(a);
 }
@@ -89,7 +97,7 @@ function addLab(host, [name, href, group]) {
   const a = el('a', '', 'route');
   a.href = href;
   a.append(emblem(href.startsWith('?lesson=') ? chapters[group][0] : name));
-  a.append(el('span', name), el('span', '↗', 'arrow'));
+  a.append(el('span', name));
   host.append(a);
 }
 function labs() {
@@ -104,7 +112,7 @@ function lessonLinks(list, items, current, go, solved) {
     const link = el('a', '', 'route');
     link.href = '?lesson=' + item.id;
     if (j === current) link.setAttribute('aria-current', 'page');
-    link.append(el('span', pad(j + 1), 'ordinal'), el('span', item.title));
+    link.append(el('span', String(j + 1), 'ordinal'), el('span', item.title));
     if (solved.has(item.id)) {
       const tick = el('span', '✓', 'completed');
       tick.setAttribute('aria-label', 'Quiz completed');
@@ -150,16 +158,16 @@ export function openIndex(current, go, solved = new Set()) {
     const summary = el('span', name);
     const done = items.filter((x) => solved.has(x.id)).length;
     summary.append(el('small', done + '/' + items.length + ' · ' + promises[i]));
-    a.append(summary, el('span', '→', 'arrow'));
+    a.append(summary);
     if (lessons[current]?.group === i) a.setAttribute('aria-current', 'true');
     a.onclick = () => {
       const list = panel(name);
-      moreLink(list, '← All chapters', () => openIndex(current, go, solved));
+      moreLink(list, 'Back to all chapters', () => openIndex(current, go, solved));
       lessonLinks(list, items, current, go, solved);
     };
     grid.append(a);
   });
-  moreLink(host, 'Explore the labs ↗', labs);
+  moreLink(host, 'Explore the labs', labs);
 }
 function densityCaption(atom) {
   if (atom.a === 1) return 'The cloud represents one proton.';
@@ -177,8 +185,15 @@ function densityCaption(atom) {
   return form + ' · Woods–Saxon model';
 }
 
+function unitTitle(text) {
+  const h = document.createElement('h3');
+  h.append(...rich(text));
+  return h;
+}
 function detail(item, v, atom, density) {
   const host = panel(item.title);
+  const { units } = course[item.id];
+  if (units && !atom) host.append(unitsHere(units));
   const profile = atom && v === 1 && nuclearProfile(atom);
   if (profile && density) {
     $('atlasTitle').textContent = atom.id + ' density';
@@ -196,12 +211,12 @@ function detail(item, v, atom, density) {
     section.append(
       el('h3', 'Woods–Saxon model'),
       readout,
-      el('p', 'Positive β₂ stretches the poles. Negative β₂ flattens them. β₄ adjusts the outline.'),
+      para('Positive β₂ stretches the poles. Negative β₂ flattens them. β₄ adjusts the outline.'),
     );
     host.append(
       section,
-      el('p', 'The surface marks half density. Curves mark latitude. The glow shows the diffuse edge.'),
-      el('p', 'This prediction combines FRDM shapes with separate BSkG3 proton and neutron fits.'),
+      para('The surface marks half density. Curves mark latitude. The glow shows the diffuse edge.'),
+      para('This prediction combines FRDM shapes with separate BSkG3 proton and neutron fits.'),
     );
   } else if (atom && v === 1) {
     $('atlasTitle').textContent = atom.id + ' nucleus';
@@ -218,27 +233,25 @@ function detail(item, v, atom, density) {
       };
       readout.append(value('Initial', model.start), el('span', '→'), value('Relaxed', model.energy));
       section.append(
-        el('h3', 'Model potential energy (MeV)'),
+        unitTitle('Model potential energy (MeV)'),
         readout,
-        el('p', 'Nucleons attract but resist crowding. Protons also repel electrically.'),
+        para('Nucleons attract but resist crowding. Protons also repel electrically.'),
       );
       host.append(
         section,
-        el(
-          'p',
+        para(
           'We move and swap nucleons to lower this semiclassical potential. It cannot predict binding energy or the quantum ground state.',
         ),
       );
     } else {
       section.append(
         el('h3', 'One proton'),
-        el('p', 'Hydrogen-1 has no neutrons. A single proton has no pair interaction to minimize.'),
+        para('Hydrogen-1 has no neutrons. A single proton has no pair interaction to minimize.'),
       );
       host.append(section);
     }
     host.append(
-      el(
-        'p',
+      para(
         profile
           ? 'Nuclear density shows a separate Woods–Saxon prediction for this isotope.'
           : pairs
@@ -250,22 +263,19 @@ function detail(item, v, atom, density) {
     $('atlasTitle').textContent = atom.id;
     const example = elements.get(atom.z).example;
     host.append(
-      el(
-        'p',
+      para(
         'A = Z + N. Neutral atoms have Z electrons. Rings group electrons by shell. Cloud shows probability.',
       ),
     );
     host.append(
-      el(
-        'p',
+      para(
         example.percent
           ? example.id + ' has the highest listed abundance (' + example.percent + '%).'
           : example.id + ' is an example. No abundance listed.',
       ),
     );
     host.append(
-      el(
-        'p',
+      para(
         atom.status +
           (atom.life ? ' · Half-life ' + atom.life : '') +
           (atom.modes.length ? ' · Reported modes ' + atom.modes.join(', ') : ''),
@@ -273,7 +283,7 @@ function detail(item, v, atom, density) {
     );
     if (transitions(atom).length)
       host.append(
-        el('p', 'Playback shows one example in slow motion. Energy estimates assume ground-state products.'),
+        para('Playback shows one example in slow motion. Energy estimates assume ground-state products.'),
       );
   } else if (['atom', 'ion'].includes(item.id)) {
     const title =
@@ -283,16 +293,16 @@ function detail(item, v, atom, density) {
     $('atlasTitle').textContent = title;
     for (const [label, copy] of anatomy(item.id, v)) {
       const section = el('section', '', 'reading');
-      section.append(el('h3', label), el('p', copy));
+      section.append(el('h3', label), para(copy));
       host.append(section);
     }
   } else {
     const paragraphs = Array.isArray(item.detail) ? item.detail : [item.detail];
-    for (const paragraph of paragraphs) host.append(el('p', paragraph));
+    for (const paragraph of paragraphs) host.append(para(paragraph));
   }
   moreLink(host, 'Sources', () => {
     const list = panel('Sources');
-    moreLink(list, '← ' + item.short, () => detail(item, v, atom, density));
+    moreLink(list, 'Back to ' + item.short, () => detail(item, v, atom, density));
     const sources =
       atom && atom.id !== 'He-4'
         ? [['IAEA · LiveChart data', 'https://www-nds.iaea.org/relnsd/vcharthtml/api_v0_guide.html']]
@@ -358,6 +368,7 @@ export function startGuide(query) {
   const canvas = $('illustration'),
     ctx = canvas.getContext('2d'),
     film = query.has('film');
+  recordSymbols(film);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   $('guide').hidden = false;
 
@@ -372,6 +383,9 @@ export function startGuide(query) {
   let atom,
     activity,
     touring = false;
+  // The atom tour runs on the Cloud step's clock and names the step it is showing. `tour` is the
+  // step it was started from and, once paused, how far it got.
+  let tour = null;
   const custom = () => atom && atom.id !== 'He-4';
   const caption = () =>
     atom && v === 1
@@ -393,7 +407,7 @@ export function startGuide(query) {
   function parameter() {
     viewer.state.control = $('tune').valueAsNumber;
     const text = item.control.format(viewer.state.control);
-    $('tuned').textContent = text;
+    write($('tuned'), text);
     $('tune').setAttribute('aria-valuetext', text);
   }
   $('tune').oninput = () => {
@@ -412,64 +426,114 @@ export function startGuide(query) {
   function introduction() {
     if (item.id === 'ion' && v === 2) return 'Slowing ions can capture electrons.';
     if (atom && v === 1) return 'Protons and neutrons are nucleons.';
-    if (atom && v === 2) return item.caption[v];
-    return lead();
+    if (atom && v === 2 && !tour) return item.caption[v];
+    return film ? item.body : course[item.id].ask;
   }
   const store = progress(film ? null : undefined);
   const solved = store.solved;
   // The one thing to do next: look at a step, take the quiz, or move on.
   function stage() {
     if (!item) return;
-    const { stage: name, next } =
-      item.activity || custom()
-        ? { stage: 'done', next: -1 }
-        : stageOf(item, store.seen(item.id), solved.has(item.id));
+    const name = custom() ? 'done' : stageOf(item, store.seen(item.id), solved.has(item.id)).stage;
     $('guide').dataset.stage = name;
-    for (const [i, b] of [...$('variants').children].entries()) {
+    for (const [i, b] of [...$('variants').children].entries())
       b.classList.toggle('seen', store.seen(item.id).has(i));
-      b.classList.toggle('upNext', !testing && i === next && i !== v);
-    }
+    const done = solved.has(item.id);
+    $('next').textContent = forward(lessons[j + 1], done);
+    $('next').classList.toggle('rs-btn--primary', done);
   }
-  function lead() {
-    if (film) return item.body;
-    return solved.has(item.id) ? course[item.id].space : course[item.id].ask;
+  function pressStep(step) {
+    for (const [i, b] of [...$('variants').children].entries()) {
+      const on = String(i === step);
+      if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on);
+    }
   }
   function placeCaption() {
     if (atom && v !== 1 && !testing) $('scene').append($('explain'));
     else $('parameter').after($('explain'));
   }
+  // The mode of an activity lesson to go back to when the quiz closes.
+  let quizFrom = null;
+  const quiz = quizBox($('quiz'), {
+    toggle: () => (testing ? closeQuiz() : openQuiz()),
+    choose(k) {
+      touring = false;
+      compare(k, true);
+      if (answered) focusResult($('verdict'));
+    },
+    retry() {
+      answered = false;
+      draw();
+      focusResult($('question'));
+      showQuiz();
+    },
+  });
+  function renderQuiz() {
+    const [prompt, answer, why] = tasks[item.id];
+    const correct = v === answer;
+    quiz.render(quizState({ testing, answered, correct, solved: solved.has(item.id) }), {
+      prompt,
+      space: course[item.id].space,
+      choice: v,
+      name: item.variants[v],
+      reason: correct ? why : retryHint(item.id, v),
+    });
+  }
+  // Bring the whole box on screen, below as much of the scene as still fits.
+  function showQuiz() {
+    $('quiz').scrollIntoView({ block: 'nearest' });
+  }
+  function openQuiz() {
+    const from = activity?.active() ? activity.mode() : null;
+    // The answers are the steps of the guided lesson, so an activity gives way to it.
+    if (from) activity.select('watch');
+    touring = false;
+    clearInspection();
+    if (decay) {
+      const { origin } = decay;
+      stop();
+      compare(origin, false);
+    }
+    stop();
+    viewer.state.focus = null;
+    if (model()) {
+      if (tour) compare(tour.from, false);
+      t = 1;
+      poster = true;
+      stop();
+    }
+    save();
+    question(true);
+    quizFrom = from;
+    if (model()) showModel();
+    draw();
+    $('question').focus({ preventScroll: true });
+    showQuiz();
+  }
+  function closeQuiz() {
+    const back = quizFrom;
+    stop();
+    question(false);
+    if (model()) compare(v, false);
+    draw();
+    if (back) activity.select(back);
+    save();
+    $('challenge').focus({ preventScroll: true });
+  }
   function question(on) {
     testing = on;
     answered = false;
-    $('retry').hidden = true;
-    $('variants').hidden = item.variants.length < 2;
+    quizFrom = null;
     $('guide').classList.toggle('quiz', on);
     $('atomPicker').hidden = !atom || on;
-    const definition = $('definition');
-    definition.hidden = !!custom() && !on;
-    if (on) $('variants').before(definition);
-    else $('lessonTitle').after(definition);
-    $('challenge').hidden = false;
-    $('challenge').textContent = on ? 'Back to lesson' : 'Quiz';
-    $('challenge').classList.toggle('solved', !on && solved.has(item.id));
-    $('challenge').setAttribute(
-      'aria-label',
-      on ? 'Back to lesson' : solved.has(item.id) ? 'Quiz completed' : 'Quiz',
-    );
-    $('challenge').setAttribute('aria-pressed', String(on));
-    definition.textContent = on ? tasks[item.id][0] : introduction();
-    definition.classList.toggle('answered', !on && solved.has(item.id) && definition.textContent === lead());
-    $('deeper').hidden = on;
-    $('parameter').hidden = !item.control || on;
+    $('definition').hidden = !!custom() && !on;
+    write($('definition'), introduction());
+    $('parameter').hidden = !item.control;
     placeCaption();
-    $('explain').textContent = on ? 'Choose an answer.' : caption();
-    delete $('explain').dataset.result;
-    $('variants').setAttribute('aria-label', on ? 'Choose an answer' : 'Compare examples');
-    for (const [i, b] of [...$('variants').children].entries()) {
-      b.hidden = on && item.id === 'fragments' && i === 2;
-      b.setAttribute('aria-pressed', String(!on && v === i));
-    }
+    if (!on) write($('explain'), caption());
+    pressStep(v);
     stage();
+    renderQuiz();
   }
   function updatePicker() {
     const mass = $('mass');
@@ -482,7 +546,7 @@ export function startGuide(query) {
     $('decay').hidden = !choices.length;
     if (choices.length > 1) $('decay').setAttribute('aria-haspopup', 'dialog');
     else $('decay').removeAttribute('aria-haspopup');
-    $('decay').innerHTML = icon('M6 3v18l15-9z') + 'Decay';
+    $('decay').textContent = 'Play decay';
     $('decay').setAttribute('aria-label', choices.length > 1 ? 'Choose decay mode' : 'Play decay');
     if (atom.status === 'Radioactive' && !choices.length) status.append(el('small', 'No animation'));
   }
@@ -515,22 +579,26 @@ export function startGuide(query) {
   let decay, replay;
   function transport(playing) {
     const action = playing ? 'Pause' : 'Play';
-    const name = decay ? 'Decay' : atom && v !== 1 ? 'Atom tour' : '';
+    const name = decay ? 'decay' : atom ? 'tour' : '';
     const finished = decay ? decay.progress >= 1 : t >= 1;
     const verb = !playing && finished && (decay || !poster) ? 'Replay' : action;
-    const label = !playing && sweep() && (poster || finished) ? 'Sweep' : verb;
-    scrub.dataset.track = decay ? 'decay' : name ? 'tour' : '';
-    scrub.classList.toggle('ready', !!name && !decay && finished && !playing);
-    const run = $('run');
-    const side = $('sideRun');
+    const label = name ? verb + ' ' + name : !playing && sweep() && (poster || finished) ? 'Sweep' : verb;
+    scrub.dataset.track = name;
+    scrub.classList.toggle('ready', name === 'tour' && finished && !playing);
     const symbol = icon(playing ? 'M5 4h5v16H5zM14 4h5v16h-5z' : 'M6 3v18l15-9z');
-    side.hidden = !item || !!decay || (!!atom && v === 1);
-    side.setAttribute('aria-label', label + (atom ? ' atom tour' : ' lesson'));
+    // The atom has one tour button, under the model. Other lessons repeat Play beside the text.
+    const side = $('sideRun');
+    side.hidden = !item || !!atom;
+    side.setAttribute('aria-label', label + ' lesson');
     side.innerHTML = symbol;
     side.append(el('span', label));
-    run.setAttribute('aria-label', name ? verb + ' ' + name.toLowerCase() : label);
+    runLabel(label, symbol);
+  }
+  function runLabel(label, symbol = icon('M6 3v18l15-9z')) {
+    const run = $('run');
+    run.setAttribute('aria-label', label);
     run.innerHTML = symbol;
-    if (name || (item && !model())) run.append(el('span', name || label));
+    run.append(el('span', label));
   }
   $('decay').onclick = () => {
     if (decay) {
@@ -544,7 +612,7 @@ export function startGuide(query) {
     if (options.length === 1) return playDecay(options[0]);
     const host = panel(atom.id + ' decay');
     for (const option of options) {
-      const button = el('button', option.mode.label, 'branch');
+      const button = el('button', option.mode.label, 'rs-btn branch');
       button.append(el('span', option.daughter ? '→ ' + option.daughter.id : '→ Fragments'));
       button.onclick = () => {
         $('atlas').close();
@@ -578,7 +646,6 @@ export function startGuide(query) {
     $('nuclearViews').hidden = true;
     for (const b of $('parts').querySelectorAll('[data-kind]')) b.disabled = true;
     $('scene').append($('explain'));
-    $('challenge').hidden = true;
     $('decay').removeAttribute('aria-label');
     $('decay').textContent = 'Exit decay';
     $('decay').removeAttribute('aria-haspopup');
@@ -602,13 +669,12 @@ export function startGuide(query) {
       scrub.hidden = false;
       scrub.dataset.track = 'decay';
       scrub.classList.add('ready');
-      $('run').setAttribute('aria-label', 'Replay ' + parent.id + ' decay');
-      $('run').append(el('span', 'Replay decay'));
+      runLabel('Replay decay');
     } else {
       pauseDecay();
       draw();
     }
-    $('explain').textContent = message;
+    write($('explain'), message);
   }
   function pauseDecay() {
     cancelAnimationFrame(frame);
@@ -634,7 +700,7 @@ export function startGuide(query) {
       viewer.state.density = style === 'density';
       viewer.state.focus = null;
       showModel();
-      $('explain').textContent = caption();
+      write($('explain'), caption());
       draw();
       save();
     };
@@ -661,20 +727,17 @@ export function startGuide(query) {
       const kind = button.dataset.kind;
       button.hidden = core && kind === 'electron';
       const notation = { proton: 'Z', neutron: 'N', nucleon: 'A' };
+      const n = counts[kind];
+      button.querySelector('.count').textContent = n;
+      button.querySelector('.kind').textContent = kind + (n === 1 ? '' : 's');
       if (kind === 'electron') {
-        button.textContent = counts.electron + 'e⁻';
-        if (atom) {
-          button.title = 'Inspect occupied orbitals';
-        } else button.removeAttribute('title');
+        if (atom) button.title = 'Inspect occupied orbitals';
+        else button.removeAttribute('title');
         button.setAttribute(
           'aria-label',
-          (atom ? 'Inspect orbitals, ' : 'Highlight electrons, ') + counts.electron + ' bound',
+          (atom ? 'Inspect orbitals, ' : 'Highlight electrons, ') + n + ' bound',
         );
-      } else {
-        const code = notation[kind] + '=' + counts[kind];
-        button.replaceChildren(el('strong', code), el('span', kind + 's'));
-        button.setAttribute('aria-label', 'Highlight ' + kind + 's, ' + code);
-      }
+      } else button.setAttribute('aria-label', 'Highlight ' + kind + 's, ' + notation[kind] + '=' + n);
       button.setAttribute('aria-pressed', String(viewer.state.focus === kind));
     }
   }
@@ -730,7 +793,7 @@ export function startGuide(query) {
     for (const shell of configuration(atom.z).shells) {
       const heading = el('h3', 'Shell ' + shell.n + ' · ' + shell.count + 'e⁻', 'shellTitle');
       shell.groups.forEach((g) => {
-        const button = el('button');
+        const button = el('button', '', 'rs-btn');
         button.append(familyBadge(g.l, g.name, g.count, true));
         button.setAttribute(
           'aria-label',
@@ -831,7 +894,7 @@ export function startGuide(query) {
               : phase >= 0.76 && phase < 1 && mode.actor !== 'fission'
                 ? 'Recoil balances the outgoing momentum'
                 : decayCaption(mode, phase, atom);
-      if ($('explain').textContent !== description) $('explain').textContent = description;
+      write($('explain'), description);
       $('time').value = Math.round(progress * 1000);
       $('time').style.setProperty('--position', progress * 100 + '%');
       $('time').setAttribute('aria-valuetext', description);
@@ -847,9 +910,9 @@ export function startGuide(query) {
           count && !selected && (!custom() || t < 1)
             ? count.toLocaleString('en-US') + (count === 1 ? ' sample' : ' samples')
             : atom.id;
-        if (!testing && !custom()) $('definition').hidden = t < 1;
+        if (v === 2 && !testing) followTour();
         if (!testing && t < 1 && !viewer.state.focus) {
-          if ($('explain').textContent !== description) $('explain').textContent = description;
+          write($('explain'), description);
           $('time').setAttribute('aria-valuetext', description);
           return;
         }
@@ -871,7 +934,7 @@ export function startGuide(query) {
     }
     if (note.dataset.inspect) {
       delete note.dataset.inspect;
-      if (canInspect() && !viewer.state.focus) note.textContent = caption();
+      if (canInspect() && !viewer.state.focus) write(note, caption());
     }
     if (canInspect() && !viewer.state.focus && t === 1) {
       if (!note.querySelector('.shellKey')) note.replaceChildren(ledger(atom.z));
@@ -880,7 +943,7 @@ export function startGuide(query) {
     }
     if (item.before && (!model() || (moving() && !viewer.state.focus))) {
       const message = custom() ? caption() : item.before(t, v) || item.caption[v];
-      if (!testing && $('explain').textContent !== message) $('explain').textContent = message;
+      if (!testing) write($('explain'), message);
       $('time').setAttribute(
         'aria-valuetext',
         (item.reading?.(t, v, viewer.state.control) ?? Math.round(t * 100) + '%') + '. ' + message,
@@ -892,18 +955,15 @@ export function startGuide(query) {
         'aria-valuetext',
         [value, wavelength, frequency, example].filter(Boolean).join(', '),
       );
-      if (!testing)
-        for (const [i, b] of [...$('variants').children].entries()) {
-          b.setAttribute('aria-pressed', String(i === index));
-        }
+      if (!testing) pressStep(index);
       const message = selected ? item.caption[v] : example;
-      if (!testing && $('explain').textContent !== message) $('explain').textContent = message;
+      if (!testing) write($('explain'), message);
     } else if (item.message) {
       const description = item.reading(t, v);
       $('time').setAttribute('aria-valuetext', description);
       canvas.setAttribute('aria-label', item.title + '. ' + description);
       const msg = item.message(t, v);
-      if (!testing && $('explain').textContent !== msg) $('explain').textContent = msg;
+      if (!testing) write($('explain'), msg);
       if (sweepsEnergy())
         for (const [i, b] of [...$('variants').children].entries())
           b.setAttribute('aria-pressed', String(Math.abs(t - item.position(i)) < 1e-6));
@@ -916,28 +976,16 @@ export function startGuide(query) {
     if (testing) {
       // An energy sweep changes the example itself on these two plots.
       if ((sweepsEnergy() || wavelengthSweep()) && Math.abs(t - item.position(v)) >= 1e-6) answered = false;
-      const [, answer, why] = tasks[item.id];
-      const correct = answered && v === answer;
-      if (correct && store.solve(item.id)) stage();
-      $('variants').hidden = answered;
-      $('retry').hidden = !answered;
-      for (const [i, b] of [...$('variants').children].entries())
-        b.setAttribute('aria-pressed', String(answered && v === i));
-      if (answered) {
-        const review = correct ? 'Compare' : 'Try again';
-        if ($('retry').textContent !== review) $('retry').textContent = review;
-        showFeedback(
-          note,
-          correct ? 'correct' : 'retry',
-          (correct ? 'Correct' : 'Not quite') + ' · ' + item.variants[v],
-          correct ? why : retryHint(item.id, v),
-        );
-      } else if (note.dataset.result) {
-        delete note.dataset.result;
-        note.textContent = 'Choose an answer.';
-      }
+      if (answered && v === tasks[item.id][1] && store.solve(item.id)) stage();
+      renderQuiz();
     }
   };
+  // The tour marks the step it is showing, and a step it has played counts as seen.
+  function followTour() {
+    const step = t < 1 ? tourStep(t) : v;
+    pressStep(step);
+    if (frame && !film && store.see(item.id, step)) stage();
+  }
   const pick = (x, y) => {
     let hit,
       front = -Infinity;
@@ -1043,28 +1091,6 @@ export function startGuide(query) {
         .querySelector('[data-kind="' + hit.kind + '"]')
         .click();
   });
-  $('retry').onclick = () => {
-    answered = false;
-    draw();
-    focusResult($('variants').children[v]);
-  };
-  $('challenge').onclick = () => {
-    touring = false;
-    clearInspection();
-    stop();
-    save();
-    viewer.state.focus = null;
-    if (model()) {
-      t = 1;
-      poster = true;
-      stop();
-      save();
-    }
-    question(!testing);
-    if (model()) showModel();
-    draw();
-    if (testing) $('definition').focus({ preventScroll: true });
-  };
   $('resetModel').onclick = () => {
     clearInspection();
     stop();
@@ -1098,18 +1124,21 @@ export function startGuide(query) {
       viewer.state.focus = focus;
       showModel();
       if (!testing)
-        $('explain').textContent = focus
-          ? {
-              proton: 'Atomic number Z counts protons.',
-              neutron: 'Neutron number N counts neutrons.',
-              nucleon: 'A counts protons and neutrons.',
-              electron: [
-                'Electrons carry negative charge.',
-                'One electron is bound to He⁺.',
-                'He²⁺ has no bound electrons.',
-              ][item.id === 'ion' ? ionCharge(t, v) : 0],
-            }[kind]
-          : caption();
+        write(
+          $('explain'),
+          focus
+            ? {
+                proton: 'Atomic number Z counts protons.',
+                neutron: 'Neutron number N counts neutrons.',
+                nucleon: 'A counts protons and neutrons.',
+                electron: [
+                  'Electrons carry negative charge.',
+                  'One electron is bound to He⁺.',
+                  'He²⁺ has no bound electrons.',
+                ][item.id === 'ion' ? ionCharge(t, v) : 0],
+              }[kind]
+            : caption(),
+        );
       if (atom && v === 1 && viewer.state.density && focus)
         $('explain').textContent =
           focus === 'proton'
@@ -1140,17 +1169,14 @@ export function startGuide(query) {
     cancelAnimationFrame(frame);
     if (replay) {
       replay = null;
-      scrub.hidden = true;
     }
     if (decay) {
       decay = null;
-      $('challenge').hidden = false;
       for (const b of $('parts').querySelectorAll('[data-kind]')) b.disabled = false;
       showModel();
       updatePicker();
-      $('variants').after($('explain'));
-      scrub.hidden = true;
-      $('explain').textContent = caption();
+      placeCaption();
+      write($('explain'), caption());
       draw();
     }
     frame = 0;
@@ -1172,6 +1198,13 @@ export function startGuide(query) {
         )
       )
         stage();
+      if (tour) {
+        // The tour ends on the cloud, which is a step of its own.
+        tour = null;
+        store.see(item.id, v);
+        stage();
+        write($('definition'), introduction());
+      }
       if (touring && v + 1 < item.variants.length) return compare(v + 1, true);
       touring = false;
       save();
@@ -1187,11 +1220,7 @@ export function startGuide(query) {
     }
     clearInspection();
     if (testing && atom) return;
-    if (atom && v === 0) {
-      compare(2, false);
-      save();
-    }
-    if (model() && !moving()) return;
+    if (atom) return playTour();
     if (model()) {
       viewer.state.focus = null;
       showModel();
@@ -1208,6 +1237,32 @@ export function startGuide(query) {
     transport(true);
     frame = requestAnimationFrame(tick);
   }
+  // The tour goes from the nucleus out to the cloud whichever step it starts on. Paused before its
+  // end it gives that step back, and Play goes on from where it stopped.
+  function playTour() {
+    if (frame) {
+      const paused = { from: tour.from, at: t };
+      stop();
+      compare(paused.from, false);
+      tour = paused;
+      save();
+      return;
+    }
+    const at = tour?.at ?? (t >= 1 || poster ? 0 : t);
+    const next = { from: tour?.from ?? v };
+    tour = next;
+    if (v !== 2) compare(2, false, true);
+    tour = next;
+    viewer.state.focus = null;
+    showModel();
+    write($('definition'), introduction());
+    t = at;
+    poster = false;
+    previous = performance.now();
+    frame = requestAnimationFrame(tick);
+    draw();
+    transport(true);
+  }
   function describe() {
     canvas.setAttribute(
       'aria-label',
@@ -1219,16 +1274,17 @@ export function startGuide(query) {
         (model() ? ' Arrow keys rotate, Shift and arrows pan, plus and minus zoom, Home resets.' : ''),
     );
   }
-  function compare(k, animate) {
+  function compare(k, animate, touringAtom = false) {
     clearInspection();
+    if (!touringAtom) tour = null;
     const restart = item.id === 'photon' && k !== v && !testing;
     v = k;
 
     if (testing && animate) answered = true;
-    if (!testing && !film) store.see(item.id, k);
+    if (!testing && !film && !touringAtom) store.see(item.id, k);
     if (!testing && model()) {
       $('definition').hidden = !!custom();
-      $('definition').textContent = introduction();
+      write($('definition'), introduction());
     }
     if (model()) {
       if (animate || !moving()) {
@@ -1237,7 +1293,7 @@ export function startGuide(query) {
       }
       stop();
       viewer.state.focus = null;
-      scrub.hidden = !moving() && !(atom && v === 0);
+      scrub.hidden = !moving() && !atom;
       if (!scrub.hidden) {
         $('modelHead').insertBefore(scrub, $('resample'));
         $('time').setAttribute(
@@ -1250,9 +1306,8 @@ export function startGuide(query) {
     }
 
     placeCaption();
-    for (const [i, a] of [...$('variants').children].entries())
-      a.setAttribute('aria-pressed', String(v === i));
-    if (!testing) $('explain').textContent = caption();
+    pressStep(v);
+    if (!testing) write($('explain'), caption());
     describe();
     $('time').classList.toggle('wavelength', wavelengthSweep());
     if (item.id === 'visible')
@@ -1323,27 +1378,32 @@ export function startGuide(query) {
           : 'Animation position',
     );
     $('lessonTitle').textContent = item.title;
-    $('chapter').innerHTML = icon(paths[item.group]);
-    $('chapter').append(item.name);
     $('prev').disabled = j === 0;
     $('prev').title = lessons[j - 1]?.title ?? '';
     $('next').title = lessons[j + 1]?.title ?? 'Finish the primer';
-    $('position').querySelector('span').textContent = pad(j + 1) + '/' + pad(lessons.length);
+    $('position').replaceChildren(el('span', 'Lesson ', 'wide'), j + 1 + ' of ' + lessons.length);
     $('position').setAttribute('aria-label', 'All lessons, lesson ' + (j + 1) + ' of ' + lessons.length);
-    $('next').textContent = lessons[j + 1]?.short ?? 'Finish';
-    $('steps').style.setProperty('--progress', (100 * (j + 1)) / lessons.length + '%');
+    for (const [i, bar] of [...$('progress').children].entries()) {
+      const before = chapters.slice(0, i).reduce((sum, [, items]) => sum + items.length, 0);
+      const share = (j + 1 - before) / chapters[i][1].length;
+      bar.style.setProperty('--done', Math.max(0, Math.min(1, share)));
+    }
     $('variants').replaceChildren(
       ...item.variants.map((name, i) => {
-        const b = el('button', name);
+        const b = el('button');
+        const text = el('span');
+        write(text, name);
+        const label = el('span');
+        label.append(el('span', stepName(i), 'stepNumber'), ' ', text);
+        b.append(label);
         b.onclick = () => {
           touring = false;
           compare(i, true);
-          if (testing && answered) focusResult($('explain'));
         };
         return b;
       }),
     );
-    $('variants').hidden = item.variants.length < 2;
+    quiz.load(item.variants, item.id === 'fragments' ? 2 : -1);
     question(false);
     compare(v, false);
     if (item.activity && !film) {
@@ -1361,6 +1421,8 @@ export function startGuide(query) {
         },
         complete() {
           store.solve(item.id);
+          stage();
+          renderQuiz();
         },
         first,
         details(copy, title = item.title) {
@@ -1429,7 +1491,7 @@ export function startGuide(query) {
       showModel();
     }
     const position = $('time').valueAsNumber / 1000;
-    if (atom && v === 0) compare(2, false);
+    if (atom && v !== 2) compare(2, false);
     t = position;
     poster = false;
     stop();
@@ -1456,7 +1518,7 @@ export function startGuide(query) {
     if (decay) {
       pauseDecay();
       const host = panel(atom.id + ' · ' + decay.mode.label);
-      host.append(el('p', decayExplanation(decay.mode, atom)));
+      host.append(para(decayExplanation(decay.mode, atom)));
       const budget = decay.budget;
       if (budget?.endpoint) {
         const { share } = flight(decay.mode, budget);
@@ -1472,24 +1534,28 @@ export function startGuide(query) {
           const row = table.insertRow();
           const label = el('th', name);
           label.scope = 'row';
+          const cells = [energy(value, budget.digits), '0–' + energy(maximum, budget.digits)];
           row.append(
             label,
-            el('td', energy(value, budget.digits)),
-            el('td', '0–' + energy(maximum, budget.digits)),
+            ...cells.map((text) => {
+              const cell = document.createElement('td');
+              cell.append(...rich(text));
+              return cell;
+            }),
           );
         }
         host.append(el('h3', 'Ground-state kinetic energies', 'splitTitle'), table);
       } else if (budget?.line) {
         const { line } = budget;
-        host.append(el('p', 'Strongest line · ' + energyCaption(budget, decay.mode)));
-        if (line.excitation) host.append(el('p', 'Daughter excitation ≈ ' + energy(line.excitation, 3)));
+        host.append(para('Strongest line · ' + energyCaption(budget, decay.mode)));
+        if (line.excitation) host.append(para('Daughter excitation ≈ ' + energy(line.excitation, 3)));
         const source = el('a', 'DDEP · ' + atom.id);
         source.href = line.source;
         source.target = '_blank';
         source.rel = 'noopener noreferrer';
         host.append(source);
       } else if (budget) {
-        host.append(el('p', energyCaption(budget, decay.mode)));
+        host.append(para(energyCaption(budget, decay.mode)));
       } else if (atom.id === 'Cf-252' && decay.mode.actor === 'fission') {
         // Representative measured means, not a mass/energy assignment
         // to this individual split. Post-neutron fragment kinetic energy:
@@ -1497,8 +1563,7 @@ export function startGuide(query) {
         // https://nds.iaea.org/publications/tecdocs/iaea-tecdoc-0351.pdf#page=21
         // https://publications.jrc.ec.europa.eu/repository/handle/JRC75036
         host.append(
-          el(
-            'p',
+          para(
             'Averages after neutron emission · fragments together ≈ 181 MeV. Each neutron averages 2.1 MeV, each prompt γ about 0.8 MeV.',
           ),
         );
@@ -1561,7 +1626,7 @@ export function startGuide(query) {
       addLab(grid, ['Collision lab', '../lab/', 2]);
       addLab(grid, ['Get updates by email', '../wiki/contact.html', 1]);
     }
-    moreLink(host, 'Explore the labs ↗', labs);
+    moreLink(host, 'Explore the labs', labs);
   }
   function cover(show) {
     $('cover').hidden = !show;
@@ -1632,18 +1697,13 @@ export function startGuide(query) {
     if (!document.hidden && !$('cover').hidden) hero();
   });
   new ResizeObserver(() => !$('cover').hidden && !heroFrame && hero()).observe($('hero'));
-  // Mark the chapter boundaries on the progress line.
-  let from = 0;
-  $('steps').style.setProperty(
-    '--chapters',
-    chapters
-      .slice(0, -1)
-      .map(([, items]) => {
-        from += items.length;
-        const at = (100 * from) / lessons.length;
-        return `transparent calc(${at}% - 2px), #040a12 calc(${at}% - 2px), #040a12 calc(${at}% + 2px), transparent calc(${at}% + 2px)`;
-      })
-      .join(','),
+  // The progress line has one part for each chapter.
+  $('progress').append(
+    ...chapters.map(([, items]) => {
+      const bar = el('i');
+      bar.style.flexGrow = items.length;
+      return bar;
+    }),
   );
   const landing = (q) => !film && !q.has('lesson');
   load(query);

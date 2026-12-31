@@ -1,3 +1,9 @@
+// Labels drawn on a canvas cannot be tapped, so they use words where words fit. Recorded films
+// (?film) keep the symbols they were made with.
+let recording = false;
+export const recordSymbols = (on) => void (recording = on);
+export const say = (words, symbols) => (recording ? symbols : words);
+
 // A solid pin on the highlighted readout and a hollow pin on the object
 // distinguish the leader from a trajectory or a field line with arrows.
 export function highlightReadout(c, x, y, width, height, color, strength = 1) {

@@ -129,7 +129,7 @@ test('cloud samples accumulate without adding electrons', () => {
 import { atomDuration, atomStage } from '../src/guide/timeline.js';
 test('Atom tour separates the nuclear merge from electron sampling', () => {
   assert.equal(lessons.find((l) => l.id === 'atom').duration, atomDuration);
-  assert.match(atomStage(0, { a: 1, z: 1 }).caption, /one proton/i);
+  assert.match(atomStage(0.1, { a: 1, z: 1 }).caption, /one proton/i);
   assert.equal(atomStage(0).merge, 0);
   assert.equal(atomStage(0.35).merge, 1);
   assert.equal(atomStage(0.35).reveal, 0);
@@ -210,4 +210,50 @@ test('Continue opens the lesson left off at, or the next one with an unsolved qu
   assert.equal(resumeAt(ids, 'b', new Set(['a', 'b'])), 2);
   assert.equal(resumeAt(ids, 'd', new Set(['a', 'd'])), 1);
   assert.equal(resumeAt(ids, 'c', new Set(ids)), 2);
+});
+
+test('the tour shows the nucleus, then the shells, then the cloud', async () => {
+  const { tourStep } = await import('../src/guide/timeline.js');
+  const steps = [];
+  for (let i = 0; i <= 100; i++) if (steps.at(-1) !== tourStep(i / 100)) steps.push(tourStep(i / 100));
+  assert.deepEqual(steps, [1, 0, 2]);
+  assert.match(atomStage(0).caption, /nucleus/i);
+});
+
+test('the quiz box has one state for each point in a quiz', async () => {
+  const { quizState } = await import('../src/guide/quiz.js');
+  const at = (testing, answered, correct, solved) => quizState({ testing, answered, correct, solved });
+  assert.equal(at(false, false, false, false), 'closed');
+  assert.equal(at(true, false, false, false), 'open');
+  assert.equal(at(true, true, false, false), 'wrong');
+  assert.equal(at(true, true, true, true), 'right');
+  assert.equal(at(false, false, false, true), 'solved');
+  // A solved quiz can be taken again, and a wrong answer then still says so.
+  assert.equal(at(true, false, false, true), 'open');
+  assert.equal(at(true, true, false, true), 'wrong');
+});
+
+test('the way on says Skip until the quiz is solved', async () => {
+  const { forward, stepName, answerName } = await import('../src/guide/quiz.js');
+  assert.equal(forward(lessons[1], false), 'Skip to Ions');
+  assert.equal(forward(lessons[1], true), 'Next: Ions');
+  assert.equal(forward(undefined, false), 'Skip to the end');
+  assert.equal(forward(undefined, true), 'Finish');
+  assert.deepEqual([0, 6].map(stepName).map(String), ['1', '7']);
+  assert.deepEqual([0, 1, 2].map(answerName), ['A', 'B', 'C']);
+});
+
+test('text is split into plain words and units that explain themselves', async () => {
+  const { pieces } = await import('../src/guide/words.js');
+  assert.deepEqual(pieces('Near 25 eV, evenly.'), [['Near 25 '], ['eV', 'ev'], [', evenly.']]);
+  for (const l of lessons)
+    for (const text of [l.body, ...l.caption]) {
+      assert.equal(
+        pieces(text)
+          .map(([part]) => part)
+          .join(''),
+        text,
+        l.id,
+      );
+    }
 });

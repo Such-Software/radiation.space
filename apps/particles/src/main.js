@@ -1,4 +1,6 @@
 import { startGuide, openIndex } from './guide/index.js';
+import { rich, write } from './guide/words.js';
+import { initTerms } from '../../shared/terms/terms.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { particles, getParticle } from './catalog.js';
@@ -17,6 +19,7 @@ if (query.has('lesson') || (!query.has('id') && !query.has('mode') && !film)) {
   $('lab').hidden = false;
   startLab();
 }
+if (!film) initTerms();
 function startLab() {
   $('primerLink').onclick = () => {
     stop();
@@ -45,11 +48,15 @@ function startLab() {
     if (film || location.protocol === 'file:') return;
     history.replaceState(null, '', '?' + new URLSearchParams({ id: p.id, mode, ...params, t: u.toFixed(3) }));
   }
+  function playLabel(text, path) {
+    $('play').setAttribute('aria-label', text);
+    $('play').querySelector('path').setAttribute('d', path);
+    $('play').querySelector('span').textContent = text;
+  }
   function stop() {
     running = false;
     cancelAnimationFrame(frame);
-    $('play').setAttribute('aria-label', u >= 1 ? 'Replay' : 'Play');
-    $('play').querySelector('path').setAttribute('d', 'M6 3v18l15-9z');
+    playLabel(u >= 1 ? 'Replay' : 'Play', 'M6 3v18l15-9z');
     save();
   }
   function tick(now) {
@@ -66,8 +73,7 @@ function startLab() {
     poster = false;
     running = true;
     last = performance.now();
-    $('play').setAttribute('aria-label', 'Pause');
-    $('play').querySelector('path').setAttribute('d', 'M5 4h5v16H5zM14 4h5v16h-5z');
+    playLabel('Pause', 'M5 4h5v16H5zM14 4h5v16h-5z');
     frame = requestAnimationFrame(tick);
   };
   document.addEventListener('site-menu-open', () => {
@@ -128,7 +134,7 @@ function startLab() {
     const div = document.createElement('div'),
       strong = document.createElement('strong');
     div.className = 'reading';
-    strong.textContent = n;
+    strong.append(...rich(n));
     div.append(label, strong);
     $('readings').append(div);
   }
@@ -242,8 +248,8 @@ function startLab() {
     $('knobs').append(label);
     function sync() {
       params[key] = input.valueAsNumber;
-      output.value = value(params[key], 3) + unit;
-      input.setAttribute('aria-valuetext', output.value);
+      write(output, value(params[key], 3) + unit);
+      input.setAttribute('aria-valuetext', output.textContent);
     }
     sync();
     input.oninput = () => {
@@ -343,14 +349,14 @@ function startLab() {
     host.replaceChildren();
     const add = (type, text) => {
       const el = document.createElement(type);
-      el.textContent = text;
+      el.append(...(type === 'p' ? rich(text) : [text]));
       host.append(el);
       return el;
     };
     if (tab === 'particle') {
       add('p', p.description);
       add('p', p.interaction);
-      if (paths[p.id]) add('p', 'Geant4 replay opens a separate simulated event.');
+      if (paths[p.id]) add('p', 'The replay is a separate Geant4 run.');
     }
     if (tab === 'method') {
       add('p', models[mode]);
@@ -374,7 +380,11 @@ function startLab() {
       ['method', 'Model limits'],
       ['refs', 'References'],
     ])
-      if (key !== which) add('button', label).onclick = () => show(key);
+      if (key !== which) {
+        const b = add('button', label);
+        b.className = 'rs-btn';
+        b.onclick = () => show(key);
+      }
     $('infoDialog').scrollTop = 0;
   }
   $('info').onclick = () => {

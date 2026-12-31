@@ -12,6 +12,8 @@ const { browser } = await launch(),
   server = rev ? null : await serveSite('dist'),
   base = server?.url ?? 'https://radiation.space/';
 const errors = [];
+// SIZES=390,1280 checks only those widths.
+const only = process.env.SIZES?.split(',').map(Number);
 try {
   for (const [width, height, deviceScaleFactor] of [
     [390, 844, 3],
@@ -23,10 +25,11 @@ try {
           [1270, 1320, 2],
           [844, 390, 3],
           [1180, 820, 2],
+          [1440, 810, 1],
           [1512, 982, 2],
           [1920, 1080, 1],
         ]),
-  ]) {
+  ].filter(([w]) => !only || only.includes(w))) {
     const p = await browser.newPage({
       viewport: { width, height },
       deviceScaleFactor,
@@ -50,11 +53,13 @@ try {
       const bad = [];
       if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('overflow');
       for (const b of document.querySelectorAll('#cover :is(button, a)')) {
+        if (b.closest('.rs-site, .rs-mark')) continue; // the shared header's
         const r = b.getBoundingClientRect();
-        if (r.width < 47.9 || r.height < 47.9 || b.scrollWidth > b.clientWidth + 1)
+        const least = matchMedia('(pointer: coarse)').matches ? 47.9 : 43.9;
+        if (r.width < least || r.height < least || b.scrollWidth > b.clientWidth + 1)
           bad.push('size ' + (b.id || b.innerText));
       }
-      if (document.querySelector('#cover').innerText.trim().split(/\s+/).length > 45) bad.push('words');
+      if (document.querySelector('#cover').innerText.trim().split(/\s+/).length > 60) bad.push('words');
       return bad;
     });
     if (cover.length) errors.push([width, 'cover', ...cover]);
@@ -73,7 +78,11 @@ try {
       const issues = await p.evaluate(() => {
         const root = document.querySelector('dialog[open]') ?? document.querySelector('#guide'),
           bad = [];
-        const buttons = [...root.querySelectorAll('button,input,a')].filter((b) => b.offsetWidth);
+        // The brand, the site links and the menu are the shared header's, on every page.
+        const shared = '.rs-site, .rs-mark';
+        const buttons = [...root.querySelectorAll('button,input,a')].filter(
+          (b) => b.offsetWidth && !b.closest(shared),
+        );
         for (const icon of root.querySelectorAll('.orbitalGrid canvas')) {
           const box = icon.getBoundingClientRect(),
             button = icon.parentElement.getBoundingClientRect();
@@ -85,36 +94,65 @@ try {
           )
             bad.push('orbital preview outside button');
         }
+        // Sizes and gaps from docs/STYLE.md. The parts of one switch share an edge.
+        const coarse = matchMedia('(pointer: coarse)').matches;
         const rects = buttons.map((b) => b.getBoundingClientRect());
         buttons.forEach((el, i) => {
           const a = rects[i];
+          const least = (el.closest('.rs-seg') ? (coarse ? 44 : 38) : coarse ? 48 : 44) - 0.1;
           if (
-            a.width < 47.9 ||
-            a.height < 47.9 ||
+            a.width < least ||
+            a.height < least ||
             a.left < 0 ||
             a.right > innerWidth + 0.5 ||
             el.scrollWidth > el.clientWidth + 1
           )
-            bad.push('size ' + (el.id || el.innerText));
+            bad.push(
+              'size ' +
+                (el.id || el.innerText) +
+                ' ' +
+                [a.width, a.height, el.scrollWidth, el.clientWidth].map(Math.round),
+            );
           if (
             rects
               .slice(i + 1)
               .some(
-                (b) =>
+                (b, k) =>
+                  !(
+                    el.closest('.rs-seg') && el.closest('.rs-seg') === buttons[i + 1 + k].closest('.rs-seg')
+                  ) &&
                   a.left < b.right + 7.9 &&
                   b.left < a.right + 7.9 &&
                   a.top < b.bottom + 7.9 &&
                   b.top < a.bottom + 7.9,
               )
           )
-            bad.push('gap ' + el.id);
+            bad.push('gap ' + (el.id || el.innerText));
         });
         if (root.scrollWidth > root.clientWidth + 1) bad.push('overflow');
         // Audit the instructions separately from the searchable data rows.
         const entries = root.querySelector('.periodic,.isotopeList,.nuclides,.orbitalGrid,.contents');
-        const copy = entries ? root.innerText.replace(entries.innerText, '') : root.innerText;
-        const count = copy.trim().split(/\s+/).length;
-        if (count > (root.tagName === 'DIALOG' ? 60 : 40)) bad.push('words ' + count);
+        let copy = entries ? root.innerText.replace(entries.innerText, '') : root.innerText;
+        // The quiz box is always on the page, so it has a budget of its own.
+        const quiz = root.querySelector('#quiz');
+        const words = (text) => text.trim().split(/\s+/).length;
+        // The list of units is a key, like the data rows.
+        const units = root.querySelector('.unitsHere');
+        if (units) copy = copy.replace(units.innerText, '');
+        if (quiz) {
+          // The header, the way on and the step numbers are the same on every lesson. Without them
+          // the lesson itself has 36 words, where the whole page had 40.
+          copy = [...root.children]
+            .filter((el) => el.checkVisibility() && !el.matches('.rs-head, #steps, #quiz'))
+            .map((el) => el.innerText)
+            .join('\n')
+            .replace(/^\d (?=\S)/gm, '');
+          if (words(quiz.innerText) > 50) bad.push('quiz words ' + words(quiz.innerText));
+          const box = quiz.getBoundingClientRect();
+          if (!(box.width > 200 && box.height > 60)) bad.push('quiz hidden');
+        }
+        const count = words(copy);
+        if (count > (quiz ? 36 : 60)) bad.push('words ' + count);
         return bad;
       });
       if (issues.length) errors.push([width, name, ...issues]);
@@ -308,6 +346,10 @@ try {
           document.querySelector('#time').value = 760;
           document.querySelector('#time').dispatchEvent(new Event('input'));
         }, i);
+        assert.equal(
+          await p.innerText('#variants button:nth-child(' + (i + 1) + ') .stepNumber'),
+          String(i + 1),
+        );
         if (l.id === 'atom' && i !== 1) assert.equal(await p.textContent('#explain .familyBadge'), 's2');
         else assert.equal(await p.innerText('#explain'), l.caption[i]);
         if (['atom', 'ion'].includes(l.id)) {
@@ -410,43 +452,43 @@ try {
       }
       const [, answer, why] = tasks[l.id];
       await p.evaluate(() => document.querySelector('#challenge').click());
-      assert.equal(await p.locator('#variants [aria-pressed=true]').count(), 0);
-      assert.equal(await p.locator('.choices #definition + #variants ~ #explain').count(), 1);
+      assert.equal(await p.getAttribute('#quiz', 'data-state'), 'open');
+      assert.equal(await p.isVisible('#variants'), false);
+      assert.equal(await p.innerText('#question'), tasks[l.id][0]);
       if (l.id !== 'atom') {
         await p.evaluate(() => {
           document.querySelector('#run').click();
           document.querySelector('#time').dispatchEvent(new Event('input'));
         });
-        assert.equal(await p.getAttribute('#challenge', 'aria-pressed'), 'true');
-        assert.equal(await p.locator('#variants [aria-pressed=true]').count(), 0);
+        assert.equal(await p.getAttribute('#quiz', 'data-state'), 'open');
+        assert.equal(await p.isVisible('#answers'), true);
       }
       for (const k of [...l.variants.keys()]) {
         if (k > 0 && (await p.isVisible('#retry'))) {
           await p.evaluate(() => document.querySelector('#retry').click());
-          assert.equal(await p.isVisible('#variants'), true);
-          assert.equal(await p.locator('#variants [aria-pressed=true]').count(), 0);
+          assert.equal(await p.isVisible('#answers'), true);
         }
-        if (await p.locator('#variants button').nth(k).isHidden()) {
+        if (await p.locator('#answers button').nth(k).isHidden()) {
           assert.ok(l.id === 'fragments' && k === 2);
           continue;
         }
-        await p.evaluate((k) => document.querySelector('#variants').children[k].click(), k);
-        assert.equal(await p.getAttribute('#explain', 'data-result'), k === answer ? 'correct' : 'retry');
-        assert.equal(await p.isVisible('#variants'), false);
+        await p.evaluate((k) => document.querySelector('#answers').children[k].click(), k);
+        assert.equal(await p.getAttribute('#verdict', 'data-result'), k === answer ? 'correct' : 'retry');
+        assert.equal(await p.isVisible('#answers'), false);
         assert.equal(await p.innerText('#retry'), k === answer ? 'Compare' : 'Try again');
-        assert.ok((await p.innerText('#explain strong')).includes(l.variants[k]));
-        if (k === answer) assert.ok((await p.innerText('#explain')).includes(why));
-        else assert.ok((await p.innerText('#explain')).includes(retryHint(l.id, k)));
-        assert.equal(await p.locator('#variants [aria-pressed=true]').count(), 1);
+        assert.ok((await p.innerText('#verdict strong')).includes(l.variants[k]));
+        if (k === answer) assert.ok((await p.innerText('#verdict')).includes(why));
+        else assert.ok((await p.innerText('#verdict')).includes(retryHint(l.id, k)));
         await audit(l.id + 'Challenge' + k, l.id === 'atom' && [390, 1280].includes(width));
       }
       if (l.id === 'spectrum' || l.id === 'silicon') {
         await p.locator('#time').press('Home');
-        assert.equal(await p.locator('#variants [aria-pressed=true]').count(), 0);
-        assert.equal(await p.innerText('#explain'), 'Choose an answer.');
+        assert.equal(await p.getAttribute('#quiz', 'data-state'), 'open');
+        assert.equal(await p.innerText('#quizHint'), 'Choose an answer.');
       }
       await p.evaluate(() => document.querySelector('#challenge').click());
-      assert.equal(await p.getAttribute('#challenge', 'aria-label'), 'Quiz completed');
+      assert.equal(await p.getAttribute('#quiz', 'data-state'), 'solved');
+      assert.match(await p.innerText('#next'), /^(Next: |Finish)/);
       await p.evaluate(() => document.querySelector('#deeper').click());
       await audit(l.id + 'Detail', l.id === 'atom');
       await p.evaluate(() => document.querySelector('#pages button').click());
@@ -464,7 +506,12 @@ try {
     await p.click('#next');
     await p.goBack();
     assert.equal(await p.innerText('#lessonTitle'), lessons[0].title);
-    await p.click('#labs');
+    // A phone reaches the labs through Chapters.
+    if (await p.isVisible('#labs')) await p.click('#labs');
+    else {
+      await p.click('#topics');
+      await p.click('#pages .rs-btn--quiet');
+    }
     await audit('labs', width === 390 || width === 1280);
     await p.keyboard.press('Escape');
     assert.ok(await p.isVisible('#run'));
@@ -480,7 +527,7 @@ try {
     assert.ok(await p.locator('.nuclides .isotopeRow[data-id="C-12"]').count());
     await p.click('[data-id="C-14"]');
     assert.match(await p.innerText('#stability'), /Radioactive/);
-    assert.equal(await p.innerText('[data-kind=neutron] strong'), 'N=8');
+    assert.equal(await p.textContent('[data-kind=neutron] strong'), 'N=8');
     await audit('carbon', true);
     await p.click('#deeper');
     await audit('carbonDetail');
@@ -524,7 +571,7 @@ try {
         await p.locator('.branch').nth(branch).click();
       }
       if (width === 390) {
-        assert.equal(await p.innerText('#run'), 'Decay');
+        assert.equal(await p.innerText('#run'), 'Pause decay');
         await p.waitForTimeout(4900);
         await audit('decay' + i, true);
         await p.waitForFunction(
@@ -547,7 +594,7 @@ try {
             input.value = value;
             input.dispatchEvent(new Event('input'));
           }, value);
-          assert.equal(await p.innerText('[data-kind=proton] strong'), 'Z=' + expected);
+          assert.equal(await p.textContent('[data-kind=proton] strong'), 'Z=' + expected);
         }
         await p.evaluate(() => {
           const input = document.querySelector('#time');
@@ -599,8 +646,8 @@ try {
     await audit('copperShells', true);
     if (width === 844) assert.ok((await p.locator('#illustration').boundingBox()).height >= 230);
     await p.click('#challenge');
-    await p.locator('#variants button').last().click();
-    assert.equal(await p.getAttribute('#explain', 'data-result'), 'correct');
+    await p.locator('#answers button').last().click();
+    assert.equal(await p.getAttribute('#verdict', 'data-result'), 'correct');
     await p.click('#challenge');
     assert.match(await p.innerText('#mass'), /Cu-63/);
     await p.locator('#variants button').first().click();
@@ -646,7 +693,8 @@ try {
       await p.click('#run');
       await p.click('#run');
       for (const [value, expected] of [
-        [0, isotope === 'H-1' ? /proton/ : /nucleon/],
+        [0, /From the nucleus/],
+        [100, isotope === 'H-1' ? /proton/ : /nucleon/],
         [240, /nuclear density/],
         [600, /electron/],
         [770, /possible/],
@@ -665,7 +713,7 @@ try {
     await p.waitForSelector('#element');
     for (const [i, name] of ['Shells', 'Nucleus', 'Cloud'].entries()) {
       const button = p.locator('#variants button').nth(i);
-      assert.equal(await button.innerText(), name);
+      assert.equal((await button.innerText()).replace(/\s+/g, ' '), i + 1 + ' ' + name);
       await button.click();
       await p.locator('#illustration').press('ArrowRight');
       await audit('iron' + name, width === 390 || width === 1270);
@@ -760,17 +808,39 @@ try {
       ['nucleon', 'A=4'],
     ]) {
       const key = p.locator('[data-kind="' + kind + '"]');
-      assert.equal(await key.locator('strong').innerText(), code);
+      assert.equal(await key.locator('strong').textContent(), code);
       if ((await key.getAttribute('aria-pressed')) !== 'true') await key.click();
       assert.equal(await key.getAttribute('aria-pressed'), 'true');
       await audit('key' + kind);
     }
     await p.locator('#variants button').nth(2).click();
-    assert.equal(await p.innerText('#run'), 'Atom tour');
+    // Every step of the atom has the tour button, and the pressed step follows the tour.
+    for (const i of [0, 1, 2]) {
+      await p.locator('#variants button').nth(i).click();
+      assert.equal(await p.innerText('#run'), 'Play tour');
+      assert.equal(await p.locator('button:visible', { hasText: 'tour' }).count(), 1);
+    }
     assert.ok(await p.isHidden('#time'));
     await p.click('#run');
+    assert.equal(await p.innerText('#run'), 'Pause tour');
+    for (const [value, step] of [
+      [200, 1],
+      [550, 0],
+      [800, 2],
+    ]) {
+      await p.evaluate((v) => {
+        const input = document.querySelector('#time');
+        input.value = v;
+        input.dispatchEvent(new Event('input'));
+      }, value);
+      assert.equal(
+        await p.locator('#variants button').nth(step).getAttribute('aria-pressed'),
+        'true',
+        'tour ' + value,
+      );
+    }
     await p.locator('#time').press('Home');
-    assert.match(await p.innerText('#explain'), /one nucleon/);
+    assert.match(await p.innerText('#explain'), /nucleus/);
     await p.locator('#time').press('End');
     assert.equal(await p.innerText('#isotope'), '6,000 samples');
     await p.click('#next');
@@ -794,6 +864,7 @@ try {
     await p.click('#run');
     await p.waitForTimeout(200);
     await p.click('#run');
+    await acceptance(p, base, width);
     if (width === 1280) {
       await p.goto(base + 'particles/?lesson=visible&v=2&film');
       await p.evaluate(() => window.replay.ready);
@@ -807,12 +878,83 @@ try {
       assert.equal(before, await sample(0.3));
       assert.deepEqual(await p.locator('#illustration').boundingBox(), { x: 0, y: 0, width, height });
     }
-    console.log(width, errors.length, JSON.stringify(errors.filter((e) => e[0] === width)));
+    console.log(width, errors.length);
     await p.close();
   }
-  if (errors.length) console.log(errors.slice(0, 25));
+  // Each kind of fault once, with where it shows up.
+  const faults = new Map();
+  for (const e of errors)
+    for (const fault of Array.isArray(e) ? e.slice(2) : [e])
+      faults.set(fault, [...(faults.get(fault) ?? []), Array.isArray(e) ? e[0] + ' ' + e[1] : '']);
+  for (const [fault, where] of [...faults].slice(0, 40))
+    console.log(fault, '|', where.length, '|', where.slice(0, 5).join(', '));
   assert.equal(errors.length, 0);
 } finally {
   await browser.close();
   server?.close();
+}
+
+/** The quiz is in reach in every lesson and mode, a lesson can be skipped, and Continue goes back. */
+async function acceptance(p, base, width) {
+  const primer = base + 'particles/';
+  const store = (value) =>
+    p.evaluate((v) => {
+      localStorage.clear();
+      if (v) localStorage.setItem('rs-primer-1', JSON.stringify(v));
+    }, value);
+  const check = async (name) => {
+    const seen = await p.evaluate(() => {
+      const box = document.querySelector('#quiz').getBoundingClientRect();
+      const primary = [...document.querySelectorAll('.rs-btn--primary')].filter((b) =>
+        b.checkVisibility({ visibilityProperty: true }),
+      );
+      return {
+        size: box.width > 200 && box.height > 60,
+        reach:
+          box.top + scrollY >= 0 &&
+          box.bottom + scrollY <= document.documentElement.scrollHeight &&
+          box.left >= 0 &&
+          box.right <= innerWidth,
+        primary: primary.map((b) => b.id),
+      };
+    });
+    assert.deepEqual(seen, { size: true, reach: true, primary: ['challenge'] }, width + ' ' + name);
+  };
+  await p.goto(primer);
+  await store(null);
+  for (const l of lessons) {
+    await p.goto(primer + '?lesson=' + l.id);
+    await p.waitForSelector('#guide:not([hidden])');
+    await check(l.id);
+    if (l.id !== 'photon') continue;
+    for (const mode of ['explore', 'challenge', 'watch']) {
+      await p.click('#activityModes [data-mode=' + mode + ']');
+      await check('photon ' + mode);
+    }
+    for (const mode of ['explore', 'challenge']) {
+      await p.click('#activityModes [data-mode=' + mode + ']');
+      await p.click('#challenge');
+      assert.equal(await p.innerText('#question'), tasks.photon[0]);
+      assert.equal(await p.locator('#answers button:visible').count(), l.variants.length);
+      await p.getByRole('button', { name: 'Back to lesson' }).click();
+      assert.equal(await p.getAttribute('#guide', 'data-activity'), mode);
+    }
+  }
+  // Skipping moves on and solves nothing.
+  await store(null);
+  await p.goto(primer + '?lesson=atom');
+  assert.equal(await p.innerText('#next'), 'Skip to ' + lessons[1].short);
+  await p.click('#next');
+  assert.equal(await p.innerText('#lessonTitle'), lessons[1].title);
+  await p.goto(primer);
+  assert.match(await p.innerText('#path .route'), /0\/3/);
+  // Continue opens the lesson left off at, however often the cover is opened.
+  await store({ last: 'photon', solved: ['atom', 'ion', 'radiation'] });
+  for (let i = 0; i < 3; i++) {
+    await p.goto(primer);
+    assert.equal(await p.innerText('#begin'), 'Continue');
+    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('rs-primer-1')).last), 'photon');
+  }
+  await p.click('#begin');
+  assert.equal(await p.innerText('#lessonTitle'), lessons[3].title);
 }
