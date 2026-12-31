@@ -1,30 +1,29 @@
 // The spectrum explorer's view of a model result, as pure functions: what the chart draws (series
-// grouped by unit, the app's view), the bin table and its CSV, and the species tab and hidden
-// series in the address. No DOM, so apps/explorer/test can check them on real model output.
+// grouped by unit, the app's view), the bin table and its CSV. The address is link.js. No DOM, so apps/explorer/test can check them on real model output.
 
 import { integrate } from '../../../model/index.js';
 import { colorOf, dashOf } from '../../shared/palette.js';
 import { asciiUnits } from '../../shared/format.js';
 import { toCSV } from '../../shared/chart/export.js';
 
-/** Component id -> label, in legend and table order. Colors and dashes are apps/shared/palette.js. */
+/** Component id -> the one name a source has on screen, in legend and table order. Colors and dashes are apps/shared/palette.js. */
 export const COMP = {
-  gcr: 'GCR',
+  gcr: 'Galactic cosmic rays',
   acr: 'Anomalous cosmic rays',
-  sep: 'SEP',
-  trapped: 'Trapped (AP8/AE8)',
-  albedo: 'Atmospheric albedo',
-  secondary: 'Secondary (splash/re-entrant)',
-  cxb: 'Cosmic X/γ background',
-  solar: 'Sun, quiet continuum',
-  flare: 'Sun, flare',
+  sep: 'Solar storm',
+  trapped: 'Radiation belts',
+  albedo: 'From the atmosphere',
+  secondary: 'From the atmosphere',
+  cxb: 'Cosmic X-rays and gamma rays',
+  solar: 'Quiet Sun',
+  flare: 'Solar flare',
   solar_wind: 'Solar wind',
-  geo_plasma: 'GEO hot plasma (worst case)',
-  jovian: 'Jovian electrons',
+  geo_plasma: 'Hot plasma, worst case',
+  jovian: 'Jupiter’s electrons',
   solar_n: 'Solar-flare neutrons',
-  trapped_acr: 'Trapped ACR',
+  trapped_acr: 'Trapped anomalous cosmic rays',
   flare_hxr: 'Flare hard X-rays',
-  flare_lines: 'Flare γ lines',
+  flare_lines: 'Flare gamma rays',
 };
 
 /** Components that are a solar event: shown as event fluence in "Event fluence" mode. */
@@ -56,7 +55,7 @@ export const energyUnit = (sp) => (perNucleon(sp) ? 'MeV/n' : 'MeV');
 /** "per energy" of a species: MeV⁻¹, or (MeV/n)⁻¹ for nuclei. */
 export const perEnergy = (sp) => (perNucleon(sp) ? '(MeV/n)⁻¹' : 'MeV⁻¹');
 
-/** What the energy axis is: photon energy, or kinetic energy. */
+/** What the energy column of a CSV file is: photon energy, or kinetic energy. */
 export const energyName = (sp) => (sp === 'gamma' ? 'photon energy' : 'kinetic energy');
 
 /** Lowest energy drawn: photons from 1 keV (the Sun's soft continuum below is in the bin table). */
@@ -82,12 +81,18 @@ export function integ(res, sp, a, b, { comp = null, fluence = false } = {}) {
   return integrate(res.E, F, a, b);
 }
 
-/** Units of the chart's two groups for a species. */
+/** The energy axis: "Energy (MeV)", or "Energy per nucleon (MeV/n)" for nuclei. */
+export const energyLabel = (sp) => `${perNucleon(sp) ? 'Energy per nucleon' : 'Energy'} (${energyUnit(sp)})`;
+
+/** Units of the chart's two groups for a species: in words on screen, as symbols in a CSV file. */
 export function units(sp) {
   const pe = perEnergy(sp);
   return {
-    rate: { label: `omni flux (cm⁻² s⁻¹ ${pe})`, csv: asciiUnits(`cm⁻² s⁻¹ ${pe}`) },
-    fluence: { label: `event fluence (cm⁻² ${pe})`, csv: asciiUnits(`cm⁻² ${pe} (event fluence)`) },
+    rate: { label: `Particles per cm² per second per ${energyUnit(sp)}`, csv: asciiUnits(`cm⁻² s⁻¹ ${pe}`) },
+    fluence: {
+      label: `Particles per cm² per ${energyUnit(sp)}, whole event`,
+      csv: asciiUnits(`cm⁻² ${pe} (event fluence)`),
+    },
   };
 }
 
@@ -163,7 +168,7 @@ export function chartSpec(res, sp, { fluence = false, edges = [] } = {}) {
   const pad = 10 ** 0.2;
   return {
     x: {
-      label: `${energyName(sp)} (${energyUnit(sp)})`,
+      label: energyLabel(sp),
       csvName: 'E',
       domain: series.length ? [xmin / pad, xmax * pad] : [1e-3, 1e5],
     },
@@ -227,15 +232,15 @@ export const eventColumns = (comps, fluence) => comps.filter((c) => isEvent(c, f
 /** Header text of a bin table column. */
 export function binHeader(c, fluence) {
   if (c === 'total') return fluence ? 'Total (rates)' : 'Total';
-  return COMP[c] + (isEvent(c, fluence) ? ' (fluence, cm⁻²)' : '');
+  return COMP[c] + (isEvent(c, fluence) ? ', whole event (cm⁻²)' : '');
 }
 
-/** The unit note beside the bin table's title. */
+/** The unit line under the bin table's title. */
 export function binUnitNote(sp, comps, fluence) {
   const ev = eventColumns(comps, fluence);
   return (
-    `· ${tabLabel(sp).toLowerCase()}, cm⁻² s⁻¹ per bin` +
-    (ev.length ? `; ${ev.map((c) => COMP[c]).join(' and ')} as event fluence, cm⁻² per bin` : '')
+    `${tabLabel(sp)} per cm² per second in each energy range` +
+    (ev.length ? `. ${ev.map((c) => COMP[c]).join(' and ')}: per cm² over the whole event` : '')
   );
 }
 
@@ -258,36 +263,4 @@ export function binsCSV({ sp, comps, rows }, { fluence = false, header = [] } = 
     ),
   ];
   return lines.join('\n') + '\n';
-}
-
-// ---- the address: species tab and hidden series (?sp=iron&hide=acr.gcr)
-
-const slugOf = (sp) => tabLabel(sp).toLowerCase();
-
-/** Read the species tab and its hidden series from a query string. Unknown values are ignored. */
-export function readView(search) {
-  const q = new URLSearchParams(search);
-  const raw = q.get('sp');
-  const tab = raw
-    ? (TABS.find(([k, l]) => l.toLowerCase() === raw.toLowerCase() || k === raw)?.[0] ?? null)
-    : null;
-  const known = new Set([...Object.keys(COMP), 'total']);
-  const hide = (q.get('hide') ?? '').split('.').filter((id) => known.has(id));
-  return { tab, hidden: new Set(hide) };
-}
-
-/**
- * Write the species tab and its hidden series into a query string, keeping every other parameter.
- * Protons and nothing hidden are the defaults and are left out. Returns the new search ('' or
- * '?...').
- */
-export function writeView(search, { tab, hidden }) {
-  const q = new URLSearchParams(search);
-  q.delete('sp');
-  q.delete('hide');
-  if (tab && tab !== 'H') q.set('sp', slugOf(tab));
-  const ids = [...(hidden ?? [])].filter(Boolean).sort();
-  if (ids.length) q.set('hide', ids.join('.'));
-  const s = q.toString();
-  return s ? `?${s}` : '';
 }

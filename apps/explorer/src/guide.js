@@ -1,35 +1,32 @@
 // Source names refer to the incident population, even for particles born in aluminum.
 export const sources = {
-  gcr: ['Galactic cosmic rays (GCR)', 'These particles come from beyond our solar system.'],
+  gcr: ['Galactic cosmic rays', 'These particles come from beyond our solar system.'],
   acr: [
     'Anomalous cosmic rays',
     'Atoms from interstellar space lose electrons. The resulting ions accelerate in the outer solar system.',
   ],
-  sep: ['Solar energetic particles (SEP)', 'A burst from the Sun sends fast particles through space.'],
-  trapped: [
-    'Trapped in Earth’s radiation belts',
-    'Earth’s magnetic field traps charged particles around the planet.',
-  ],
+  sep: ['Solar storm', 'A burst from the Sun sends fast particles through space.'],
+  trapped: ['Radiation belts', 'Earth’s magnetic field traps these particles around the planet.'],
   albedo: [
-    'Atmospheric albedo',
+    'From the atmosphere',
     'Cosmic rays strike nuclei in the atmosphere. Some of the radiation escapes back into space.',
   ],
   secondary: [
-    'Atmospheric secondaries',
+    'From the atmosphere',
     'Cosmic rays produce particles in the atmosphere. Some escape upward, then curve back toward Earth.',
   ],
   cxb: ['Cosmic X-rays and gamma rays', 'Distant sources fill the sky with high-energy light.'],
   solar: ['Quiet Sun', 'The Sun emits high-energy light even between flares.'],
   flare: ['Solar flare', 'A solar flare heats gas until it shines in X-rays.'],
   solar_wind: ['Solar wind', 'Plasma flows outward from the Sun, mostly protons and electrons.'],
-  geo_plasma: ['Hot plasma', 'This shows an extreme case at geostationary orbit.'],
+  geo_plasma: ['Hot plasma, worst case', 'This shows an extreme case at geostationary orbit.'],
   jovian: ['Jupiter’s electrons', 'Electrons escape Jupiter’s magnetic field and travel through space.'],
-  solar_n: ['Solar neutrons', 'Collisions in a solar flare knock neutrons loose.'],
+  solar_n: ['Solar-flare neutrons', 'Collisions in a solar flare knock neutrons loose.'],
   trapped_acr: [
     'Trapped anomalous cosmic rays',
     'Earth’s magnetic field catches ions of interstellar origin.',
   ],
-  flare_hxr: ['Flare X-rays', 'Fast electrons slow down in solar gas and emit X-rays.'],
+  flare_hxr: ['Flare hard X-rays', 'Fast electrons slow down in solar gas and emit X-rays.'],
   flare_lines: ['Flare gamma rays', 'Excited nuclei in the flare release packets of light.'],
 };
 
@@ -38,12 +35,13 @@ export const particles = {
   n: 'Neutrons have no electric charge. They can transfer energy to nuclei by scattering.',
   'e-': 'An electron carries negative charge. Ejecting one from a neutral atom leaves a positive ion.',
   'e+': 'A positron is the electron’s antiparticle. It has the same mass and a positive charge.',
-  gamma: 'Photons are packets of light. This graph starts at 1 keV. Sunlight is in the table.',
+  gamma:
+    'Photons are packets of light. The chart starts at 1 keV. Sunlight, below that, is in the energy ranges table.',
   pi: 'Pions are short-lived particles produced in nuclear collisions. Neutral pions usually decay into two photons.',
   ...Object.fromEntries(
     Object.entries({ He: 2, C: 6, O: 8, Si: 14, Fe: 26 }).map(([id, count]) => [
       id,
-      `Each nucleus has ${count} protons. MeV/n means energy per proton or neutron.`,
+      `Each nucleus has ${count} protons. MeV/n is its energy per proton or neutron.`,
     ]),
   ),
 };

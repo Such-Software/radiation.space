@@ -25,14 +25,16 @@ export function summarize(res, sp, { fluence = false, ids = [] } = {}) {
   const top = res.E[res.E.length - 1];
   const parts = thresholds(sp).map((e, k) => {
     const v = fmt(integ(res, sp, e, top, { fluence }));
-    return k === 0 ? `${v} cm⁻² s⁻¹ above ${energyText(e, unit)}` : `${v} above ${energyText(e, unit)}`;
+    return k === 0
+      ? `${v} per cm² per second above ${energyText(e, unit)}`
+      : `${v} above ${energyText(e, unit)}`;
   });
-  let s = `${tabLabel(sp)}, integral flux of the total: ${parts.join(', ')}.`;
+  let s = `${tabLabel(sp)}, total: ${parts.join(', ')}.`;
   if (fluence) {
     for (const c of EVENT_COMPS) {
       if (!ids.includes(c)) continue;
       const v = fmt(integ(res, sp, 10, top, { comp: c }));
-      s += ` ${COMP[c]} event fluence above 10 ${unit}: ${v} cm⁻², not in the total.`;
+      s += ` ${COMP[c]}, whole event, above 10 ${unit}: ${v} per cm², not in the total.`;
     }
   }
   return s;
