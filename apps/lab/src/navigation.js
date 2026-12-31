@@ -8,7 +8,7 @@ export function bindNavigation(pause) {
       menu.scrollTop = 0;
     };
   }
-  for (const id of ['toAim', 'impactLink', 'impactGeometry']) document.getElementById(id).onclick = pause;
+  for (const id of ['toAim', 'impactLink', 'eventsLink']) document.getElementById(id).onclick = pause;
   // History can restore the whole page, including an open modal.
   window.addEventListener('pagehide', () => menu.close());
 }
@@ -40,11 +40,11 @@ export function updateLinks(setup, source, offset) {
     if (fm != null) params.set('b', fm / impactRuns.get(key).nominalFm);
   }
   if (bookmark.has('run')) params.set('from', back);
-  for (const link of document.querySelectorAll('#impactLink,#impactGeometry,#navImpact'))
-    link.href = '?' + params;
-  document.getElementById('impactGeometry').hidden = !supported;
-  document.querySelector('#navImpact small').textContent = supported ? 'Geant4' : 'Fe-56 + Al-27';
-  for (const link of document.querySelectorAll('#eventsLink,#navEvents,#bBack')) link.href = '?' + back;
+  for (const link of document.querySelectorAll('#impactLink,#navImpact')) link.href = '?' + params;
+  document.querySelector('#navImpact small').textContent = supported
+    ? 'How aim changes the products'
+    : 'Shown for iron on aluminum';
+  for (const link of document.querySelectorAll('#eventsLink,#navEvents')) link.href = '?' + back;
   for (const link of document.querySelectorAll('[data-offset],#navWall')) {
     const wall = link.id === 'navWall';
     const b = link.dataset.offset || '0.6';

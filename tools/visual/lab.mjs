@@ -1,6 +1,6 @@
 // Exercise both projections, the sampled model and the independent recorded event.
 import assert from 'node:assert/strict';
-import { launch, serveSite } from './browser.mjs';
+import { launch, loadPlaywright, serveSite } from './browser.mjs';
 import path from 'node:path';
 import os from 'node:os';
 import { mkdirSync } from 'node:fs';
@@ -15,10 +15,23 @@ function layout() {
   const root =
     dialog || document.querySelector('main:not([hidden]),#studio:not([hidden]),#sweep:not([hidden])');
   const problems = [];
-  const nodes = [...root.querySelectorAll('button,a,select,input')].filter((n) => n.offsetWidth);
+  // The header and the page bar belong to every mode. A group (tabs, a list, the event stepper) is
+  // one box: its items touch, and only the group keeps 8 px from its neighbors.
+  const bar = dialog ? [] : document.querySelectorAll('.rs-head :is(a,button), .rs-bar :is(a,button,select)');
+  const nodes = [...bar, ...root.querySelectorAll('button,a,select,input')].filter((n) => n.offsetWidth);
+  const group = (n) => n.closest('.rs-seg,.ePager,.rs-site,#modes,#species,.products,.quiet,#labNav nav');
+  // Controls are 44 px with a mouse, 48 on a touch screen, where a tab is 44 inside its group.
+  const touch = matchMedia('(pointer: coarse)').matches;
   for (const [i, n] of nodes.entries()) {
     const a = n.getBoundingClientRect();
-    if (a.width < 47.9 || a.height < 47.9) problems.push('small ' + (n.id || n.tagName));
+    const tab = n.parentElement.classList.contains('rs-seg');
+    const low = n.matches('.rs-head *, input');
+    const least = tab ? (touch ? 43.9 : 37.9) : touch && !low ? 47.9 : 43.9;
+    const narrow = n.matches('.ePager .rs-btn--icon') ? 39.9 : tab ? 37.9 : least;
+    if (a.width < narrow || a.height < least)
+      problems.push('small ' + (n.id || n.tagName) + ' ' + Math.round(a.width) + 'x' + Math.round(a.height));
+    if (n.tagName !== 'SELECT' && n.scrollWidth > n.clientWidth + 1)
+      problems.push('cut off ' + n.textContent);
     if (
       a.left < -0.1 ||
       a.right > innerWidth + 0.1 ||
@@ -27,6 +40,7 @@ function layout() {
       problems.push('off screen ' + n.id);
     for (const m of nodes.slice(i + 1)) {
       const b = m.getBoundingClientRect();
+      if (group(n) && group(n) === group(m)) continue;
       if (
         a.top < b.bottom + 7.9 &&
         b.top < a.bottom + 7.9 &&
@@ -42,12 +56,62 @@ function layout() {
   for (const sel of root.querySelectorAll('select')) {
     if (sel.offsetWidth) visible = visible.replace(sel.innerText, sel.selectedOptions[0].label);
   }
+  // Terms are read one at a time; the header is the same on every page and is not counted.
   const words = visible.trim().split(/\s+/).length;
-  if (words > (dialog ? 60 : 40)) problems.push('word budget ' + words);
-  if (root.scrollWidth > root.clientWidth + 1) problems.push('horizontal scroll');
+  if (words > (dialog ? 60 : 40))
+    problems.push('word budget ' + words + ': ' + visible.trim().replace(/\s+/g, ' '));
+  // The geometry scene runs to the window's edges, past its column, so ask the page itself.
+  const page = dialog || document.body;
+  if (page.scrollWidth > page.clientWidth + 1) problems.push('horizontal scroll');
   return problems;
 }
+/** Escape closes every one of the lab's dialogs, in Chromium and in WebKit. */
+async function escapes(engine) {
+  const page = await engine.newPage({ viewport: { width: 1280, height: 800 } });
+  page.setDefaultTimeout(10000);
+  const open = async (query, ready) => {
+    await page.goto(server.url + 'lab/?' + query);
+    await page.waitForSelector(ready);
+  };
+  const closes = async (id) => {
+    await page.waitForSelector(`#${id}[open]`);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator(`#${id}[open]`).count(), 0, `Escape leaves #${id} open`);
+  };
+  await open('mode=events&t=1', '#headline:not(:empty)');
+  assert.doesNotMatch(await page.innerText('body'), /\bCM\b|\bOffset\b/);
+  await page.click('#analyze');
+  await page.click('#report canvas');
+  await closes('analysis');
+  await page.click('#serial');
+  await closes('atlas');
+  await page.click('.lab-menu');
+  await closes('labNav');
+  await open('mode=geometry', '#counts:not(:empty)');
+  assert.doesNotMatch(await page.innerText('body'), /\bCM\b|\bOffset\b/);
+  for (const id of ['how', 'setup', 'counts']) {
+    // Focus returns to the button, whose tip then shows until the mouse moves.
+    await page.mouse.move(5, 795);
+    await page.waitForSelector('#rs-tip', { state: 'hidden' });
+    await page.click('#' + id);
+    await closes('panel');
+  }
+  await open('mode=impact', '#bRange:not(:empty)');
+  assert.doesNotMatch(await page.innerText('body'), /\bCM\b|\bOffset\b/);
+  await page.click('#how');
+  await closes('bGuide');
+  await page.click('#bDetails');
+  await closes('bTable');
+  await page.click('#bDetails');
+  await page.click('#bBrowse');
+  await closes('bEvent');
+  await closes('bTable');
+  await page.close();
+}
 try {
+  await escapes(browser);
+  const webkit = await (await loadPlaywright(process.env, 'webkit')).launch();
+  await escapes(webkit).finally(() => webkit.close());
   for (const [width, height, deviceScaleFactor] of [
     [390, 844, 3],
     [844, 390, 3],
@@ -78,10 +142,17 @@ try {
     };
     const click = (id) => page.click('#' + id);
     const openDeflection = async () => {
-      if (width >= 390) return click('toAim');
-      await page.click('#studio .lab-menu');
+      if (await page.isVisible('#toAim')) return click('toAim');
+      await page.click('.lab-menu');
       await page.click('#labNav [data-offset="1.15"]');
     };
+    // The other experiments are links in the page bar where they fit, and always in its menu.
+    const openMode = async (link, row) => {
+      if (await page.isVisible('#' + link)) return click(link);
+      await page.click('.lab-menu');
+      await click(row);
+    };
+    const openReport = () => click('analyze');
     const close = () => page.keyboard.press('Escape');
     const range = (id, v) =>
       page.evaluate(
@@ -97,7 +168,7 @@ try {
     await page.waitForSelector('#bMean:not(:empty)');
     assert.equal(await page.innerText('#bMean'), '29.59');
     await audit('central', true);
-    await click('bHelp');
+    await click('how');
     await audit('impact-guide');
     await close();
     await range('bSlider', 0.85);
@@ -130,7 +201,7 @@ try {
     await range('bSlider', 1.15);
     await click('bGeometry');
     await page.waitForSelector('#scaleToggle');
-    await page.click('header .lab-menu');
+    await page.click('.lab-menu');
     await click('navImpact');
     await page.waitForSelector('#bRange:not(:empty)');
     assert.equal(await page.inputValue('#bSlider'), '1.15');
@@ -138,14 +209,14 @@ try {
     await page.waitForSelector('#serial:not(:empty)');
     await page.goto(server.url + 'lab/?mode=events&t=1');
     await page.waitForSelector('#headline:not(:empty)');
-    await click(width <= 760 ? 'inspectSmall' : 'analyze');
+    await openReport();
     await page.selectOption('#report select', 'photons');
     await page.click('.reportOffset');
     await page.waitForSelector('#bRange:not(:empty)');
     assert.equal(await page.inputValue('#bMetric'), 'photons');
-    assert.match(await page.innerText('#bExample'), /Nearest replay · 4.15/);
-    await click('bBack');
-    await page.waitForSelector('#headline');
+    assert.match(await page.innerText('#bExample'), /^Replay event 1$/);
+    await openMode('eventsLink', 'navEvents');
+    await page.waitForSelector('#headline:not(:empty)');
     assert.equal(await page.innerText('#headline'), '52 products');
     await audit('velocity', true);
     await click('how');
@@ -169,7 +240,7 @@ try {
     await click('openEvent');
     await openDeflection();
     await page.waitForSelector('#scaleToggle');
-    await click('eventsLink');
+    await openMode('eventsLink', 'navEvents');
     await page.waitForSelector('#headline:not(:empty)');
     assert.equal(await page.innerText('#headline'), '78 products');
     await click('how');
@@ -185,7 +256,6 @@ try {
     );
     await page.selectOption('#angle', 'plot');
     await audit('scatter', true);
-    const openReport = () => click(width <= 760 ? 'inspectSmall' : 'analyze');
     await openReport();
     await audit('particle', true);
     assert.match(await page.innerText('#report'), /108.58°/);
@@ -196,7 +266,7 @@ try {
     await audit('neutrons');
     const chart = page.locator('#report canvas');
     await chart.press('Home');
-    assert.match(await page.innerText('.yieldStats'), /Exactly 0/);
+    assert.match(await page.innerText('.yieldStats'), /With 0 free neutrons/);
     assert.match(await page.innerText('.yieldStats'), /2\/128/);
     await chart.press('ArrowRight');
     assert.match(await page.innerText('.yieldStats'), /10\/128/);
@@ -248,7 +318,7 @@ try {
     await range('seek', 1000);
     await audit('helium');
     const bookmark = new URL(page.url()).search;
-    await page.click('#studio .lab-menu');
+    await page.click('.lab-menu');
     await audit('experiments', true);
     await close();
     await openDeflection();
@@ -259,16 +329,16 @@ try {
     await range('clock', 1000);
     await audit('deflection', true);
     await click('scaleToggle');
-    await page.click('header .lab-menu');
+    await page.click('.lab-menu');
     await audit('switch', true);
     await page.click('#labNav [data-offset="0.8"]');
     await page.waitForFunction(() => document.getElementById('phase').textContent.length > 0);
     assert.equal(await page.inputValue('#offset'), '80');
-    await click('eventsLink');
+    await openMode('eventsLink', 'navEvents');
     await page.waitForSelector('#scope');
     assert.equal(new URL(page.url()).search, bookmark);
     await page.goto(server.url + 'lab/?mode=geometry&b=0.6');
-    await page.waitForFunction(() => document.getElementById('counts').textContent.includes('20/83'));
+    await page.waitForFunction(() => document.getElementById('counts').textContent.includes('20 of 83'));
     assert.ok(await page.isHidden('#fallback'));
     await audit('start', true);
     await click('counts');
@@ -280,7 +350,7 @@ try {
     await page.waitForTimeout(800);
     await audit('beam', true);
     await range('offset', 0);
-    await page.waitForFunction(() => document.getElementById('counts').textContent.includes('70/83'));
+    await page.waitForFunction(() => document.getElementById('counts').textContent.includes('70 of 83'));
     await range('offset', 115);
     await audit('miss', true);
     assert.ok(await page.isHidden('#counts'));
@@ -294,12 +364,12 @@ try {
     await range('clock', 1000);
     await audit('breakup', true);
     assert.match(await page.innerText('#hint'), /77 spectators/);
-    await click('limits');
+    await click('how');
     await audit('settings');
     await click('holdFraming');
     await audit('held');
     assert.equal(await page.innerText('#phase'), 'First contact');
-    await click('limits');
+    await click('how');
     await click('holdFraming');
     assert.equal(await page.inputValue('#clock'), '400');
     await click('cm');
@@ -316,7 +386,7 @@ try {
     await range('offset', 150);
     await range('clock', 1000);
     await audit('bend', true);
-    await click('limits');
+    await click('how');
     await click('scale');
     assert.equal(new URL(page.url()).searchParams.get('scale'), 'true');
     await range('offset', 60);
@@ -326,7 +396,7 @@ try {
     await audit('cut', true);
     await range('clock', 500);
     await audit('closest', true);
-    await click('limits');
+    await click('how');
     await audit('limits');
     await click('more');
     await audit('ablation');
@@ -346,7 +416,7 @@ try {
     await page.waitForTimeout(240);
     await click('play');
     assert.ok(Number(await page.inputValue('#clock')) > 500);
-    await page.click('header .lab-menu');
+    await page.click('.lab-menu');
     await click('navWall');
     await audit('wall', true);
     await range('record', 400);

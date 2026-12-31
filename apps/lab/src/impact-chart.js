@@ -149,5 +149,5 @@ export function drawImpact(canvas, bins, index, metric) {
     if (bin.n) dot(x(i + 0.5), y(impactMedian(bin)), bin.n < 30);
   });
   for (let i = 0; i <= columns; i += step >= 36 ? 1 : 5) label((i / 10).toFixed(1), x(i), bottom + 13);
-  label('Offset ÷ sum of radii', w / 2, h - 9, 'center', ink);
+  label('Distance off center, 1.0 = just touching', w / 2, h - 9, 'center', ink);
 }

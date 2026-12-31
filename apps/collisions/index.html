@@ -21,37 +21,30 @@
         tabindex="0"
       ></canvas>
       <div id="trackHead" aria-hidden="true" hidden></div>
-      <header>
-        <!--online-->{{siteMenu}}<!--/online-->
-        <nav aria-label="Collision target">
-          <button id="wall" aria-pressed="true">ISS wall</button
-          ><button id="atmosphere" aria-pressed="false">Atmosphere</button>
-        </nav>
-        <button id="explore">Explore a track</button>
-        <button
-          id="info"
-          aria-label="Track legend and simulation details"
-          title="Track legend and simulation details"
-        >
-          <svg viewBox="0 0 24 24">
-            <path stroke="#b297ff" d="M2 6h14" />
-            <path stroke="#84f1ce" d="M2 12h20" />
-            <path stroke="#ffd27a" d="M2 18h10" />
-          </svg>
-        </button>
-      </header>
+      <div id="top">
+        <header class="rs-head">
+          <!--online-->{{siteBrand}}<!--/online--><b class="rs-page">Cosmic ray collisions</b
+          ><button id="info" class="rs-btn rs-btn--quiet" aria-haspopup="dialog">Legend</button>
+          <!--online-->{{siteNav}}<!--/online-->
+        </header>
+        <div class="rs-bar">
+          <div class="rs-seg" role="group" aria-label="Collision target">
+            <button id="wall" aria-pressed="true">
+              <span class="rs-term" data-term="iss">ISS</span>&nbsp;wall</button
+            ><button id="atmosphere" aria-pressed="false">Atmosphere</button>
+          </div>
+          <select class="rs-select" aria-label="Incoming particle and its energy" id="beam"></select>
+        </div>
+      </div>
       <section id="history" aria-label="Particle history" hidden>
         <div id="historyActions">
-          <button id="replayChain">Replay chain</button>
-          <button id="dismiss" aria-label="Close history">
+          <button id="replayChain" class="rs-btn">Replay chain</button>
+          <button id="dismiss" class="rs-btn rs-btn--icon" aria-label="Close history">
             <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>
         <div id="tree"></div>
         <div id="reading"></div>
-      </section>
-      <section id="intro">
-        <select aria-label="Incoming particle" id="beam"></select>
       </section>
       <svg id="leader" aria-hidden="true">
         <path />
@@ -72,54 +65,58 @@
         </h1>
         <p id="story" aria-live="polite"></p>
       </section>
-      <label id="stretch"><input id="spread" type="checkbox" /><span>3× width</span></label>
+      <button id="explore" class="rs-btn">Explore a track</button>
+      <label id="stretch"><input id="spread" type="checkbox" /><span>Stretch sideways 3x</span></label>
       <div id="camera">
-        <button id="near" aria-label="Zoom in" title="Zoom in">
+        <button id="near" class="rs-btn rs-btn--icon" aria-label="Zoom in" title="Zoom in">
           <svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16" /></svg>
         </button>
-        <button id="far" aria-label="Zoom out" title="Zoom out">
+        <button id="far" class="rs-btn rs-btn--icon" aria-label="Zoom out" title="Zoom out">
           <svg viewBox="0 0 24 24"><path d="M4 12h16" /></svg>
         </button>
-        <button id="reset" aria-label="Restore cinematic camera" title="Restore cinematic camera">
+        <button id="reset" class="rs-btn rs-btn--icon" aria-label="Reset the camera" title="Reset the camera">
           <svg viewBox="0 0 24 24"><path d="M3 9V4m0 5h5M3 9a9 9 0 1 1 2 9" /></svg>
         </button>
       </div>
       <footer>
         <div id="stats">
-          <span>Event time <output id="clock"></output></span><output id="count"></output>
+          <span><span id="clockLabel">Time </span><output id="clock"></output></span
+          ><output id="count"></output>
         </div>
         <div id="transport">
-          <button id="play" aria-label="Play event"></button>
+          <button id="play" class="rs-btn rs-btn--primary" aria-label="Play event"></button>
           <div id="rail">
             <div id="ticks"></div>
             <input aria-label="Simulation time" type="range" min="0" max="10000" value="0" step="1" />
           </div>
-          <button id="speed" title="Change playback speed" aria-label="Change playback speed, currently 1×">
-            1×
+          <button id="speed" class="rs-btn" aria-label="Change playback speed, currently 1x">
+            <span>Speed</span> <b>1x</b>
           </button>
         </div>
       </footer>
     </main>
     <dialog aria-labelledby="about">
       <form method="dialog">
-        <button aria-label="Close" autofocus>
+        <button class="rs-btn rs-btn--icon" aria-label="Close" autofocus>
           <svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19" /></svg>
         </button>
       </form>
       <h2 id="about">Track legend</h2>
+      <div id="colors"></div>
+      <p>Tap a track for its history. Pinch or scroll to zoom. Shift-drag to pan.</p>
       <p id="model"></p>
       <p id="details"></p>
-      <p>Geant4 replay · fixed seed.</p>
-      <p>Tap a track for its history. Scroll to zoom. Shift-drag to pan.</p>
-      <!--online-->
-      <a id="guide" href="{{root}}wiki/collisions.html">Read the guide ↗</a>
-      <!--/online-->
-      <div id="colors"></div>
+      <p><span class="rs-term" data-term="geant4">Geant4</span> replay, selected tracks.</p>
+      <div class="actions">
+        <!--online--><a id="guide" class="rs-btn rs-btn--quiet" href="{{root}}wiki/collisions.html"
+          >Read the guide</a
+        ><!--/online--><button id="fullscreen" class="rs-btn rs-btn--quiet" hidden></button>
+      </div>
       <small>radiation.space {{version}} ({{revision}})</small>
     </dialog>
     <dialog id="lesson" aria-labelledby="lessonTitle">
       <form method="dialog">
-        <button aria-label="Close explanation" autofocus>
+        <button class="rs-btn rs-btn--icon" aria-label="Close explanation" autofocus>
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </form>
@@ -153,7 +150,9 @@
       <div id="arrivals" hidden></div>
       <div id="follow"></div>
       <!--online-->
-      <a id="toLab" hidden href="{{root}}lab/?mode=geometry">Vary the impact parameter ↗</a>
+      <a id="toLab" class="rs-btn rs-btn--quiet" hidden href="{{root}}lab/?mode=geometry"
+        >Change how the nuclei line up</a
+      >
       <!--/online-->
     </dialog>
     <script src="{{js}}"></script>

@@ -1,3 +1,4 @@
+import { speed as lightSpeed } from './particles.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -345,9 +346,16 @@ export function createView(stage, redraw, onPick) {
       if (b.y - a.y > 18) {
         line(bg, a, b, '#b5ccd9');
         for (const c of [a, b]) line(bg, { x: x - 4, y: c.y }, { x: x + 4, y: c.y }, '#b5ccd9');
-        bg.font = 'italic ' + font + 'px Georgia';
-        bg.fillStyle = '#def';
-        bg.fillText('b', x - 14, (a.y + b.y) / 2 + 4);
+        if (b.y - a.y > 76) {
+          bg.save();
+          bg.translate(x - 11, (a.y + b.y) / 2);
+          bg.rotate(-Math.PI / 2);
+          bg.font = '500 ' + font + 'px "IBM Plex Sans",sans-serif';
+          bg.textAlign = 'center';
+          bg.fillStyle = '#def';
+          bg.fillText('Off center', 0, 0);
+          bg.restore();
+        }
       }
     }
     const total = p.participants.a + q.participants.a;
@@ -435,7 +443,7 @@ export function createView(stage, redraw, onPick) {
     renderer?.render(world, camera);
     ink.textAlign = 'center';
     if (path.curved || split) {
-      const label = split ? 'DIAGRAM  /  ' + total + ' in overlap' : 'SIDEWAYS SHIFT  ×' + gain;
+      const label = split ? 'Diagram  ·  ' + total + ' in overlap' : 'Sideways shift ' + gain + 'x';
       const width = ink.measureText(label).width + 24;
       const y = h > 240 ? 20 : 14;
       ink.fillStyle = '#191709ec';
@@ -465,11 +473,11 @@ export function createView(stage, redraw, onPick) {
       const speed = Math.hypot(bodies[k].vx, bodies[k].vy) / 2.99792458e23;
       if (split && (only === 'inside' || !side.spectators.a)) continue;
       const title = split
-        ? side.key + '  ·  ' + side.spectators.a + ' spectators'
-        : (small ? side.key : side.name) +
-          (path.curved ? '  +' + side.z + 'e' : '') +
-          '  ' +
-          (speed ? speed.toPrecision(3) + 'c' : 'at rest') +
+        ? side.key.replace(/(\d+)/, '-$1') + '  ·  ' + side.spectators.a + ' spectators'
+        : (small ? side.key.replace(/(\d+)/, '-$1') : side.name) +
+          (path.curved ? ' charge +' + side.z : '') +
+          '  ·  ' +
+          lightSpeed(speed) +
           (h > 310 && !path.curved && !only ? '  ·  ' + side.participants.a + '/' + side.a : '');
       const width = ink.measureText(title).width;
       const sign = k ? 1 : -1;

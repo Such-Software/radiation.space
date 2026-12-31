@@ -1,3 +1,4 @@
+import { say } from '../../collisions/src/units.js';
 import { describe, beamName } from './particles.js';
 import { reaction } from '../../collisions/src/reactions.js';
 
@@ -32,7 +33,7 @@ export function atlas(run, current, open) {
     c.scale(r, r);
     c.font = '13px "IBM Plex Sans",sans-serif';
     c.fillStyle = '#cddff1';
-    c.fillText('Largest baryon number (A)', 4, 15);
+    c.fillText('Nucleons in the largest piece', 4, 15);
     const x = (v) => 30 + ((w - 46) * v) / maxX,
       y = (v) => h - 42 - ((h - 76) * v) / maxY;
     c.textAlign = 'center';
@@ -84,9 +85,9 @@ export function atlas(run, current, open) {
       (d.neutrons === 1 ? '' : 's') +
       ' · ' +
       describe(largest).name +
-      ' (A = ' +
+      ' with ' +
       d.a +
-      ')';
+      (d.a === 1 ? ' nucleon' : ' nucleons');
     document.querySelector('#openEvent').textContent = 'Open event ' + (run.events[i].id + 1);
     draw();
   }
@@ -104,7 +105,7 @@ export function atlas(run, current, open) {
       : rows.length + ' replays in this offset interval.';
   modal.querySelector('section p').textContent =
     sample + ' Points can overlap. Slide through events in recording order.';
-  range.hidden = modal.querySelector('.eTabs').hidden = rows.length === 1;
+  range.hidden = modal.querySelector('.extremes').hidden = rows.length === 1;
   range.setAttribute('aria-label', 'Browse replays');
   range.max = rows.length;
   range.oninput = () => choose(range.valueAsNumber - 1);
@@ -114,7 +115,7 @@ export function atlas(run, current, open) {
     modal.close();
     open(current);
   };
-  document.querySelector('#atlasTitle').textContent = beamName(run) + ' on Al-27 · ' + run.gevPerN + ' GeV/n';
+  say(document.querySelector('#atlasTitle'), beamName(run) + ' on Al-27, ' + run.gevPerN + ' GeV/n');
   modal.onclose = () => observer.disconnect();
   modal.showModal();
   modal.scrollTop = 0;

@@ -8,7 +8,7 @@ export const metrics = new Map([
   ['neutrons', 'Free neutrons'],
   ['protons', 'Free protons'],
   ['multiplicity', 'All products'],
-  ['largest', 'Largest A'],
+  ['largest', 'Largest nucleus'],
   ['fragments', 'Fragments'],
   ['photons', 'Photons'],
 ]);

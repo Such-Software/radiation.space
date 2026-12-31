@@ -24,6 +24,8 @@ export function describe(p, index) {
   return { ...p, index, group, color, name };
 }
 export const number = (x) => String(+x.toPrecision(3));
+/** A speed as a share of the speed of light. */
+export const speed = (beta) => (beta ? number(100 * beta) + '% of light speed' : 'at rest');
 export const energy = (k) => (k >= 1000 ? number(k / 1000) + ' GeV' : number(k) + ' MeV');
 export const degrees = (p) => (p.angle === null ? 'at rest' : number(p.angle) + '°');
 export const beamName = (run) => run.projectile.replace(/(\d+)/, '-$1');

@@ -2,7 +2,7 @@
 // of the vertex. No elapsed transport time, decays or secondary collisions.
 import { Vector3, OrthographicCamera, MathUtils } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { energy, degrees, impact } from './particles.js';
+import { energy, degrees, impact, speed as lightSpeed } from './particles.js';
 
 const tau = Math.PI * 2;
 const { clamp, smoothstep } = MathUtils;
@@ -205,7 +205,7 @@ export function createScope(canvas, redraw, pick) {
         const y = focus.y + speed * unit;
         if (y < h - 13) {
           line({ x: focus.x - 5, y }, { x: focus.x + 5, y }, '#bfdced88');
-          text(speed + 'c', focus.x + 11, y, '#9eb7ca', 'left');
+          text('Light speed', focus.x + 11, y, '#9eb7ca', 'left');
         }
       }
     }
@@ -254,14 +254,9 @@ export function createScope(canvas, redraw, pick) {
       if (amount < 0.8) {
         const label = body.species === 'alpha' ? 'He-4' : body.species.replace(/(\d+)/, '-$1');
         const yy = clamp(pos.y + (k ? 1 : -1) * (unit * R * 1.24 + 18), 15, h - 15);
-        text(
-          label + '  ·  ' + (body.beta ? body.beta.toFixed(3) + 'c' : 'at rest'),
-          clamp(pos.x, 64, w - 64),
-          yy,
-          hue,
-          'center',
-          true,
-        );
+        const words = label + '  ·  ' + lightSpeed(body.beta);
+        const half = Math.min(w / 2, words.length * (small ? 3.7 : 4.2) + 8);
+        text(words, clamp(pos.x, half, w - half), yy, hue, 'center', true);
       }
     }
     balls.sort((a, b) => b.z - a.z);
@@ -461,8 +456,8 @@ export function createScope(canvas, redraw, pick) {
       filter,
     );
     if (fraction === 1) {
-      text('0.5c', focus.x, baseline - radius / 2, '#e1f3ff');
-      text('1c', focus.x, baseline - radius, '#e1f3ff');
+      text('Half light speed', focus.x, baseline - radius / 2, '#e1f3ff');
+      text('Light speed', focus.x, baseline - radius + 14, '#e1f3ff');
     }
   }
   // Rotate about the beam so the selected vector lies entirely on the
@@ -519,7 +514,7 @@ export function createScope(canvas, redraw, pick) {
         2,
         ink,
       );
-      text('Angle ×' + gain, x, y + 14, '#ffcf79');
+      text('Angle ' + gain + 'x', x, y + 14, '#ffcf79');
       ink.restore();
     }
     text(

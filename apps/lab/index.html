@@ -9,27 +9,49 @@
   </head>
   <body>
     <!-- radiation.space {{version}} ({{revision}}) -->
-    <main>
-      <header>
-        <button class="lab-menu" aria-label="Choose experiment" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24"><path d="M3 5h18m-18 7h18M3 19h18" /></svg>
-        </button>
-        <!--online-->{{siteMenu}}<!--/online-->
-        <a id="eventsLink" href="?mode=events">Reactions</a>
-        <button id="setup" aria-label="Choose nuclei and kinetic energy">
-          <span></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
-        </button>
-        <button id="limits" aria-label="Display settings and model limits">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 11v6m0-10v1" /></svg
-          ><span>Display settings</span>
-        </button>
-        <a id="impactGeometry" href="?mode=impact">Yields</a
-        ><button id="wall" aria-label="Replay a separate Geant4 event in aluminum">
-          ISS replay<svg viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z" /></svg>
-        </button>
-      </header>
+    <header class="rs-head">
+      <!--online-->{{siteBrand}}<!--/online--><b class="rs-page">Collision lab</b>
+      <!--online-->{{siteNav}}<!--/online-->
+    </header>
+    <div class="rs-bar">
+      <button class="rs-btn lab-menu" aria-haspopup="dialog">
+        Experiment <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+      <nav id="modes" aria-label="Experiments">
+        <a id="eventsLink" class="rs-btn rs-btn--quiet" href="?mode=events">Reactions</a
+        ><a id="impactLink" class="rs-btn rs-btn--quiet" href="?mode=impact">Off-center hits</a
+        ><a id="toAim" class="rs-btn rs-btn--quiet" href="?mode=geometry&amp;b=1.15" data-offset="1.15"
+          >Near miss</a
+        >
+      </nav>
+      <div id="beam">
+        <span class="wide">Beam, <span class="rs-term" data-term="gevn">GeV/n</span></span>
+        <select
+          id="beamChoice"
+          class="rs-select"
+          aria-label="Projectile and kinetic energy per nucleon"
+          hidden
+        ></select>
+        <select id="bRun" class="rs-select" aria-label="Beam and kinetic energy per nucleon" hidden></select>
+      </div>
+      <button id="setup" class="rs-btn" aria-label="Choose nuclei and kinetic energy" hidden>
+        <span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+      <button id="how" class="rs-btn rs-btn--icon" aria-label="How to read this view">?</button>
+    </div>
+    <main hidden>
+      <section id="caption">
+        <div>
+          <h1 id="phase" aria-live="polite"></h1>
+          <p id="hint"></p>
+        </div>
+        <button id="scaleToggle" class="rs-btn" hidden></button
+        ><button
+          id="counts"
+          class="rs-btn"
+          aria-label="Inspect projected participant and spectator counts"
+        ></button>
+      </section>
       <section id="stage">
         <canvas id="field" aria-hidden="true"></canvas>
         <canvas
@@ -38,42 +60,31 @@
           aria-label="Nuclear geometry. Drag to rotate, pinch or scroll to zoom. Shift-drag to pan. Select a nucleon to follow it."
         ></canvas>
         <canvas id="ink" aria-hidden="true"></canvas>
-
         <div id="fallback" hidden>3D needs WebGL 2. Showing projected centers.</div>
+        <button id="reset" class="rs-btn rs-btn--icon" title="Reset camera" aria-label="Reset camera">
+          <svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7" /></svg>
+        </button>
       </section>
-      <div id="caption">
-        <div>
-          <strong id="phase" aria-live="polite"></strong>
-          <p id="hint"></p>
-        </div>
-        <button id="scaleToggle" hidden></button
-        ><button id="counts" aria-label="Inspect projected participant and spectator counts"></button>
-      </div>
       <div id="tools">
-        <div class="legend" id="chargeKey" hidden>Nuclei scaled down</div>
-        <div class="legend" id="nucleonKey"><span>Proton</span><span>Neutron</span></div>
-        <div class="views">
-          <div class="seg" aria-label="Reference frame" role="group">
-            <button id="lab" aria-pressed="true">Lab</button
-            ><button id="cm" aria-label="Center of momentum" aria-pressed="false">CM</button>
-          </div>
-          <div class="camera">
-            <svg viewBox="0 0 24 24"><path d="M12 2 2 7v10l10 5 10-5V7zM2 7l10 5 10-5M12 12v10" /></svg
-            ><select id="view" aria-label="Camera angle">
-              <option value="orbit">Oblique</option>
-              <option value="side">Side</option>
-              <option value="beam">Beam</option>
-              <option value="top">Top</option>
-            </select>
-          </div>
-          <button id="reset" title="Reset camera" aria-label="Reset camera">
-            <svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7" /></svg>
+        <div class="rs-seg" role="group" aria-label="Reference frame">
+          <button id="lab" aria-pressed="true">Lab<span class="wide"> frame</span></button
+          ><button id="cm" aria-label="Center of momentum" aria-pressed="false">
+            Center<span class="wide"> of momentum</span>
           </button>
         </div>
+        <select id="view" class="rs-select" aria-label="Camera angle">
+          <option value="orbit">Oblique view</option>
+          <option value="side">Side view</option>
+          <option value="beam">Beam view</option>
+          <option value="top">Top view</option>
+        </select>
+        <div class="legend" id="chargeKey" hidden>Nuclei scaled down</div>
+        <div class="legend" id="nucleonKey"><span>Proton</span><span>Neutron</span></div>
       </div>
       <footer>
         <div id="impact">
-          <label for="offset">Impact parameter</label><output id="distance" for="offset"></output
+          <span><span class="rs-term" data-term="b">Impact parameter</span></span
+          ><output id="distance" for="offset"></output
           ><input
             type="range"
             id="offset"
@@ -85,7 +96,7 @@
           />
         </div>
         <div id="transport">
-          <button id="play" aria-label="Play approach">
+          <button id="play" class="rs-btn rs-btn--primary" aria-label="Play approach">
             <svg viewBox="0 0 24 24"><path /></svg><span>Play pass</span></button
           ><input
             type="range"
@@ -98,18 +109,18 @@
         </div>
       </footer>
     </main>
-    <dialog aria-labelledby="heading">
+    <dialog id="panel" aria-labelledby="heading">
       <form method="dialog">
-        <button aria-label="Close" autofocus>
-          <svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19" /></svg>
+        <button class="rs-btn rs-btn--icon" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
       </form>
       <h2 id="heading"></h2>
       <section id="configure">
-        <label>Projectile<select id="ion"></select></label>
-        <label>Target<select id="material"></select></label>
+        <label>Projectile<select id="ion" class="rs-select"></select></label>
+        <label>Target<select id="material" class="rs-select"></select></label>
         <label
-          >Kinetic energy per nucleon<select id="energy">
+          >Kinetic energy per nucleon<select id="energy" class="rs-select">
             <option value="0.2">0.2 GeV/n</option>
             <option value="1" selected>1 GeV/n</option>
             <option value="5">5 GeV/n</option>
@@ -119,31 +130,37 @@
         <p id="speed"></p>
         <p>Energy changes speed. The overlap depends only on geometry.</p>
         <div class="row">
-          <button id="shuffle">Resample positions</button><button class="primary" id="apply">Apply</button>
+          <button id="apply" class="rs-btn rs-btn--primary">Apply</button
+          ><button id="shuffle" class="rs-btn">Resample positions</button>
         </div>
       </section>
       <section id="frames">
         <p>
-          <strong>Lab</strong> places the observer beside the target. The projectile approaches a target
-          initially at rest.
+          <strong>Lab frame.</strong> The observer stands beside the target. The projectile approaches a
+          target initially at rest.
         </p>
         <p>
-          <strong>Center of momentum (CM)</strong> moves with the system. The nuclei approach with equal and
-          opposite momenta. A lighter nucleus moves faster.
+          <strong>Center of momentum.</strong> The observer moves with the system. The nuclei approach with
+          equal and opposite momenta. A lighter nucleus moves faster.
         </p>
         <p>The camera sets your viewing angle. The frame sets the velocities and clock.</p>
-        <button id="resume" class="primary">Continue</button>
+        <div class="row"><button id="resume" class="rs-btn rs-btn--primary">Continue</button></div>
       </section>
       <section id="explain">
         <p>
-          Impact parameter measures sideways offset. After contact we separate the marked nucleons in a
-          diagram. Fast nuclei shorten along their path.
+          The impact parameter measures how far off center the nuclei pass. After contact we separate the
+          marked nucleons in a diagram. Fast nuclei shorten along their path.
         </p>
         <p>Near misses use miniature nuclei. Dashes show undeflected paths.</p>
-        <button id="scale"></button><button id="holdFraming"></button>
-        <button id="why">Compare reference frames</button>
-        <button id="more">What can break apart?</button>
-        <!--online--><a href="{{root}}wiki/lab.html">Methods and limits ↗</a><!--/online-->
+        <div class="row">
+          <button id="scale" class="rs-btn"></button><button id="holdFraming" class="rs-btn"></button>
+        </div>
+        <div class="row quiet">
+          <button id="why" class="rs-btn rs-btn--quiet">Compare reference frames</button>
+          <button id="more" class="rs-btn rs-btn--quiet">See what can break apart</button>
+          <!--online--><a class="rs-btn rs-btn--quiet" href="{{root}}wiki/lab.html">Methods and limits</a
+          ><!--/online-->
+        </div>
       </section>
       <section id="next">
         <p>
@@ -154,7 +171,7 @@
           In a near miss we estimate electric repulsion alone. Strong nuclear forces near the surface can
           change the angle or break up a nucleus.
         </p>
-        <button id="example">Replay the ISS wall event</button>
+        <div class="row"><button id="example" class="rs-btn">Replay the ISS wall event</button></div>
       </section>
       <section id="breakdown">
         <p id="note"></p>
@@ -173,17 +190,21 @@
           fragments.
         </p>
         <div class="row">
-          <button id="isolate">Only participants</button><button id="remnants">Only spectators</button>
+          <button id="isolate" class="rs-btn">Only participants</button
+          ><button id="remnants" class="rs-btn">Only spectators</button>
         </div>
       </section>
       <section id="compare">
-        <p>Separate Geant4 run · 56 GeV iron on aluminum. Lab settings do not affect this replay.</p>
+        <p>
+          A separate <span class="rs-term" data-term="geant4">Geant4</span> run: iron on aluminum at 56
+          <span class="rs-term" data-term="gev">GeV</span>. The lab's settings do not affect it.
+        </p>
         <canvas
           id="slice"
           aria-label="Side projection of iron-56 striking aluminum and producing magnesium-25"
         ></canvas>
         <div id="film">
-          <button id="runWall" aria-label="Play wall event">Play</button
+          <button id="runWall" class="rs-btn" aria-label="Play wall event">Play</button
           ><input
             id="record"
             type="range"
@@ -195,21 +216,41 @@
         <strong id="total"></strong>
         <p id="eventText"></p>
         <!--online-->
-        <a class="primary" href="{{root}}collisions/?scene=wall&amp;track=340">Follow magnesium-25 in 3D ↗</a>
+        <a class="rs-btn rs-btn--primary" href="{{root}}collisions/?scene=wall&amp;track=340"
+          >Follow magnesium-25 in 3D</a
+        >
         <!--/online-->
       </section>
     </dialog>
     <div id="studio" hidden role="main" aria-label="Geant4 reaction viewer">
-      <div class="eHead">
-        <button class="lab-menu" aria-label="Choose experiment" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24"><path d="M3 5h18m-18 7h18M3 19h18" /></svg>
+      <div class="eStory">
+        <div id="tag"></div>
+        <h1 id="headline"></h1>
+        <p id="story"></p>
+        <p id="intro"></p>
+        <p id="mobileAngles"></p>
+        <div id="species" aria-label="Isolate a particle family"></div>
+        <div id="comparison">
+          <div>Lab<strong id="labReading"></strong></div>
+          <div>Center<strong id="cmReading"></strong></div>
+          <span class="beamAxis"><span>Backward</span><span>At rest</span><span>Forward</span></span>
+          <p id="effect"></p>
+        </div>
+        <button
+          id="follow"
+          class="rs-btn"
+          title="Switch to iron event 1 and compare the same neutron in both frames"
+        >
+          Follow neutron 1
         </button>
-        <!--online-->{{siteMenu}}<!--/online-->
-        <b class="eBrand">Collision lab</b>
-        <select id="beamChoice" aria-label="Projectile and kinetic energy per nucleon"></select>
-        <a id="impactLink" href="?mode=impact">Offset</a
-        ><a href="?mode=geometry&amp;b=1.15" data-offset="1.15" id="toAim">Deflection</a>
-        <button id="how" aria-label="How to read the reaction display">?</button>
+      </div>
+      <div class="ePager">
+        <button id="prior" class="rs-btn rs-btn--icon" aria-label="Previous event">
+          <svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6" /></svg></button
+        ><button id="serial" class="rs-btn rs-btn--quiet" aria-label="Browse all reactions"></button
+        ><button id="nextEvent" class="rs-btn rs-btn--icon" aria-label="Next event">
+          <svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6" /></svg>
+        </button>
       </div>
       <div class="eField">
         <canvas id="sky" aria-hidden="true"></canvas>
@@ -219,53 +260,30 @@
           aria-label="Reaction in three dimensions. Drag to orbit, shift-drag to pan and scroll to zoom. Select a product for its energy and angle."
         ></canvas>
         <canvas id="notes" aria-hidden="true"></canvas>
-      </div>
-      <div class="eStory">
-        <div id="tag"></div>
-        <h1 id="headline"></h1>
-        <p id="story"></p>
-        <p id="intro"></p>
-        <p id="mobileAngles"></p>
-        <div id="species" aria-label="Isolate a particle family"></div>
-        <select id="mobileSpecies" aria-label="Isolate a particle family"></select>
-        <div id="comparison">
-          <span class="beamAxis"><span>−c</span><span>Along beam</span><span>+c</span></span>
-          <div>Lab<strong id="labReading"></strong></div>
-          <div>CM<strong id="cmReading"></strong></div>
-          <p id="effect"></p>
-        </div>
-        <div class="eActions">
-          <button id="analyze">Analyze</button
-          ><button id="follow" title="Switch to iron event 1 and compare the same neutron in Lab and CM">
-            Follow neutron #1
-          </button>
-        </div>
-      </div>
-      <div class="eDeck">
-        <div class="eGroup" role="group" aria-label="Reference frame">
-          <button id="observerLab">Lab</button
-          ><button id="observerCM" aria-label="Center of momentum">CM</button>
-        </div>
-        <select id="angle" aria-label="Camera or chart">
-          <option value="fixed">Fixed 3D</option>
-          <option value="orbit">Orbit</option>
-          <option value="side">Side</option>
-          <option value="beam">Beam</option>
-          <option value="polar">Angle</option>
-          <option value="plot">Energy</option>
-        </select>
-        <button id="recenter" aria-label="Reset camera and filters">
+        <select id="mobileSpecies" class="rs-select" aria-label="Isolate a particle family"></select>
+        <button id="recenter" class="rs-btn rs-btn--icon" aria-label="Reset camera and filters">
           <svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7" /></svg>
         </button>
-        <div class="ePager">
-          <button id="prior" aria-label="Previous event">‹</button
-          ><button id="serial" aria-label="Browse all reactions"></button
-          ><button id="nextEvent" aria-label="Next event">›</button>
+      </div>
+      <div class="eDeck">
+        <div class="rs-seg" role="group" aria-label="Reference frame">
+          <button id="observerLab" aria-pressed="true">Lab<span class="wide"> frame</span></button
+          ><button id="observerCM" aria-label="Center of momentum" aria-pressed="false">
+            Center<span class="wide"> of momentum</span>
+          </button>
         </div>
-        <button id="inspectSmall" aria-label="Analyze reactions">Analyze</button>
+        <select id="angle" class="rs-select" aria-label="Camera or chart">
+          <option value="fixed">3D view</option>
+          <option value="orbit">Orbit</option>
+          <option value="side">Side view</option>
+          <option value="beam">Beam view</option>
+          <option value="polar">Angle plot</option>
+          <option value="plot">Energy plot</option>
+        </select>
+        <button id="analyze" class="rs-btn" aria-label="Analyze reactions">Analyze</button>
       </div>
       <div class="eTime">
-        <button id="playEvent" aria-label="Play event">
+        <button id="playEvent" class="rs-btn rs-btn--primary" aria-label="Play event">
           <svg viewBox="0 0 24 24"><path /></svg><span>Play</span>
         </button>
         <input
@@ -276,7 +294,12 @@
           value="0"
           aria-label="Reaction animation progress"
         /><output id="eventProgress" for="seek"></output>
-        <button id="vertex" title="Jump to reaction" aria-label="Jump to nuclear reaction">
+        <button
+          id="vertex"
+          class="rs-btn rs-btn--icon"
+          title="Jump to the reaction"
+          aria-label="Jump to nuclear reaction"
+        >
           <svg viewBox="0 0 24 24">
             <path d="M12 2v5m0 10v5M2 12h5m10 0h5M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3" />
             <circle cx="12" cy="12" r="2" />
@@ -285,68 +308,73 @@
       </div>
     </div>
     <dialog id="atlas" aria-labelledby="atlasTitle">
-      <form method="dialog"><button aria-label="Close event browser">×</button></form>
+      <form method="dialog">
+        <button class="rs-btn rs-btn--icon" aria-label="Close event browser">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </form>
       <h2 id="atlasTitle">Reaction sample</h2>
       <section>
-        <p>
-          Each point represents a reaction. Select one to inspect the largest outgoing particle by baryon
-          number.
-        </p>
-        <canvas aria-label="Product count versus largest baryon number"></canvas>
+        <p></p>
+        <canvas aria-label="Product count versus nucleons in the largest piece"></canvas>
         <strong id="atlasValue"></strong>
         <label id="replayLabel" for="browse"></label
         ><input id="browse" type="range" min="1" max="128" aria-label="Event number" />
-        <div class="eTabs">
-          <button id="fewest">Fewest products</button><button id="most">Most products</button>
+        <div class="row">
+          <button id="openEvent" class="rs-btn rs-btn--primary">Open event</button
+          ><span class="row extremes"
+            ><button id="fewest" class="rs-btn">Fewest products</button
+            ><button id="most" class="rs-btn">Most products</button></span
+          >
         </div>
-        <button id="openEvent" class="primary">Open event</button>
       </section>
     </dialog>
     <dialog id="analysis" aria-labelledby="reportTitle">
-      <form method="dialog"><button aria-label="Close report">×</button></form>
+      <form method="dialog">
+        <button class="rs-btn rs-btn--icon" aria-label="Close report">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </form>
       <h2 id="reportTitle">Reaction analysis</h2>
-      <div class="eTabs">
+      <div class="rs-seg tabs">
         <button id="yields">Yields</button><button id="balance">Balance</button
         ><button id="products">Products</button>
       </div>
       <section id="report"></section>
-      <div class="eLinks">
-        <!--online--><a href="{{root}}wiki/reactions.html">Methods ↗</a><!--/online-->
-        <button id="export">Export JSON</button>
+      <div class="row quiet links">
+        <!--online--><a class="rs-btn rs-btn--quiet" href="{{root}}wiki/reactions.html">Methods</a
+        ><!--/online-->
+        <button id="export" class="rs-btn rs-btn--quiet">Export the data</button>
       </div>
     </dialog>
     <dialog id="labNav" aria-labelledby="navTitle">
-      <form method="dialog"><button aria-label="Close navigation">×</button></form>
-      <h2 id="navTitle">Collision lab</h2>
-      <nav>
-        <a id="navImpact" href="?mode=impact">Yields by offset <small>Geant4</small></a
-        ><a id="navEvents">Reactions <small>Geant4 events</small></a>
-        <a data-offset="1.15">Deflection only <small>Near miss</small></a>
-        <a data-offset="0.8">Grazing contact <small>Edge overlap</small></a>
-        <a data-offset="0.6">Abrasion <small>Partial overlap</small></a>
-        <a data-offset="0">Head-on <small>Central impact</small></a>
-        <a id="navWall">Replay ISS impact <small>Wall section</small></a>
-        <!--online-->
-        <a href="{{root}}wiki/reactions.html">Reaction methods</a>
-        <a href="{{root}}wiki/lab-methods.html">Geometry methods</a>
-        <a href="{{root}}">Home</a>
-        <div class="lab-site-nav">{{siteMenu}}</div>
-        <!--/online-->
-      </nav>
-    </dialog>
-    <div id="sweep" hidden role="main" aria-label="Yields by offset">
-      <div class="bHead">
-        <button class="lab-menu" aria-label="Choose experiment" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24"><path d="M3 5h18m-18 7h18M3 19h18" /></svg>
+      <form method="dialog">
+        <button class="rs-btn rs-btn--icon" aria-label="Close experiments">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
-        <!--online-->{{siteMenu}}<!--/online-->
-        <a id="bBack">Reactions</a>
-        <select id="bRun" aria-label="Beam and kinetic energy per nucleon"></select>
-        <button id="bHelp" aria-label="How to read yields by offset">?</button>
+      </form>
+      <h2 id="navTitle">Choose an experiment</h2>
+      <nav aria-label="Experiment list">
+        <a id="navEvents">Reactions <small>Every piece of one collision</small></a>
+        <a id="navImpact" href="?mode=impact">Off-center hits <small></small></a>
+        <a data-offset="0">Head-on <small>Centers aligned</small></a>
+        <a data-offset="0.6">Abrasion <small>Partial overlap</small></a>
+        <a data-offset="0.8">Grazing contact <small>Edges overlap</small></a>
+        <a data-offset="1.15">Near miss <small>Electric repulsion only</small></a>
+        <a id="navWall">ISS wall replay <small>Iron through 2 cm of aluminum</small></a>
+      </nav>
+      <div class="row quiet">
+        <!--online-->
+        <a class="rs-btn rs-btn--quiet" href="{{root}}wiki/reactions.html">Reaction methods</a>
+        <a class="rs-btn rs-btn--quiet" href="{{root}}wiki/lab-methods.html">Geometry methods</a>
+        <!--/online-->
+        <button id="fullscreen" class="rs-btn rs-btn--quiet" hidden></button>
       </div>
+    </dialog>
+    <div id="sweep" hidden role="main" aria-label="Yields for off-center hits">
       <div class="bTitle">
-        <h1>Yields by offset</h1>
-        <select id="bMetric" aria-label="Reaction product to count"></select>
+        <h1>Yields for off-center hits</h1>
+        <select id="bMetric" class="rs-select" aria-label="Reaction product to count"></select>
       </div>
       <div class="bGrid">
         <section class="bScene">
@@ -363,31 +391,42 @@
             tabindex="0"
           ></canvas>
           <div class="bRow">
-            <button
-              class="bStats"
-              id="bDetails"
-              aria-live="polite"
-              aria-haspopup="dialog"
-              title="Inspect this interval"
-            >
+            <div class="bStats" aria-live="polite">
               <span><span id="bRange"></span><b id="bCount"></b></span>
               <span>Mean<b id="bMean"></b></span>
-              <span>Median<b id="bMedian"></b></span><span aria-hidden="true">+</span>
-            </button>
+              <span>Median<b id="bMedian"></b></span>
+              <button id="bDetails" class="rs-btn rs-btn--quiet" aria-haspopup="dialog">See counts</button>
+            </div>
             <canvas id="bHist" aria-label="Product count distribution for selected interval"></canvas>
           </div>
         </section>
       </div>
       <div class="bControls">
         <div class="bSlide">
-          <label for="bSlider">Impact parameter</label><output id="bValue" for="bSlider"></output>
-          <input type="range" min="0" max="1.5" step="0.001" id="bSlider" value="0.6" />
+          <span><span class="rs-term" data-term="b">Impact parameter</span></span
+          ><output id="bValue" for="bSlider"></output>
+          <input
+            type="range"
+            min="0"
+            max="1.5"
+            step="0.001"
+            id="bSlider"
+            value="0.6"
+            aria-label="Impact parameter"
+          />
         </div>
-        <div class="bLinks"><a id="bGeometry">Geometry</a><a id="bExample"></a></div>
+        <div class="bLinks">
+          <a id="bGeometry" class="rs-btn">Show the geometry</a
+          ><a id="bExample" class="rs-btn rs-btn--primary"></a>
+        </div>
       </div>
     </div>
     <dialog id="bTable" aria-labelledby="bTableTitle">
-      <form method="dialog"><button aria-label="Close distribution">×</button></form>
+      <form method="dialog">
+        <button class="rs-btn rs-btn--icon" aria-label="Close distribution">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </form>
       <h2 id="bTableTitle"></h2>
       <section>
         <strong id="bSample"></strong>
@@ -402,41 +441,69 @@
           </thead>
           <tbody id="bRows"></tbody>
         </table>
-        <div class="ePager" id="bPages">
-          <button id="bPrevious" aria-label="Lower counts">‹</button><output id="bPage"></output
-          ><button id="bNext" aria-label="Higher counts">›</button>
+        <div class="row">
+          <button id="bBrowse" class="rs-btn rs-btn--primary"></button>
+          <div class="ePager" id="bPages">
+            <button id="bPrevious" class="rs-btn rs-btn--icon" aria-label="Lower counts">
+              <svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6" /></svg></button
+            ><output id="bPage"></output
+            ><button id="bNext" class="rs-btn rs-btn--icon" aria-label="Higher counts">
+              <svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6" /></svg>
+            </button>
+          </div>
         </div>
-        <button id="bBrowse" class="primary"></button>
-        <!--online--><a href="{{root}}wiki/impact.html">Methods</a><!--/online-->
+        <!--online-->
+        <div class="row quiet">
+          <a class="rs-btn rs-btn--quiet" href="{{root}}wiki/impact.html">Methods</a>
+        </div>
+        <!--/online-->
       </section>
     </dialog>
     <dialog id="bEvent" aria-labelledby="bEventTitle">
-      <form method="dialog"><button aria-label="Close event">×</button></form>
+      <form method="dialog">
+        <button class="rs-btn rs-btn--icon" aria-label="Close event">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </form>
       <h2 id="bEventTitle"></h2>
       <section>
         <strong id="bBeam"></strong>
         <div id="bProducts"></div>
         <p id="bEmission"></p>
-        <div class="eventViews">
-          <a id="bReplay">Replay</a><a id="bAngle">Lab angle</a><a id="bEnergy">Energy plot</a>
+        <div class="row">
+          <a id="bReplay" class="rs-btn rs-btn--primary">Replay</a
+          ><a id="bAngle" class="rs-btn">See its angle</a><a id="bEnergy" class="rs-btn">Plot energies</a>
         </div>
         <div class="ePager" id="bCycle">
-          <button id="bEarlier" aria-label="Previous replay">‹</button><output id="bOrdinal"></output
-          ><button id="bLater" aria-label="Next replay">›</button>
+          <button id="bEarlier" class="rs-btn rs-btn--icon" aria-label="Previous replay">
+            <svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6" /></svg></button
+          ><output id="bOrdinal"></output
+          ><button id="bLater" class="rs-btn rs-btn--icon" aria-label="Next replay">
+            <svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6" /></svg>
+          </button>
         </div>
       </section>
     </dialog>
     <dialog id="bGuide" aria-labelledby="bGuideTitle">
-      <form method="dialog"><button aria-label="Close guide">×</button></form>
-      <h2 id="bGuideTitle">Yields by offset</h2>
+      <form method="dialog">
+        <button class="rs-btn rs-btn--icon" aria-label="Close guide">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </form>
+      <h2 id="bGuideTitle">How to read this chart</h2>
       <section>
         <p>
-          Each column counts inelastic events on aluminum-27. Excitation alone can qualify. Elastic scattering
-          and misses are excluded. Brighter cells mean a larger share within that column. Dots mark medians.
-          Hollow dots flag fewer than 30 events.
+          Each column counts <span class="rs-term" data-term="inelastic">inelastic</span> events on
+          aluminum-27. Excitation alone can qualify. Elastic scattering and misses are excluded. Brighter
+          cells mean a larger share within that column. Dots mark medians. Hollow dots flag fewer than 30
+          events.
         </p>
         <p>The circles touch at 1. Real nuclei have diffuse edges.</p>
-        <!--online--><a href="{{root}}wiki/impact.html">Methods</a><!--/online-->
+        <!--online-->
+        <div class="row quiet">
+          <a class="rs-btn rs-btn--quiet" href="{{root}}wiki/impact.html">Methods</a>
+        </div>
+        <!--/online-->
       </section>
     </dialog>
     <script src="{{js}}"></script>

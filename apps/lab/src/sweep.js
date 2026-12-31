@@ -1,5 +1,6 @@
 import gallery from '../../../site/static/reactions.json';
 import { reaction } from '../../collisions/src/reactions.js';
+import { say } from '../../collisions/src/units.js';
 import { describe, runKey } from './particles.js';
 import { encounter } from '../../collisions/src/abrasion.js';
 import { bindNavigation, updateLinks } from './navigation.js';
@@ -122,7 +123,7 @@ function projection(canvas, model) {
   if (big) {
     c.textAlign = 'center';
     c.fillStyle = gold;
-    c.fillText('b = ' + b.toFixed(2) + ' fm', w / 2, bar + 18);
+    c.fillText(b.toFixed(2) + ' fm apart', w / 2, bar + 18);
   }
 }
 
@@ -194,14 +195,21 @@ export function sweep(params) {
         if (!groups.has(p.name)) groups.set(p.name, { ...p, count: 0 });
         groups.get(p.name).count++;
       }
-      $('bEventTitle').textContent = 'Event #' + (event.id + 1);
-      $('bBeam').textContent =
-        symbol(p) + ' on Al-27 · ' + energy + ' GeV/n · ' + eventOffset(run.key, event.id).toFixed(2) + ' fm';
+      $('bEventTitle').textContent = 'Event ' + (event.id + 1);
+      say(
+        $('bBeam'),
+        symbol(p) +
+          ' on Al-27 · ' +
+          energy +
+          ' GeV/n · ' +
+          eventOffset(run.key, event.id).toFixed(2) +
+          ' fm off center',
+      );
       $('bProducts').replaceChildren();
       for (const p of [...groups.values()].sort((a, b) => b.a - a.a)) {
         const tag = document.createElement('span');
         tag.style.setProperty('--family', p.color);
-        tag.textContent = p.count + ' × ' + p.name;
+        tag.textContent = p.count + ' x ' + p.name;
         $('bProducts').append(tag);
       }
       $('bEmission').textContent =
@@ -244,18 +252,20 @@ export function sweep(params) {
     );
     $('bBrowse').textContent =
       events.length === bin.n
-        ? 'Inspect all ' + bin.n + ' events'
-        : 'Inspect ' + events.length + (events.length === 1 ? ' replay' : ' replays');
+        ? 'Open all ' + bin.n + ' events'
+        : 'Open ' + events.length + (events.length === 1 ? ' replay' : ' replays');
     $('bBrowse').onclick = () => browse(run, events);
     $('bPages').hidden = pages === 1;
-    $('bUnit').textContent = metric.value === 'largest' ? 'Mass A' : 'Count';
-    $('bSample').textContent =
+    $('bUnit').textContent = metric.value === 'largest' ? 'Nucleons' : 'Count';
+    say(
+      $('bSample'),
       symbol(run.key.split('-')[0]) +
-      ' on Al-27 · ' +
-      $('bRange').textContent +
-      ' · ' +
-      bin.n.toLocaleString('en-US') +
-      ' inelastic events';
+        ' on Al-27 · ' +
+        $('bRange').textContent.toLowerCase() +
+        ' · ' +
+        bin.n.toLocaleString('en-US') +
+        ' inelastic events',
+    );
     $('bCondition').textContent =
       metric.value === 'neutrons' && hist[0]
         ? (bin.n < 30 ? 'Small sample. ' : '') + 'Zero means the reaction released no free neutrons.'
@@ -270,7 +280,6 @@ export function sweep(params) {
         row.insertCell().textContent = n.toLocaleString('en-US');
         row.insertCell().textContent =
           (n > 0 && (100 * n) / bin.n < 0.1 ? '<0.1' : ((100 * n) / bin.n).toFixed(1)) + '%';
-        row.style.setProperty('--share', (100 * n) / bin.n + '%');
       });
       $('bPage').value = page + 1 + ' / ' + pages;
       $('bPrevious').disabled = page === 0;
@@ -291,7 +300,7 @@ export function sweep(params) {
   $('bDetails').onclick = table;
   bindNavigation(save);
   $('navImpact').hidden = true;
-  $('bHelp').onclick = () => $('bGuide').showModal();
+  $('how').onclick = () => $('bGuide').showModal();
   function draw() {
     const key = runChoice.value,
       run = impactRuns.get(key);
@@ -300,13 +309,19 @@ export function sweep(params) {
     const index = interval(b);
     const bins = run.bins.map((row) => ({ n: row.n, histogram: row[metric.value] }));
     const bin = bins[index];
-    const range = (index / 10).toFixed(1) + '–' + ((index + 1) / 10).toFixed(1) + '×';
+    const range = 'Off center ' + (index / 10).toFixed(1) + ' to ' + ((index + 1) / 10).toFixed(1);
     const mean = bin.n ? (bin.histogram.reduce((sum, n, k) => sum + n * k, 0) / bin.n).toFixed(2) : '—';
     const median = impactMedian(bin) ?? '—';
     slider.value = b;
     slider.style.setProperty('--progress', (100 * b) / 1.5 + '%');
-    $('bValue').value = model.b.toFixed(2) + ' fm · ' + b.toFixed(3) + '×';
-    slider.setAttribute('aria-valuetext', $('bValue').value);
+    say(
+      $('bValue'),
+      model.b.toFixed(2) +
+        ' fm · ' +
+        b.toFixed(2) +
+        (innerWidth < 350 ? ' x touching' : ' x touching distance'),
+    );
+    slider.setAttribute('aria-valuetext', $('bValue').textContent);
     $('bPhase').textContent =
       b === 0
         ? 'Head-on'
@@ -319,9 +334,9 @@ export function sweep(params) {
               : b === 1
                 ? 'Tangency'
                 : 'No overlap';
-    $('bNote').textContent = b >= 1 ? 'Diffuse edges can still react.' : 'View along the beam';
+    $('bNote').textContent = b >= 1 ? 'Diffuse edges react.' : 'View along the beam';
     $('bRange').textContent = range;
-    $('bCount').textContent = bin.n.toLocaleString('en-US') + ' inelastic events';
+    say($('bCount'), bin.n.toLocaleString('en-US') + ' inelastic events');
     $('bDetails').disabled = !bin.n;
     $('bCount').classList.toggle('sparse', bin.n < 30);
     $('bMean').textContent = mean;
@@ -357,11 +372,11 @@ export function sweep(params) {
     const link = $('bExample');
     if (entry) {
       link.href = '?' + new URLSearchParams({ mode: 'events', run: key, event: entry.event, frame });
-      link.textContent = 'Nearest replay · ' + entry.fm.toFixed(2) + ' fm';
-      link.title = 'Closest saved event in this interval, #' + entry.event;
+      link.textContent = 'Replay event ' + entry.event;
+      link.title = 'The closest saved event, ' + entry.fm.toFixed(2) + ' fm off center';
     } else {
       link.removeAttribute('href');
-      link.textContent = 'No replay in bin';
+      link.textContent = 'No replay here';
       link.title = 'No saved event in this interval.';
     }
   }
