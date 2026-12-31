@@ -5,12 +5,19 @@
  * Fixed-step update at 120 Hz, render on animation frames, pause when hidden. The sim (sim/run.js)
  * keeps the dose; the scenes (cabin, course correction, aerocapture) are drawn on one canvas, the
  * minimap on its own.
+ *
+ * The flight is saved (save.js) at checkpoints: at launch, and in the cruise while nothing is under
+ * way, every few days, after an all clear, after a course correction, on a pause and when the page
+ * goes away. Anything in progress when the page closes replays from its start.
  */
 import { setting } from '../settings.js';
 import { show } from '../show.js';
 import { flightNotes } from '../ui/flight-notes.js';
 import { Run } from '../sim/run.js';
-import { alertNote } from '../sim/storms.js';
+import { restoreFlight } from '../save.js';
+import { alertNote, sunPlace } from '../sim/storms.js';
+import { term } from '../../../shared/terms/term.js';
+import { fullscreenKind, fullscreenLabel, toggleFullscreen } from '../../../shared/fullscreen.js';
 import { tcmStart, tcmStep, tcmAssist, tcmMiss } from '../sim/tcm.js';
 import { aeroStart, aeroStep, aeroAssist } from '../sim/aero.js';
 import { fmt2 } from '../sim/score.js';
@@ -20,7 +27,7 @@ import { createCabinRenderer } from './render.js';
 import { createMap } from './map.js';
 import { createTcmRenderer } from './tcm.js';
 import { createAeroRenderer } from './aero.js';
-import { createHud, dateText } from './hud.js';
+import { createHud, dateText, dayText } from './hud.js';
 import { W, H, inShelter } from './ship.js';
 import { palette, fit, worldView } from './view.js';
 
@@ -28,6 +35,11 @@ const $ = (id) => document.getElementById(id);
 const STEP = 1 / 120;
 /** Seconds an all-clear debrief stays up before a course correction may take the screen. */
 const DEBRIEF_SEC = 4.5;
+const DEBRIEF_TICKS = Math.round(DEBRIEF_SEC / STEP);
+/** Mission days between checkpoints. */
+const SAVE_EVERY_DAYS = 5;
+/** Seconds the launch scene holds the clock; a key or a touch ends it early. */
+const LAUNCH_SEC = 1.8;
 /** A scene's opening card: how long it stays, and how soon a key or a touch may close it. */
 const INTRO_SEC = 3.6;
 const INTRO_MIN_SEC = 1.1;
@@ -49,7 +61,9 @@ const SKIP_HINT = () => `<p class="skip">${coarse() ? 'Touch' : 'Press a key'} t
  * Play a plan.
  * @param {object} plan from planMission
  * @param {{assist: boolean, reduced: boolean, onQuit: Function, onDone: Function, onReal: Function,
- *   setAssist: Function, setReduced: Function}} o
+ *   setAssist: Function, setReduced: Function, onSave: (flight: object) => void, save?: object}} o
+ *   onSave is given the flight at each checkpoint; `save` is one to go on from (readSave), which
+ *   opens paused
  */
 export function play(plan, o) {
   const C = palette();
@@ -64,29 +78,36 @@ export function play(plan, o) {
   const tcmR = createTcmRenderer(C);
   const aeroR = createAeroRenderer(C);
   const opt = { assist: !!o.assist, reduced: !!o.reduced };
-  const run = new Run(plan, { reduced: opt.reduced });
-  const cabin = new Cabin(plan, run, { seed: Number(plan.seed) || 1 });
+  const saved = o.save;
+  const { run, cabin } = saved ? restoreFlight(saved, { reduced: opt.reduced }) : launchFlight();
+  function launchFlight() {
+    const run = new Run(plan, { reduced: opt.reduced });
+    return { run, cabin: new Cabin(plan, run, { seed: Number(plan.seed) || 1 }) };
+  }
 
-  let scene = 'launch';
+  let scene = saved ? 'cruise' : 'launch';
   let sceneT = 0;
+  let tick = 0;
   let time = 0;
   let paused = false;
   let ended = false;
   let mapBig = false;
   let wantFF = false;
-  let firstFull = true;
-  let firstStorm = true;
+  let firstFull = saved?.game.firstFull ?? true;
+  let firstStorm = saved?.game.firstStorm ?? true;
   let lastBloom = -10;
   let tcm = null;
   let tcmN = 0;
-  let fuel = setting('tcm').fuelStart;
-  const tcms = [];
+  let fuel = saved?.game.fuel ?? setting('tcm').fuelStart;
+  const tcms = [...(saved?.game.tcms ?? [])];
   let aero = null;
-  let entryErr = 0;
+  let entryErr = saved?.game.entryErr ?? 0;
   let overlayUntil = 0;
   let pendingTcm = null; // a course correction waiting for the storm's debrief to be read
   let pendingArrive = false; // the arrival, waiting the same way
-  let clearAt = -10; // play time of the last all clear
+  let clearTick = -(saved?.game.debrief ?? DEBRIEF_TICKS); // the last all clear
+  let savedDay = Math.floor(run.day / SAVE_EVERY_DAYS); // the last checkpoint's five days
+  let hudH = 0;
   let skipAt = -Infinity; // play time of the last fresh key press or touch
   let hudT = 0;
   let raf = 0;
@@ -116,10 +137,22 @@ export function play(plan, o) {
     overlayUntil = time + sec;
   }
   const hideOverlay = () => ($('overlay').hidden = true);
+  /** An all-clear debrief has been up long enough to read. */
+  const debriefed = () => tick - clearTick >= DEBRIEF_TICKS;
+
+  /** Save the flight, when nothing is under way. Otherwise the last checkpoint stands. */
+  function checkpoint() {
+    if (ended || !run.resting || (scene !== 'cruise' && scene !== 'launch')) return;
+    savedDay = Math.floor(run.day / SAVE_EVERY_DAYS);
+    const debrief = Math.min(DEBRIEF_TICKS, tick - clearTick);
+    o.onSave({ plan, run, cabin, game: { tcms, fuel, entryErr, firstStorm, firstFull, debrief } });
+  }
 
   // ------------------------------------------------------------------ controls
 
-  input.on.pause = () => setPaused(!paused);
+  input.on.pause = () => {
+    if ($('real').hidden) setPaused(!paused);
+  };
   input.on.any = () => (skipAt = time);
   input.on.key = (k) => {
     if (paused) return;
@@ -127,26 +160,47 @@ export function play(plan, o) {
     else if (k === 'ff') wantFF = true;
     else if (k === 'map') toggleMap();
   };
-  const toggleMap = () => {
-    mapBig = !mapBig;
+  const setMap = (big) => {
+    mapBig = big;
     $('map-btn').classList.toggle('big', mapBig);
     $('map-btn').setAttribute(
       'aria-label',
       mapBig ? 'Shrink the map' : 'Expand the map of the inner solar system',
     );
   };
-  $('map-btn').onclick = toggleMap;
+  const toggleMap = () => setMap(!mapBig);
+  // During the launch the big map is most of a phone's screen: a tap on it starts the cruise.
+  $('map-btn').onclick = () => (scene === 'launch' ? (skipAt = time) : toggleMap());
   $('ff').onclick = () => (wantFF = true);
   $('h-pause').onclick = () => setPaused(true);
   $('pm-resume').onclick = () => setPaused(false);
+  $('pm-keep').onclick = () => setPaused(false);
   $('pm-quit').onclick = () => {
+    askAbandon(true);
+    $('pm-keep').focus();
+  };
+  $('pm-abandon').onclick = () => {
     stop();
     o.onQuit();
   };
+  /** The pause menu's way out asks first, in its own place. One filled button at a time. */
+  function askAbandon(on) {
+    $('pm-ask').textContent = run.day
+      ? `Abandon this flight? Day ${Math.floor(run.day)} will be lost.`
+      : 'Abandon this flight? The launch will be lost.';
+    $('pm-quit').hidden = on;
+    $('pm-sure').hidden = !on;
+    $('pm-resume').classList.toggle('rs-btn--primary', !on);
+  }
+  const full = $('pm-full');
+  full.hidden = fullscreenKind() !== 'button';
+  const nameFull = () => (full.textContent = fullscreenLabel());
+  full.onclick = () => toggleFullscreen();
+  document.addEventListener('fullscreenchange', nameFull);
+  nameFull();
   $('pm-real').onclick = () => o.onReal();
   const syncAssist = () => {
     $('h-assist').setAttribute('aria-pressed', String(opt.assist));
-    $('h-assist').classList.toggle('on', opt.assist);
     $('pm-assist').checked = opt.assist;
   };
   $('h-assist').onclick = () => {
@@ -174,8 +228,13 @@ export function play(plan, o) {
     paused = p;
     $('pausemenu').hidden = !p;
     input.enabled = !p;
+    for (const el of [stage, document.querySelector('.hud'), $('map-btn'), $('ff')]) el.inert = p;
     if (p) {
-      hud.update(run, plan, { location: locationNow(), frozen: scene !== 'cruise' && scene !== 'launch' });
+      checkpoint();
+      askAbandon(false);
+      $('pm-h').textContent =
+        `Paused · ${dayText(run, plan, scene === 'launch').replace(/^./, (c) => c.toLowerCase())}`;
+      updateHud();
       $('pm-dose').innerHTML = flightNotes(run, locationNow());
       $('pm-dose').parentElement.open = false;
       $('pm-dose').querySelector('strong').after(document.querySelector('.hud .dbar').cloneNode(true));
@@ -190,6 +249,13 @@ export function play(plan, o) {
     if (document.visibilityState !== 'visible' && !paused) setPaused(true);
   };
   document.addEventListener('visibilitychange', onVis);
+  window.addEventListener('pagehide', checkpoint);
+  const updateHud = () =>
+    hud.update(run, plan, {
+      location: locationNow(),
+      launch: scene === 'launch',
+      frozen: scene !== 'cruise' && scene !== 'launch',
+    });
 
   /** The commander's push, world space, from whichever control is in use. */
   function cabinPush() {
@@ -227,15 +293,14 @@ export function play(plan, o) {
   function onEvent(e) {
     if (e.type === 'flare') {
       const st = e.st;
-      hud.banner(`<b>${st.flareClass} flare</b> at ${st.where}`, { kind: 'warn' });
+      const at = sunPlace(st.where);
+      hud.banner(`<b>${term('xclass', st.flareClass)} flare</b> at ${at}`, { kind: 'warn' });
       const mins = Math.round((st.onsetMs - st.flareMs) / 60000);
       const wait =
         mins < 90
           ? `about ${Math.max(10, Math.round(mins / 10) * 10)} minutes`
           : `about ${Math.round(mins / 60)} hours`;
-      hud.narrate(
-        `${st.flareClass} flare at ${st.where}. First protons expected in ${wait}. Get to the shelter.`,
-      );
+      hud.narrate(`${st.flareClass} flare at ${at}. First protons expected in ${wait}. Get to the shelter.`);
       if (st.xClass && !opt.reduced && time - lastBloom > 1.5) {
         lastBloom = time;
         const f = $('flash');
@@ -269,7 +334,7 @@ export function play(plan, o) {
       hud.narrate(`Peak of the storm, S${e.st.s}. Most of the dose is still to come.`);
     } else if (e.type === 'clear') {
       const d = e.debrief;
-      clearAt = time;
+      clearTick = tick;
       cabin.clear();
       wantFF = false;
       $('ff').hidden = true;
@@ -283,14 +348,14 @@ export function play(plan, o) {
     } else if (e.type === 'ticker') {
       const a = e.alert;
       hud.ticker(
-        `<b>NOAA S${a.s}</b> proton event, ${show(a.peak_pfu, 'pfu', '[ref:swpc_sep_list]')}, ${dateText(a.ms)}. Not counted: its dose is not in our sources.`,
+        `<b>${term('noaa', 'NOAA')} ${term('sscale', `S${a.s}`)}</b> proton event, ${show(a.peak_pfu, 'pfu', '[ref:swpc_sep_list]')}, ${dateText(a.ms)}. Not counted: its dose is not in our sources.`,
       );
     } else if (e.type === 'tcm') {
       // the clock is held from here; let a fresh debrief stay up long enough to read
-      if (time - clearAt < DEBRIEF_SEC) pendingTcm = e.tcm;
+      if (!debriefed()) pendingTcm = e.tcm;
       else startTcm(e.tcm);
     } else if (e.type === 'arrive') {
-      if (time - clearAt < DEBRIEF_SEC) pendingArrive = true;
+      if (!debriefed()) pendingArrive = true;
       else startArrive();
     }
   }
@@ -305,7 +370,7 @@ export function play(plan, o) {
       `<h3>Arriving at Mars</h3><p>${dateText(plan.arrMs)}. The dose counter stops: no radiation is at stake from here.</p>`,
       2.4,
     );
-    if (!mapBig) toggleMap();
+    setMap(true);
   }
 
   function startTcm(t) {
@@ -317,7 +382,7 @@ export function play(plan, o) {
     hud.clear();
     scene = 'tcm';
     sceneT = 0;
-    if (mapBig) toggleMap();
+    setMap(false);
     overlay(
       `<h3>Course correction ${t.n} of 2</h3><p>Day ${Math.floor(run.day)}. Turn the nose into the cone ${HOW_UP_DOWN()} and hold it there. The engine lights once you are steady, and its thrust twists the ship: keep the nose in the cone until the burn ends.</p>${SKIP_HINT()}`,
       INTRO_SEC,
@@ -366,7 +431,7 @@ export function play(plan, o) {
     hud.clear();
     scene = 'aero';
     sceneT = 0;
-    if (mapBig) toggleMap();
+    setMap(false);
     overlay(
       `<h3>Aerocapture</h3><p>Arriving at ${show(plan.vinfArr, 'km/s', 'trajectory')} over escape speed. One pass through the thin air brakes you into orbit. Steer the lift ${HOW_UP_DOWN()}: stay between the dashed lines until the capture bar is full.</p>${SKIP_HINT()}`,
       INTRO_SEC,
@@ -410,16 +475,17 @@ export function play(plan, o) {
   }
 
   function update(dt) {
-    time += dt;
+    time = ++tick * STEP;
     sceneT += dt;
     if (overlayUntil && time > overlayUntil) {
       overlayUntil = 0;
       hideOverlay();
     }
     if (scene === 'launch') {
-      if (sceneT > 2.6) {
+      if (sceneT > LAUNCH_SEC || skippedAfter(time - sceneT + INTRO_MIN_SEC)) {
         scene = 'cruise';
-        if (mapBig) toggleMap();
+        setMap(false);
+        updateHud();
         hud.coach(
           'Float to a glowing station to collect science. The faint gray dots are cosmic rays.',
           6000,
@@ -428,13 +494,13 @@ export function play(plan, o) {
       return;
     }
     if (scene === 'cruise') {
-      if (pendingTcm && time - clearAt >= DEBRIEF_SEC) {
+      if (pendingTcm && debriefed()) {
         const t = pendingTcm;
         pendingTcm = null;
         startTcm(t);
         return;
       }
-      if (pendingArrive && time - clearAt >= DEBRIEF_SEC) {
+      if (pendingArrive && debriefed()) {
         pendingArrive = false;
         startArrive();
         return;
@@ -460,6 +526,8 @@ export function play(plan, o) {
         cabin.storm ? Math.min(1, Math.log10(Math.max(1, run.fluxNow())) / 4) : 0,
         opt.reduced,
       );
+      if (ev.some((e) => e.type === 'clear') || Math.floor(run.day / SAVE_EVERY_DAYS) > savedDay)
+        checkpoint();
       return;
     }
     if (scene === 'tcm') {
@@ -468,7 +536,7 @@ export function play(plan, o) {
         return;
       }
       if (tcm.phase === 'fly') {
-        const L = tcmR.layout(box);
+        const L = tcmR.layout(box, hudH);
         const u = opt.assist ? tcmAssist(tcm.sim) : axis(L.ship.y);
         tcmStep(tcm.sim, u, dt);
         if (tcm.sim.phase === 'done') endTcm();
@@ -480,6 +548,7 @@ export function play(plan, o) {
         scene = 'cruise';
         tcm = null;
         run.resume();
+        checkpoint();
       }
       return;
     }
@@ -515,11 +584,17 @@ export function play(plan, o) {
     return clearBottom;
   }
 
+  /** The top edge the cabin's labels keep to: under the bar, and under the storm strip when it is up. */
+  function topClear() {
+    const sb = $('stormbar');
+    return (sb.hidden ? hudH : sb.getBoundingClientRect().bottom) + 4;
+  }
+
   function render() {
     box = fit(stage);
-    const hudH = document.querySelector('.hud').getBoundingClientRect().height;
+    hudH = document.querySelector('.hud').getBoundingClientRect().height;
     if (scene === 'tcm')
-      tcmR.draw(ctx, box, { sim: tcm.sim, burnAngle: tcm.burnAngle, time, still: opt.reduced });
+      tcmR.draw(ctx, box, { sim: tcm.sim, burnAngle: tcm.burnAngle, time, still: opt.reduced, hudH });
     else if (scene === 'aero' || (scene === 'done' && aero))
       aeroR.draw(ctx, box, { sim: aero, time, still: opt.reduced, hudH });
     else {
@@ -532,6 +607,7 @@ export function play(plan, o) {
         time,
         storm: cabin.storm ? Math.min(1, Math.log10(Math.max(1, run.fluxNow())) / 4) : 0,
         still: opt.reduced,
+        bounds: [6, topClear(), box.w - 6, box.h - 6],
         stick: stick && {
           ox: stick.ox - box.left,
           oy: stick.oy - box.top,
@@ -571,10 +647,7 @@ export function play(plan, o) {
       hudT += dt;
       if (hudT > 0.1) {
         hudT = 0;
-        hud.update(run, plan, {
-          location: locationNow(),
-          frozen: scene === 'tcm' || scene === 'aero' || scene === 'arrive' || scene === 'done',
-        });
+        updateHud();
       }
     }
     render();
@@ -584,7 +657,10 @@ export function play(plan, o) {
     ended = true;
     cancelAnimationFrame(raf);
     document.removeEventListener('visibilitychange', onVis);
-    input.enabled = false;
+    document.removeEventListener('fullscreenchange', nameFull);
+    window.removeEventListener('pagehide', checkpoint);
+    input.destroy();
+    hud.clear();
   }
 
   function finish() {
@@ -606,12 +682,16 @@ export function play(plan, o) {
   $('banner').hidden = true;
   $('coach').hidden = true;
   $('ticker').innerHTML = '';
-  if (!mapBig) toggleMap();
   // The launch map itself explains the transfer. Keep the route unobstructed.
+  setMap(!saved);
   hideOverlay();
-  hud.narrate(`Launch on ${dateText(plan.depMs)}. ${plan.days} days to Mars.`);
-  hud.update(run, plan, { location: locationNow() });
-  stage.focus({ preventScroll: true });
+  updateHud();
+  if (saved) setPaused(true);
+  else {
+    setPaused(false);
+    checkpoint();
+    hud.narrate(`Launch on ${dateText(plan.depMs)}. ${plan.days} days to Mars.`);
+  }
   raf = requestAnimationFrame(frame);
 
   return { stop, pause: () => setPaused(true) };

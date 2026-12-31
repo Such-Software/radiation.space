@@ -107,7 +107,7 @@ export function createAeroRenderer(C) {
     ctx.closePath();
     ctx.fill();
     // the edges' names, at the screen's right where the curved edges have dropped
-    ctx.font = `${12 * u}px ${C.sans}`;
+    ctx.font = `${13 * u}px ${C.sans}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = C.ink2;
@@ -199,7 +199,7 @@ export function createAeroRenderer(C) {
       ctx.fillStyle = warn ? C.warn : C.ink2;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
-      ctx.font = `${warn ? 600 : 400} ${12 * u}px ${C.sans}`;
+      ctx.font = `${warn ? 600 : 400} ${13 * u}px ${C.sans}`;
       ctx.fillText(label, bx, yy - 6 * u);
       ctx.fillStyle = '#1a1e26';
       ctx.fillRect(bx, yy, bw, 8 * u);

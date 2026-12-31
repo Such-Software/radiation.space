@@ -257,9 +257,9 @@ export const VIEWS = [
   {
     name: 'mission-plan',
     path: 'mission/',
-    query: {},
+    query: { m: 'w', w: '2003' },
     viewport: DESKTOP,
-    actions: [{ click: '#go-pick' }],
+    actions: [{ click: '#go-now' }],
   },
   {
     name: 'mission-result-link',

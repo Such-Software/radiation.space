@@ -47,7 +47,7 @@ export function drawCard(res) {
   ctx.fillStyle = C.accInk;
   ctx.font = `600 22px ${sans}`;
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText('FLY TO MARS', 64, 78);
+  ctx.fillText('Fly to Mars', 64, 78);
   ctx.fillStyle = C.ink;
   ctx.font = `600 44px ${sans}`;
   const p = res.plan;
@@ -75,16 +75,16 @@ export function drawCard(res) {
   const x0 = 870;
   ctx.fillStyle = C.muted;
   ctx.font = `500 16px ${sans}`;
-  ctx.fillText('BAND', x0, 270);
+  ctx.fillText('Band', x0, 270);
   ctx.fillStyle = res.band.key === 'over' || res.band.key === 'near' ? C.warn : C.ink;
   ctx.font = `600 34px ${sans}`;
   ctx.fillText(res.band.name, x0, 310);
   ctx.fillStyle = C.muted;
   ctx.font = `500 16px ${sans}`;
-  ctx.fillText('STARS', x0, 364);
+  ctx.fillText('Stars', x0, 364);
   res.stars.forEach((on, i) => star(ctx, x0 + 22 + i * 54, 398, 20, on, C));
   ctx.fillStyle = C.muted;
-  ctx.fillText('SCORE (GAME)', x0, 462);
+  ctx.fillText('Score (game)', x0, 462);
   ctx.fillStyle = C.ink;
   ctx.font = `500 34px ${mono}`;
   ctx.fillText(String(res.score), x0, 500);

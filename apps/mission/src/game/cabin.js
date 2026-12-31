@@ -51,7 +51,12 @@ function along(path, f) {
 }
 
 export class Cabin {
-  constructor(plan, run, { seed = 1 } = {}) {
+  /**
+   * @param {object} plan
+   * @param {object} run
+   * @param {{seed?: number, from?: object}} [o] `from`: a snapshot() to go on from
+   */
+  constructor(plan, run, { seed = 1, from = null } = {}) {
     this.plan = plan;
     this.run = run;
     this.me = body(948, 280);
@@ -72,15 +77,41 @@ export class Cabin {
     this.tasks = [];
     this.inside = 0; // seconds inside the shelter this beat
     this.fx = []; // effects for the renderer: {kind, x, y, t, ...}
-    this.rand = (() => {
-      let a = seed >>> 0 || 1;
-      return () => (a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296;
-    })();
+    this.draw = seed >>> 0 || 1; // the state of the random stream
+    this.rand = () => (this.draw = (Math.imul(this.draw, 1664525) + 1013904223) >>> 0) / 4294967296;
     this.storm = false;
     this.focusStorm = null;
     this.assistPath = null;
+    if (from) return this.restore(from);
     this.spawnTask();
     this.spawnTask();
+  }
+
+  // ------------------------------------------------------------------ saving
+
+  /**
+   * What a flight saved between storms needs to go on exactly as it would have: the commander's
+   * place and motion (they decide who takes which dose), the tasks and the random stream.
+   */
+  snapshot() {
+    const { me, science, tasksDone, draw } = this;
+    return { me, science, tasksDone, draw, tasks: this.tasks.map((t) => [t.station.id, t.progress]) };
+  }
+  restore(from) {
+    for (const [k, v] of Object.entries(this.me)) {
+      if (typeof from.me[k] !== typeof v || (typeof v === 'number' && !Number.isFinite(from.me[k])))
+        throw new Error(`the saved commander has no ${k}`);
+      this.me[k] = from.me[k];
+    }
+    for (const k of ['science', 'tasksDone', 'draw']) {
+      if (!Number.isFinite(from[k])) throw new Error(`the saved cabin has no ${k}`);
+      this[k] = from[k];
+    }
+    this.tasks = from.tasks.map(([id, progress]) => {
+      const station = STATIONS.find((s) => s.id === id);
+      if (!station || !Number.isFinite(progress)) throw new Error('the saved cabin has an unknown task');
+      return { ...this.task(station), progress };
+    });
   }
 
   // ------------------------------------------------------------------ tasks
@@ -89,9 +120,11 @@ export class Cabin {
     const taken = new Set(this.tasks.map((t) => t.station.id));
     const free = STATIONS.filter((s) => !taken.has(s.id) && dist(s, this.me) > 160);
     if (!free.length) return;
-    const s = free[Math.floor(this.rand() * free.length)];
+    this.tasks.push(this.task(free[Math.floor(this.rand() * free.length)]));
+  }
+  task(station) {
     const cfg = setting('tasks');
-    this.tasks.push({ station: s, value: s.far ? cfg.far : cfg.near, progress: 0 });
+    return { station, value: station.far ? cfg.far : cfg.near, progress: 0 };
   }
 
   // ------------------------------------------------------------------ storms

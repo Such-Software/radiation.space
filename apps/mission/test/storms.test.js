@@ -47,16 +47,16 @@ test('storms: a front-side flare with no lead time is named, not called backside
   // Four front-side storms list their flare maximum at or after the proton onset
   const byId = new Map(allStorms().map((s) => [s.id, s]));
   const want = {
-    '2001-11-22': '<b>M9 flare</b> at S15W34. Protons already rising.',
-    '2003-10-29': '<b>X10 flare</b> at S15W02. Protons already rising.',
-    '2003-11-02': '<b>X8.3 flare</b> at S14W56. Protons already rising.',
-    '2005-01-20': '<b>X7.1 flare</b> at N14W61. Protons already rising.',
+    '2001-11-22': '<b>M9 flare</b> at 15° south, 34° west on the Sun. Protons already rising.',
+    '2003-10-29': '<b>X10 flare</b> at 15° south, 2° west on the Sun. Protons already rising.',
+    '2003-11-02': '<b>X8.3 flare</b> at 14° south, 56° west on the Sun. Protons already rising.',
+    '2005-01-20': '<b>X7.1 flare</b> at 14° north, 61° west on the Sun. Protons already rising.',
   };
   for (const [id, note] of Object.entries(want)) {
     const st = instance(byId.get(id));
     assert.equal(st.flareMs, null, id);
     assert.equal(st.backside, false, id);
-    assert.equal(alertNote(st), note, id);
+    assert.equal(alertNote(st).replace(/<\/?span[^>]*>/g, ''), note, id);
   }
   for (const s of allStorms()) {
     const st = instance(s);

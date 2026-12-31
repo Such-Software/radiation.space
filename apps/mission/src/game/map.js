@@ -191,7 +191,7 @@ export function createMap(C) {
     // Labels only on the big map, each kept inside the box and clear of the others: tried right of
     // its dot, then left, then above and below; the caption shrinks or wraps to the box's width.
     const pad = 8;
-    const fs = 12 * u;
+    const fs = 13 * u;
     const capFs = 14 * u;
     const capLines = fitLines(
       ctx,

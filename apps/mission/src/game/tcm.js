@@ -21,8 +21,11 @@ export function createTcmRenderer(C) {
   const trail = [];
   let fx = { phase: '', ignitedAt: -10, doneAt: -10, last: 0, drift: 0, okSince: -10 };
 
-  /** Where the ship sits and how big, for a box (and for the mouse's up and down). */
-  function layout(box) {
+  /**
+   * Where the ship sits and how big, for a box (and for the mouse's up and down). `hudH` is the
+   * height of the bar on top; on a tall screen the cue and the fuel stand in two lines under it.
+   */
+  function layout(box, hudH = 0) {
     const portrait = box.h > box.w;
     const ui = Math.max(1, Math.min(2.2, box.w / 1700));
     const scope = portrait
@@ -36,14 +39,16 @@ export function createTcmRenderer(C) {
           y: box.h / 2 + 10,
           r: Math.min(160 * ui, box.h * 0.26, box.w * 0.15),
         };
+    const under = hudH + 74;
+    const room = scope.y - scope.r - 40 - under;
     const ship = portrait
-      ? { x: box.w / 2, y: box.h * 0.4, s: Math.min(1.5, box.w / 300) }
+      ? { x: box.w / 2, y: under + room / 2, s: Math.min(1.5, box.w / 300, room / 200) }
       : {
           x: box.w * 0.42,
           y: box.h * 0.52,
           s: Math.min(2.1 * Math.max(1, ui * 0.8), box.h / 380, box.w / 640),
         };
-    return { portrait, scope, ship, ui };
+    return { portrait, scope, ship, ui, hudH };
   }
 
   /** Stars, streaming against the thrust while the engine burns. */
@@ -74,12 +79,12 @@ export function createTcmRenderer(C) {
   }
 
   /**
-   * @param {object} s scene state: sim (tcm state), burnAngle (rad, math sense), time, still
+   * @param {object} s scene state: sim (tcm state), burnAngle (rad, math sense), time, still, hudH
    */
   function draw(ctx, box, s) {
     const dpr = box.dpr;
     const { sim } = s;
-    const L = layout(box);
+    const L = layout(box, s.hudH);
     const ui = L.ui;
     const dt = Math.max(0, Math.min(0.1, s.time - fx.last));
     fx.last = s.time;
@@ -226,7 +231,7 @@ export function createTcmRenderer(C) {
     if (cue) {
       ctx.font = `500 ${15 * ui}px ${C.sans}`;
       ctx.textAlign = 'center';
-      const cy = L.portrait ? sy - 118 * k : sy + 118 * k + 14 * ui;
+      const cy = L.portrait ? L.hudH + 28 : sy + 118 * k + 14 * ui;
       ctx.fillStyle = rgba(C.bg, 0.65);
       const tw = ctx.measureText(cue[0]).width;
       ctx.beginPath();
@@ -321,17 +326,17 @@ export function createTcmRenderer(C) {
         }
     }
     ctx.fillStyle = C.ink2;
-    ctx.font = `${12 * ui}px ${C.sans}`;
+    ctx.font = `${13 * ui}px ${C.sans}`;
     ctx.textAlign = 'center';
     ctx.fillText('Predicted arrival at Mars', px, py - r - 22);
 
     // fuel and the burn window
-    const fw = Math.min(220 * ui, box.w * 0.5),
+    const fw = L.portrait ? Math.min(320, box.w * 0.64) : Math.min(220 * ui, box.w * 0.5),
       fx0 = L.portrait ? box.w / 2 - fw / 2 : 24 * ui,
-      fy = L.portrait ? 132 : box.h - 46 * ui;
+      fy = L.portrait ? L.hudH + 58 : box.h - 46 * ui;
     ctx.fillStyle = C.muted;
     ctx.textAlign = 'left';
-    ctx.font = `${12 * ui}px ${C.sans}`;
+    ctx.font = `${13 * ui}px ${C.sans}`;
     ctx.fillText('Fuel', fx0, fy - 8);
     ctx.fillStyle = '#1a1e26';
     ctx.fillRect(fx0, fy, fw, 8 * ui);
@@ -341,19 +346,17 @@ export function createTcmRenderer(C) {
     ctx.fillRect(fx0 + (fw * sim.fuel0) / c.fuelStart, fy - 3, 1.5, 8 * ui + 6);
     if (sim.phase === 'turn') {
       ctx.fillStyle = sim.left < 5 ? C.warn : C.ink2;
-      ctx.textAlign = L.portrait ? 'center' : 'left';
-      ctx.fillText(
-        `Burn window closes in ${Math.max(0, Math.ceil(sim.left))} s`,
-        L.portrait ? box.w / 2 : fx0,
-        fy - 28 * ui,
-      );
+      const left = Math.max(0, Math.ceil(sim.left));
+      ctx.textAlign = L.portrait ? 'right' : 'left';
+      if (L.portrait) ctx.fillText(`Window closes in ${left} s`, fx0 + fw, fy - 8);
+      else ctx.fillText(`Burn window closes in ${left} s`, fx0, fy - 28 * ui);
     } else if (burning) {
       const f = Math.min(1, sim.burnT / c.burnSec);
       ctx.fillStyle = C.warn;
-      ctx.textAlign = L.portrait ? 'center' : 'left';
-      ctx.fillText('Engine burning', L.portrait ? box.w / 2 : fx0, fy - 28 * ui);
+      ctx.textAlign = L.portrait ? 'right' : 'left';
+      ctx.fillText('Engine burning', L.portrait ? fx0 + fw : fx0, L.portrait ? fy - 8 : fy - 28 * ui);
       ctx.fillStyle = rgba(C.warn, 0.35);
-      ctx.fillRect(L.portrait ? box.w / 2 - fw / 2 : fx0, fy - 22 * ui, fw * f, 3);
+      ctx.fillRect(fx0, L.portrait ? fy + 12 : fy - 22 * ui, fw * f, 3);
     }
   }
 
