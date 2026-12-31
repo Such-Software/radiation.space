@@ -8,8 +8,11 @@ export const opticalSources = [
     'Franta · crystalline silicon at 25 °C',
     'https://refractiveindex.info/?shelf=main&book=Si&page=Franta-25C',
   ],
-  ['CXRO · silicon scattering factors', 'https://henke.lbl.gov/optical_constants/asf.html'],
-  ['CXRO · index of refraction', 'https://henke.lbl.gov/optical_constants/intro.html'],
+  ['Henke, Gullikson and Davis 1993 · X-ray scattering factors', 'https://doi.org/10.1006/adnd.1993.1013'],
+  [
+    'CXRO · scattering factor tables, archived copy',
+    'https://web.archive.org/web/20241229012044/https://henke.lbl.gov/optical_constants/asf.html',
+  ],
   [
     'Wafer transmission · multiple reflections',
     'https://s3.cern.ch/inspire-prod-files-1/13144807a5c7538287ab210ab6c230d5#page=45',

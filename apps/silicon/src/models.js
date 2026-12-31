@@ -4,7 +4,7 @@ import { attenuation, attenuationSources, energies } from '../../particles/src/a
 import { signal, signalSources } from '../../particles/src/signal.js';
 import { damage, damageSources } from '../../particles/src/damage.js';
 import { power, powerSources } from '../../particles/src/power.js';
-const thickness = ['Silicon thickness', 'μm', 300, 50, 1000, 10];
+const thickness = ['Silicon thickness', 'µm', 300, 50, 1000, 10];
 const pct = (x) => (x === 1 ? '≈100%' : x > 0.99995 ? '>99.995%' : Number((x * 100).toPrecision(4)) + '%');
 export const num = (x) => Number(x.toPrecision(4)).toLocaleString('en-US', { maximumSignificantDigits: 4 });
 function length(um) {
@@ -27,7 +27,7 @@ export const modes = {
     controls: { thicknessUm: thickness },
     calculate: (p) => response(p.t ?? 0, p.thicknessUm),
     readings: (r) => [
-      ['Vacuum wavelength', length(1.239841984 / r.energyEv)],
+      ['Wavelength', length(1.239841984 / r.energyEv)],
       ['interaction' in r ? 'Mean free path' : 'Absorption length', length(1 / r.alphaPerUm)],
     ],
     note: 'Green shows transmission.',
@@ -36,8 +36,8 @@ export const modes = {
     sources: sweepSources.map(([, url], i) => ({
       label: [
         'Franta optical data',
-        'CXRO scattering',
-        'CXRO optics',
+        'Henke 1993 scattering factors',
+        'CXRO tables (archived)',
         'Internal reflections',
         'NIST attenuation',
         'Silicon density',
@@ -68,8 +68,8 @@ export const modes = {
     },
     calculate: (p) => signal(p.depositKeV, p.thicknessUm, p.depthPct / 100),
     readings: (r) => [
-      ['Mean pairs', num(r.pairs)],
-      ['Final charge', num(r.chargeFc) + ' fC'],
+      ['Electron-hole pairs, average', num(r.pairs)],
+      ['Final charge, femtocoulombs', num(r.chargeFc) + ' fC'],
     ],
     note: 'Moving charges induce a signal before collection.',
     limits:
@@ -77,7 +77,7 @@ export const modes = {
     sources: signalSources,
   },
   damage: {
-    question: 'How many displacements?',
+    question: 'How many atoms get knocked loose?',
     controls: { energyEv: ['Damage energy', 'eV', 205, 0, 512.5, 0.25] },
     calculate: (p) => damage(p.energyEv),
     readings: (r) => [
@@ -92,16 +92,16 @@ export const modes = {
   power: {
     question: 'Where does the energy go?',
     controls: {
-      activityMBq: ['Activity', 'MBq', 1, 1, 100, 1],
+      activityMBq: ['Activity, million decays/second', 'MBq', 1, 1, 100, 1],
       meanKeV: ['Energy per decay', 'keV', 100, 10, 1000, 10],
       efficiencyPct: ['Net efficiency', '%', 5, 0, 100, 1],
     },
     calculate: (p) => power(p.activityMBq * 1e6, p.meanKeV, p.efficiencyPct),
     readings: (r) => [
-      ['Particle power', num(r.radiantW * 1e9) + ' nW'],
-      ['Electrical output', num(r.electricW * 1e9) + ' nW'],
+      ['Particle power, nanowatts', num(r.radiantW * 1e9) + ' nW'],
+      ['Electric power, nanowatts', num(r.electricW * 1e9) + ' nW'],
     ],
-    note: 'Efficiency is an assumption. Try doubling activity.',
+    note: 'Efficiency is assumed. Try doubling activity.',
     limits:
       'We multiply activity by mean energy per decay excluding neutrinos. Net efficiency includes escape and conversion losses. Activity stays constant. We do not predict lifetime.',
     sources: powerSources,

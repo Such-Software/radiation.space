@@ -26,7 +26,7 @@ export function paint(canvas, mode, p, r, u, film) {
     W = w - 2 * pad;
   const bg = c.createRadialGradient(w * 0.5, h * 0.47, 0, w * 0.5, h * 0.47, Math.max(w, h) * 0.65);
   bg.addColorStop(0, '#112d48');
-  bg.addColorStop(1, '#050b14');
+  bg.addColorStop(1, '#05070b'); // the page
   c.fillStyle = bg;
   c.fillRect(0, 0, w, h);
 
@@ -43,6 +43,11 @@ export function paint(canvas, mode, p, r, u, film) {
     c.textBaseline = 'middle';
     c.fillText(str, Math.max(0, Math.min(w - width, left)), y);
   }
+  /** The slab in words, as many as fit on a line with the text `beside` it. */
+  const thickness = (um, beside) =>
+    ['Silicon, ' + um + ' µm thick', 'Silicon, ' + um + ' µm', um + ' µm'].find(
+      (text, i) => i === 2 || measure(text) + measure(beside) + s < W,
+    );
   function line(x, y, X, Y, col, width = 1) {
     c.strokeStyle = col;
     c.lineWidth = width;
@@ -87,6 +92,7 @@ export function paint(canvas, mode, p, r, u, film) {
     line,
     measure,
     label,
+    thickness,
     gradient,
     disc,
     glow,
@@ -114,7 +120,7 @@ function displacements(p, r, u, { w, h, pad, s, c, line, label, gradient, cursor
     R = w - pad,
     x = (e) => L + ((R - L) * e) / 512.5,
     y = (n) => bottom - ((bottom - top) * n) / 10;
-  label('NRT displacements', pad, h * 0.07);
+  label('Atoms knocked loose', pad, h * 0.07);
   label(num(N), R, h * 0.07, gold, 'right', 1.15);
   const rounded = Number(E.toFixed(2));
   label(E < threshold && rounded === threshold ? '<20.5 eV' : rounded + ' eV', R, h * 0.155, gold, 'right');

@@ -50,7 +50,7 @@ function silicon({ c, s, line, gradient, blue }, L, R, T, B) {
 }
 
 export function beam(p, r, u, view) {
-  const { w, h, s, W, pad, label, gradient, glow, disc, line, blue, mint, gold } = view;
+  const { w, h, s, W, pad, label, gradient, glow, disc, line, thickness, blue, mint, gold } = view;
   const rows = depths(r.meanFreePathUm),
     width = W * (0.32 + (0.36 * p.thicknessUm) / 1000),
     L = (w - width) / 2,
@@ -58,8 +58,9 @@ export function beam(p, r, u, view) {
     top = h * 0.18,
     bottom = h * 0.82,
     front = pad + W * u;
-  label(rows.length + ' photons · ' + p.energyKeV + ' keV', pad, h * 0.075);
-  label('Si · ' + p.thicknessUm + ' μm', w - pad, h * 0.075, blue, 'right');
+  const photons = rows.length + ' photons · ' + p.energyKeV + ' keV';
+  label(photons, pad, h * 0.075);
+  label(thickness(p.thicknessUm, photons), w - pad, h * 0.075, blue, 'right');
   silicon(view, L, R, top, bottom);
 
   // The 128 rows are the shuffled quantiles from the model. Stop a ray at
@@ -99,7 +100,7 @@ export function beam(p, r, u, view) {
 const arrival = (ns) => ns.toFixed(ns > 0 && ns < 0.1 ? 2 : 1) + ' ns';
 
 export function pulse(p, r, u, view) {
-  const { w, h, s, c, pad, line, label, gradient, glow, disc, mint, blue, gold, muted } = view;
+  const { w, h, s, c, pad, line, label, thickness, gradient, glow, disc, mint, blue, gold, muted } = view;
   const t = r.durationNs * u,
     { electron, hole } = r.sample(t),
     L = pad + s * 0.9,
@@ -108,7 +109,7 @@ export function pulse(p, r, u, view) {
     T = h * 0.135,
     B = h * 0.345;
   label('Anode', pad, h * 0.062, blue);
-  label('Si · ' + p.thicknessUm + ' μm', w / 2, h * 0.062, muted, 'center');
+  label(thickness(p.thicknessUm, 'Cathode · Cathode'), w / 2, h * 0.062, muted, 'center');
   label('Cathode', w - pad, h * 0.062, gold, 'right');
   silicon(view, L, R, T, B);
   for (const [x, dx, color] of [

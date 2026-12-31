@@ -7,6 +7,8 @@ import { issQuiet, issFluence } from './scenarios.js';
 test('Every source and particle has a plain-language guide', () => {
   for (const [id] of TABS) assert.ok(particles[id]);
   for (const id of Object.keys(COMP)) assert.ok(sources[id]?.length === 2);
+  // a source has one name in the legend, the tables and the guide
+  for (const id of Object.keys(COMP)) assert.equal(sources[id][0], COMP[id]);
 });
 
 test('The ISS proton guide crosses from trapped to galactic and respects the zoom', () => {

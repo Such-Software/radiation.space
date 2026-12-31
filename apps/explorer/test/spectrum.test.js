@@ -1,6 +1,5 @@
 // What the spectrum explorer hands the chart and writes to its tables and files, on real model
-// results: unit groups in fluence mode, the app's view, the bin table and both CSVs, and the
-// species tab and hidden series in the address.
+// results: unit groups in fluence mode, the app's view, the bin table and both CSVs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -11,8 +10,6 @@ import {
   binsCSV,
   spectrumCSV,
   parseEdges,
-  readView,
-  writeView,
   totalOf,
   units,
   COMP,
@@ -37,8 +34,8 @@ test('ISS quiet: one rate group, Total last and thin, colors from the shared pal
   const ymax = Math.max(...SR.total(res, 'H'));
   assert.ok(Math.abs(spec.y.domain[1] / ymax - 10 ** 0.5) < 1e-9);
   assert.ok(Math.abs(spec.floor / ymax - 1e-12) < 1e-15);
-  assert.equal(spec.x.label, 'kinetic energy (MeV)');
-  assert.deepEqual(spec.units.rate.label, 'omni flux (cm⁻² s⁻¹ MeV⁻¹)');
+  assert.equal(spec.x.label, 'Energy (MeV)');
+  assert.deepEqual(spec.units.rate.label, 'Particles per cm² per second per MeV');
   // bands for the bin table rows
   assert.equal(spec.bands.length, H_EDGES.length - 1);
   assert.deepEqual(spec.bands[3], { id: 'b3', x0: 10, x1: 30 });
@@ -46,10 +43,10 @@ test('ISS quiet: one rate group, Total last and thin, colors from the shared pal
 
 test('nuclei are per nucleon, with the unit in parentheses', () => {
   const u = units('Fe');
-  assert.equal(u.rate.label, 'omni flux (cm⁻² s⁻¹ (MeV/n)⁻¹)');
+  assert.equal(u.rate.label, 'Particles per cm² per second per MeV/n');
   assert.equal(u.rate.csv, 'cm^-2 s^-1 (MeV/n)^-1');
   assert.equal(u.fluence.csv, 'cm^-2 (MeV/n)^-1 (event fluence)');
-  assert.equal(chartSpec(issQuiet(), 'Fe').x.label, 'kinetic energy (MeV/n)');
+  assert.equal(chartSpec(issQuiet(), 'Fe').x.label, 'Energy per nucleon (MeV/n)');
   assert.equal(units('H').rate.csv, 'cm^-2 s^-1 MeV^-1');
 });
 
@@ -75,7 +72,7 @@ test('photons are drawn from 1 keV; the CSV keeps the whole grid and every compo
   const res = ip1AU();
   const spec = chartSpec(res, 'gamma');
   for (const s of spec.series) assert.ok(s.x[0] >= 1e-3 && s.x.length === s.y.length);
-  assert.equal(spec.x.label, 'photon energy (MeV)');
+  assert.equal(spec.x.label, 'Energy (MeV)');
   const csv = spectrumCSV(res, 'gamma', { header: ['test'] });
   const lines = csv.trim().split('\n');
   assert.equal(lines[0], '# test');
@@ -127,14 +124,14 @@ test('bin table and its CSV name the event columns as fluence', () => {
   const res = issFluence();
   const t = binTable(res, 'H', H_EDGES, { fluence: true });
   assert.deepEqual(t.comps, ['gcr', 'sep', 'trapped', 'secondary']);
-  assert.equal(binHeader('sep', true), 'SEP (fluence, cm⁻²)');
-  assert.equal(binHeader('sep', false), 'SEP');
+  assert.equal(binHeader('sep', true), 'Solar storm, whole event (cm⁻²)');
+  assert.equal(binHeader('sep', false), 'Solar storm');
   assert.equal(binHeader('total', true), 'Total (rates)');
   assert.equal(
     binUnitNote('H', t.comps, true),
-    '· protons, cm⁻² s⁻¹ per bin; SEP as event fluence, cm⁻² per bin',
+    'Protons per cm² per second in each energy range. Solar storm: per cm² over the whole event',
   );
-  assert.equal(binUnitNote('H', t.comps, false), '· protons, cm⁻² s⁻¹ per bin');
+  assert.equal(binUnitNote('H', t.comps, false), 'Protons per cm² per second in each energy range');
   // Total of a bin is the rates only
   const r = t.rows[3];
   assert.ok(Math.abs(r.total - (r.gcr + r.trapped + r.secondary)) <= 1e-3 * r.total);
@@ -151,25 +148,4 @@ test('bin table and its CSV name the event columns as fluence', () => {
   assert.match(lines[4], /^1\.0000e-5,1\.0000e-1,/);
   const he = binsCSV(binTable(res, 'He', [1, 10, 100]), {});
   assert.match(he, /^# units: E_lo, E_hi MeV\/n; /m);
-});
-
-test('the address carries the species tab and its hidden series', () => {
-  assert.deepEqual(readView(''), { tab: null, hidden: new Set() });
-  assert.deepEqual(readView('?sp=iron&hide=acr.gcr'), { tab: 'Fe', hidden: new Set(['acr', 'gcr']) });
-  assert.equal(readView('?sp=Electrons').tab, 'e-');
-  assert.equal(readView('?sp=e-').tab, 'e-');
-  assert.equal(readView('?sp=nonsense').tab, null);
-  // unknown ids are dropped
-  assert.deepEqual(readView('?hide=gcr.bogus..total').hidden, new Set(['gcr', 'total']));
-  // defaults are left out; other parameters are kept
-  assert.equal(writeView('', { tab: 'H', hidden: new Set() }), '');
-  assert.equal(
-    writeView('?x=1', { tab: 'Fe', hidden: new Set(['total', 'acr']) }),
-    '?x=1&sp=iron&hide=acr.total',
-  );
-  assert.equal(writeView('?sp=iron&hide=acr', { tab: 'H', hidden: null }), '');
-  assert.equal(writeView('', { tab: 'e+', hidden: new Set(['solar_n']) }), '?sp=positrons&hide=solar_n');
-  // round trip
-  const w = writeView('', { tab: 'gamma', hidden: new Set(['cxb']) });
-  assert.deepEqual(readView(w), { tab: 'gamma', hidden: new Set(['cxb']) });
 });

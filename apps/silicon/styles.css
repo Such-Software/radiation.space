@@ -1,92 +1,48 @@
 :root {
   color-scheme: dark;
-  --green: #88f7d5;
-  --edge: #23394e;
-  --amber: #ffd283;
 }
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  background: #050b14;
-  color: #f0f7ff;
-  font: clamp(16px, 1.2vw, 24px)/1.4 var(--font-sans);
-}
-main {
-  max-width: 2100px;
-  margin: auto;
-  padding: 0 3vw;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(335px, 31vw, 560px);
-  grid-template-rows: auto 1fr;
-  min-height: 100svh;
-}
-header,
-#transport,
-label,
-aside div div {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-header {
-  grid-column: 1/-1;
-  border-bottom: 1px solid var(--edge);
-  padding: 10px 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: var(--fs-body) / 1.4 var(--font-sans);
 }
 h1,
 h2,
 p {
   margin: 0;
 }
-h1 {
-  font-size: 1.23em;
+a {
+  color: var(--acc-ink);
+  text-underline-offset: 4px;
 }
-h2 {
-  font-size: 1.55em;
-  line-height: 1.14;
-  letter-spacing: -0.025em;
+:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
 }
-button,
-a,
-select,
-input {
-  cursor: pointer;
-  color: inherit;
-  min-height: 48px;
-  min-width: 48px;
-  font: 600 1em var(--font-sans);
-  accent-color: var(--green);
+
+/* ---- the page: experiment on the left, its question and controls on the right ---- */
+main {
+  max-width: 2100px;
+  min-height: 100svh;
+  margin: auto;
+  padding: 0 clamp(16px, 3vw, 64px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 28vw, 480px);
+  grid-template-rows: auto 1fr;
+  column-gap: var(--s6);
 }
-button,
-a,
-select {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--edge);
-  background: #0c1826;
-  border-radius: 13px;
-  justify-content: center;
-  padding: 0 12px;
-  text-decoration: none;
-  color: var(--green);
+.rs-head {
+  grid-column: 1 / -1;
 }
-select,
-input {
-  width: 100%;
-  margin: 0;
-}
-button:hover,
-a:hover,
-select:hover {
-  border-color: var(--green);
-}
-#learn,
-output,
-strong,
-form {
+#learn {
   margin-left: auto;
+}
+.rs-head .rs-site {
+  margin-left: 0;
 }
 section {
   display: flex;
@@ -104,93 +60,166 @@ canvas {
   height: 100%;
 }
 #transport {
-  padding: 10px 16px 10px 0;
-  border-top: 1px solid var(--edge);
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: var(--s3) 0;
+  border-top: 1px solid var(--line);
 }
 #play {
-  border-radius: 50%;
-  background: var(--green);
-  color: #051720;
+  min-width: 100px;
 }
-output,
-strong {
-  white-space: nowrap;
-  font: 600 1em var(--font-mono);
-  color: var(--green);
+#timeline {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--s2);
 }
-#elapsed {
-  min-width: 6.6em;
-  text-align: right;
+#time {
+  grid-column: 1 / -1;
 }
 aside {
   align-self: center;
   display: grid;
-  gap: clamp(16px, 3vh, 40px);
-  padding: 24px 0 24px 2vw;
-  border-left: 1px solid var(--edge);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s5);
+  padding: var(--s5) 0;
+}
+#mode {
+  width: 100%;
+}
+#question {
+  font-size: 28px; /* the smallest title: the panel is narrow */
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+#note {
+  margin-top: var(--s2);
+  color: var(--ink2);
+}
+label {
+  color: var(--ink2);
+}
+input {
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  accent-color: var(--mint);
+  cursor: pointer;
+}
+#controls > div,
+#results > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+#controls > input + div {
+  margin-top: var(--s2);
+}
+output,
+strong {
+  white-space: nowrap;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 #results {
-  border-block: 1px solid var(--edge);
-  padding: 12px 0;
   display: grid;
-  gap: 10px;
+  gap: var(--s2);
 }
-strong {
-  font-size: 1.2em;
-  color: var(--amber);
+#results span:first-child {
+  color: var(--ink2);
 }
-p {
-  color: #bccfe3;
-}
-dialog {
-  background: #0c1724;
-  border: 1px solid var(--edge);
-  border-radius: 20px;
+#results strong .rs-term {
   color: inherit;
-  max-width: min(94vw, 520px);
-  padding: 20px;
+}
+#next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+}
+#next p {
+  flex-basis: 100%;
+  margin-bottom: var(--s2);
+  color: var(--ink2);
+  font-size: var(--fs-label);
+}
+#next:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+/* ---- how it works ---- */
+dialog {
+  width: min(94vw, 520px);
+  padding: var(--s5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: inherit;
 }
 dialog::backdrop {
-  background: #020812da;
-  backdrop-filter: blur(6px);
+  background: rgba(2, 4, 8, 0.8);
 }
-form {
-  float: right;
-}
-dialog p {
-  margin: 20px 0;
-  clear: both;
-}
-dialog a {
+.dialog-head {
   display: flex;
-  margin-top: 10px;
-  text-align: center;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
 }
+#heading {
+  font-size: var(--fs-head);
+  font-weight: 600;
+}
+#limits {
+  margin: var(--s2) 0 var(--s4);
+  color: var(--ink2);
+}
+#refs {
+  display: grid;
+  gap: var(--s2);
+  margin-bottom: var(--s4);
+}
+#refs a {
+  display: flex;
+  align-items: center;
+  min-height: var(--h-control);
+}
+@media (pointer: coarse) {
+  #refs a {
+    min-height: 48px;
+  }
+}
+
 @media (max-width: 760px) {
   main {
     display: flex;
     flex-direction: column;
-    padding: 0 12px;
   }
   #view {
     min-height: clamp(240px, 36svh, 420px);
   }
-  #transport {
-    padding: 6px 0;
-  }
   aside {
+    align-self: stretch;
+    padding-top: var(--s4);
+  }
+  #question {
+    font-size: var(--fs-head);
+  }
+  #next .rs-btn {
     width: 100%;
-    border: 0;
-    padding: 6px 0 18px;
-    gap: 12px;
-  }
-  h2 {
-    font-size: 1.25em;
-  }
-  strong {
-    font-size: 1.04em;
   }
 }
+@media (max-width: 359px) {
+  #learn {
+    padding: 0;
+  }
+}
+
+/* ---- the canvas alone, for films ---- */
 .film main {
   max-width: none;
   display: block;
@@ -199,56 +228,13 @@ dialog a {
 .film #view {
   flex: none;
   min-height: 0;
-  height: 100vh;
+  height: 100dvh;
 }
-.film header,
+.film .rs-head,
 .film aside,
 .film #transport {
   display: none;
 }
-
 [hidden] {
   display: none;
-}
-
-#transport {
-  gap: 14px;
-}
-#play {
-  border-radius: 14px;
-  min-width: 82px;
-}
-#timeline {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 8px;
-}
-#timelineLabel {
-  color: #bccfe3;
-  font-size: 16px;
-}
-#timeline #time {
-  grid-column: 1 / -1;
-  min-width: 0;
-}
-#elapsed {
-  min-width: 0;
-}
-@media (max-width: 420px) {
-  #transport {
-    gap: 10px;
-  }
-  #timelineLabel,
-  #elapsed {
-    font-size: 14px;
-  }
-  header {
-    gap: 8px;
-  }
-  header h1 {
-    font-size: 20px;
-  }
 }

@@ -19,9 +19,19 @@ import {
   binUnitNote,
   binsCSV,
   spectrumCSV,
-  readView,
-  writeView,
 } from './spectrum.js';
+import { readView, writeView, modeFor, FLARES, HOURS_MAX } from './link.js';
+import {
+  EVENT_NAMES,
+  MODE_NAMES,
+  csvLine,
+  distance,
+  markTerms,
+  placeLine,
+  plainNote,
+  scenarioLine,
+} from './words.js';
+import { initTerms } from '../../shared/terms/terms.js';
 import { particles, sources, leadingSource, energySamples } from './guide.js';
 import { summarize } from './summary.js';
 
@@ -38,46 +48,25 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
     'e+': '1, 10, 100, 1000, 10000',
     H: '1e-5, 0.1, 1, 10, 30, 100, 400, 1000, 10000, 100000',
   };
+  const NUCLEI =
+    'Hydrogen Helium Lithium Beryllium Boron Carbon Nitrogen Oxygen Fluorine Neon Sodium Magnesium Aluminum Silicon Phosphorus Sulfur Chlorine Argon Potassium Calcium Scandium Titanium Vanadium Chromium Manganese Iron Cobalt Nickel'.split(
+      ' ',
+    );
   const ion = (sp) => !['gamma', 'n', 'e-', 'e+', 'pi', 'mu'].includes(sp);
-  const st = {
-    where: 'orbit',
-    otype: 'circ',
-    alt: 400,
-    inc: 51.6,
-    r: 1,
-    phi: 600,
-    kp: 2,
-    solar: 'min',
-    sep: '',
-    sepMode: 'peak',
-    sepHours: 48,
-    flare: '',
-    geoWorst: false,
-    stormer: false,
-    acr: true,
-    tcorr: false,
-    nmodel: 'ogo6',
-    tab: 'H',
-    edges: {},
-    jov: true,
-    date: new Date().toISOString().slice(0, 10), // today, UTC
-    sneut: '',
-    shield: 0,
-  };
+  // The address holds the species, its hidden curves and the scenario (link.js), and follows them.
+  const opened = readView(location.search);
+  const today = () => new Date().toISOString().slice(0, 10); // UTC
+  const st = { ...opened.scenario, tab: opened.tab ?? 'H', edges: {} };
   let res = null;
-  const fmtAU = (r) => r.toFixed(r < 10 ? 2 : r < 100 ? 1 : 0) + ' AU';
 
-  // The species tab and its hidden series come from the address (?sp=iron&hide=acr) and go back
-  // to it. Hidden series are kept per species, so hiding GCR on Protons leaves Iron alone.
+  // Hidden curves are kept per species, so hiding one on Protons leaves Iron alone.
   const hiddenBy = new Map();
-  {
-    const v = readView(location.search);
-    if (v.tab) st.tab = v.tab;
-    if (v.hidden.size) hiddenBy.set(st.tab, v.hidden);
-  }
+  if (opened.hidden.size) hiddenBy.set(st.tab, opened.hidden);
+  let addressTimer = null;
   function syncAddress() {
+    clearTimeout(addressTimer);
     try {
-      const s = writeView(location.search, { tab: st.tab, hidden: hiddenBy.get(st.tab) });
+      const s = writeView(location.search, { tab: st.tab, hidden: hiddenBy.get(st.tab), scenario: st });
       if (s !== location.search)
         history.replaceState(history.state, '', location.pathname + s + location.hash);
     } catch {
@@ -85,15 +74,43 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
     }
   }
 
+  /** Put text on the page with its units as terms, only when it changed, so an open tip stays. */
+  const written = new WeakMap();
+  function write(el, text) {
+    if (written.get(el) === text) return;
+    written.set(el, text);
+    el.innerHTML = markTerms(text);
+  }
+
   // ---- populate controls
   ORBITS.alts.forEach((a) => $('alt').add(new Option(a.toLocaleString('en-US'), a)));
   ORBITS.incs.forEach((i) => $('inc').add(new Option(i + '°', i)));
-  $('date').value = st.date;
-  $('alt').value = 400;
-  $('inc').value = 51.6;
-  Object.entries(SR.EVENTS).forEach(([k, e]) => $('sep').add(new Option(e.label, k)));
+  Object.keys(SR.EVENTS).forEach((k) => $('sep').add(new Option(EVENT_NAMES[k][0], k)));
+  Object.entries(MODE_NAMES).forEach(([k, name]) => $('sepmode').add(new Option(name, k)));
+  FLARES.forEach((c) => $('flare').add(new Option(c, c)));
   SHIELD_THICKNESSES.forEach((t) => $('shield').add(new Option(shellLabel(t), t)));
   TABS.forEach(([id, name]) => $('particle').add(new Option(name, id)));
+  {
+    const values = {
+      otype: st.otype,
+      alt: st.alt,
+      inc: st.inc,
+      rau: Math.log10(st.r),
+      shield: st.shield,
+      sep: st.sep,
+      sepmode: st.sepMode,
+      sephr: st.sepHours,
+      flare: st.flare,
+      sneut: st.sneut,
+      phi: st.phi,
+      kp: st.kp,
+      nmodel: st.nmodel,
+      date: st.date ?? today(),
+    };
+    for (const [id, v] of Object.entries(values)) $(id).value = v;
+    const checks = { acr: st.acr, jov: st.jov, tcorr: st.tcorr, stormer: st.stormer, geow: st.geoWorst };
+    for (const [id, on] of Object.entries(checks)) $(id).checked = on;
+  }
   $('particle').onchange = (event) => {
     st.tab = event.target.value;
     syncAddress();
@@ -124,7 +141,7 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
       trappedCorr: st.tcorr,
       neutronModel: st.nmodel,
       jovian: st.jov,
-      dateMs: Date.parse(st.date + 'T00:00:00Z') || Date.now(),
+      dateMs: Date.parse((st.date ?? today()) + 'T00:00:00Z') || Date.now(),
       solarNeutrons: st.sneut || null,
     };
   }
@@ -177,26 +194,30 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
     // controls state
     $('reg-orbit').setAttribute('aria-pressed', st.where === 'orbit');
     $('reg-ip').setAttribute('aria-pressed', st.where === 'ip');
-    $('orbit-ctrls').style.display = st.where === 'orbit' ? 'flex' : 'none';
-    $('ip-ctrls').style.display = st.where === 'ip' ? 'flex' : 'none';
-    $('circ-ctrls').style.display = st.otype === 'circ' ? 'flex' : 'none';
-
-    $('geo-fs').style.display = st.where === 'orbit' ? 'flex' : 'none';
-    $('trap-ctrls').style.display = st.where === 'orbit' ? 'flex' : 'none';
+    const inOrbit = st.where === 'orbit';
+    $('orbit-ctrls').hidden = !inOrbit;
+    $('ip-ctrls').hidden = inOrbit;
+    $('circ-ctrls').hidden = st.otype !== 'circ';
+    $('geo-fs').hidden = !inOrbit;
+    $('trap-ctrls').hidden = !inOrbit;
+    for (const b of document.querySelectorAll('[data-r]'))
+      b.setAttribute('aria-pressed', +b.dataset.r === st.r);
+    for (const b of document.querySelectorAll('[data-phi]'))
+      b.setAttribute('aria-pressed', +b.dataset.phi === st.phi);
     $('sol-min').setAttribute('aria-pressed', st.solar === 'min');
     $('sol-max').setAttribute('aria-pressed', st.solar === 'max');
-    $('phi-v').textContent = st.phi + ' MV';
+    $('phi-v').textContent = st.phi;
     $('kp-v').textContent = st.kp;
-    $('rau-v').textContent = fmtAU(st.r);
-    $('sephr').disabled = st.sepMode !== 'average';
+    $('rau-v').textContent = distance(st.r);
+    $('sephr-field').hidden = st.sepMode !== 'average';
     // an event with no peak on record has no peak spectrum: the option says so and cannot be chosen
     const noPeak = !!st.sep && !SR.EVENTS[st.sep].peak;
     const peakOpt = $('sepmode').querySelector('option[value="peak"]');
     peakOpt.disabled = noPeak;
-    peakOpt.textContent = noPeak ? 'Peak flux (none on record)' : 'Peak flux';
+    peakOpt.textContent = MODE_NAMES.peak + (noPeak ? ' (none on record)' : '');
     $('sepmode-hint').hidden = !noPeak;
     $('sepmode-hint').textContent = noPeak
-      ? `No peak flux is on record for ${SR.EVENTS[st.sep].label}: the event average or the fluence.`
+      ? 'No peak is on record for this storm, so its average is shown.'
       : '';
     $('particle').value = st.tab;
     $('shield-hint').hidden = st.shield === 0;
@@ -208,90 +229,46 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
         failed +
         (res ? ' Showing the previous results.' : '')
       : '';
-    $('dose-label').textContent = dose ? 'and dose' : '';
-
-    // meta line
-    const o = orbitEntry();
-    const loc =
-      st.where === 'ip'
-        ? 'Interplanetary, r = ' + fmtAU(st.r)
-        : o.label +
-          (st.where === 'orbit' ? ' · sunlit ' + Math.round((1 - o.eclipse) * 100) + '% of the time' : '');
-    const iss = st.where === 'orbit' && st.otype === 'circ' && st.alt === 400 && st.inc === 51.6;
-    const place =
-      st.where === 'ip' ? fmtAU(st.r) + ' from the Sun' : iss ? 'ISS orbit · 400 km above Earth' : o.label;
-    $('place').textContent =
-      place +
-      (st.shield ? ' · ' + shellLabel(st.shield) : '') +
-      (st.sep || st.sneut || st.flare ? ' · Solar event' : '');
-    $('meta').textContent =
-      loc +
-      ' · φ = ' +
-      st.phi +
-      ' MV' +
-      (st.where === 'orbit' ? ' · Kp ' + st.kp + ' · AP8/AE8 ' + st.solar.toUpperCase() : '') +
-      (st.sep
-        ? ' · ' + SR.EVENTS[st.sep].label + ' (' + $('sepmode').selectedOptions[0].text.toLowerCase() + ')'
-        : '') +
-      (st.flare ? ' · ' + st.flare + ' flare' : '') +
-      (st.sneut ? ' · solar neutrons ' + st.sneut : '') +
-      (st.shield > 0 ? ' · inside ' + st.shield + ' g/cm² Al' : '') +
-      ' · ' +
-      (st.where === 'orbit' ? 'orbit-averaged ' : '') +
-      'omnidirectional flux';
+    $('dose-label').textContent = dose ? ' and dose' : '';
+    write($('place'), placeLine(st));
+    write($('meta'), scenarioLine(st, orbitEntry()));
 
     // tiles: before the first result they hold their places, with the values still to come
-    const unitF = 'cm⁻² s⁻¹';
     const TILES = [
-      ['Protons > 10 MeV', 'H', 10, 1e5],
-      ['Protons > 100 MeV', 'H', 100, 1e5],
-      ['Electrons > 1 MeV', 'e-', 1, 1e5],
-      ['He > 10 MeV/n', 'He', 10, 1e5],
-      ['Fe > 10 MeV/n', 'Fe', 10, 1e5],
-      ['Neutrons > 1 MeV', 'n', 1, 1e5],
-      ['Photons 10 keV–10 MeV', 'gamma', 0.01, 10],
+      ['Protons above 10 MeV', 'H', 10, 1e5],
+      ['Protons above 100 MeV', 'H', 100, 1e5],
+      ['Electrons above 1 MeV', 'e-', 1, 1e5],
+      ['Helium above 10 MeV/n', 'He', 10, 1e5],
+      ['Iron above 10 MeV/n', 'Fe', 10, 1e5],
+      ['Neutrons above 1 MeV', 'n', 1, 1e5],
+      ['Photons, 10 keV to 10 MeV', 'gamma', 0.01, 10],
     ];
+    const unitF = 'per cm² per second';
+    const tile = (name, value, unit) =>
+      `<div><dt>${markTerms(name)}</dt><dd><b>${value}</b> ${markTerms(unit)}</dd></div>`;
     if (!res) {
-      $('values').innerHTML = TILES.map(
-        ([k]) =>
-          '<div class="tile pending"><div class="k">' +
-          k +
-          '</div><div class="v">…</div><div class="u">' +
-          unitF +
-          '</div></div>',
-      ).join('');
+      $('values').innerHTML = TILES.map(([k]) => tile(k, '…', unitF)).join('');
       return;
     }
-    const tiles = TILES.map(([k, sp, a, b]) => [k, integ(sp, a, b), unitF]);
+    const tiles = TILES.map(([k, sp, a, b]) => tile(k, fmt(integ(sp, a, b)), unitF));
     if (dose) {
-      tiles.push([
-        'Absorbed dose rate in water',
-        dose.mGy_day,
-        'mGy/day (' + fmt(dose.neutral_mGy_day) + ' from n, γ)',
-      ]);
-      tiles.push(['Dose equivalent rate', dose.mSv_day, 'mSv/day, ICRP 60 Q(L)']);
+      tiles.push(
+        tile('Absorbed dose in water', fmt(dose.mGy_day), 'mGy/day'),
+        tile('Dose from neutrons and photons', fmt(dose.neutral_mGy_day), 'mGy/day'),
+        tile('Dose equivalent', fmt(dose.mSv_day), 'mSv/day'),
+      );
     }
-    $('values').innerHTML = tiles
-      .map(
-        ([k, v, u]) =>
-          '<div class="tile"><div class="k">' +
-          k +
-          '</div><div class="v">' +
-          fmt(v) +
-          '</div><div class="u">' +
-          u +
-          '</div></div>',
-      )
-      .join('');
+    $('values').innerHTML = tiles.join('');
 
     // flags
-    const fl = res.flags.slice();
+    const notes = res.flags.map(plainNote);
+    if (dose) notes.push('Dose equivalent uses the ICRP 60 quality factors, Q(L).');
     if (resFluence)
-      fl.push(
-        'SEP / solar-neutron event shown as fluence (cm⁻² MeV⁻¹ and cm⁻² per bin). The flux and dose rates exclude this event.',
+      notes.push(
+        'The solar storm and its neutrons are totals over the whole event. The flux and dose figures leave them out.',
       );
-    $('note-count').textContent = fl.length ? fl.length + (fl.length === 1 ? ' note' : ' notes') : '';
-    $('flags').innerHTML = fl.map((f) => '<div class="flag">' + f + '</div>').join('');
+    $('note-count').textContent = notes.length + (notes.length === 1 ? ' note' : ' notes');
+    $('flags').innerHTML = notes.map((f) => '<li>' + markTerms(f) + '</li>').join('');
 
     drawChart();
     drawBins();
@@ -301,10 +278,11 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
   // ---- the chart (apps/shared/chart): series grouped by unit, the bin bands, the menu
   const stamp = (what) =>
     `radiation.space spectrum explorer v${VERSION} (${REVISION}), ${what} ${new Date().toISOString().slice(0, 16)}Z`;
+  const csvMeta = () => csvLine(st, orbitEntry(), SR.EVENTS[st.sep]?.label);
   const chart = createChart($('chart'), {
     x: { type: 'log' },
     y: { type: 'log' },
-    label: 'Differential spectrum',
+    label: 'Energy spectrum',
     footer: `radiation.space · v${VERSION}`,
     menu: {
       png: true,
@@ -312,7 +290,7 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
       csv: () =>
         spectrumCSV(res, st.tab, {
           fluence: resFluence,
-          header: [stamp('exported'), $('meta').textContent],
+          header: [stamp('exported'), csvMeta()],
         }),
       csvLabel: 'Download spectrum (CSV)',
       mount: $('chart-menu'),
@@ -329,11 +307,28 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
       dimColumns();
     },
   });
+  // The chart writes its own table and legend; their units become terms as it does.
+  function termsAsWritten(root, sel) {
+    new MutationObserver(() => {
+      for (const el of root.querySelectorAll(sel))
+        for (const node of [...el.childNodes].flatMap((n) =>
+          n.matches?.('.rs-term') ? [] : n.nodeType === 1 ? [...n.childNodes] : [n],
+        )) {
+          const html = node.nodeType === 3 ? markTerms(node.data) : '';
+          if (!html.includes('rs-term')) continue;
+          const t = document.createElement('template');
+          t.innerHTML = html;
+          node.replaceWith(t.content);
+        }
+    }).observe(root, { childList: true, subtree: true });
+  }
+  termsAsWritten(chart.el.querySelector('.rsc-legend'), '.rsc-lgh');
   // Keep the chart's keyboard-accessible sample table with the other numeric views.
   const samples = chart.el.querySelector('.rsc-table');
   if (samples) {
     samples.querySelector('summary').textContent = 'Values along each curve';
     $('tiles').after(samples);
+    termsAsWritten(samples.querySelector('.rsc-table-body'), 'th');
   }
   let chartTab = null;
   let hoverX = null;
@@ -373,20 +368,21 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
     $('source-note').textContent = note;
     guide.style.setProperty('--source', lead ? colorOf(lead.id) : 'transparent');
     samplesInView = energySamples(plotted, chart.hidden, chart.view?.x);
-    probe.parentElement.hidden = !lead;
+    guide.querySelector('.probe').hidden = !lead;
     $('mix').replaceChildren();
     $('other-sources').replaceChildren();
     let reading = '';
     if (lead) {
-      const unit = lead.unit === 'rate' ? 'flux' : 'event fluence';
       const energy = plain(Number(lead.x.toPrecision(3)));
       const value = energy + ' ' + energyUnit(chartTab);
-      reading = percent(lead.share) + ' of shown ' + unit;
+      reading =
+        percent(lead.share) + ' of the ' + (lead.unit === 'rate' ? 'sources shown' : 'storm sources shown');
       probe.max = samplesInView.length - 1;
       probe.value = samplesInView.indexOf(lead.x);
       probe.disabled = samplesInView.length === 1;
       probe.setAttribute('aria-valuetext', value + ', ' + name + ', ' + reading);
-      $('probe-value').textContent = value;
+      $('probe-value').textContent = energy;
+      write($('probe-unit'), energyUnit(chartTab));
       for (const part of lead.parts) {
         const bar = document.createElement('span');
         bar.style.background = colorOf(part.id);
@@ -418,16 +414,6 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
     const fluence = resFluence;
     const spec = chartSpec(res, sp, { fluence, edges: parseEdges(edgesFor(sp)) });
 
-    // The model codes and the exact units stay in the bin tables and downloads.
-    const names = {
-      gcr: 'Galactic cosmic rays',
-      trapped: 'Radiation belts',
-      secondary: 'Atmospheric secondaries',
-      sep: 'Solar energetic particles',
-      albedo: 'Atmospheric albedo',
-    };
-    for (const line of spec.series) line.label = names[line.id] ?? line.label;
-    spec.units.rate.label = spec.units.rate.label.replace('omni flux', 'Differential flux');
     const compare =
       sp === 'H' && spec.series.some((s) => s.id === 'trapped') && spec.series.some((s) => s.id === 'gcr');
     const hint = !spec.series.length
@@ -438,8 +424,8 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
         ? 'Colors trace each source outside the wall, even for particles born inside it.'
         : compare
           ? 'Slide from 10 to 1,000 MeV. Which source takes over?'
-          : 'Moving from 10¹ to 10² on either axis multiplies the value by ten.';
-    $('particle-note').textContent = [particles[sp], hint].filter(Boolean).join(' ');
+          : '';
+    write($('particle-note'), [particles[sp], hint].filter(Boolean).join(' '));
     // a new species starts from its own hidden series and the app's view; a recompute keeps both
     if (sp !== chartTab) {
       chart.unpin();
@@ -449,14 +435,13 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
       chart.setHidden(hiddenBy.get(sp) ?? new Set());
       chart.setView(null);
     }
-    const meta = $('meta').textContent;
     spec.bands.push({ id: 'probe', x0: 1, x1: 1 });
     plotted = spec;
     drawGuide();
     chart.update({
       ...spec,
-      title: tabLabel(sp) + ', differential spectrum',
-      caption: meta,
+      title: tabLabel(sp) + ', energy spectrum',
+      caption: scenarioLine(st, orbitEntry()),
       summary: summarize(res, sp, { fluence, ids: spec.series.map((s) => s.id) }),
       file: tabLabel(sp).toLowerCase(),
     });
@@ -488,14 +473,18 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
     $('edges').value = edgesFor(st.tab);
     const fluence = resFluence;
     const { sp, comps, rows } = binRows();
-    $('bin-unit').textContent = binUnitNote(sp, comps, fluence);
+    $('bin-unit').textContent = binUnitNote(sp, comps, fluence) + '.';
+    write($('edges-unit'), energyUnit(sp));
     const cols = [...comps, 'total'];
     let h =
-      '<thead><tr><th scope="col">Bin (' +
-      energyUnit(sp) +
-      ')</th>' +
+      '<thead><tr><th scope="col">' +
+      markTerms('Energy (' + energyUnit(sp) + ')') +
+      '</th>' +
       cols
-        .map((c) => '<th scope="col" data-c="' + c + '">' + swatch(c) + binHeader(c, fluence) + '</th>')
+        .map(
+          (c) =>
+            '<th scope="col" data-c="' + c + '">' + swatch(c) + markTerms(binHeader(c, fluence)) + '</th>',
+        )
         .join('') +
       '</tr></thead><tbody>';
     rows.forEach((r, k) => {
@@ -556,53 +545,58 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
   function drawZ() {
     const thr = Math.max(parseFloat($('zthr').value) || 10, 1e-3);
     // in fluence mode the SEP column is an event fluence, outside the Total, as in the bin table
-    const half =
-      '<th>Quiet (GCR, ACR, trapped)</th><th>' +
-      binHeader('sep', resFluence) +
-      '</th><th>' +
+    const head =
+      '<table><thead><tr><th scope="col">Nucleus</th><th scope="col">Without storm</th><th scope="col">' +
+      markTerms(binHeader('sep', resFluence)) +
+      '</th><th scope="col">' +
       binHeader('total', resFluence) +
-      '</th>';
-    let h =
-      '<thead><tr><th>Element</th>' + half + '<th class="el">Element</th>' + half + '</tr></thead><tbody>';
+      '</th></tr></thead><tbody>';
     const cells = SR.EL.map((sp) => {
       const d = res.data[sp] || {};
       let q = 0;
       for (const c in d) if (c !== 'sep') q += integ(sp, thr, 1e5, c);
       return [sp, q, d.sep ? integ(sp, thr, 1e5, 'sep') : 0];
     });
-    for (let i = 0; i < 14; i++) {
-      h +=
-        '<tr>' +
-        [cells[i], cells[i + 14]]
-          .map(
-            ([sp, g, s]) =>
-              '<td class="el">' +
-              sp +
-              '</td><td>' +
-              fmt(g) +
-              '</td><td class="' +
-              (s ? '' : 'zero') +
-              '">' +
-              fmt(s) +
-              '</td><td>' +
-              fmt(g + (resFluence ? 0 : s)) +
-              '</td>',
-          )
-          .join('') +
-        '</tr>';
-    }
-    $('ztab').innerHTML = h + '</tbody>';
+    const row = ([sp, g, s]) =>
+      '<tr><th scope="row">' +
+      NUCLEI[SR.EL.indexOf(sp)] +
+      ' <small>' +
+      sp +
+      '</small></th><td>' +
+      fmt(g) +
+      '</td><td class="' +
+      (s ? '' : 'zero') +
+      '">' +
+      fmt(s) +
+      '</td><td>' +
+      fmt(g + (resFluence ? 0 : s)) +
+      '</td></tr>';
+    $('ztab').innerHTML = [cells.slice(0, 14), cells.slice(14)]
+      .map((half) => '<div class="tablewrap">' + head + half.map(row).join('') + '</tbody></table></div>')
+      .join('');
   }
 
   // ---- events
+  // Every choice recomputes and goes to the address; a slider writes it once it rests.
+  function changed() {
+    compute();
+    syncAddress();
+  }
+  let slideTimer = null;
+  function sliding() {
+    clearTimeout(slideTimer);
+    slideTimer = setTimeout(compute, 60);
+    clearTimeout(addressTimer);
+    addressTimer = setTimeout(syncAddress, 300);
+  }
   const on = (id, ev, f) => $(id).addEventListener(ev, f);
   on('reg-orbit', 'click', () => {
     st.where = 'orbit';
-    compute();
+    changed();
   });
   on('reg-ip', 'click', () => {
     st.where = 'ip';
-    compute();
+    changed();
   });
   on('otype', 'change', (e) => {
     const preset = e.target.selectedOptions[0].dataset;
@@ -614,116 +608,109 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
       e.target.value = 'circ';
     }
     st.otype = e.target.value;
-    compute();
+    changed();
   });
   on('alt', 'change', (e) => {
     st.alt = +e.target.value;
-    compute();
+    changed();
   });
   on('inc', 'change', (e) => {
     st.inc = +e.target.value;
-    compute();
+    changed();
   });
   on('rau', 'input', (e) => {
     st.r = Math.pow(10, +e.target.value);
-    render_r();
+    $('rau-v').textContent = distance(st.r);
+    sliding();
   });
-  let rTimer = null;
-  function render_r() {
-    $('rau-v').textContent = fmtAU(st.r);
-    clearTimeout(rTimer);
-    rTimer = setTimeout(compute, 60);
-  }
   document.querySelectorAll('[data-r]').forEach(
     (b) =>
       (b.onclick = () => {
         st.r = +b.dataset.r;
         $('rau').value = Math.log10(st.r);
-        compute();
+        changed();
       }),
   );
-  let pTimer = null;
   on('phi', 'input', (e) => {
     st.phi = +e.target.value;
-    $('phi-v').textContent = st.phi + ' MV';
-    clearTimeout(pTimer);
-    pTimer = setTimeout(compute, 60);
+    $('phi-v').textContent = st.phi;
+    sliding();
   });
   document.querySelectorAll('[data-phi]').forEach(
     (b) =>
       (b.onclick = () => {
         st.phi = +b.dataset.phi;
         $('phi').value = st.phi;
-        compute();
+        changed();
       }),
   );
   on('sol-min', 'click', () => {
     st.solar = 'min';
-    compute();
+    changed();
   });
   on('sol-max', 'click', () => {
     st.solar = 'max';
-    compute();
+    changed();
   });
   on('kp', 'input', (e) => {
     st.kp = +e.target.value;
-    compute();
+    $('kp-v').textContent = st.kp;
+    sliding();
   });
   on('stormer', 'change', (e) => {
     st.stormer = e.target.checked;
-    compute();
+    changed();
   });
   on('geow', 'change', (e) => {
     st.geoWorst = e.target.checked;
-    compute();
+    changed();
   });
   on('sep', 'change', (e) => {
     st.sep = e.target.value;
-    if (st.sep && !SR.EVENTS[st.sep].peak && st.sepMode === 'peak') {
-      st.sepMode = 'average';
-      $('sepmode').value = 'average';
-    }
-    compute();
+    st.sepMode = $('sepmode').value = modeFor(st.sep, st.sepMode);
+    changed();
   });
   on('sepmode', 'change', (e) => {
     st.sepMode = e.target.value;
-    compute();
+    changed();
   });
   on('sephr', 'change', (e) => {
-    st.sepHours = Math.max(1, +e.target.value || 48);
-    compute();
+    st.sepHours = Math.min(HOURS_MAX, Math.max(1, Math.round(+e.target.value) || 48));
+    e.target.value = st.sepHours;
+    changed();
   });
   on('flare', 'change', (e) => {
     st.flare = e.target.value;
-    compute();
+    changed();
   });
   on('sneut', 'change', (e) => {
     st.sneut = e.target.value;
-    compute();
+    changed();
   });
   on('jov', 'change', (e) => {
     st.jov = e.target.checked;
-    compute();
+    changed();
   });
   on('date', 'change', (e) => {
-    st.date = e.target.value || new Date().toISOString().slice(0, 10);
-    compute();
+    st.date = /^[1-9]\d{3}-/.test(e.target.value) ? e.target.value : null;
+    if (!st.date) e.target.value = today();
+    changed();
   });
   on('shield', 'change', (e) => {
     st.shield = +e.target.value;
-    compute();
+    changed();
   });
   on('acr', 'change', (e) => {
     st.acr = e.target.checked;
-    compute();
+    changed();
   });
   on('tcorr', 'change', (e) => {
     st.tcorr = e.target.checked;
-    compute();
+    changed();
   });
   on('nmodel', 'change', (e) => {
     st.nmodel = e.target.value;
-    compute();
+    changed();
   });
   on('edges', 'change', (e) => {
     st.edges[st.tab] = e.target.value;
@@ -735,7 +722,7 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
   on('copy', 'click', async () => {
     if (!res) return;
     const t = binRows();
-    const csv = binsCSV(t, { fluence: resFluence, header: [stamp('exported'), $('meta').textContent] });
+    const csv = binsCSV(t, { fluence: resFluence, header: [stamp('exported'), csvMeta()] });
     let said = 'Copied';
     try {
       await navigator.clipboard.writeText(csv);
@@ -754,4 +741,5 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
   syncAddress();
   render();
   compute();
+  initTerms();
 })();
