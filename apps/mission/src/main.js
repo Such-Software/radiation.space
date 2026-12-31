@@ -3,6 +3,9 @@
  * title stays on screen meanwhile; when the table cannot be read, it says why and what works.
  */
 import { loadData } from './data.js';
+import { initTerms } from '../../shared/terms/terms.js';
+
+initTerms();
 
 loadData().then(
   () => import('./app.js'),

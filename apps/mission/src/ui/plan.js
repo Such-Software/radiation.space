@@ -15,6 +15,7 @@ import { panelsToReach } from '../sim/dose.js';
 import { comparison, wallNote, cruiseDose } from './flight-notes.js';
 import { shareWords } from '../sim/score.js';
 import { show } from '../show.js';
+import { term } from '../../../shared/terms/term.js';
 import { dateText } from '../game/hud.js';
 import { palette, fit, rgba } from '../game/view.js';
 
@@ -30,7 +31,7 @@ function cards(el, items, current, onPick) {
   el.innerHTML = items
     .map(
       (it) =>
-        `<button class="card${it.cls ? ' ' + it.cls : ''}" role="radio" aria-checked="${it.key === current}" data-k="${it.key}" tabindex="${it.key === current ? 0 : -1}">${it.html}</button>`,
+        `<button class="card${it.cls ? ' ' + it.cls : ''}" role="radio" aria-checked="${it.key === current}" data-k="${it.key}" tabindex="${it.key === current ? 0 : -1}">${it.html.replaceAll(' tabindex="0"', '')}</button>`,
     )
     .join('');
   el.onclick = (e) => {
@@ -75,7 +76,7 @@ export function renderPlan(cfg, ctx) {
       html:
         `<span class="badge">${open ? 'Open now' : 'Next'}</span><b>${nowWin.id}</b>` +
         `<span>${open ? 'Depart today' : 'Opens ' + dateText(Date.parse(nowWin.open))}</span>` +
-        `<span class="ph">φ ${show(nPlan.phiFixed, 'MV', '[ref:usoskin_2017]')}, newest published (${phiLatestText()})</span>`,
+        `<span class="ph">${term('phi', 'φ')} ${show(nPlan.phiFixed, 'MV', '[ref:usoskin_2017]')}, newest published (${phiLatestText()})</span>`,
     });
   }
   const shownWins = cfg.mode === 'd' ? pastWindows().filter((w) => w.id === plan.winId) : pastWindows();
@@ -124,7 +125,7 @@ export function renderPlan(cfg, ctx) {
     return {
       key: String(w),
       html:
-        `<b>${w}<small> g/cm²</small></b><span>${show(wallMassT(w), 't', 'setting:habitatArea')}</span>` +
+        `<b>${w}<small> ${term('gcm2', 'g/cm²')}</small></b><span>${show(wallMassT(w), 't', 'setting:habitatArea')}</span>` +
         `<span class="ph">${show(dose, 'mSv', 'model')}</span>${doseBar(dose, peak)}`,
     };
   });
@@ -160,7 +161,7 @@ export function renderPlan(cfg, ctx) {
     `<div class="dose-scale" aria-hidden="true"><i style="width:${Math.min(100, (100 * dose) / CAREER_MSV)}%"></i></div>` +
     `<div class="dose-key"><span>Daily mean · ${show(dose / plan.days, 'mSv/day', 'model')}</span><span>Career limit · ${show(CAREER_MSV, 'mSv', '[ref:nasa_std_3001]')}</span></div>` +
     `<ul>` +
-    `<li>${dateText(plan.depMs)} to ${dateText(plan.arrMs)}, ${plan.days} days. The Sun is ${plan.phase} (φ ${show(Math.round(plan.phiMean), 'MV', '[ref:usoskin_2017]')}).</li>` +
+    `<li>${dateText(plan.depMs)} to ${dateText(plan.arrMs)}, ${plan.days} days. The Sun is ${plan.phase} (${term('phi', 'φ')} ${show(Math.round(plan.phiMean), 'MV', '[ref:usoskin_2017]')}).</li>` +
     `<li>${shelterLine}</li>` +
     `<li>${storms}</li>` +
     `<li>This estimate covers the outbound cruise. Storms, the stay on Mars and the return trip add to it.</li>` +

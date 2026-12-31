@@ -3,6 +3,7 @@ import { CAREER_MSV, TRANSIT_NAMES } from '../data.js';
 import { estimate } from '../sim/plan.js';
 import { stormAt } from '../sim/dose.js';
 import { show } from '../show.js';
+import { term } from '../../../shared/terms/term.js';
 
 export const cruiseDose = (plan) => estimate(plan, { stormsToo: false }).gcr;
 
@@ -19,7 +20,7 @@ export function comparison(plan, previous, dose) {
     if (days) label += ` · ${Math.abs(days)} ${days > 0 ? 'more' : 'fewer'} days`;
   } else if (previous.wall !== plan.wall) {
     row = 'wall';
-    label = `${previous.wall} → ${plan.wall} g/cm²`;
+    label = `${previous.wall} → ${plan.wall} ${term('gcm2', 'g/cm²')}`;
   } else return null;
   const delta = dose - cruiseDose(previous);
   const diff =
@@ -34,7 +35,7 @@ export function wallNote(walls, chosen) {
   const best = walls.reduce((a, b) => (a.dose <= b.dose ? a : b));
   const heavy = walls.at(-1);
   if (heavy.dose > best.dose && chosen === heavy.wall) {
-    return `<strong>More metal, more dose?</strong> Nuclear reactions in aluminum release neutrons and fragments. The modeled dose exceeds the ${best.wall} g/cm² option.`;
+    return `<strong>More metal, more dose?</strong> Nuclear reactions in aluminum release neutrons and fragments. The modeled dose exceeds the ${best.wall} ${term('gcm2', 'g/cm²')} option.`;
   }
   if (chosen === best.wall)
     return '<strong>Lowest cosmic-ray dose on this route.</strong> Try the heaviest hull. What happens to the blue bar?';

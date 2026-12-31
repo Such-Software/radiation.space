@@ -8,6 +8,7 @@ import { phiNow } from './sim/cycle.js';
 import { fmt2, starsFromMask } from './sim/score.js';
 import { show } from './show.js';
 import { TRANSIT_NAMES } from './data.js';
+import { term } from '../../shared/terms/term.js';
 import { dateText } from './game/hud.js';
 import { play } from './game/game.js';
 import { createTitleArt } from './ui/title.js';
@@ -18,6 +19,7 @@ import { cardBlob } from './ui/card.js';
 import { share, shareUrl } from '../../shared/share.js';
 import { saveBlob } from '../../shared/save.js';
 import { startLive, siteRoot } from './ui/live.js';
+import { dataId, readSave, writeSave } from './save.js';
 
 const $ = (id) => document.getElementById(id);
 const root = siteRoot();
@@ -55,6 +57,13 @@ const store = {
       /* private mode */
     }
   },
+  drop(k) {
+    try {
+      localStorage.removeItem(`mission.${k}`);
+    } catch {
+      /* private mode */
+    }
+  },
 };
 const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 const opts = {
@@ -88,6 +97,18 @@ let cfg = {
 let game = null;
 let lastResult = null;
 
+// The flight in progress (save.js). One that cannot be flown on is dropped, and the title opens as usual.
+const table = dataId();
+/** A link that names a past window, without a result: the title's button plans that one. */
+const linkWin = link.mode === 'w' && !link.result ? link.win : null;
+function savedFlight() {
+  const text = store.get('run');
+  const save = text && readSave(text, { data: table, now: Date.now() });
+  if (text && !save) store.drop('run');
+  return save || null;
+}
+const saveFlight = (flight) => store.set('run', writeSave({ data: table, now: Date.now(), ...flight }));
+
 function show1(id) {
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
   document.body.dataset.screen = id;
@@ -105,16 +126,31 @@ function renderTitle() {
   const open = now >= Date.parse(w.open) && now <= Date.parse(w.close) + 86400000;
   const phi = phiNow(live.summary, now);
   const S = live.fresh ? live.S : null;
-  $('go-now').textContent = !open
-    ? 'Plan the next launch'
-    : S >= 1
-      ? `Plan for today’s S${S} storm`
-      : 'Plan today’s launch';
+  const save = savedFlight();
+  // One filled button: the flight in progress, else the shared one, else a new one.
+  const primary = save ? 'go-resume' : link.result ? 'go-same' : 'go-now';
+  $('saved').hidden = !save;
+  if (save) {
+    $('go-resume').textContent = save.day ? `Resume day ${save.day}` : 'Resume the launch';
+    $('saved-note').innerHTML =
+      `Flight in progress: ${save.day ? `day ${save.day} of ${save.days}, crew dose ${show(save.crew, 'mSv', 'model')}` : `${save.days} days to Mars`}.`;
+  }
+  $('go-now').textContent = save
+    ? 'Plan a new mission'
+    : linkWin
+      ? `Plan the ${linkWin} launch`
+      : !open
+        ? 'Plan the next launch'
+        : S >= 1
+          ? `Plan for today’s S${S} storm`
+          : 'Plan today’s launch';
+  $('go-now').className = `rs-btn ${save ? 'rs-btn--quiet' : ''}`;
+  $('now-note').hidden = !!(save || linkWin);
   $('now-note').innerHTML =
     (open
       ? `The ${w.id} Mars window is open: depart today, ${dateText(now)}.`
       : `The next Mars window opens ${dateText(Date.parse(w.open))}.`) +
-    ` Solar modulation φ · ${show(phi.phi, 'MV', '[ref:usoskin_2017]')} in ${monthName(phi.month)}.`;
+    ` Solar modulation ${term('phi', 'φ')} · ${show(phi.phi, 'MV', '[ref:usoskin_2017]')} in ${monthName(phi.month)}.`;
   if (link.result) {
     const r = link.result;
     const where =
@@ -125,15 +161,33 @@ function renderTitle() {
           : `in the ${link.win} window`;
     const st = starsFromMask(r.stars).filter(Boolean).length;
     $('challenge').innerHTML =
-      `A crew reached Mars with about ${fmt2(r.mSv)} mSv ${where}${link.tr && link.mode !== 'd' ? `, ${TRANSIT_NAMES[link.tr]}` : ''}, ${link.wall ?? 10} g/cm² wall, ${st} star${st === 1 ? '' : 's'}. ` +
-      '<button id="go-same" class="btn acc sm">Fly the same mission</button>';
-    $('challenge').hidden = false;
-    $('go-same').onclick = () => openPlan({ ...cfg });
+      `A crew reached Mars with ${show(r.mSv, 'mSv', 'model')} ${where}${link.tr && link.mode !== 'd' ? `, ${TRANSIT_NAMES[link.tr]}` : ''}, ${link.wall ?? 10} ${term('gcm2', 'g/cm²')} wall, ${st} star${st === 1 ? '' : 's'}.`;
+    $('shared').hidden = false;
   }
+  for (const id of ['go-resume', 'go-same', 'go-now'])
+    $(id).classList.toggle('rs-btn--primary', id === primary);
 }
 
-$('go-now').onclick = () => openPlan({ mode: 'n', win: undefined, seed: undefined });
-$('go-pick').onclick = () => openPlan({ mode: 'w', win: cfg.win || 2003, seed: undefined });
+$('go-resume').onclick = () => {
+  // read again: another tab may have finished or replaced the flight
+  const save = savedFlight();
+  if (!save) return renderTitle();
+  const { mode, winId, tr, wall, seed } = save.plan;
+  cfg = {
+    mode,
+    win: mode === 'w' ? winId : undefined,
+    tr,
+    wall,
+    seed: mode === 'd' ? seed : undefined,
+  };
+  fly(save.plan, save);
+};
+const linked = { ...cfg };
+$('go-same').onclick = () => openPlan(linked);
+$('go-now').onclick = () =>
+  openPlan(
+    linkWin ? { mode: 'w', win: linkWin, seed: undefined } : { mode: 'n', win: undefined, seed: undefined },
+  );
 $('go-daily').onclick = () => openPlan({ mode: 'd', win: undefined, seed: dayKey(Date.now()) });
 $('opt-assist').checked = opts.assist;
 $('opt-calm').checked = opts.reduced;
@@ -165,27 +219,43 @@ function refreshPlan(previous) {
     },
   });
 }
-$('plan-back').onclick = () => show1('title');
+$('plan-back').onclick = () => toTitle();
 $('launch').onclick = () => launch();
 
 // ------------------------------------------------------------------ game
 
+/** The title as it now stands: a flight in progress, or none. */
+function toTitle() {
+  renderTitle();
+  show1('title');
+}
+
 function launch() {
   const plan = planMission({ ...cfg, now: Date.now(), live: live.summary, liveFresh: live.fresh });
   currentPlan = plan;
+  store.drop('run');
+  fly(plan);
+}
+
+/** Fly a plan, from its launch or, with `save`, from the flight's last checkpoint. */
+function fly(plan, save = null) {
   show1('game');
   game = play(plan, {
     assist: opts.assist,
     reduced: opts.reduced,
     setAssist,
     setReduced,
+    save,
+    onSave: saveFlight,
     onReal: () => openReal(),
     onQuit: () => {
       game = null;
-      show1('title');
+      store.drop('run');
+      toTitle();
     },
     onDone: (out) => {
       game = null;
+      store.drop('run');
       lastResult = buildResult(plan, out);
       const q = encode({
         mode: plan.mode,
@@ -241,10 +311,7 @@ $('r-copy').onclick = async () => {
 };
 $('r-card').onclick = async () => saveBlob(await cardBlob(lastResult), 'fly-to-mars.png');
 $('r-again').onclick = () => openPlan({});
-$('r-home').onclick = () => {
-  renderTitle();
-  show1('title');
-};
+$('r-home').onclick = toTitle;
 $('r-real').onclick = () => openReal();
 
 // ------------------------------------------------------------------ what is real

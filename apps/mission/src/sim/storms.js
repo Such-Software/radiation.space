@@ -14,6 +14,7 @@
 import { sLevel } from '../../../shared/swpc-scales.js';
 import { DAY_MS, HOUR_MS, allStorms, alert, pastWindows, storm as stormById } from '../data.js';
 import { setting } from '../settings.js';
+import { term } from '../../../shared/terms/term.js';
 
 // ------------------------------------------------------------------ seeded randomness
 
@@ -85,6 +86,13 @@ export function instance(s, { shiftMs = 0, kind = 'historical' } = {}) {
   };
 }
 
+/** "S16E08" in words: "16° south, 8° east on the Sun". Either half may be missing. */
+export function sunPlace(where) {
+  const words = { N: 'north', S: 'south', E: 'east', W: 'west' };
+  const parts = [...where.matchAll(/([NSEW])(\d+)/g)].map(([, d, n]) => `${Number(n)}° ${words[d]}`);
+  return parts.length ? `${parts.join(', ')} on the Sun` : 'the Sun';
+}
+
 /**
  * The banner line for a storm alert that has no flare warning before it, or null when the flare
  * beat already announced it. A front-side flare whose listed maximum is not earlier than the
@@ -93,9 +101,9 @@ export function instance(s, { shiftMs = 0, kind = 'historical' } = {}) {
 export function alertNote(st) {
   if (st.flareMs != null) return null;
   if (st.kind === 'today')
-    return "<b>Today's storm.</b> NOAA reports protons now. You fly a cycle-23 storm of the same level.";
+    return `<b>Today's storm.</b> ${term('noaa', 'NOAA')} reports protons now. You fly a cycle-23 storm of the same level.`;
   if (st.backside || !st.flareClass) return '<b>No flare seen from Earth’s side.</b> Protons rising.';
-  return `<b>${st.flareClass} flare</b>${st.where ? ` at ${st.where}` : ''}. Protons already rising.`;
+  return `<b>${term('xclass', st.flareClass)} flare</b> at ${sunPlace(st.where)}. Protons already rising.`;
 }
 
 /** >10 MeV intensity (pfu) `h` hours after onset. */

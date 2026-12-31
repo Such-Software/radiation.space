@@ -85,10 +85,10 @@ function plot(ctx, r, res, C, font) {
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.fillStyle = C.ink2;
-  ctx.textAlign = 'right';
+  ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   ctx.font = `${font}px ${C.sans}`;
-  ctx.fillText('Career limit, 600 mSv', r.x + r.w - 4, Y(CAREER_MSV) + 4);
+  ctx.fillText('Career limit, 600 mSv', r.x + 4, Y(CAREER_MSV) + 4);
   // storms: a tick at each storm's onset, a label for each storm beat (storms that overlap in
   // time play as one beat, and the label says how many it holds)
   ctx.strokeStyle = rgba(C.warn, 0.7);

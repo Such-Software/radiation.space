@@ -11,7 +11,7 @@
  */
 import { sectorDepths, sectorShares } from '../sim/dose.js';
 import { W, H, HULL, RING, RACK, BULKHEAD, STATIONS, PERSON_R, sectorAngle, sectorSpan } from './ship.js';
-import { rgba } from './view.js';
+import { placeLabel, rgba } from './view.js';
 
 const TAU = Math.PI * 2;
 const VISORS = ['#8fd0ff', '#f2a07b', '#9fe0a8', '#d7b4ff'];
@@ -126,7 +126,8 @@ export function createCabinRenderer(C) {
    * Draw a frame.
    * @param {CanvasRenderingContext2D} ctx
    * @param {object} v the world view
-   * @param {object} s state: cabin, run, plan, time, storm (0..1), still, stick, assist
+   * @param {object} s state: cabin, run, plan, time, storm (0..1), still, stick, bounds (the part
+   *   of the canvas labels may use, [left, top, right, bottom])
    */
   function draw(ctx, box, v, s) {
     const { cabin, run, plan } = s;
@@ -399,11 +400,19 @@ export function createCabinRenderer(C) {
       }
     }
 
-    // labels in screen space, upright
+    // labels in screen space, upright: whole on the screen, clear of the stations and each other
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const fs = Math.max(13, Math.min(26, 9.5 * v.s));
+    const lh = fs * 1.2;
+    const { bounds } = s;
+    const square = (p, r) => [p.x - r, p.y - r, p.x + r, p.y + r];
+    const taken = STATIONS.map((st) => square(v.toScreen(st.x, st.y), 12 * v.s + 1));
+    const rack = v.toScreen(RACK.x, RACK.y);
+    const rackW = ((v.rot ? RACK.h : RACK.w) / 2) * v.s + 3,
+      rackH = ((v.rot ? RACK.w : RACK.h) / 2) * v.s + 3;
+    taken.push([rack.x - rackW, rack.y - rackH, rack.x + rackW, rack.y + rackH]);
     ctx.font = `500 ${fs}px ${C.mono}`;
     for (let k = 0; k < 8; k++) {
       const a = sectorAngle(k);
@@ -412,39 +421,61 @@ export function createCabinRenderer(C) {
       const thin = shares ? shares[k] / (maxShare || 1) : 0;
       ctx.fillStyle = shares && thin > 0.8 ? C.warn : d >= plan.guideline ? C.ink2 : C.muted;
       ctx.fillText(String(d), p.x, p.y);
+      taken.push(square(p, fs * 0.6));
     }
-    ctx.font = `${Math.max(12, fs - 1)}px ${C.sans}`;
+    ctx.font = `${fs}px ${C.sans}`;
+    /** Name what is at p, `gapY` above or below it or `gapX` beside it. */
+    const name = (text, p, gapX, gapY, color) => {
+      const w = ctx.measureText(text).width + 4;
+      const up = [p.x, p.y - gapY],
+        down = [p.x, p.y + gapY];
+      const tries = [
+        ...(v.rot ? [up, down] : [down, up]),
+        [p.x - gapX - w / 2, p.y],
+        [p.x + gapX + w / 2, p.y],
+      ];
+      const at = placeLabel(tries, w, lh, bounds, taken);
+      ctx.fillStyle = color;
+      ctx.fillText(text, at.x, at.y);
+    };
+    name(
+      stormOn ? `Water panels ${run.rack}` : 'Water rack',
+      rack,
+      rackW + 6,
+      rackH + lh / 2 + 3,
+      stormOn ? C.accInk : C.ink2,
+    );
     for (const st of STATIONS) {
       const task = cabin.tasks.find((x) => x.station.id === st.id);
-      const p = v.toScreen(st.x, st.y);
-      const off = 30 * v.s + 12;
-      ctx.fillStyle = task ? C.accInk : C.ink2;
-      const label = task ? `${st.name} +${task.value}` : st.name;
-      const margin = ctx.measureText(label).width / 2 + 6;
-      ctx.fillText(label, Math.max(margin, Math.min(box.w - margin, p.x)), p.y + (v.rot ? -off : off));
+      // under the storm strip there is no station to name
+      if (v.toScreen(st.x, st.y).y < bounds[1]) continue;
+      name(
+        task ? `${st.name} +${task.value}` : st.name,
+        v.toScreen(st.x, st.y),
+        14 * v.s + 4,
+        22 * v.s + lh / 2 + 3,
+        task ? C.accInk : C.ink2,
+      );
     }
-    {
-      // the shelter's name, quietly, when nobody needs it
+    // the shelter's name, quietly, when nobody is in the way
+    if (![cabin.me, ...cabin.crew].some((c) => Math.hypot(c.x - RING.x, c.y - RING.y) < 65)) {
       const p = v.toScreen(RING.x, RING.y);
       ctx.fillStyle = stormOn ? C.warn : C.ink2;
-      ctx.font = `500 ${Math.max(12, fs - 2)}px ${C.sans}`;
-      if (![cabin.me, ...cabin.crew].some((c) => Math.hypot(c.x - RING.x, c.y - RING.y) < 65) && v.s >= 0.4) {
-        ctx.fillText('SHELTER', p.x, p.y - fs * 0.58);
-        ctx.fillText('g/cm²', p.x, p.y + fs * 0.58);
+      ctx.font = `500 ${Math.max(12, fs - 1)}px ${C.sans}`;
+      if (v.s < 0.4) ctx.fillText('Shelter', p.x, p.y);
+      else {
+        ctx.fillText('Shelter', p.x, p.y - fs * 0.6);
+        ctx.fillText('g/cm²', p.x, p.y + fs * 0.6);
       }
-      ctx.font = `${Math.max(12, fs - 1)}px ${C.sans}`;
     }
-    {
-      const p = v.toScreen(RACK.x, RACK.y);
-      const off = (v.rot ? RACK.w / 2 : RACK.h / 2) * v.s + 14;
-      ctx.fillStyle = stormOn ? C.accInk : C.muted;
-      ctx.fillText(stormOn ? `Water panels ${run.rack}` : 'Water rack', p.x, p.y - off);
-    }
+    ctx.font = `${fs}px ${C.sans}`;
     for (const f of cabin.fx) {
       if (f.kind !== 'text') continue;
       const p = v.toScreen(f.x, f.y);
+      const w = ctx.measureText(f.text).width;
+      const at = placeLabel([[p.x, p.y - 18 * (f.t / f.life)]], w, lh, bounds, []);
       ctx.fillStyle = rgba(C.accInk, 1 - f.t / f.life);
-      ctx.fillText(f.text, p.x, p.y - 18 * (f.t / f.life));
+      ctx.fillText(f.text, at.x, at.y);
     }
     // the touch stick
     if (s.stick) {

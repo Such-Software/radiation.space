@@ -7,7 +7,7 @@ import './data-load.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { DATA_ELEMENT, storm } from '../src/data.js';
+import { DATA_ELEMENT, DAY_MS, HOUR_MS, storm } from '../src/data.js';
 import { hostedTable, inlineTable, minify, putTable, TABLE_SLOT } from '../../../tools/lib/table-slot.mjs';
 import { planMission } from '../src/sim/plan.js';
 import { Run } from '../src/sim/run.js';
@@ -15,7 +15,9 @@ import { instance } from '../src/sim/storms.js';
 import { sectorDepths, thinnest } from '../src/sim/dose.js';
 import { setting } from '../src/settings.js';
 import { Cabin } from '../src/game/cabin.js';
-import { body, move, inShelter } from '../src/game/ship.js';
+import { body, move, inShelter, H, STATIONS, W } from '../src/game/ship.js';
+import { dayText, stormClock } from '../src/game/hud.js';
+import { placeLabel, worldView } from '../src/game/view.js';
 
 const TABLE = fs.readFileSync(new URL('../../../data/mission.json', import.meta.url), 'utf8');
 /** A fresh copy of data.js, with no table loaded yet. */
@@ -155,4 +157,39 @@ test('Assist: flown through the 2003 window, the shelter meets the guideline at 
   assert.ok(run.done);
   assert.ok(run.checks.length >= 2, 'the window has big storms');
   for (const c of run.checks) assert.ok(c.ok, `${c.id}: thinnest ${c.thinnest} g/cm²`);
+});
+
+test('launch: the day counter does not start at zero, and the storm clock says from when', () => {
+  const plan = planMission({ mode: 'w', win: 2003, tr: 'eco', wall: 10 });
+  const run = new Run(plan);
+  assert.equal(dayText(run, plan, true), 'Launch day');
+  run.step(1 / 120, { locs: [] });
+  run.t = plan.depMs + 85.4 * DAY_MS;
+  assert.equal(dayText(run, plan), `Day 85 of ${plan.days}`);
+  run.t = plan.arrMs + DAY_MS;
+  assert.equal(dayText(run, plan), `Day ${plan.days} of ${plan.days}`);
+  const st = { flareMs: 0, onsetMs: 40 * 60000 };
+  assert.equal(stormClock(st, 20 * 60000), '20 min after the flare');
+  assert.equal(stormClock(st, st.onsetMs + 6 * HOUR_MS), '6 h after first protons');
+});
+
+test('labels: every cabin label stays inside the screen, and clear of the one before it', () => {
+  // the phones whose labels were cut off: the ship stands upright there
+  for (const [w, h] of [
+    [390, 844],
+    [360, 640],
+  ]) {
+    const v = worldView({ w, h }, W, H, { top: 118 });
+    assert.equal(v.rot, true, `${w}x${h}`);
+    const bounds = [4, 122, w - 4, h - 4];
+    const taken = [];
+    for (const st of STATIONS) {
+      const p = v.toScreen(st.x, st.y);
+      const at = placeLabel([[p.x, p.y - 24], [p.x, p.y + 24]], 96, 16, bounds, taken); // prettier-ignore
+      const [l, t, r, b] = at.box;
+      assert.ok(l >= bounds[0] && t >= bounds[1] && r <= bounds[2] && b <= bounds[3], `${w}: ${st.id}`);
+      assert.equal(at.covers, 0, `${w}: ${st.id}`);
+    }
+  }
+  assert.equal(worldView({ w: 1440, h: 810 }, W, H).rot, false);
 });

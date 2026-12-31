@@ -54,6 +54,55 @@ export class Run {
   get r() {
     return Math.max(1, rOn(this.plan, this.t));
   }
+  /** Nothing is under way: no storm, no course correction, no arrival. The flight can be saved here. */
+  get resting() {
+    return !this.done && !this.hold && !this.episode && !this.active().length;
+  }
+
+  /**
+   * The run as plain data, to save. Only while resting: every storm is then pending or clear, and
+   * the panels are in the rack, so neither needs more than a phase.
+   */
+  snapshot() {
+    if (!this.resting) throw new Error('a run is saved only while nothing is under way');
+    const { t, persons, alertIdx, tcmIdx, episodes, checks, samples, lastSampleMs } = this;
+    const storms = this.storms.map((s) => s.phase);
+    return { t, persons, storms, alertIdx, tcmIdx, episodes, checks, samples, lastSampleMs };
+  }
+
+  /** The run `snapshot()` saved, ready to go on. Throws when the snapshot does not fit the plan. */
+  static restore(plan, snap, opts) {
+    const run = new Run(plan, opts);
+    const whole = (x, max) => Number.isInteger(x) && x >= 0 && x <= max;
+    const fits =
+      [plan.storms, plan.alerts, plan.tcms, plan.shelter].every(Array.isArray) &&
+      ['depMs', 'arrMs', 'conicMs', 'days', 'wall', 'panels', 'guideline', 'dv', 'vinfArr'].every((k) =>
+        Number.isFinite(plan[k]),
+      ) &&
+      snap.t >= plan.depMs &&
+      snap.t < plan.arrMs &&
+      Number.isFinite(snap.lastSampleMs) &&
+      snap.persons.length === CREW.length &&
+      snap.persons.every((p) => Number.isFinite(p.gcr) && Number.isFinite(p.storm)) &&
+      snap.storms.length === run.storms.length &&
+      snap.storms.every((p) => p === PHASE.pending || p === PHASE.clear) &&
+      whole(snap.alertIdx, plan.alerts.length) &&
+      whole(snap.tcmIdx, plan.tcms.length) &&
+      [snap.episodes, snap.checks, snap.samples].every(Array.isArray) &&
+      snap.samples.length > 0;
+    if (!fits) throw new Error('the saved run does not fit its plan');
+    run.t = snap.t;
+    run.persons = snap.persons.map((p, i) => ({ name: CREW[i], gcr: p.gcr, storm: p.storm }));
+    run.storms.forEach((s, i) => (s.phase = snap.storms[i]));
+    run.alertIdx = snap.alertIdx;
+    run.tcmIdx = snap.tcmIdx;
+    run.episodes = snap.episodes.slice();
+    run.checks = snap.checks.slice();
+    run.samples = snap.samples.slice();
+    run.lastSampleMs = snap.lastSampleMs;
+    return run;
+  }
+
   /** Storms whose beat is on: from the flare (or the onset) to all clear. */
   active() {
     return this.storms.filter((s) => s.phase > PHASE.pending && s.phase < PHASE.clear);
@@ -271,10 +320,9 @@ export class Run {
 /**
  * Play a plan with no one at the controls: everyone shelters at each alert, panels go where
  * {@link import('./dose.js').bestPanels} puts them, TCMs are skipped. For tests and the Assist
- * baseline.
+ * baseline. `run` goes on from a run already under way; `each` is called after every step.
  */
-export function autoplay(plan, { dt = 1 / 30, placePanels } = {}) {
-  const run = new Run(plan);
+export function autoplay(plan, { dt = 1 / 30, placePanels, run = new Run(plan), each } = {}) {
   let sheltered = false;
   const events = [];
   for (let k = 0; k < 200000 && !run.done; k++) {
@@ -291,6 +339,7 @@ export function autoplay(plan, { dt = 1 / 30, placePanels } = {}) {
       }
       if (e.type === 'tcm') run.resume();
     }
+    each?.(run, ev);
   }
   return { run, events };
 }

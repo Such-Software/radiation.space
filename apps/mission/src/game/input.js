@@ -25,8 +25,15 @@ export function createInput(el) {
   const pointer = { active: false, x: 0, y: 0, ox: 0, oy: 0, touch: false, id: null };
   let touches = 0;
   let enabled = true;
+  const gone = new AbortController();
+  const { signal } = gone;
 
   const keydown = (e) => {
+    // Pause and resume work from anywhere, a focused button and the pause menu included.
+    if ((e.code === 'KeyP' || e.code === 'Escape') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (!e.repeat) on.pause();
+      return;
+    }
     if (!enabled) return;
     if (e.target && /^(INPUT|SELECT|TEXTAREA|BUTTON|A)$/.test(e.target.tagName) && !DIRS[e.code]) return;
     if (DIRS[e.code]) {
@@ -37,9 +44,8 @@ export function createInput(el) {
     }
     if (e.repeat) return;
     const k = e.code;
-    if (k !== 'KeyP' && k !== 'Escape' && k !== 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey) on.any();
-    if (k === 'KeyP' || k === 'Escape') on.pause();
-    else if (k === 'Space') (on.key('drop'), e.preventDefault());
+    if (k !== 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey) on.any();
+    if (k === 'Space') (on.key('drop'), e.preventDefault());
     else if (k === 'KeyF') on.key('ff');
     else if (k === 'KeyM') on.key('map');
   };
@@ -48,9 +54,9 @@ export function createInput(el) {
     down.clear();
     pointer.active = false;
   };
-  window.addEventListener('keydown', keydown);
-  window.addEventListener('keyup', keyup);
-  window.addEventListener('blur', blur);
+  window.addEventListener('keydown', keydown, { signal });
+  window.addEventListener('keyup', keyup, { signal });
+  window.addEventListener('blur', blur, { signal });
 
   const pdown = (e) => {
     if (!enabled) return;
@@ -99,11 +105,11 @@ export function createInput(el) {
     if (e.pointerType === 'touch') touches = Math.max(0, touches - 1);
     if (e.pointerId === pointer.id) pointer.active = false;
   };
-  el.addEventListener('pointerdown', pdown);
-  el.addEventListener('pointermove', pmove);
-  el.addEventListener('pointerup', pup);
-  el.addEventListener('pointercancel', pup);
-  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  el.addEventListener('pointerdown', pdown, { signal });
+  el.addEventListener('pointermove', pmove, { signal });
+  el.addEventListener('pointerup', pup, { signal });
+  el.addEventListener('pointercancel', pup, { signal });
+  el.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
 
   return {
     on,
@@ -143,5 +149,10 @@ export function createInput(el) {
       if (!v) blur();
     },
     clear: blur,
+    /** The flight is over: stop listening. */
+    destroy() {
+      blur();
+      gone.abort();
+    },
   };
 }

@@ -7,6 +7,7 @@
 import { createSeries } from '../../../shared/series/client.js';
 import { fresh, ago } from '../../../shared/series/fresh.js';
 import { show } from '../show.js';
+import { term } from '../../../shared/terms/term.js';
 
 /** The site root from the page ('' at the root, '../' under mission/), or null offline. */
 export function siteRoot() {
@@ -14,6 +15,7 @@ export function siteRoot() {
   return m ? m.getAttribute('content') : null;
 }
 
+const SCALE = { R: 'rscale', S: 'sscale', G: 'gscale' };
 const fmtFlux = (x) => (x >= 100 ? x.toFixed(0) : x >= 1 ? x.toFixed(1) : x.toPrecision(2));
 
 /**
@@ -38,13 +40,13 @@ export function startLive(el, onNow) {
     const lvl = (k) => (sc && sc[k] != null ? sc[k] : null);
     const chip = (k, label) => {
       const v = lvl(k);
-      return `<span>${label} <b class="sc l${v == null ? 'x' : Math.min(v, 3)}">${k}${v == null ? '?' : v}</b></span>`;
+      return `<span>${label} <b class="sc l${v == null ? 'x' : Math.min(v, 3)}">${term(SCALE[k], `${k}${v == null ? '?' : v}`)}</b></span>`;
     };
     el.innerHTML =
-      '<span class="dot on" aria-hidden="true"></span><span class="wxl">Space weather now</span>' +
-      `<span class="chips" title="NOAA space weather scales">${chip('R', 'Radio blackouts')}${chip('S', 'Radiation storms')}${chip('G', 'Geomagnetic storms')}</span>` +
+      '<span class="wxl">Space weather now</span>' +
+      `<span class="chips">${chip('R', 'Radio blackouts')}${chip('S', 'Radiation storms')}${chip('G', 'Geomagnetic storms')}</span>` +
       (pr
-        ? `<span>Protons ≥10 MeV ${show(fmtFlux(pr.ge10), 'pfu', '[ref:swpc_data]')}</span><span class="age">${ago(pr.newest, now)}</span>`
+        ? `<span>Solar protons ${show(fmtFlux(pr.ge10), 'pfu', '[ref:swpc_data]')}</span><span class="age">${ago(pr.newest, now)}</span>`
         : '');
     el.hidden = false;
     onNow({ S: lvl('S'), ge10: pr ? pr.ge10 : null, fresh: true, summary: s });

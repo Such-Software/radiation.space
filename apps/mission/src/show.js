@@ -11,6 +11,7 @@
  */
 import { SETTINGS } from './settings.js';
 import { fmt2 } from './sim/score.js';
+import { term } from '../../shared/terms/term.js';
 
 /** Short labels of the works the game cites (each id is in data/references.json). */
 export const REFS = {
@@ -43,6 +44,9 @@ export function srcNote(src) {
   throw new Error(`show: unknown source "${src}"`);
 }
 
+/** Units that explain themselves (apps/shared/terms), beside the number and its source note. */
+const UNIT_TERMS = { mSv: 'sv', MV: 'mv', pfu: 'pfu', 'g/cm²': 'gcm2', 'mrad(Si)': 'rad' };
+
 /**
  * A number as HTML, tagged with its class.
  * @param {number|string} value a number (model values are rounded to two significant figures) or
@@ -59,5 +63,11 @@ export function show(value, unit, src, { about = true } = {}) {
     typeof value === 'number' ? (cls === 'model' ? fmt2(value) : String(value)) : String(value ?? '–');
   if (cls === 'model' && about && typeof value === 'number') text = `about ${text}`;
   const tag = cls === 'game' ? '<sup class="gtag">game</sup>' : '';
-  return `<span class="num ${cls}" tabindex="0" title="${esc(note)}" data-src="${esc(src)}">${esc(text)}${unit ? `&nbsp;${esc(unit)}` : ''}${tag}</span>`;
+  const [, name, per = ''] = /^(.*?)(\/day)?$/.exec(unit);
+  const id = UNIT_TERMS[name];
+  const num = (inner) =>
+    `<span class="num ${cls}" tabindex="0" title="${esc(note)}" data-src="${esc(src)}">${esc(text)}${inner}</span>`;
+  return id
+    ? `<span class="qty">${num('')}&nbsp;${term(id, name)}${per}${tag}</span>`
+    : num(`${unit ? `&nbsp;${esc(unit)}` : ''}${tag}`);
 }

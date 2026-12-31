@@ -43,14 +43,16 @@ export function fit(canvas) {
 }
 
 /**
- * A view of a W × H world fitted into a box, turned upright (the world's +x up) when the box is
- * portrait.
+ * A view of a W × H world fitted into a box, turned upright (the world's +x up) when it is drawn
+ * larger that way.
  */
 export function worldView(box, W, H, { pad = 12, top = 0, bottom = 0 } = {}) {
   const availW = box.w - 2 * pad,
     availH = box.h - top - bottom - 2 * pad;
-  const rot = availH > availW * 1.15;
-  const s = rot ? Math.min(availW / H, availH / W) : Math.min(availW / W, availH / H);
+  const flat = Math.min(availW / W, availH / H),
+    upright = Math.min(availW / H, availH / W);
+  const rot = upright > flat * 1.02;
+  const s = rot ? upright : flat;
   const cx = box.w / 2,
     cy = top + pad + availH / 2;
   const v = {
@@ -79,4 +81,31 @@ export function worldView(box, W, H, { pad = 12, top = 0, bottom = 0 } = {}) {
     },
   };
   return v;
+}
+
+/**
+ * Where a canvas label w × h goes, by its center: the first of `tries` ([x, y] centers) that, moved
+ * inside `bounds`, is clear of the rectangles in `taken`; when none is, the one that covers least.
+ * Never outside the bounds. Its own rectangle joins `taken`. Rectangles are [left, top, right, bottom].
+ */
+export function placeLabel(tries, w, h, bounds, taken) {
+  const [l, t, r, b] = bounds;
+  const into = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  let best = null;
+  for (const [x, y] of tries) {
+    const cx = into(x, l + w / 2, r - w / 2),
+      cy = into(y, t + h / 2, b - h / 2);
+    const box = [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
+    const covers = taken.reduce(
+      (sum, q) =>
+        sum +
+        Math.max(0, Math.min(box[2], q[2]) - Math.max(box[0], q[0])) *
+          Math.max(0, Math.min(box[3], q[3]) - Math.max(box[1], q[1])),
+      0,
+    );
+    if (!best || covers < best.covers) best = { x: cx, y: cy, box, covers };
+    if (!covers) break;
+  }
+  taken.push(best.box);
+  return best;
 }

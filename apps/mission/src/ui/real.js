@@ -32,11 +32,9 @@ export function realHtml(root = '') {
     )
     .join('');
   const wiki =
-    root != null
-      ? `<p class="more"><a href="${root}wiki/mission.html">The whole story, with sources</a></p>`
-      : '';
+    root != null ? `<p><a href="${root}wiki/mission.html">The whole story, with sources</a></p>` : '';
   return (
-    '<p class="lede small">Every dose is the radiation.space model’s, computed ahead of time; every date, flare and fluence is from a cited list. These are the liberties the game takes.</p>' +
+    '<p>Every dose is the radiation.space model’s, computed ahead of time; every date, flare and fluence is from a cited list. These are the liberties the game takes.</p>' +
     `<ol class="liberties">${LIBERTIES.map((l) => `<li>${esc(l)}</li>`).join('')}</ol>` +
     '<p><b>What the game never implies.</b> You cannot dodge or outrun solar particles: they arrive along the magnetic field and fill the space around the ship. More wall is not always better against cosmic rays: past about 30 g/cm² the model’s crew dose rises again. The shelter is for storms: the cosmic-ray counter keeps ticking inside it.</p>' +
     '<h3>Game settings</h3>' +
