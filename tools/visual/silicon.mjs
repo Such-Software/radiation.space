@@ -36,7 +36,12 @@ try {
     await p.goto(base + 'particles/');
     // The bare address opens the cover; Start leads to the first lesson and its labs.
     await p.click('#begin');
-    await p.click('#labs');
+    // A phone reaches the labs through Chapters.
+    if (await p.isVisible('#labs')) await p.click('#labs');
+    else {
+      await p.click('#topics');
+      await p.click('#pages .rs-btn--quiet');
+    }
     await p.click('#pages a[href="../silicon/"]');
     await p.waitForSelector('#thicknessUm');
     assert.equal(await p.inputValue('#mode'), 'sweep');
