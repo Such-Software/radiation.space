@@ -3,6 +3,7 @@
  * rendered from settings.js so the list cannot fall behind the code.
  */
 import { SETTINGS } from '../settings.js';
+import { term } from '../../../shared/terms/term.js';
 
 /** The liberties, in the order the wiki page explains them. */
 export const LIBERTIES = [
@@ -24,19 +25,28 @@ export const LIBERTIES = [
 const esc = (s) =>
   String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
+const TERMS = { MeV: 'mev', pfu: 'pfu', 'g/cm²': 'gcm2', ISS: 'iss', AU: 'au', S2: 'sscale', φ: 'phi' };
+/** Escaped text with its units and abbreviations explaining themselves. */
+const plain = (s) =>
+  esc(s).replace(/(?<![\p{L}\p{N}/])(MeV|pfu|g\/cm²|ISS|AU|S2|φ)(?![\p{L}\p{N}])/gu, (w) =>
+    term(TERMS[w], w),
+  );
+
 export function realHtml(root = '') {
   const rows = Object.entries(SETTINGS)
     .map(
       ([, s]) =>
-        `<tr><th>${esc(s.label)}</th><td>${esc(s.shown)}</td><td class="why">${esc(s.reason)}</td></tr>`,
+        `<tr><th>${esc(s.label)}</th><td>${plain(s.shown)}</td><td class="why">${plain(s.reason)}</td></tr>`,
     )
     .join('');
   const wiki =
     root != null ? `<p><a href="${root}wiki/mission.html">The whole story, with sources</a></p>` : '';
   return (
     '<p>Every dose is the radiation.space model’s, computed ahead of time; every date, flare and fluence is from a cited list. These are the liberties the game takes.</p>' +
-    `<ol class="liberties">${LIBERTIES.map((l) => `<li>${esc(l)}</li>`).join('')}</ol>` +
-    '<p><b>What the game never implies.</b> You cannot dodge or outrun solar particles: they arrive along the magnetic field and fill the space around the ship. More wall is not always better against cosmic rays: past about 30 g/cm² the model’s crew dose rises again. The shelter is for storms: the cosmic-ray counter keeps ticking inside it.</p>' +
+    `<ol class="liberties">${LIBERTIES.map((l) => `<li>${plain(l)}</li>`).join('')}</ol>` +
+    '<p><b>What the game never implies.</b> You cannot dodge or outrun solar particles: they arrive along the magnetic field and fill the space around the ship. More wall is not always better against cosmic rays: past about 30 ' +
+    term('gcm2', 'g/cm²') +
+    ' the model’s crew dose rises again. The shelter is for storms: the cosmic-ray counter keeps ticking inside it.</p>' +
     '<h3>Game settings</h3>' +
     `<div class="tablewrap"><table class="settings">${rows}</table></div>` +
     wiki
