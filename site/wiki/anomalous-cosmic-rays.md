@@ -14,7 +14,7 @@ to the low-energy nuclear spectrum is called anomalous cosmic radiation (ACR).
 ## Oxygen at 1 AU
 
 In the [oxygen spectrum](../explorer/?sp=oxygen), select **Interplanetary** and
-**1 AU / L1**. Leave the wall and solar events off. In **Advanced settings**,
+**Earth**. Leave the wall and solar events off. In **Advanced settings**,
 choose 480 MV and then 900 MV for the modulation potential φ. Read the first
 row under **Compare energy ranges**, from 1 to 10 MeV per nucleon (MeV/n).
 

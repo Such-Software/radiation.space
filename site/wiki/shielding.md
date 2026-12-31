@@ -15,12 +15,12 @@ panel can encounter different masses if their angles differ.
 ## Secondary neutrons in aluminum
 
 Open the [neutron spectrum](../explorer/?sp=neutrons), select **Interplanetary**
-at **1 AU / L1** and set φ to 600 MV. Leave solar events off. Start with no
+and **Earth** as the distance, and set **Solar modulation** φ to 600 MV. Leave solar events off. Start with no
 wall, then select **10 g/cm²** of aluminum. Under **Compare energy ranges**,
 read the 1–10 MeV interval.
 
 The incident model supplies no neutrons in this case. Behind the wall we obtain
-0.883 neutrons cm⁻² s⁻¹ in the **GCR** column. The column identifies the source
+0.883 neutrons cm⁻² s⁻¹ in the **Galactic cosmic rays** column. The column identifies the source
 of the incident radiation. Collisions of [galactic cosmic rays](galactic-cosmic-rays.md)
 with aluminum produced these neutrons.
 

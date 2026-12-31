@@ -15,7 +15,7 @@ for particles with relatively little momentum per unit charge.
 
 We held the distance fixed at one astronomical unit (AU), the mean Earth–Sun distance.
 In the [proton spectrum](../explorer/?sp=protons), select **Interplanetary** and
-**1 AU / L1**. Leave the shielding and solar events off. Under **Advanced settings**,
+**Earth**. Leave the shielding and solar events off. Under **Advanced settings**,
 change the modulation potential φ from 480 to 900 megavolts (MV).
 Under **Compare energy ranges**, enter `100, 1000, 10000` for the bin edges.
 The GCR column gives the integral flux from all directions in cm⁻² s⁻¹.

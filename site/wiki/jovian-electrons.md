@@ -15,8 +15,8 @@ An observer at Earth has favorable magnetic access to Jupiter roughly once every
 
 Open the [electron spectrum](../explorer/?sp=electrons). Select **Interplanetary**
 and leave the shielding off. In **Compare energy ranges**, enter `1, 10` for the
-bin edges. The **Jovian electrons** column gives 0.443 cm⁻² s⁻¹ at **1 AU / L1**
-and 13.0 cm⁻² s⁻¹ at **Jupiter orbit**. The latter setting samples interplanetary
+bin edges. The **Jupiter’s electrons** column gives 0.443 cm⁻² s⁻¹ at **Earth**
+and 13.0 cm⁻² s⁻¹ at **Jupiter**. The latter setting samples interplanetary
 space at 5.2 AU. It excludes Jupiter’s trapped radiation belts.
 
 We averaged over longitude for both calculations. Changing the date in this

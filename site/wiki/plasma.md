@@ -13,7 +13,7 @@ energy distribution for each species.
 
 ## Proton flux at 1 AU
 
-Select **Interplanetary** and **1 AU / L1** in the
+Select **Interplanetary** and **Earth** in the
 [proton spectrum](../explorer/?sp=protons). With no shielding, open
 **Compare energy ranges**. In the **Solar wind** column the interval from
 0.00001 to 0.1 MeV contains about 4.09 × 10⁸ protons cm⁻² s⁻¹.
@@ -41,8 +41,8 @@ fast and slow streams closer to the Sun.
 
 ## Geostationary plasma
 
-In the [electron spectrum](../explorer/?sp=electrons), choose **GEO (75°W)**.
-Under **Advanced settings** enable **Add ECSS worst-case GEO hot plasma**.
+In the [electron spectrum](../explorer/?sp=electrons), choose **Geostationary (75°W)**.
+Under **Advanced settings** enable **Add worst-case hot plasma in geostationary orbit (ECSS)**.
 This surface-charging case uses two thermal components per species
 [@ecss_e_st_10_04c]. The table gives density and thermal energy kT.
 

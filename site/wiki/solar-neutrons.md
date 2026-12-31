@@ -30,8 +30,8 @@ therefore produces a spread in arrival times.
 ## Event spectrum
 
 In the [neutron spectrum](../explorer/?sp=neutrons), select **Interplanetary**,
-**1 AU / L1** and no shielding. Under **Solar events**, set **Solar-flare neutrons**
-to **1982 Jun 3** and **Spectrum** to **Event fluence**. In **Compare energy ranges**,
+**Earth** and no shielding. Under **Solar events**, set **Solar-flare neutrons**
+to **3 Jun 1982** and **Show the storm as** to **Total over the event (fluence)**. In **Compare energy ranges**,
 the solar-neutron column gives about 208 neutrons cm⁻² from 10 to 100 MeV and
 148 cm⁻² from 100 to 1,000 MeV. These counts integrate the event.
 
@@ -46,10 +46,10 @@ with d in centimeters. For an Earth orbit we also multiply by the sunlit fractio
 
 ## Interpretation of rates
 
-The **Peak flux** setting divides the fluence by 600 s at every energy. The 1982
+The **Peak** setting divides the fluence by 600 s at every energy. The 1982
 observations included a 65 s impulsive phase and extended emission [@forrest_1986].
 The calculation cannot resolve either the source history or the arrival-time
-spread in the table. **Event average** divides by the selected duration.
+spread in the table. **Average over the event** divides by the selected duration.
 
 The measured range was approximately 50–1,000 MeV. The calculation extends
 from 1 MeV to 10 GeV, so the lower example bin includes extrapolated values.

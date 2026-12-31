@@ -15,12 +15,12 @@ the orbit-averaged solar flux.
 
 Open the [photon spectrum](../explorer/?sp=photons) at the default 400 km,
 51.6° orbit. Leave shielding and flares off. Under **Compare energy ranges**,
-read the **Cosmic X/γ background** column from 0.01 to 0.1 MeV (10–100 keV).
-Then select **Interplanetary** and **1 AU / L1**.
+read the **Cosmic X-rays and gamma rays** column from 0.01 to 0.1 MeV (10–100 keV).
+Then select **Interplanetary** and **Earth**.
 
 We obtained 27.3 photons cm⁻² s⁻¹ in orbit and 42.1 cm⁻² s⁻¹ in free space.
 The ratio, 0.647, is the fraction of sky visible above Earth and a nominal
-100 km atmosphere. The **Atmospheric albedo** column includes additional photons
+100 km atmosphere. The **From the atmosphere** column includes additional photons
 emitted or reflected by the atmosphere. Including that column would change the
 quantity being compared.
 

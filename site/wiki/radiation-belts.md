@@ -14,10 +14,10 @@ the outer belt, centered near four to five Earth radii.
 
 ## Altitude dependence
 
-We compared two circular orbits at 51.6° inclination with the **AP8/AE8 MIN**
-tables and no shielding. In the [proton spectrum](../explorer/?sp=protons),
+We compared two circular orbits at 51.6° inclination with the AP8/AE8
+tables for **Solar minimum** and no shielding. In the [proton spectrum](../explorer/?sp=protons),
 select **Compare energy ranges**, enter `10, 100` for the bin edges and read
-the **Trapped (AP8/AE8)** column. Repeat for [electrons](../explorer/?sp=electrons)
+the **Radiation belts** column. Repeat for [electrons](../explorer/?sp=electrons)
 with edges `1, 2`. The table gives orbit means in cm⁻² s⁻¹.
 
 | Altitude | Protons, 10–100 MeV | Electrons, 1–2 MeV |

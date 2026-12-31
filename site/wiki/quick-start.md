@@ -142,7 +142,7 @@ The mapping from intensity to tracers is described in [visual encoding](visual-e
 
 The [spectrum explorer](../explorer/) opens on protons in the ISS orbit. Choose the particle
 name above the graph to switch species. On a phone, **Settings** takes you to the controls
-and **Back to graph** returns to the plot.
+and **Back to chart** returns to the plot.
 
 - **Location** selects an orbit or a distance from the Sun. Change the aluminum shielding
   to compare incident radiation with the spectrum inside a wall.
@@ -150,7 +150,7 @@ and **Back to graph** returns to the plot.
 - **Advanced settings** controls the solar cycle, trapped radiation and geomagnetic activity.
 
 Trace a curve to see which source contributes the largest share of the visible flux at that
-energy. **Integrated flux** adds up the contributions across an energy range. Open **Compare
+energy. **Total flux** adds up the contributions across an energy range. Open **Compare
 energy ranges** to set the boundaries yourself, or **Model assumptions** to check the limits
 of the calculation.
 
@@ -166,9 +166,9 @@ of the calculation.
 
 On a keyboard, focus the chart and use the arrow keys (Shift for a decade), + and - to zoom, 0 to
 reset. A vertical swipe over the chart scrolls the page and a pinch zooms the page, as elsewhere.
-Hovering or focusing a row of the bin table shades its bin in the chart. In "Event fluence" mode
+Hovering or focusing a row of the bin table shades its bin in the chart. With **Total over the event** selected
 the event lines are read on the right axis, which has its own range and its own legend group,
-because they are in cm⁻² MeV⁻¹, not per second; the left axis keeps the rates. "Peak flux" is
+because they are in cm⁻² MeV⁻¹, not per second; the left axis keeps the rates. **Peak** is
 not offered for the two 1989 events, which have no peak on record.
 
 ### Exporting a spectrum
@@ -176,8 +176,8 @@ not offered for the two 1989 events, which have no peak on record.
 The download control saves a labeled chart or a CSV of each component on the model's
 energy grid. **Copy CSV** exports the bin table, which contains integrated values
 rather than differential samples. Include the units, species, orbit or distance,
-event mode, solar conditions and wall depth with any comparison. The chart address
-preserves the selected species and hidden curves. For example, the [iron tab](../explorer/?sp=Fe)
+event mode, solar conditions and wall depth with any comparison. The address
+keeps the whole scenario: species, place, wall, solar events, settings and hidden curves. For example, the [iron tab](../explorer/?sp=Fe)
 uses energy per nucleon, while the [proton tab](../explorer/?sp=H) uses energy per proton.
 
 ## Nuclear collision lab
