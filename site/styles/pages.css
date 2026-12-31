@@ -66,15 +66,15 @@ body.ref main {
   align-items: center;
   min-height: 48px;
   padding: 0 20px;
-  border-radius: 12px;
-  background: #83f6d7;
+  border-radius: var(--r-control);
+  background: var(--mint);
   color: #04121a;
   font-weight: 600;
   text-decoration: none;
 }
 .go.quiet {
-  background: #0f2333;
-  color: #83f6d7;
+  background: var(--control);
+  color: var(--mint);
   border: 1px solid #33546a;
 }
 .facts {
@@ -83,7 +83,7 @@ body.ref main {
   gap: 1px;
   margin: 0 0 8px;
   border: 1px solid #25405a;
-  border-radius: 16px;
+  border-radius: var(--r-card);
   background: #0b1826;
   overflow: hidden;
 }
@@ -112,7 +112,7 @@ body.ref main {
   min-height: 48px;
   padding: 0 14px;
   border: 1px solid #2d4e61;
-  border-radius: 12px;
+  border-radius: var(--r-control);
   background: #0f2130;
   text-decoration: none;
 }
@@ -142,7 +142,7 @@ body.ref main {
   white-space: nowrap;
 }
 .chart small {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--tile);
 }
 .chart .void {
@@ -209,13 +209,13 @@ body.ref main {
 .elements small {
   order: 2;
   justify-self: end;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink2);
 }
 .elements span {
   order: 3;
   grid-column: 1 / -1;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--tile);
   overflow-wrap: normal;
   white-space: nowrap;
@@ -244,7 +244,7 @@ body.ref main {
   display: block;
   margin: 0 0 18px;
   border: 1px solid #25405a;
-  border-radius: 18px;
+  border-radius: var(--r-card);
   overflow: hidden;
 }
 .scene img {
@@ -288,7 +288,7 @@ body.ref main {
   max-width: 720px;
   padding: 0 16px;
   border: 1px solid #25405a;
-  border-radius: 14px;
+  border-radius: var(--r-card);
   background: #0b1826;
 }
 .check summary {
@@ -303,7 +303,7 @@ body.ref main {
 .check summary::after {
   content: 'Show answer';
   flex: none;
-  color: #83f6d7;
+  color: var(--mint);
 }
 .check[open] summary::after {
   content: 'Hide';
@@ -317,14 +317,14 @@ body.ref main {
   display: flex;
   flex-direction: column;
   border: 1px solid #25405a;
-  border-radius: 16px;
+  border-radius: var(--r-card);
   overflow: hidden;
   background: #0b1826;
   color: var(--ink);
   text-decoration: none;
 }
 .cards a:hover {
-  border-color: #85f4d0;
+  border-color: var(--mint);
 }
 .cards img {
   width: 100%;
@@ -344,7 +344,7 @@ body.ref main {
 .storm {
   padding: 14px 16px 8px;
   border: 1px solid #25405a;
-  border-radius: 18px;
+  border-radius: var(--r-card);
   background: #0b1420;
 }
 .storm .clock {

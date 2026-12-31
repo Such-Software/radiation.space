@@ -40,3 +40,7 @@ test('full screen is offered where the browser has it, and installing on an iPho
   assert.equal(fullscreenKind(win(true, false, 'iPhone')), 'install');
   assert.equal(fullscreenKind(win(true, false, 'iPhone', true)), null);
 });
+
+test('a term without its text is refused rather than printed as undefined', () => {
+  assert.throws(() => term('mev'), /needs the text/);
+});

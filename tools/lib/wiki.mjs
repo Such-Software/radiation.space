@@ -24,6 +24,7 @@
  * A citation of an unknown id, a link to a missing page and an unknown directive all stop the
  * build with a message that names the page.
  */
+import { siteHeader } from './header.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { marked } from 'marked';
@@ -56,8 +57,6 @@ function frontMatter(source, page) {
 export function buildWiki({
   root,
   site,
-  siteMenu = '',
-  siteHeader = (html) => html,
   cssHref,
   jsHref,
   sharedHead,
@@ -155,7 +154,9 @@ export function buildWiki({
         .map(([id, g]) => {
           const page = sources[g.page];
           if (!page) throw new Error(`wiki: glossary entry "${id}" names missing page "${g.page}"`);
-          const symbols = [g.label, ...(g.also || [])].filter((s) => s !== g.name).join(', ');
+          const symbols = [g.label, ...(g.also || [])]
+            .filter((s) => s.toLowerCase() !== g.name.toLowerCase())
+            .join(', ');
           return (
             `<dt id="${id}">${escapeHtml(g.name)}${symbols ? ` <span class="sym">${escapeHtml(symbols)}</span>` : ''}</dt>` +
             `<dd>${escapeHtml(g.say)} <a href="${g.page}.html">${escapeHtml(page.meta.title)}</a></dd>`
@@ -335,7 +336,6 @@ export function buildWiki({
     const title = id === 'index' ? `Wiki: ${site.title}` : `${meta.title}: ${site.title} wiki`;
 
     const values = {
-      siteMenu,
       head: sharedHead('../', {
         title,
         description: meta.summary,

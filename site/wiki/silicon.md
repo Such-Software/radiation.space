@@ -21,7 +21,7 @@ At 300 µm, roughly half the 0.1 eV infrared photons cross the wafer. Much of th
 
 ### Reflection and absorption
 
-Below 1 keV we use the complex refractive index of silicon. We take the real part n and extinction coefficient k from [Franta’s 25 °C data](https://refractiveindex.info/?shelf=main&book=Si&page=Franta-25C) below 39.7431 eV. Above that boundary we use [Berkeley Lab scattering factors](https://henke.lbl.gov/optical_constants/asf.html). We interpolate within each dataset. A small step near 40 eV comes from the switch.
+Below 1 keV we use the complex refractive index of silicon. We take the real part n and extinction coefficient k from [Franta’s 25 °C data](https://refractiveindex.info/?shelf=main&book=Si&page=Franta-25C) below 39.7431 eV. Above that boundary we use [Berkeley Lab scattering factors](https://doi.org/10.1006/adnd.1993.1013) (Henke, Gullikson and Davis 1993). We interpolate within each dataset. A small step near 40 eV comes from the switch.
 
 For wavelength λ in vacuum and thickness d we calculate the single-surface reflectance r and the fraction p surviving a single pass through the bulk.
 

@@ -10,6 +10,8 @@
  * Every number comes from those owners. The pages work without a script; the storm pages add a
  * readout under the pointer (site/scripts/storm.js).
  */
+import { siteHeader } from './header.mjs';
+import { term } from '../../apps/shared/terms/term.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { lessons } from '../../apps/particles/src/guide/index.js';
@@ -41,16 +43,7 @@ const listText = (xs, word = 'and') =>
   xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${word} ${xs.at(-1)}`;
 const capital = (s) => s[0].toUpperCase() + s.slice(1);
 
-export function buildPages({
-  root,
-  site,
-  siteMenu = '',
-  siteHeader = (html) => html,
-  cssHref,
-  stormJs,
-  sharedHead,
-  emit,
-}) {
+export function buildPages({ root, site, cssHref, stormJs, sharedHead, emit }) {
   const template = fs.readFileSync(path.join(root, 'site/templates/page.html'), 'utf8');
   const sitemap = [];
 
@@ -82,7 +75,6 @@ export function buildPages({
       ...(about ? [{ '@context': 'https://schema.org', url: `${SITE_URL}/${address}`, ...about }] : []),
     ];
     const values = {
-      siteMenu,
       head: sharedHead('../', {
         title: esc(title),
         description: esc(description),
@@ -186,7 +178,7 @@ function isotopePages(write) {
         ['Neutrons (N)', String(n)],
         ['Natural abundance', Number(row.percent) > 0 ? `${row.percent}%` : ''],
         ['Atomic mass', u ? `${u.toFixed(5)} u` : ''],
-        ['Binding energy per nucleon', binding ? `${binding.toFixed(3)} MeV` : ''],
+        ['Binding energy per nucleon', binding ? `${binding.toFixed(3)} ${term('mev', 'MeV')}` : ''],
         ['Activity of one gram', activity ?? ''],
       ]);
     if (modes.length) {
@@ -533,7 +525,7 @@ function stormPages(write, root, stormJs) {
         facts([
           ['Dates', esc(windowText(s.from, s.to))],
           ['Largest flare', `${esc(top(s).class)}`],
-          ['Peak protons above 10 MeV', peakText(s)],
+          [`Peak protons above 10 ${term('mev', 'MeV')}`, peakText(s)],
           ['Highest Kp', kpText(s.kp_max.value)],
         ]) +
         `<h2 id="record">Hour by hour</h2><p>Times are UTC.</p>` +
@@ -549,7 +541,13 @@ function stormPages(write, root, stormJs) {
         ) +
         `<h2 id="days">Daily peaks</h2>` +
         table(
-          ['Day', 'X-rays (W/m²)', 'Protons above 10 MeV (pfu)', 'Kp', 'Wind (km/s)'],
+          [
+            'Day',
+            'X-rays (watts per m²)',
+            `Protons above 10 ${term('mev', 'MeV')} (${term('pfu', 'pfu')})`,
+            term('kp', 'Kp'),
+            'Wind (km/s)',
+          ],
           days.map((d) => {
             const x = max(data.xrays_long, d * 24, 24);
             const p = max(data.protons_ge10, d * 24, 24);
@@ -593,7 +591,12 @@ function stormPages(write, root, stormJs) {
     description: `Measured flares, protons, solar wind and Kp for four solar storms: ${listText(storms.map((s) => s.title))}. With charts, timelines and 3D replays.`,
     content:
       table(
-        ['Storm', 'Largest flare', 'Peak protons above 10 MeV', 'Highest Kp'],
+        [
+          'Storm',
+          'Largest flare',
+          `Peak protons above 10 ${term('mev', 'MeV')}`,
+          `Highest ${term('kp', 'Kp')}`,
+        ],
         storms.map((s) => [
           `${link(`${SLUG[s.id]}.html`, esc(s.title))}<br><span class="own">${esc(windowText(s.from, s.to))}</span>`,
           esc(top(s).class),

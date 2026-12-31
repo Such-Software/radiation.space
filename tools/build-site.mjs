@@ -12,6 +12,7 @@
  * host, opened from disk, or used as the web root of a mobile app shell. Nothing in it loads a
  * resource from another origin; tools/site-check.mjs enforces that.
  */
+import { siteHeader } from './lib/header.mjs';
 import { lessons } from '../apps/particles/src/guide/index.js';
 import * as esbuild from 'esbuild';
 import { createHash } from 'node:crypto';
@@ -274,21 +275,6 @@ async function buildApp({
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 const siteMenu = read('site/templates/menu.html');
-/**
- * The shared header (site/styles/ui.css): {{siteBrand}}, the mark that leads home, and {{siteNav}},
- * Learn, Play and the site menu. A page writes its name and its own actions between them.
- */
-const [, brandHtml, navHtml] = read('site/templates/header.html').split(/<!-- (?:brand|nav) -->\n/);
-const siteHeader = (html, root, section = '') =>
-  html
-    .replaceAll('{{siteBrand}}', brandHtml.trim())
-    .replaceAll(
-      '{{siteNav}}',
-      navHtml
-        .trim()
-        .replace(/ data-section="(\w+)"/g, (_, s) => (s === section ? ' aria-current="true"' : '')),
-    )
-    .replaceAll('{{root}}', root);
 const UI_CSS = ['site/styles/ui.css', 'apps/shared/terms/terms.css'];
 const navCss = emitHashed('navigation', 'css', read('site/styles/navigation.css'));
 const navJs = emitHashed('navigation', 'js', (await bundle('site/scripts/navigation.js')).text);
@@ -449,7 +435,6 @@ const wiki = buildWiki({
   root: ROOT,
   site,
   siteMenu,
-  siteHeader,
   cssHref: wikiCss,
   jsHref: wikiJs,
   sharedHead,
@@ -468,7 +453,6 @@ const pages = buildPages({
   root: ROOT,
   site,
   siteMenu,
-  siteHeader,
   cssHref: pagesCss,
   stormJs,
   sharedHead,

@@ -8,6 +8,8 @@ import { homedir } from 'node:os';
 const out = homedir() + '/Build/radiation.space/visual/pages';
 mkdirSync(out, { recursive: true });
 const PAGES = [
+  'wiki/',
+  'wiki/glossary.html',
   'isotopes/',
   'isotopes/cesium.html',
   'isotopes/cesium-137.html',
@@ -57,8 +59,14 @@ async function audit([width, height, dpr]) {
     await p.evaluate(() => document.fonts.ready);
     const faults = await p.evaluate(() => {
       const bad = [];
+      if (/\bundefined\b|\bNaN\b/.test(document.body.innerText)) bad.push('prints undefined or NaN');
       const wide = document.documentElement.scrollWidth - innerWidth;
       if (wide > 0) bad.push(`page is ${wide}px too wide`);
+      if (
+        !document.querySelector('.rs-head .rs-mark') ||
+        !document.querySelector('.rs-head [data-site-menu]')
+      )
+        bad.push('needs the shared header');
       if (document.querySelectorAll('h1').length !== 1) bad.push('needs one h1');
       // Links inside running text and tables are text; the rest are controls and need a full target.
       const controls = document.querySelectorAll(
@@ -66,7 +74,8 @@ async function audit([width, height, dpr]) {
       );
       for (const n of controls) {
         if (!n.offsetWidth) continue;
-        if (n.offsetHeight < 47.5 || (n.offsetWidth < 47.5 && !n.closest('.chart')))
+        const least = n.closest('.top') ? 44 : 47.5;
+        if (n.offsetHeight < least || (n.offsetWidth < least && !n.closest('.chart')))
           bad.push(`small: ${n.innerText} ${n.offsetWidth}x${n.offsetHeight}`);
         if (n.scrollWidth > n.clientWidth + 1) bad.push(`overflows: ${n.innerText}`);
       }

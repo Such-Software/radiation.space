@@ -7,7 +7,10 @@ const esc = (s) =>
   String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 /** HTML for the text `text` marked as the glossary entry `id`. */
-export const term = (id, text) => `<span class="rs-term" data-term="${esc(id)}">${esc(text)}</span>`;
+export function term(id, text) {
+  if (text === undefined) throw new Error(`term: "${id}" needs the text to show`);
+  return `<span class="rs-term" data-term="${esc(id)}">${esc(text)}</span>`;
+}
 
 /** The same as an element, for code that builds nodes. */
 export function termNode(id, text, doc = document) {

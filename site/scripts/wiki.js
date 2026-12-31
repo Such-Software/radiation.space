@@ -252,7 +252,6 @@ function readingPosition() {
   pending = false;
   const end = document.documentElement.scrollHeight - innerHeight;
   const progress = end > 0 ? Math.min(1, Math.max(0, scrollY / end)) : 0;
-  bar.style.setProperty('--read', progress);
   const line = bar.offsetHeight + 100;
   const current =
     progress === 1

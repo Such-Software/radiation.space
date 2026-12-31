@@ -10,18 +10,11 @@
   </head>
   <body class="ref {{kind}}">
     <header class="top">
-      <a class="brand" href="{{root}}" aria-label="radiation.space home"
-        ><svg viewBox="0 0 32 32" aria-hidden="true">
-          <circle cx="16" cy="16" r="9" />
-          <ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-35 16 16)" /></svg
-        ><span>radiation.space</span></a
-      >
-      <nav aria-label="Site">
-        <a href="{{root}}wiki/#find">Find</a>
-        <a href="{{root}}particles/">Primer</a>
-        <a href="{{root}}wiki/">Wiki</a>
-        {{siteMenu}}
-      </nav>
+      <div class="rs-head">
+        {{siteBrand}}<span class="rs-page">radiation.space</span>
+        <a class="rs-btn rs-btn--quiet" href="{{root}}wiki/#find">Find</a>
+        {{siteNav}}
+      </div>
     </header>
     <main>
       <nav class="crumbs" aria-label="Breadcrumb">{{crumbs}}</nav>
