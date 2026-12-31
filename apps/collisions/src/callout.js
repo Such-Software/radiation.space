@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { samplePath } from './history.js';
+import { say } from './units.js';
 
 // The label stays in the clear column beside the event. Project the leader
 // endpoint from world space each frame, including the optional shower widening.
@@ -10,7 +11,7 @@ export function callout() {
   const line = document.querySelector('#leader');
   const path = line.querySelector('path'),
     target = line.querySelector('g');
-  const intro = document.querySelector('#intro');
+  const bar = document.querySelector('#top');
   const spot = new Vector3();
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let previous;
@@ -28,7 +29,7 @@ export function callout() {
           { duration: 260, easing: 'ease-out' },
         );
     }
-    if (copy.textContent !== cue.text) copy.textContent = cue.text;
+    if (copy.textContent !== cue.text) say(copy, cue.text);
   }
   function place(event, camera, u, spread, hover) {
     if (!previous) return;
@@ -40,7 +41,7 @@ export function callout() {
     const x = ((1 + spot.x) * innerWidth) / 2,
       y = ((1 - spot.y) * innerHeight) / 2;
     const portrait = innerWidth <= 640 && innerHeight >= innerWidth;
-    const box = intro.getBoundingClientRect();
+    const box = bar.getBoundingClientRect();
     const w = card.offsetWidth,
       h = card.offsetHeight;
     const low = box.bottom + 10;
@@ -63,7 +64,7 @@ export function callout() {
       spot.z <= 1 &&
       x > radius &&
       x < innerWidth - radius &&
-      y > 64 &&
+      y > box.bottom - 8 &&
       y < innerHeight - 78 &&
       length > radius + 20 &&
       (portrait ? y > sy + radius : x > sx + radius);
