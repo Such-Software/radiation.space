@@ -10,7 +10,7 @@
  */
 import glossary from './glossary.json' with { type: 'json' };
 
-export { term, termNode } from './term.js';
+export { term, termNode, mark } from './term.js';
 export { glossary };
 
 const CONTROL =

@@ -229,7 +229,7 @@ The card (`src/now/card.js`; its words and rules are pure functions in `model.js
   place that unit appears. Where the model does not have the event, the line reads "Does not
   include this storm's protons yet.".
 
-The whole card body opens Details (`details.js`): NOAA's scales and forecast; the measured last
+The whole card body opens Details (`details.js`, supplied by the main script so the first script stays small): NOAA's scales and forecast; the measured last
 24 hours with five charts (chart.md T8: protons with the S lines on the ≥10 MeV series, X-rays
 with the R lines and flare classes, Kp bars by G level, the solar-wind speed and Bz at L1, each
 broken at gaps longer than its feed's cadence allows), read through the series client the scene

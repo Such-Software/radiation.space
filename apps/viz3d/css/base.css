@@ -5,7 +5,6 @@
   --ink2: #bfd1e4;
   --muted: #9cb0c7;
   --line: #283f58;
-  --mint: #83f5d3;
   --touch-min: 48px;
   --acc: #4f8fe0;
   --hi: #1f2a3a;
@@ -31,9 +30,28 @@ body {
   position: fixed;
   inset: 0;
   width: 100vw;
-  height: 100vh;
+  height: 100dvh;
   display: block;
   outline: none;
+}
+#c:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: -4px;
+}
+.skip {
+  position: fixed;
+  left: 12px;
+  top: 12px;
+  z-index: 60;
+  padding: 12px 16px;
+  border-radius: var(--r-control);
+  background: var(--mint);
+  color: var(--mint-ink);
+  font: 600 16px/1.2 var(--font-sans);
+}
+.skip:not(:focus-visible) {
+  clip-path: inset(50%);
+  pointer-events: none;
 }
 #c.pick {
   cursor: pointer;
@@ -84,9 +102,9 @@ body.hide-panels #nav {
   background: #1a1e26;
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 5px 9px;
-  font: inherit;
+  border-radius: var(--r-control);
+  padding: 5px 12px;
+  font: 500 14px/1.3 var(--font-sans);
   cursor: pointer;
 }
 .btn:hover {
@@ -100,19 +118,20 @@ body.hide-panels #nav {
 .btn:focus-visible,
 .chip:focus-visible,
 #nav button:focus-visible {
-  outline: 2px solid var(--acc);
+  outline: 2px solid var(--mint);
   outline-offset: 1px;
 }
 .btn.sm {
-  padding: 3px 8px;
-  font-size: 11.5px;
+  padding: 3px 10px;
+  font-size: 14px;
 }
 .btn.acc {
-  background: #24476f;
-  border-color: #3d6da6;
+  background: var(--mint-wash);
+  border-color: var(--line);
+  color: var(--mint);
 }
 .btn.acc:hover {
-  background: #2b5585;
+  background: var(--mint-wash);
 }
 .icon {
   width: 26px;
@@ -131,8 +150,6 @@ summary {
   cursor: pointer;
   color: var(--muted);
   font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   list-style: none;
   display: flex;
   align-items: center;
@@ -144,7 +161,7 @@ summary::-webkit-details-marker {
 }
 summary::before {
   content: '▸';
-  font-size: 10px;
+  font-size: 14px;
   transition: transform 0.15s;
 }
 details[open] > summary::before {
@@ -152,8 +169,6 @@ details[open] > summary::before {
 }
 summary .badge {
   margin-left: auto;
-  text-transform: none;
-  letter-spacing: 0;
   color: var(--ink2);
 }
 .sec {
@@ -188,7 +203,7 @@ input[type='datetime-local'] {
 }
 input[type='range'] {
   width: 100%;
-  accent-color: var(--acc);
+  accent-color: var(--mint);
 }
 .checks {
   display: grid;
@@ -211,9 +226,7 @@ input[type='range'] {
 
 #matrix .sect {
   color: var(--muted);
-  font-size: 10.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
+  font-size: 14px;
   padding-top: 8px;
 }
 #matrix .mrow {
@@ -278,7 +291,7 @@ input[type='range'] {
   border-radius: 5px;
   padding: 3px 2px;
   font: inherit;
-  font-size: 10.5px;
+  font-size: 14px;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -319,7 +332,7 @@ input[type='range'] {
 }
 .gh .car {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 14px;
   width: 10px;
   transition: transform 0.15s;
 }
@@ -347,7 +360,7 @@ input[type='range'] {
   color: #ffb88c;
   border-radius: 6px;
   padding: 0 6px;
-  font-size: 10.5px;
+  font-size: 14px;
 }
 .gh .gsub {
   color: var(--muted);
@@ -384,7 +397,8 @@ input[type='range'] {
   align-items: center;
 }
 #hud > *,
-#toolbar {
+#toolbar,
+#sitebar {
   pointer-events: auto;
 }
 #nav {
@@ -455,9 +469,8 @@ body.hide-panels .desktop-controls {
   color: var(--ink);
 }
 #nav button[aria-current='true'] {
-  background: #263042;
-  box-shadow: inset 0 0 0 1.5px #8fb4ea;
-  color: var(--ink);
+  background: var(--mint-wash);
+  color: var(--mint);
 }
 #nav .bi {
   transform: scale(1.3);
@@ -576,15 +589,6 @@ body.hide-panels .desktop-controls {
   }
 }
 
-.olbl .cls {
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  color: var(--oc);
-  border: 1px solid color-mix(in srgb, var(--oc) 45%, transparent);
-  border-radius: 4px;
-  padding: 0 4px;
-  margin-left: 5px;
-}
 #tip {
   position: fixed;
   z-index: 50;
@@ -701,18 +705,12 @@ kbd {
 }
 .olbl {
   color: color-mix(in srgb, var(--oc) 60%, #8a909a);
-  font-size: 10.5px;
-}
-.olbl .cls {
-  opacity: 0.7;
+  font-size: 14px;
 }
 .olbl.sel {
   color: var(--oc);
   font-size: 12px;
   font-weight: 600;
-}
-.olbl.sel .cls {
-  opacity: 1;
 }
 .olbl.hov {
   color: #fff;
@@ -833,13 +831,13 @@ kbd {
 }
 .lbl.xing {
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 14px;
   cursor: default;
 }
 /* the magnetopause's nose: its standoff, and "live" while the measured wind sets it */
 .lbl.mpl {
   color: #9dbbe2;
-  font-size: 10.5px;
+  font-size: 14px;
   cursor: default;
 }
 .lbl.mpl:hover {

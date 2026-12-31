@@ -35,7 +35,6 @@
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-  letter-spacing: 0.005em;
   color: var(--ink);
 }
 .drawer .x {
@@ -59,23 +58,19 @@
   color: var(--ink);
 }
 .drawer .x:focus-visible {
-  outline: 2px solid var(--acc);
+  outline: 2px solid var(--mint);
 }
 .drawer h3 {
   display: flex;
   align-items: baseline;
   gap: 8px;
   margin: 0 0 8px;
-  font-size: 10.5px;
+  font-size: 14px;
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
   color: var(--muted);
 }
 .drawer h3 .badge {
   margin-left: auto;
-  text-transform: none;
-  letter-spacing: 0;
   font-weight: 400;
   color: var(--ink2);
 }
@@ -94,7 +89,7 @@
     top: 76px;
     width: 380px;
     height: auto;
-    max-height: calc(100vh - 86px);
+    max-height: calc(100dvh - 86px);
     z-index: 6;
     animation: dr-in-r 0.18s ease-out;
   }

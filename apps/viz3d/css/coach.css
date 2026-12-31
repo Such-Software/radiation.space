@@ -39,58 +39,6 @@ body.card-open #coach {
   margin-right: 8px;
   white-space: nowrap;
 }
-.co-tour {
-  flex: none;
-  height: 30px;
-  padding: 0 14px;
-  border: 1px solid #3d6da6;
-  border-radius: 999px;
-  background: #24476f;
-  color: var(--ink);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-}
-.co-learn {
-  display: grid;
-  place-items: center;
-  border-color: transparent;
-  background: var(--mint, #85f4d0);
-  color: #082122;
-  font-weight: 600;
-  text-decoration: none;
-}
-.co-learn:hover {
-  background: #b3ffe9;
-}
-button.co-tour:hover {
-  background: #2b5585;
-}
-.co-x {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 17px;
-  line-height: 1;
-  cursor: pointer;
-}
-.co-x:hover {
-  background: #1b2029;
-  color: var(--ink);
-}
-.co-tour:focus-visible,
-.co-x:focus-visible {
-  outline: 2px solid var(--acc);
-  outline-offset: 1px;
-}
 @media (max-width: 760px), (max-height: 500px) {
   #coach {
     left: calc(8px + env(safe-area-inset-left));
@@ -111,16 +59,6 @@ button.co-tour:hover {
     margin-right: 4px;
     white-space: normal;
     line-height: 1.35;
-  }
-}
-@media (pointer: coarse) {
-  .co-tour,
-  .co-x {
-    height: 48px;
-    min-width: 48px;
-  }
-  .co-x {
-    width: 48px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

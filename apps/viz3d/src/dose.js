@@ -2,8 +2,11 @@
 // spacecraft, split by particle type, and placed on log ladders next to familiar reference doses.
 // The physics (shell fold, depth interpolation, habitats, the four targets) lives in
 // model/src/targets.js; this module binds it to the shielding table and draws the panel.
+import { eventName } from './flares.js';
 import * as SR from '../../../model/index.js';
 import SHIELD from '../../../data/shield_data.json' with { type: 'json' };
+import { say } from './words.js';
+import { term } from '../../shared/terms/term.js';
 import { showTipAt, hideTip, esc, wikiLink } from './ui.js';
 
 const { BODY, HABITATS, wallText } = SR;
@@ -34,7 +37,12 @@ export const MOON_WALLS = [1, 10, ...Object.keys(SR.SHELTERS)];
 const wallShort = (t) =>
   SR.SHELTERS[t] ? SR.SHELTERS[t].short : HABITATS[t] ? 'ISS interior' : `${t} g/cm² Al`;
 const wallOptions = (walls, now) =>
-  walls.map((t) => `<option value="${t}"${t === now ? ' selected' : ''}>${wallShort(t)}</option>`).join('');
+  walls
+    .map(
+      (t) =>
+        `<option value="${t}"${t === now ? ' selected' : ''}>${wallShort(t).replace(/ Al$/, ' aluminum')}</option>`,
+    )
+    .join('');
 
 // Reference doses (effective dose, Sv) and chip ratings (rad(Si)), with sources
 const HUMAN_REF = [
@@ -183,8 +191,8 @@ export class DosePanel {
       <div class="drows" id="d-rows"></div>
       </details>
       <details class="d-extra" id="d-refs"><summary>Reference doses and measurements</summary>
-      <div class="dlad"><div class="dlt">People <span class="m">dose equivalent, beside everyday and regulatory references</span></div><svg id="d-hum"></svg></div>
-      <div class="dlad"><div class="dlt">Chips <span class="m">total ionizing dose in silicon, beside MIL-PRF-38535 hardness levels</span></div><svg id="d-chip"></svg></div>
+      <div class="dlad"><div class="dlt">People <span class="m">${term('doseeq', 'dose equivalent')}, beside everyday and regulatory references</span></div><svg id="d-hum"></svg></div>
+      <div class="dlad"><div class="dlt">Chips <span class="m">${term('tid', 'total ionizing dose')} in silicon, beside MIL-PRF-38535 hardness levels</span></div><svg id="d-chip"></svg></div>
       <div class="dcheck" id="d-check" hidden></div>
       </details>
       <div class="dnote" id="d-note"></div>`;
@@ -367,12 +375,12 @@ export class DosePanel {
     this.cur = { T, d };
     const ev = this.evi || {};
     el.querySelector('#d-ctx').innerHTML = whole
-      ? `<b>Whole event:</b> ${esc(ev.label)}, dose from solar ions and neutrons over the entire event. It excludes the cosmic-ray background. Inside 1 AU the fluence scales as r⁻²; beyond 1 AU the model keeps the 1 AU value (conservative).`
+      ? `<b>Whole event:</b> ${say(eventName(ev.label))}, dose from solar ions and neutrons over the entire event. It excludes the cosmic-ray background. Closer to the Sun than Earth it grows with the inverse square of distance; farther out the model keeps Earth's value, which is conservative.`
       : ev.measured
         ? `<b>Solar particle event, measured:</b> the solar-proton part is the spectrum fitted to GOES at this moment${ev.measured.since ? ` (the event began ${esc(String(ev.measured.since).slice(0, 16).replace('T', ' '))} UTC)` : ''}, held at that rate for the period chosen; a real event changes within hours. Measured at Earth; elsewhere the model scales it with distance from the Sun.`
         : ev.on
           ? `<b>Solar event running:</b> the estimate holds the event’s ${ev.average ? 'average' : 'peak'} proton flux constant for the selected duration. Pick “Whole event” for the integrated solar dose.`
-          : `Quiet conditions <button type="button" class="btn sm acc" id="d-start" data-tip="Starts the chosen reference event at the clock's time; the camera and the date stay where they are">Simulate solar event</button>`;
+          : `Quiet conditions <button type="button" class="rs-btn" id="d-start" data-tip="Starts the chosen reference event at the clock's time; the camera and the date stay where they are">Simulate solar event</button>`;
     const present = CATS.filter((c) => T.some((x) => x.cats[c.k] > 1e-3 * x.perDay));
     el.querySelector('#d-leg').innerHTML = present
       .map((c) => `<span><i style="background:${c.color}"></i>${c.name}</span>`)
@@ -398,7 +406,7 @@ export class DosePanel {
               [1e-6, 'µ'],
             ])}(Si)</span>`;
       return `<div class="drow"><div class="dn"><span class="dk ${x.kind}"></span><div><div>${x.name}</div><div class="m">${x.sub}${x.capped ? ` (computed at ${SR.maxShell(SHIELD)} g/cm², the thickest simulated wall)` : ''}</div></div></div>
-        <div class="dbar">${segs || '<span class="m">none</span>'}</div><div class="dv"><b>${val}</b>${extra}</div></div>`;
+        <div class="dbar">${segs || '<span class="m">none</span>'}</div><div class="dv"><b>${say(val)}</b>${extra}</div></div>`;
     }).join('');
     const H = T.filter((x) => x.kind === 'human'),
       C = T.filter((x) => x.kind === 'chip');
@@ -469,7 +477,7 @@ export class DosePanel {
             : `Below the measured range, by a factor of ${(m.lo / v).toFixed(1)}.`;
       chk.innerHTML =
         `<div class="dck-h">Check against measurement</div>` +
-        `<div class="dck-v"><span class="dck-m" data-tip="<b>Model: absorbed dose inside the station</b><br>Orbit average${ev.on ? ' at the event peak' : ''}, in water, behind the ISS interior shielding. Expected accuracy: a factor of 2 to 3."><b>${f(v)}</b> mGy/day <span class="m">model</span></span>` +
+        `<div class="dck-v"><span class="dck-m" data-tip="<b>Model: absorbed dose inside the station</b><br>Orbit average${ev.on ? ' at the event peak' : ''}, in water, behind the ISS interior shielding. Expected accuracy: a factor of 2 to 3."><b>${f(v)}</b> ${term('gy', 'mGy')}/day <span class="m">model</span></span>` +
         `<span class="dck-x" data-tip="${esc(m.tip)}"><b>${m.lo.toFixed(2)} to ${m.hi.toFixed(2)}</b> <span class="m">measured (${m.name})</span></span></div>` +
         `<div class="dck-bar" aria-hidden="true">${checkBar(v, m)}</div>` +
         `<p class="m">${verdict} Absorbed dose inside the station; the people rows above are dose equivalent, in mSv.</p>`;
@@ -480,7 +488,7 @@ export class DosePanel {
     rec.hidden = !why;
     rec.textContent = why ? `Not the Now value: ${why}.` : '';
     el.querySelector('#d-note').innerHTML =
-      `<span class="meth" data-tip="${esc(METHODS)}">Model uncertainty ×2–3</span> · ${this.walls === MOON_WALLS ? wikiLink('lunar-surface', 'Method and sources') : wikiLink('dose', 'Method and sources')}`;
+      `<span class="meth" data-tip="${esc(METHODS)}">Model accuracy: within 2 to 3 times</span> · ${this.walls === MOON_WALLS ? wikiLink('lunar-surface', 'Method and sources') : wikiLink('dose', 'Method and sources')}`;
   }
 
   // Log ladder: references as icons (or short letters) above the axis, hover for name, value and source;
@@ -594,5 +602,5 @@ function compareDose([outer, inner], days, title, label, format) {
           (delta < 0 ? 'lower' : 'higher') +
           ' inside';
   return `<section class="dose-pair"><div><strong>${title}</strong><span>${change}</span></div>
- ${[a, b].map((v, i) => `<div class="dose-reading"><span>${i ? 'Inside' : label}</span><i aria-hidden="true"><i style="width:${max ? (100 * v) / max : 0}%"></i></i><b>${format(v)}</b></div>`).join('')}</section>`;
+ ${[a, b].map((v, i) => `<div class="dose-reading"><span>${i ? 'Inside' : label}</span><i aria-hidden="true"><i style="width:${max ? (100 * v) / max : 0}%"></i></i><b>${say(format(v))}</b></div>`).join('')}</section>`;
 }

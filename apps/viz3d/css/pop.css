@@ -25,6 +25,9 @@
   scrollbar-width: thin;
   scrollbar-color: #2e333d transparent;
 }
+.yielded {
+  visibility: hidden;
+}
 .pop[hidden] {
   display: none;
 }
@@ -43,10 +46,8 @@
 .pm-h {
   margin: 0 0 6px;
   padding: 0 4px;
-  font-size: 10.5px;
+  font-size: 14px;
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
   color: var(--muted);
 }
 .pop [role='menuitemradio'],

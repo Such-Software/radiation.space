@@ -27,6 +27,7 @@ import {
 import { S, R, G, refLines, classLabels, gLevel } from '../../../shared/swpc-scales.js';
 import { kpText } from '../../../shared/kp.js';
 import { levelColor, COMPONENTS } from '../../../shared/palette.js';
+import { term } from '../../../shared/terms/term.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
@@ -154,9 +155,9 @@ export function mountDetails(rs, state) {
     const archives = off && c ? archiveSources(c.backfilled) : '';
     const own = off && c && Object.keys(c.backfilled || {}).length < 5;
     $('nd-src').innerHTML = off
-      ? `Data: ${archives ? `${esc(archives)}, imported into this site's record${own ? '; NOAA SWPC, as this site recorded it, for the rest' : ''}` : 'NOAA SWPC, as this site recorded it (every 5 min)'}. pfu: protons cm⁻² s⁻¹ sr⁻¹. ${wiki('live-space-weather', 'How this works ›')}`
+      ? `Data: ${archives ? `${esc(archives)}, imported into this site's record${own ? '; NOAA SWPC, as this site recorded it, for the rest' : ''}` : 'NOAA SWPC, as this site recorded it (every 5 min)'}. ${wiki('live-space-weather', 'How this works ›')}`
       : `Data: NOAA SWPC, fetched by this site every 5 min; last update ${esc(utcTime(s.generated))}. ` +
-        `pfu: protons cm⁻² s⁻¹ sr⁻¹. ${wiki('live-space-weather', 'How this works ›')}`;
+        `${wiki('live-space-weather', 'How this works ›')}`;
   }
 
   function renderScales(s, now, hl, off) {
@@ -168,14 +169,14 @@ export function mountDetails(rs, state) {
         const src = hl.levels.src[k];
         const t = src === 'noaa' ? utcTime(sc.t) : src === 'measured' ? 'from measured' : 'no data';
         return (
-          `<tr class="${v == null ? 'stale' : ''}"><th><b class="sc l${v == null ? 'x' : v}"${v > 0 ? ` style="--lv:${levelColor(v)}"` : ''}>${k}${v == null ? '?' : v}</b></th>` +
+          `<tr class="${v == null ? 'stale' : ''}"><th><b class="sc l${v == null ? 'x' : v}"${v > 0 ? ` style="--lv:${levelColor(v)}"` : ''}>${v == null ? '–' : term(`${k.toLowerCase()}scale`, k + v)}</b></th>` +
           `<td>${WHAT[k]}, ${v == null ? 'unknown' : WORDS[v] || ''}</td><td class="t">${esc(t)}</td></tr>`
         );
       })
       .join('');
     const fc = fresh && Array.isArray(sc.forecast) ? sc.forecast : [];
     $('nd-forecast').innerHTML = fc.length
-      ? `<table class="nd-tab nd-fct"><caption>NOAA forecast${off ? ' issued then' : ''}, chance of</caption><tr><th></th><th>R1 to R2</th><th>R3+</th><th>S1+</th><th>G</th></tr>` +
+      ? `<table class="nd-tab nd-fct"><caption>NOAA forecast${off ? ' issued then' : ''}, chance of</caption><tr><th></th><th>${term('rscale', 'R1')} to R2</th><th>R3 up</th><th>${term('sscale', 'S1')} up</th><th>${term('gscale', 'G')}</th></tr>` +
         fc
           .map(
             (d) =>
@@ -215,14 +216,14 @@ export function mountDetails(rs, state) {
     const kpEnd = kp ? String((+kp.t.slice(11, 13) + 3) % 24).padStart(2, '0') : '';
     const html =
       item(
-        'Protons ≥10 / ≥100 MeV',
+        `Protons above 10 / 100 ${term('mev', 'MeV')}`,
         !!p,
-        p ? `<b>${pfu(p.ge10)}</b> / ${pfu(p.ge100)} pfu` : '–',
+        p ? `<b>${pfu(p.ge10)}</b> / ${pfu(p.ge100)} ${term('pfu', 'pfu')}` : '–',
         p ? utcTime(p.t) : late('protons'),
         box('protons'),
       ) +
       item(
-        'X-rays 0.1–0.8 nm',
+        `X-rays, wavelength 0.1–0.8 ${term('nm', 'nm')}`,
         !!x,
         x
           ? `<b>${esc(x.class)}</b>${x.peak6h ? `, 6 h peak ${esc(x.peak6h.class)} at ${esc(utcTime(x.peak6h.t))}` : ''}`
@@ -231,25 +232,27 @@ export function mountDetails(rs, state) {
         box('xrays'),
       ) +
       item(
-        'Kp',
+        term('kp', 'Kp'),
         !!kp,
         kp ? `<b>${kpText(kp.kp)}</b> for ${kp.t.slice(11, 13)} to ${kpEnd} UTC` : '–',
         kp ? `G${gLevel(kp.kp)}` : late('kp'),
         box('kp'),
       ) +
       item(
-        'Solar wind at L1',
+        `Solar wind at ${term('l1', 'L1')}`,
         !!w,
         w
-          ? `<b>${Math.round(w.speed)}</b> km/s, ${Number.isFinite(w.density) ? w.density.toFixed(1) : '–'} cm⁻³, ${Number.isFinite(w.pressure) ? w.pressure.toFixed(2) : '–'} nPa`
+          ? `<b>${Math.round(w.speed)}</b> km/s, ${Number.isFinite(w.density) ? w.density.toFixed(1) : '–'} per cm³, ${Number.isFinite(w.pressure) ? w.pressure.toFixed(2) : '–'} nPa`
           : '–',
         w ? utcTime(w.t) : late('wind'),
         box('wind'),
       ) +
       item(
-        'Field at L1',
+        `Magnetic field at ${term('l1', 'L1')}`,
         !!m,
-        m ? `B ${Number.isFinite(m.bt) ? m.bt.toFixed(1) : '–'} nT, Bz <b>${signed(m.bz)}</b> nT` : '–',
+        m
+          ? `B ${Number.isFinite(m.bt) ? m.bt.toFixed(1) : '–'} nT, ${term('bz', 'Bz')} <b>${signed(m.bz)}</b> ${term('nt', 'nT')}`
+          : '–',
         m ? utcTime(m.t) : late('mag'),
         box('mag'),
       ) +
@@ -448,8 +451,8 @@ export function mountDetails(rs, state) {
           const label = p.label || p.long;
           const range = rangeText(p);
           return (
-            `<p><b>${esc(label)}</b>: ${dose2(p.mSv_day)} mSv/day to the organs, 5 g/cm² inside the body` +
-            `${p.mGy_day != null ? `; ${dose2(p.mGy_day)} mGy/day absorbed at the wall, where a dosimeter sits` : ''}${range ? `; ${esc(range)}` : ''}.` +
+            `<p><b>${esc(label)}</b>: ${dose2(p.mSv_day)} ${term('sv', 'mSv')}/day to the organs, 5 ${term('gcm2', 'g/cm²')} inside the body` +
+            `${p.mGy_day != null ? `; ${dose2(p.mGy_day)} ${term('gy', 'mGy')}/day absorbed at the wall, where a dosimeter sits` : ''}${range ? `; ${esc(range)}` : ''}.` +
             // the storm's rate, with its wider range: no measurement checks it
             (p.sep && Number.isFinite(p.sep.uSv_h)
               ? ` Storm protons ${replay ? 'then' : 'now'} ${dose2(p.sep.uSv_h)} µSv/h${p.sep.range && p.sep.range.uSv_h ? `, likely ${dose2(p.sep.range.uSv_h[0])} to ${dose2(p.sep.range.uSv_h[1])}` : ''} (model, not checked against a measurement).`

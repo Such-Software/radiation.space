@@ -32,6 +32,8 @@ import { createChart } from '../../shared/chart/chart.js';
 import { colorOf, dashOf } from '../../shared/palette.js';
 import { fmt } from '../../shared/format.js';
 import { esc } from './ui.js';
+import { say } from './words.js';
+import { term } from '../../shared/terms/term.js';
 import { kpText } from '../../shared/kp.js';
 
 /** The wall thicknesses of the Geant4 shell table (data/shield_data.json), g/cm² Al. */
@@ -39,34 +41,34 @@ export const SHELLS = [0.3, 1, 3, 10, 30, 60, 100];
 
 /** Component id -> legend label, in legend order. */
 const COMP = {
-  gcr: 'GCR',
-  acr: 'ACR',
-  jovian: 'Jovian e⁻',
-  sep: 'SEP',
-  solar_n: 'Solar n',
+  gcr: 'Cosmic rays',
+  acr: 'Anomalous cosmic rays',
+  jovian: 'Jupiter electrons',
+  sep: 'Solar storm',
+  solar_n: 'Solar neutrons',
   trapped: 'Trapped',
-  trapped_acr: 'Trapped ACR',
-  albedo: 'Albedo',
-  secondary: 'Secondary',
+  trapped_acr: 'Trapped anomalous cosmic rays',
+  albedo: 'From the atmosphere',
+  secondary: 'Made in the wall',
   moon: 'From the ground',
   moon_sep: 'From the ground (storm)',
-  cxb: 'CXB',
+  cxb: 'X-ray background',
   solar: 'Sun',
-  flare: 'Flare SXR',
-  flare_hxr: 'Flare HXR',
-  flare_lines: 'Flare γ lines',
+  flare: 'Flare, soft X-rays',
+  flare_hxr: 'Flare, hard X-rays',
+  flare_lines: 'Flare, gamma lines',
   solar_wind: 'Solar wind',
-  geo_plasma: 'GEO plasma',
+  geo_plasma: 'Geostationary plasma',
 };
 const SPECIES = [
-  ['H', 'p', 'Protons'],
-  ['He', 'He', 'Helium, per nucleon'],
-  ['O', 'O', 'Oxygen, per nucleon'],
-  ['Fe', 'Fe', 'Iron, per nucleon'],
-  ['e-', 'e⁻', 'Electrons'],
-  ['n', 'n', 'Neutrons'],
-  ['gamma', 'γ', 'Photons, from eV sunlight to γ rays'],
-  ['pi', 'π', 'Charged pions, only made inside a spacecraft wall'],
+  ['H', 'Protons', 'Protons'],
+  ['He', 'Helium', 'Helium, per nucleon'],
+  ['O', 'Oxygen', 'Oxygen, per nucleon'],
+  ['Fe', 'Iron', 'Iron, per nucleon'],
+  ['e-', 'Electrons', 'Electrons'],
+  ['n', 'Neutrons', 'Neutrons'],
+  ['gamma', 'Photons', 'Photons, from sunlight to gamma rays'],
+  ['pi', 'Pions', 'Charged pions, only made inside a spacecraft wall'],
 ];
 /** Energy range drawn per species, MeV (or MeV/n). */
 const XR = {
@@ -79,6 +81,8 @@ const XR = {
   gamma: [1e-3, 1e4],
   pi: [1, 1e5],
 };
+/** The unit of an integral flux, in words. */
+const FLUX = 'per cm² per second';
 const perNucleon = (sp) => ['He', 'O', 'Fe'].includes(sp);
 /** The trapped proton and electron colors of the 3D layers, for the orbit tracker. */
 const P_COL = colorOf('trapped');
@@ -153,7 +157,6 @@ export function spectrumSpec(res, sp) {
       role: 'total',
     });
   const unit = perNucleon(sp) ? 'MeV/n' : 'MeV';
-  const per = perNucleon(sp) ? '(MeV/n)⁻¹' : 'MeV⁻¹';
   const pad = 10 ** 0.15;
   return {
     x: {
@@ -162,9 +165,9 @@ export function spectrumSpec(res, sp) {
     },
     y:
       ymax > 0
-        ? { label: `cm⁻² s⁻¹ ${per}`, domain: [floor, ymax * 10 ** 0.4] }
-        : { label: `cm⁻² s⁻¹ ${per}` },
-    units: { rate: { label: `omni flux (cm⁻² s⁻¹ ${per})` } },
+        ? { label: `per cm² per second per ${unit}`, domain: [floor, ymax * 10 ** 0.4] }
+        : { label: `per cm² per second per ${unit}` },
+    units: { rate: { label: `flux from all directions (per cm² per second per ${unit})` } },
     series,
     floor,
     empty: 'None at this location',
@@ -206,7 +209,7 @@ export class Probe {
       <div class="tabs" id="p-tabs" role="tablist" aria-label="Species">${SPECIES.map(([k, l, t]) => `<button type="button" role="tab" data-k="${k}" aria-selected="${k === this.sp}" data-tip="${t}" aria-label="${t}">${l}</button>`).join('')}</div>
       <div class="p-chart" id="p-chart"></div>
       <label class="p-wall" data-tip="<b>Geant4 aluminum-shell responses</b><br>Folds the spectra above through an isotropically irradiated Al sphere (Geant4 11.4, QBBC). Primaries slow down and stop, and neutrons, γ, e±, π and fragments from the wall appear. Dose is to water.">Inside a spacecraft wall<select id="p-shield"><option value="0">No wall</option>
-        ${SHELLS.map((t) => `<option value="${t}">${t} g/cm² Al (${((t / 2.699) * 10).toPrecision(2)} mm)</option>`).join('')}</select></label>
+        ${SHELLS.map((t) => `<option value="${t}">${t} g/cm² aluminum (${((t / 2.699) * 10).toPrecision(2)} mm)</option>`).join('')}</select></label>
       <div class="ptiles" id="p-tiles"></div>
       <div class="pflags" id="p-flags"></div>`;
     this.chart = createChart(body.querySelector('#p-chart'), {
@@ -337,10 +340,10 @@ export class Probe {
       slot.innerHTML = `<div class="trk" id="p-trk">
           <div class="trk-h"><span class="live" aria-hidden="true"></span><b>On this orbit, at the clock's time</b></div>
           <div class="trk-v">
-            <span data-tip="Trapped protons above 10 MeV (AP8) at the spacecraft at the clock's time"><i style="background:${P_COL}"></i>p &gt; 10 MeV <b id="t-p"></b></span>
-            <span data-tip="Trapped electrons above 0.5 MeV (AE8) at the spacecraft at the clock's time"><i style="background:${E_COL}"></i>e⁻ &gt; 0.5 MeV <b id="t-e"></b></span>
-            <span class="m">cm⁻² s⁻¹</span></div>
-          <div class="trk-s m"><span id="t-where"></span><br><span id="t-geo"></span></div>
+            <span data-tip="Trapped protons above 10 MeV (AP8) at the spacecraft at the clock's time"><i style="background:${P_COL}"></i>Protons above 10 ${term('mev', 'MeV')} <b id="t-p"></b></span>
+            <span data-tip="Trapped electrons above 0.5 MeV (AE8) at the spacecraft at the clock's time"><i style="background:${E_COL}"></i>Electrons above 0.5 MeV <b id="t-e"></b></span>
+            <span class="m">${term('flux', 'per cm² per second')}</span></div>
+          <div class="trk-s m"><span id="t-where"></span><br>Magnetic shell ${term('lshell', 'L')} <span id="t-l"></span> · B/B₀ <span id="t-b"></span><br>Magnetic latitude <span id="t-lat"></span><br>${term('cutoff', 'Cutoff')} <span id="t-rc"></span> ${term('gv', 'GV')}, protons above <span id="t-ep"></span></div>
           <div class="trk-c" id="t-chart"></div>
           <div class="trk-n" id="t-note"></div>
         </div>`;
@@ -451,10 +454,10 @@ export class Probe {
       place = { kind: 'point', entry: pointEntry(TRAPPED, s, st.solar, ORBITS.EP, ORBITS.EE) };
       const lat = Math.abs(s.glat).toFixed(0) + '°' + (s.glat >= 0 ? 'N' : 'S'),
         lon = Math.abs(s.glon).toFixed(0) + '°' + (s.glon >= 0 ? 'E' : 'W');
-      label = `point ${rg < 2.5 ? Math.round(s.alt).toLocaleString('en-US') + ' km up' : rg.toFixed(1) + ' R_E out'}, over ${lat} ${lon}`;
+      label = `point ${rg < 2.5 ? Math.round(s.alt).toLocaleString('en-US') + ' km up' : rg.toFixed(1) + ' Earth radii out'}, over ${lat} ${lon}`;
       const pe = this.whereEl.querySelector('#p-pin');
       if (pe)
-        pe.innerHTML = `${rg < 2.5 ? Math.round(s.alt).toLocaleString('en-US') + ' km altitude' : rg.toFixed(2) + ' R_E from Earth'} over ${lat} ${lon}<br><span class="m">L ${s.L < 50 ? s.L.toFixed(2) : '> 50'} · B/B₀ ${s.bb0 < 100 ? s.bb0.toFixed(1) : '> 100'} · cutoff ${s.Rc.toFixed(2)} GV · fixed to Earth's surface below</span>`;
+        pe.innerHTML = `${rg < 2.5 ? Math.round(s.alt).toLocaleString('en-US') + ' km altitude' : rg.toFixed(2) + ' Earth radii out'} over ${lat} ${lon}<br><span class="m">Magnetic shell ${term('lshell', 'L')} ${s.L < 50 ? s.L.toFixed(2) : '> 50'} · B/B₀ ${s.bb0 < 100 ? s.bb0.toFixed(1) : '> 100'} · ${say(`cutoff ${s.Rc.toFixed(2)} GV`)} · fixed to Earth's surface below</span>`;
     } else if (this.loc === 'pin') {
       const p = this.pin.p;
       place = { kind: 'ip', r_AU: Math.hypot(...p), hlon: lonDeg(p), ground: this.pin.ground };
@@ -463,7 +466,7 @@ export class Probe {
         : `point in free space, r = ${place.r_AU.toFixed(2)} AU`;
       const pe = this.whereEl.querySelector('#p-pin');
       if (pe)
-        pe.innerHTML = `${place.r_AU.toFixed(3)} AU from the Sun, ecliptic longitude ${place.hlon.toFixed(0)}°<br><span class="m">interplanetary: GCR, ACR, Jovian electrons, solar wind${st.event.on ? ', SEP' : ''}</span>`;
+        pe.innerHTML = `${place.r_AU.toFixed(3)} AU from the Sun, ecliptic longitude ${place.hlon.toFixed(0)}°<br><span class="m">cosmic rays, Jupiter electrons and solar wind${st.event.on ? ', with solar storm protons' : ''}</span>`;
     } else if (this.loc === 'sun') {
       place = { kind: 'ip', r_AU: this.r };
       label = `free space, r = ${this.r.toFixed(2)} AU`;
@@ -544,33 +547,39 @@ export class Probe {
         strip: out.strip || null,
       });
     this.el.querySelector('#p-what').textContent = this.shield
-      ? `Inside ${this.shield} g/cm² Al${tag}`
+      ? `Inside ${this.shield} g/cm² aluminum${tag}`
       : `${this.loc === 'earth' ? 'Orbit-averaged spectra' : 'Spectra'}${tag}`;
-    this.el.querySelector('#p-kp').textContent =
-      `φ ${phi.value} MV` +
-      (inside ? ` · Kp ${kpText(kp.value)}${kp.measured ? ', measured' : ', assumed'}` : '');
+    this.el.querySelector('#p-kp').innerHTML = say(
+      `Solar modulation φ ${phi.value} MV` +
+        (inside ? ` · Kp ${kpText(kp.value)}${kp.measured ? ', measured' : ', assumed'}` : ''),
+    );
     this.el.querySelector('#p-kp').title =
       `φ, the solar modulation of cosmic rays: ${phi.basis}` +
       (inside ? `. Kp sets the cosmic-ray cutoff: ${kp.basis}` : '');
     const I = (sp, a, b) => this.integ(sp, a, b);
     const tiles = [
       [
-        'p > 10 MeV',
+        'Protons above 10 MeV',
         I('H', 10, 1e5),
-        'cm⁻² s⁻¹',
+        FLUX,
         'Proton flux above 10 MeV summed over all directions. Space weather alerts use pfu, a flux per steradian.',
       ],
-      ['p > 100 MeV', I('H', 100, 1e5), 'cm⁻² s⁻¹', 'Protons that get through several g/cm² of shielding'],
       [
-        'e⁻ > 1 MeV',
+        'Protons above 100 MeV',
+        I('H', 100, 1e5),
+        FLUX,
+        'Protons that get through several g/cm² of shielding',
+      ],
+      [
+        'Electrons above 1 MeV',
         I('e-', 1, 1e5),
-        'cm⁻² s⁻¹',
+        FLUX,
         'Penetrating electrons: they drive internal charging in GEO and MEO',
       ],
       [
-        'n > 1 MeV',
+        'Neutrons above 1 MeV',
         I('n', 1, 1e5),
-        'cm⁻² s⁻¹',
+        FLUX,
         'Fast neutrons: albedo near planets, solar-flare neutrons, or made in the wall when shielded',
       ],
     ];
@@ -592,7 +601,7 @@ export class Probe {
     this.el.querySelector('#p-tiles').innerHTML = tiles
       .map(
         ([k, v, u, t]) =>
-          `<div class="pt" data-tip="${t}"><div class="k">${k}</div><div class="v">${fmt(v)}</div><div class="u">${u}</div></div>`,
+          `<div class="pt" data-tip="${t}"><div class="k">${say(k)}</div><div class="v">${fmt(v)}</div><div class="u">${u === FLUX ? term('flux', u) : say(u)}</div></div>`,
       )
       .join('');
     this.el.querySelector('#p-flags').innerHTML = out.res.flags
@@ -636,12 +645,16 @@ export class Probe {
       e = s.e * nz.e;
     const lat = Math.abs(s.glat).toFixed(0) + '°' + (s.glat >= 0 ? 'N' : 'S'),
       lon = Math.abs(s.glon).toFixed(0) + '°' + (s.glon >= 0 ? 'E' : 'W');
-    this.el.querySelector('#t-where').textContent =
-      `${Math.round(s.alt).toLocaleString('en-US')} km over ${lat} ${lon} · L ${s.L < 20 ? s.L.toFixed(2) : '> 20'} · B/B₀ ${s.bb0 < 100 ? s.bb0.toFixed(1) : '> 100'}`;
+    // these run several times a second: only the numbers change, so a term stays put under a finger
+    const num = (id, v) => (this.el.querySelector(id).textContent = v);
+    num('#t-where', `${Math.round(s.alt).toLocaleString('en-US')} km over ${lat} ${lon}`);
+    num('#t-l', s.L < 20 ? s.L.toFixed(2) : '> 20');
+    num('#t-b', s.bb0 < 100 ? s.bb0.toFixed(1) : '> 100');
     this.el.querySelector('#t-p').textContent = fmt(p);
     this.el.querySelector('#t-e').textContent = fmt(e);
-    this.el.querySelector('#t-geo').innerHTML =
-      `mag. lat ${s.mlat.toFixed(0)}° · cutoff ${s.Rc.toFixed(2)} GV (p &gt; ${s.Ep < 1000 ? s.Ep.toFixed(0) + ' MeV' : (s.Ep / 1000).toFixed(1) + ' GeV'})`;
+    num('#t-lat', `${s.mlat.toFixed(0)}°`);
+    num('#t-rc', s.Rc.toFixed(2));
+    num('#t-ep', s.Ep < 1000 ? `${s.Ep.toFixed(0)} MeV` : `${(s.Ep / 1000).toFixed(1)} GeV`);
     const P = period(o),
       lapWall = P / Math.max(1, st.rate);
     const sim =
@@ -650,11 +663,13 @@ export class Probe {
         : '';
     const why =
       o.key === 'geo'
-        ? 'GEO hangs over one longitude, so the trapped flux is steady in this static model.'
+        ? 'This orbit hangs over one longitude, so the trapped flux is steady in this static model.'
         : P < 3 * 3600
-          ? 'The spikes are passes through the South Atlantic Anomaly (protons) and the outer-belt horns at high latitude (electrons).'
+          ? 'The spikes are passes through the ' +
+            term('saa', 'South Atlantic Anomaly') +
+            ' (protons) and the outer-belt horns at high latitude (electrons).'
           : 'Each pass through the belts shows as a peak.';
-    const note = `${sim}${why} <span class="m">Instantaneous AP8/AE8 ${st.solar.toUpperCase()} in an eccentric dipole, scaled so the daily mean matches the IRBEM orbit average (p ×${nz.p.toPrecision(2)}, e ×${nz.e.toPrecision(2)}).</span>`;
+    const note = `${sim}${why} <span class="m">${say(`Instantaneous AP8/AE8 ${st.solar.toUpperCase()}`)} in an eccentric dipole, scaled so the daily mean matches the IRBEM orbit average (protons ×${nz.p.toPrecision(2)}, electrons ×${nz.e.toPrecision(2)}).</span>`;
     const nEl = this.el.querySelector('#t-note');
     if (nEl.innerHTML !== note) {
       nEl.innerHTML = note;
@@ -693,7 +708,7 @@ export class Probe {
       series: [
         {
           id: 'e',
-          label: 'e⁻ > 0.5 MeV',
+          label: 'Electrons above 0.5 MeV',
           x: pr.t,
           y: y(pr.e),
           color: E_COL,
@@ -702,7 +717,7 @@ export class Probe {
         },
         {
           id: 'p',
-          label: 'p > 10 MeV',
+          label: 'Protons above 10 MeV',
           x: pr.t,
           y: y(pr.p),
           color: P_COL,
@@ -721,7 +736,7 @@ export class Probe {
     const v = (id) => hit.values.find((q) => q.id === id)?.y;
     return (
       `<b>${utc}</b> <span class="m">${Math.abs(dt) < 60 ? 'at the clock' : hms(Math.abs(dt)) + (dt > 0 ? ' later (predicted)' : ' earlier')}</span><br>` +
-      `p &gt; 10 MeV ${fmt(v('p') || 0)}<br>e⁻ &gt; 0.5 MeV ${fmt(v('e') || 0)} <span class="m">cm⁻² s⁻¹</span>`
+      `Protons above 10 MeV ${fmt(v('p') || 0)}<br>Electrons above 0.5 MeV ${fmt(v('e') || 0)} <span class="m">per cm² per second</span>`
     );
   }
 

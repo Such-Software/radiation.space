@@ -124,9 +124,9 @@ export function installShare(app) {
       <label class="sp-check"><input type="checkbox" id="sp-place"${choice.place ? ' checked' : ''} /> Camera, place and layers</label>
       <input class="sp-url" id="sp-url" type="text" readonly aria-label="Link" spellcheck="false" />
       <div class="sp-acts">
-        <button type="button" class="btn acc" id="sp-copy">Copy link</button>
-        <button type="button" class="btn" id="sp-send" hidden>Share</button>
-        <button type="button" class="btn" id="sp-save">Save image</button>
+        <button type="button" class="rs-btn rs-btn--primary" id="sp-copy">Copy link</button>
+        <button type="button" class="rs-btn" id="sp-send" hidden>Share</button>
+        <button type="button" class="rs-btn" id="sp-save">Save image</button>
       </div>
       <p class="sp-msg" id="sp-msg" role="status"></p>`;
     $('sp-send').hidden = !(typeof navigator.share === 'function' && coarse.matches);
@@ -152,7 +152,13 @@ export function installShare(app) {
     render();
     image = snapshot();
     pop.classList.toggle('as-sheet', sheet);
-    openPop(pop, anchor, { side: 'bottom', align: 'end', sheet });
+    openPop(pop, anchor, {
+      side: 'bottom',
+      align: 'end',
+      sheet,
+      beside: $('drawer'),
+      yield: sheet ? [$('left'), $('places'), $('drawer')] : [],
+    });
     $('sp-copy').focus({ preventScroll: true });
   }
   pop.addEventListener('change', (e) => {

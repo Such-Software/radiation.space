@@ -16,6 +16,7 @@ import { isValid, kpForProbe, phiForProbe, KP_DEFAULT } from '../now/derived.js'
 import { rsApp } from '../now/rsapp.js';
 import { spectrumOf } from '../live/dosehistory.js';
 import { tapTips } from '../ui.js';
+import { say } from '../words.js';
 import * as SR from '../../../../model/index.js';
 
 const ISS = 'c_400_51.6';
@@ -88,8 +89,8 @@ export function installPanels(app) {
   probe.stripWall = (p) => (p.loc === 'earth' && MEASURED[p.orbit] ? SR.ISS_INTERIOR.id : null);
   probe.onPlace = ({ eyebrow, name, detail }) => {
     $('dr-eyebrow').textContent = eyebrow;
-    $('dr-name').textContent = name;
-    $('dr-detail').textContent = detail;
+    $('dr-name').innerHTML = say(name);
+    $('dr-detail').innerHTML = say(detail || '');
     $('dr-detail').hidden = !detail;
   };
   probe.onAct = (act) => {

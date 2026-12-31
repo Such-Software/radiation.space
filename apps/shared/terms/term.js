@@ -17,3 +17,24 @@ export function termNode(id, text, doc = document) {
   span.textContent = text;
   return span;
 }
+
+/**
+ * HTML for plain text with the words in `map` ({ 'MeV': 'mev' }) marked as terms, the first time
+ * each stands on its own. For readouts that are composed as one string.
+ */
+export function mark(text, map) {
+  const words = Object.keys(map).sort((a, b) => b.length - a.length);
+  const quoted = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  const seen = new Set();
+  let out = '';
+  let at = 0;
+  for (const m of String(text).matchAll(
+    new RegExp(`(?<![\\p{L}\\p{N}])(?:${quoted})(?![\\p{L}\\p{N}]|⁻|/n)`, 'gu'),
+  )) {
+    if (seen.has(m[0])) continue;
+    seen.add(m[0]);
+    out += esc(String(text).slice(at, m.index)) + term(map[m[0]], m[0]);
+    at = m.index + m[0].length;
+  }
+  return out + esc(String(text).slice(at));
+}

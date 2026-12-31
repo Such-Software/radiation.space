@@ -11,293 +11,26 @@
     <link rel="stylesheet" href="{{css}}" />
   </head>
   <body>
-    <canvas
-      id="c"
-      tabindex="0"
-      aria-label="3D view of the solar system with radiation populations. Click a planet to fly to it."
-    ></canvas>
-    <section id="storm-guide" aria-label="Guided solar storm" hidden>
-      <header>
-        <span id="storm-clock"></span>
-        <div>
-          <button type="button" id="storm-probe" aria-pressed="false">Probe</button>
-          <button type="button" id="storm-play">Pause</button>
-          <button type="button" id="storm-skip">Skip</button>
-        </div>
-      </header>
-      <div id="storm-tag" hidden><span id="storm-line"></span><span id="storm-name"></span></div>
-      <p id="storm-copy" aria-live="polite"></p>
-      <div id="storm-progress"></div>
-    </section>
-    <div id="sample-line" hidden></div>
-    <div id="sample-marker" hidden></div>
-    <section id="probe-mode" aria-label="Probe reading" hidden>
-      <div role="status">
-        <span id="sample-kind"></span>
-        <strong id="sample-name"></strong>
-        <span id="sample-detail"></span>
-        <strong id="sample-reading"></strong>
-        <span id="sample-wall"></span>
-        <div id="sample-flux" hidden>
-          <div id="sample-units"></div>
-          <div>Protons &gt;10 MeV <b id="sample-p10"></b></div>
-          <div>Protons &gt;100 MeV <b id="sample-p100"></b></div>
-          <div>Electrons &gt;1 MeV <b id="sample-e"></b></div>
-          <div>Neutrons &gt;1 MeV <b id="sample-n"></b></div>
-        </div>
-        <span id="sample-delta"></span>
-        <span id="sample-note"></span>
-      </div>
-      <div id="sample-reference" hidden>
-        <button id="sample-pin" type="button" class="btn">Save comparison</button>
-        <div id="sample-base" aria-live="polite"></div>
-      </div>
-      <div class="sample-actions">
-        <button type="button" class="btn" id="sample-open" hidden>Dose &amp; spectra</button>
-        <button type="button" class="btn" id="sample-iss" hidden>Follow ISS</button>
-        <button type="button" class="btn" id="probe-cancel">Done</button>
-      </div>
-    </section>
-    <div id="labels"></div>
-    <div id="scmark"><span></span></div>
-    <div id="pinmk" aria-hidden="true">
-      <svg width="20" height="26" viewBox="0 0 20 26">
-        <path
-          d="M10 25 C10 25 2 15 2 9.5 A8 8 0 0 1 18 9.5 C18 15 10 25 10 25 Z"
-          fill="#ffcf7a"
-          stroke="#1a1408"
-          stroke-width="1.2"
-        />
-        <circle cx="10" cy="9.5" r="3.2" fill="#1a1408" />
-      </svg>
-    </div>
-
-    <div class="desktop-controls">
-      <div id="hud">
-        <button
-          type="button"
-          class="tb"
-          id="tb-places"
-          aria-pressed="false"
-          aria-controls="places"
-          aria-label="Places"
-          data-tip="Fly to planets, probes and orbits"
-        >
-          <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
-            <circle cx="16" cy="16" r="9" />
-            <ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-35 16 16)" />
-          </svg>
-          <span>Places</span>
-        </button>
-        <nav id="nav" aria-label="Fly to"></nav>
-        <div class="panel" id="probemenu" role="menu" aria-label="Deep-space probes"></div>
-      </div>
-
-      <!-- the top right: the panels, share and everything else (src/now/toolbar.js) -->
-      <div id="toolbar" role="toolbar" aria-label="Panels">
-        <button
-          class="tb"
-          id="tb-probe"
-          aria-label="Probe"
-          type="button"
-          aria-pressed="false"
-          data-tip="Sample a point, orbit or planet (P)"
-        >
-          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
-            <path d="M3 10a7 7 0 1 1 14 0a7 7 0 1 1-14 0M10 0v5M10 15v5M0 10h5M15 10h5" />
-            <circle cx="10" cy="10" r="1.8" />
-          </svg>
-          <span>Probe</span>
-        </button>
-        <button
-          type="button"
-          class="tb"
-          id="tb-layers"
-          aria-label="Layers"
-          aria-pressed="false"
-          aria-controls="left"
-          data-tip="Views, populations and display"
-        >
-          <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
-            <path d="M9 2.2 16 6 9 9.8 2 6z" />
-            <path d="m2 9.4 7 3.8 7-3.8" />
-            <path d="m2 12.6 7 3.8 7-3.8" />
-          </svg>
-          <span>Layers</span>
-        </button>
-        <button
-          type="button"
-          class="tb"
-          id="tb-dose"
-          aria-label="Dose and spectra"
-          aria-pressed="false"
-          aria-controls="drawer"
-          data-tip="Dose to a person and a chip, and the spectra, where you are <kbd>D</kbd>"
-        >
-          <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
-            <path d="M2.5 15.5h13" />
-            <path d="M3 13.5c1.6-6.5 3.2-9 5-9s2.4 4.2 3.6 6.4 2.2 3.1 3.9 3.1" />
-          </svg>
-          <span>Dose &amp; spectra</span>
-        </button>
-        <button type="button" class="tb tb-i" id="tb-share" aria-label="Share" data-tip="Share" hidden>
-          <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
-            <path d="M9 2.5v9" />
-            <path d="M5.8 5.6 9 2.5l3.2 3.1" />
-            <path d="M4.5 8.5v7h9v-7" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          class="tb tb-i"
-          id="tb-more"
-          aria-label="Labs and more"
-          aria-haspopup="menu"
-          aria-expanded="false"
-          aria-controls="moremenu"
-          data-tip="Cosmic ray replays, collision lab, spectra and guides"
-        >
-          <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
-            <circle cx="4" cy="9" r="1.5" />
-            <circle cx="9" cy="9" r="1.5" />
-            <circle cx="14" cy="9" r="1.5" /></svg
-          ><span>Labs &amp; more</span>
-        </button>
-      </div>
-    </div>
-    <!-- the bottom of the view: the timeline, and above it a running simulated event's chip -->
-    <div id="dock">
-      <div id="legrow">
-        <div id="leg-preview" role="tooltip" hidden></div>
-        <div id="legend" aria-label="Populations shown"></div>
-        <button
-          type="button"
-          id="legbtn"
-          aria-haspopup="dialog"
-          aria-expanded="false"
-          aria-controls="legpop"
-          data-tip="Each population's bands and fluxes"
-        >
-          Legend <span aria-hidden="true">▾</span>
-        </button>
-        <div id="scale"></div>
-      </div>
-      <div id="evchip" hidden>
-        <button type="button" id="ev-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="evpop">
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-            <path d="M9.2 1.5 3.5 9h4l-1 5.5L12.5 7h-4z" fill="currentColor" /></svg
-          ><span id="ev-txt">Simulated</span></button
-        ><button
-          type="button"
-          id="ev-x"
-          aria-label="Stop the simulated event"
-          data-tip="Stop the simulated event"
-        >
-          ×
-        </button>
-      </div>
-      <div id="timeline" role="group" aria-label="Clock" data-mode="live">
-        <button type="button" class="tl-go" id="tl-go" hidden data-tip="Back to the present <kbd>L</kbd>">
-          Go live
-        </button>
-        <span class="tl-mode" id="tl-mode" role="status"><i aria-hidden="true"></i>Live</span>
-        <button
-          type="button"
-          class="tl-date"
-          id="tl-date"
-          aria-haspopup="dialog"
-          aria-expanded="false"
-          aria-controls="timepanel"
-        >
-          –
-        </button>
-        <button type="button" class="tl-btn" id="tl-play" aria-label="Pause"></button>
-        <button
-          type="button"
-          class="tl-speed"
-          id="tl-speed"
-          aria-haspopup="menu"
-          aria-expanded="false"
-          aria-controls="speedmenu"
-          data-tip="Clock speed <kbd>,</kbd> <kbd>.</kbd>"
-        >
-          1×
-        </button>
-        <button
-          type="button"
-          class="tl-btn tl-up"
-          id="tl-up"
-          aria-label="Time panel: simulated storms and any date"
-          aria-haspopup="dialog"
-          aria-expanded="false"
-          aria-controls="timepanel"
-          data-tip="Simulated storms and any date"
-        >
-          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-            <path
-              d="M3.5 10 8 5.5l4.5 4.5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-        </button>
-      </div>
-    </div>
-
-    <!-- popovers: one open at a time (src/now/pop.js) -->
-    <div id="popover-root">
-      <div class="pop" id="speedmenu" role="menu" aria-label="Clock speed" hidden></div>
-      <div class="pop" id="evpop" role="dialog" aria-label="Simulated solar event" hidden></div>
-      <div class="pop pop-wide" id="timepanel" role="dialog" hidden></div>
-      <div class="pop" id="legpop" role="dialog" aria-label="Legend" hidden></div>
-      <div class="pop" id="sharepop" role="dialog" aria-labelledby="sp-title" hidden></div>
-      <div class="pop" id="moremenu" role="menu" aria-label="Labs and more" hidden>
-        <!--online-->{{siteMenu}}<!--/online-->
-        <!--online--><a role="menuitem" class="mm-search" href="{{root}}wiki/#find"
-          >Find a lesson or lab <span class="mm-go">↗</span></a
-        ><!--/online-->
-        <button type="button" role="menuitem" data-act="tour">Take the tour<kbd>T</kbd></button>
-        <button type="button" role="menuitem" data-act="storm">Solar storm replay</button>
-        <button type="button" role="menuitem" data-act="probe">Probe a point<kbd>P</kbd></button>
-        <!--online-->
-        <a role="menuitem" data-art="Matter" href="{{root}}particles/">Particle primer</a>
-        <a role="menuitem" data-art="ISS wall" href="{{root}}collisions/">Cosmic ray replays</a>
-        <a role="menuitem" data-art="Collision lab" href="{{root}}lab/">Collision lab</a>
-        <a role="menuitem" data-art="Silicon lab" href="{{root}}silicon/">Silicon lab</a>
-        <a role="menuitem" data-art="Spectrum explorer" href="{{root}}explorer/">Spectrum explorer</a>
-        <a role="menuitem" data-art="Fly to Mars" href="{{root}}mission/">Fly to Mars</a>
-        <a role="menuitem" href="{{root}}wiki/"
-          >How it works<span class="mm-go" aria-hidden="true">↗</span></a
-        >
-        <a role="menuitem" href="{{root}}wiki/references.html"
-          >Sources<span class="mm-go" aria-hidden="true">↗</span></a
-        >
-        <!--/online-->
-        <button type="button" role="menuitem" data-act="help">Keyboard and mouse<kbd>?</kbd></button>
-        <button type="button" role="menuitem" class="mm-phone" data-act="shareOptions">Share options</button>
-        <p class="mm-foot">
-          radiation.space {{version}} <span class="rev">({{revision}})</span>. Estimates for learning and
-          early trade studies, good to a factor of a few. Not for mission design or medical decisions. By
-          <a href="https://such.software/radiationspace">Such Software</a>.
-          <!--online--><a href="{{root}}wiki/contact.html">Get updates by email</a>.<!--/online-->
-        </p>
-      </div>
-    </div>
-    <div id="coach" hidden></div>
-
+    <a class="skip" href="#c">Skip to the 3D view</a>
     <div id="leftcol">
       <section id="nowcard" class="now" aria-labelledby="now-title" data-state="loading">
+        <div class="nc-id">
+          <span class="nc-id-name"
+            ><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+              <circle cx="16" cy="16" r="9" />
+              <ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-35 16 16)" /></svg
+            ><span>radiation.space</span></span
+          >
+          <!--online-->
+          <a href="{{root}}particles/" aria-label="Learn: 21 short lessons">Learn</a>
+          <a href="{{root}}mission/" aria-label="Play: Fly to Mars">Play</a>
+          <!--/online-->
+        </div>
         <button class="nc-bar" id="now-bar" aria-expanded="false" aria-controls="now-sheet">
-          <span class="nc-bar-top"
-            ><span class="nc-bar-title" id="now-bar-title">Space weather now</span
-            ><span class="nc-bar-age" id="now-bar-age"></span></span
-          ><span class="nc-bar-main"
-            ><span class="nc-bar-head" id="now-bar-head">–</span
-            ><span class="nc-bar-chips" id="now-bar-chips"></span
-            ><span class="nc-bar-kp" id="now-bar-kp"></span></span
+          <span class="nc-bar-text"
+            ><span class="nc-bar-title" id="now-bar-title">Space weather:</span>
+            <span class="nc-bar-head" id="now-bar-head">–</span></span
+          ><span class="nc-bar-chips" id="now-bar-chips"></span
           ><span class="nc-bar-go" aria-hidden="true">›</span>
         </button>
         <button type="button" class="nc-share" id="now-share" aria-label="Share" hidden>
@@ -317,9 +50,7 @@
               </svg>
               radiation.space
             </h1>
-            <p class="nc-tag">
-              The radiation between the Sun and Earth, measured now and modeled at any point.
-            </p>
+            <p class="nc-tag">Space radiation around Earth, measured live.</p>
             <div class="nc-top">
               <h2 id="now-title">Space weather now</h2>
               <span class="nc-age" id="now-age"></span>
@@ -331,41 +62,42 @@
               <button type="button" class="btn sm nc-golive" id="now-golive">Go live</button>
             </div>
             <ul class="nc-chips" id="now-chips" aria-label="NOAA scales">
-              <li class="sc lx"><b>R–</b></li>
-              <li class="sc lx"><b>S–</b></li>
-              <li class="sc lx"><b>G–</b></li>
+              <li>Radio blackouts <span class="sc lx">–</span></li>
+              <li>Radiation storms <span class="sc lx">–</span></li>
+              <li>Geomagnetic storms <span class="sc lx">–</span></li>
             </ul>
             <dl class="nc-rows" id="now-rows">
               <div class="nc-row">
-                <dt>Protons ≥10 MeV</dt>
+                <dt>Solar protons</dt>
                 <dd>–</dd>
               </div>
               <div class="nc-row">
-                <dt>X-rays</dt>
+                <dt>Solar X-rays</dt>
                 <dd>–</dd>
               </div>
               <div class="nc-row">
-                <dt>Kp</dt>
+                <dt>Geomagnetic activity</dt>
                 <dd>–</dd>
               </div>
               <div class="nc-row">
-                <dt>Solar wind</dt>
+                <dt>Solar wind speed</dt>
                 <dd>–</dd>
               </div>
               <div class="nc-row">
-                <dt>Bz</dt>
+                <dt>Solar wind field</dt>
                 <dd>–</dd>
               </div>
             </dl>
             <div class="nc-dose" id="now-dose">
               <div class="nc-dose-hd">
-                <span>Dose, model</span><button class="nc-why" id="now-why" type="button">Why ›</button>
+                <span>Radiation dose today, model</span
+                ><button class="nc-why" id="now-why" type="button">Why ›</button>
               </div>
               <div class="nc-dose-body" id="now-dose-body"></div>
             </div>
             <p class="nc-replay" id="now-replay" hidden></p>
             <div class="nc-foot">
-              <span class="nc-src" id="now-src">Last 24 h · NOAA SWPC</span>
+              <span class="nc-src" id="now-src">Last 24 hours · NOAA</span>
               <button
                 class="nc-open"
                 id="now-open"
@@ -546,6 +278,288 @@
       </section>
     </div>
 
+    <div class="desktop-controls">
+      <div id="hud">
+        <button
+          type="button"
+          class="tb"
+          id="tb-places"
+          aria-pressed="false"
+          aria-controls="places"
+          aria-label="Places"
+          data-tip="Fly to planets, probes and orbits"
+        >
+          <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true">
+            <circle cx="16" cy="16" r="9" />
+            <ellipse cx="16" cy="16" rx="16" ry="5" transform="rotate(-35 16 16)" />
+          </svg>
+          <span>Places</span>
+        </button>
+        <nav id="nav" aria-label="Fly to"></nav>
+        <div class="panel" id="probemenu" role="menu" aria-label="Deep-space probes"></div>
+      </div>
+
+      <!-- the top right: the panels and Share (src/now/toolbar.js); then the site: Learn, Play, More -->
+      <div id="toolbar" role="toolbar" aria-label="Panels">
+        <button
+          class="tb"
+          id="tb-probe"
+          aria-label="Probe"
+          type="button"
+          aria-pressed="false"
+          data-tip="Sample a point, orbit or planet (P)"
+        >
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+            <path d="M3 10a7 7 0 1 1 14 0a7 7 0 1 1-14 0M10 0v5M10 15v5M0 10h5M15 10h5" />
+            <circle cx="10" cy="10" r="1.8" />
+          </svg>
+          <span>Probe</span>
+        </button>
+        <button
+          type="button"
+          class="tb"
+          id="tb-layers"
+          aria-label="Layers"
+          aria-pressed="false"
+          aria-controls="left"
+          data-tip="Views, populations and display"
+        >
+          <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
+            <path d="M9 2.2 16 6 9 9.8 2 6z" />
+            <path d="m2 9.4 7 3.8 7-3.8" />
+            <path d="m2 12.6 7 3.8 7-3.8" />
+          </svg>
+          <span>Layers</span>
+        </button>
+        <button
+          type="button"
+          class="tb"
+          id="tb-dose"
+          aria-label="Dose and spectra"
+          aria-pressed="false"
+          aria-controls="drawer"
+          data-tip="Dose to a person and a chip, and the spectra, where you are <kbd>D</kbd>"
+        >
+          <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
+            <path d="M2.5 15.5h13" />
+            <path d="M3 13.5c1.6-6.5 3.2-9 5-9s2.4 4.2 3.6 6.4 2.2 3.1 3.9 3.1" />
+          </svg>
+          <span>Dose &amp; spectra</span>
+        </button>
+        <button type="button" class="tb tb-i" id="tb-share" aria-label="Share" data-tip="Share" hidden>
+          <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
+            <path d="M9 2.5v9" />
+            <path d="M5.8 5.6 9 2.5l3.2 3.1" />
+            <path d="M4.5 8.5v7h9v-7" />
+          </svg>
+        </button>
+      </div>
+      <nav id="sitebar" aria-label="Site">
+        <!--online-->
+        <a class="tb" href="{{root}}particles/" aria-label="Learn: 21 short lessons">Learn</a>
+        <a class="tb" href="{{root}}mission/" aria-label="Play: Fly to Mars">Play</a>
+        <!--/online-->
+        <button
+          type="button"
+          class="tb tb-i"
+          id="tb-more"
+          aria-label="More: labs, tour and help"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="moremenu"
+          data-tip="Labs, tour and help"
+        >
+          <svg viewBox="0 0 18 18" width="20" height="20" aria-hidden="true">
+            <circle cx="3.5" cy="9" r="1.6" />
+            <circle cx="9" cy="9" r="1.6" />
+            <circle cx="14.5" cy="9" r="1.6" />
+          </svg>
+        </button>
+      </nav>
+    </div>
+    <canvas
+      id="c"
+      tabindex="0"
+      aria-label="3D view of the solar system with radiation populations. Click a planet to fly to it."
+    ></canvas>
+    <section id="storm-guide" aria-label="Guided solar storm" hidden>
+      <header>
+        <span id="storm-clock"></span>
+        <div>
+          <button type="button" id="storm-probe" aria-pressed="false">Probe</button>
+          <button type="button" id="storm-play">Pause</button>
+          <button type="button" id="storm-skip">Skip</button>
+        </div>
+      </header>
+      <div id="storm-tag" hidden><span id="storm-line"></span><span id="storm-name"></span></div>
+      <p id="storm-copy" aria-live="polite"></p>
+      <div id="storm-progress"></div>
+    </section>
+    <div id="sample-line" hidden></div>
+    <div id="sample-marker" hidden></div>
+    <section id="probe-mode" aria-label="Probe reading" hidden>
+      <div role="status">
+        <span id="sample-kind"></span>
+        <strong id="sample-name"></strong>
+        <span id="sample-detail"></span>
+        <strong id="sample-reading"></strong>
+        <span id="sample-wall"></span>
+        <div id="sample-flux" hidden>
+          <div id="sample-units"></div>
+          <div>Protons above 10 <span class="rs-term" data-term="mev">MeV</span> <b id="sample-p10"></b></div>
+          <div>Protons above 100 MeV <b id="sample-p100"></b></div>
+          <div>Electrons above 1 MeV <b id="sample-e"></b></div>
+          <div>Neutrons above 1 MeV <b id="sample-n"></b></div>
+        </div>
+        <span id="sample-delta"></span>
+        <span id="sample-note"></span>
+      </div>
+      <div id="sample-reference" hidden>
+        <button id="sample-pin" type="button" class="btn">Save comparison</button>
+        <div id="sample-base" aria-live="polite"></div>
+      </div>
+      <div class="sample-actions">
+        <button type="button" class="btn" id="sample-open" hidden>Dose &amp; spectra</button>
+        <button type="button" class="btn" id="sample-iss" hidden>Follow ISS</button>
+        <button type="button" class="btn" id="probe-cancel">Done</button>
+      </div>
+    </section>
+    <div id="labels"></div>
+    <div id="scmark"><span></span></div>
+    <div id="pinmk" aria-hidden="true">
+      <svg width="20" height="26" viewBox="0 0 20 26">
+        <path
+          d="M10 25 C10 25 2 15 2 9.5 A8 8 0 0 1 18 9.5 C18 15 10 25 10 25 Z"
+          fill="#ffcf7a"
+          stroke="#1a1408"
+          stroke-width="1.2"
+        />
+        <circle cx="10" cy="9.5" r="3.2" fill="#1a1408" />
+      </svg>
+    </div>
+
+    <!-- the bottom of the view: the timeline, and above it a running simulated event's chip -->
+    <div id="dock">
+      <div id="legrow">
+        <div id="leg-preview" role="tooltip" hidden></div>
+        <div id="legend" aria-label="Populations shown"></div>
+        <button
+          type="button"
+          id="legbtn"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="legpop"
+          data-tip="Each population's bands and fluxes"
+        >
+          Legend <span aria-hidden="true">▾</span>
+        </button>
+        <div id="scale"></div>
+      </div>
+      <div id="evchip" hidden>
+        <button type="button" id="ev-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="evpop">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path d="M9.2 1.5 3.5 9h4l-1 5.5L12.5 7h-4z" fill="currentColor" /></svg
+          ><span id="ev-txt">Simulated</span></button
+        ><button
+          type="button"
+          id="ev-x"
+          aria-label="Stop the simulated event"
+          data-tip="Stop the simulated event"
+        >
+          ×
+        </button>
+      </div>
+      <div id="timeline" role="group" aria-label="Clock" data-mode="live">
+        <button type="button" class="tl-go" id="tl-go" hidden data-tip="Back to the present <kbd>L</kbd>">
+          Go live
+        </button>
+        <span class="tl-mode" id="tl-mode" role="status"><i aria-hidden="true"></i>Live</span>
+        <button
+          type="button"
+          class="tl-date"
+          id="tl-date"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="timepanel"
+        >
+          –
+        </button>
+        <button type="button" class="tl-btn" id="tl-play" aria-label="Pause"></button>
+        <button
+          type="button"
+          class="tl-speed"
+          id="tl-speed"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="speedmenu"
+          data-tip="Clock speed <kbd>,</kbd> <kbd>.</kbd>"
+        >
+          1×
+        </button>
+        <button
+          type="button"
+          class="tl-btn tl-up"
+          id="tl-up"
+          aria-label="Time panel: simulated storms and any date"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="timepanel"
+          data-tip="Simulated storms and any date"
+        >
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path
+              d="M3.5 10 8 5.5l4.5 4.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- popovers: one open at a time (src/now/pop.js) -->
+    <div id="popover-root">
+      <div class="pop" id="speedmenu" role="menu" aria-label="Clock speed" hidden></div>
+      <div class="pop" id="evpop" role="dialog" aria-label="Simulated solar event" hidden></div>
+      <div class="pop pop-wide" id="timepanel" role="dialog" hidden></div>
+      <div class="pop" id="legpop" role="dialog" aria-label="Legend" hidden></div>
+      <div class="pop" id="sharepop" role="dialog" aria-labelledby="sp-title" hidden></div>
+      <div class="pop" id="moremenu" role="menu" aria-label="More" hidden>
+        <!--online-->
+        <p class="mm-h">Learn</p>
+        <a role="menuitem" data-art="Matter" href="{{root}}particles/">Particle primer</a>
+        <a role="menuitem" data-art="Light" href="{{root}}wiki/">Wiki</a>
+        <p class="mm-h">Play</p>
+        <a role="menuitem" data-art="Fly to Mars" href="{{root}}mission/">Fly to Mars</a>
+        <p class="mm-h">Labs</p>
+        <a role="menuitem" data-art="Spectrum explorer" href="{{root}}explorer/">Spectrum explorer</a>
+        <a role="menuitem" data-art="ISS wall" href="{{root}}collisions/">Cosmic ray collisions</a>
+        <a role="menuitem" data-art="Collision lab" href="{{root}}lab/">Collision lab</a>
+        <a role="menuitem" data-art="Silicon lab" href="{{root}}silicon/">Silicon lab</a>
+        <!--/online-->
+        <p class="mm-h">This view</p>
+        <button type="button" role="menuitem" data-act="tour">Take the tour</button>
+        <button type="button" role="menuitem" data-act="storm">Solar storm replay</button>
+        <button type="button" role="menuitem" data-act="help">Keyboard and mouse</button>
+        <button type="button" role="menuitem" class="mm-phone" data-act="shareOptions">Share options</button>
+        <button type="button" role="menuitem" id="mm-full" data-act="fullscreen" hidden>Full screen</button>
+        <!--online-->
+        <a role="menuitem" href="{{root}}wiki/#find">Find a topic</a>
+        <a role="menuitem" href="{{root}}wiki/references.html">Sources</a>
+        <!--/online-->
+        <p class="mm-foot">
+          radiation.space {{version}} <span class="rev">({{revision}})</span>. Estimates for learning and
+          early trade studies, good to a factor of a few. Not for mission design or medical decisions. By
+          <a href="https://such.software/radiationspace">Such Software</a>.
+          <!--online--><a href="{{root}}wiki/contact.html">Get updates by email</a>.<!--/online-->
+        </p>
+      </div>
+    </div>
+    <div id="coach" hidden></div>
+
     <!-- the right side: the numbers about a place (src/hud/panels.js) -->
     <aside class="panel drawer" id="drawer" aria-labelledby="dr-name" hidden>
       <div class="dr-top">
@@ -611,7 +625,7 @@
       <button
         type="button"
         id="tab-more"
-        aria-label="Labs and more"
+        aria-label="More: labs, tour and help"
         data-tab="more"
         aria-pressed="false"
         aria-haspopup="menu"
@@ -622,7 +636,7 @@
           <circle cx="9" cy="9" r="1.5" />
           <circle cx="14" cy="9" r="1.5" />
         </svg>
-        <span>Labs</span>
+        <span>More</span>
       </button>
     </nav>
 

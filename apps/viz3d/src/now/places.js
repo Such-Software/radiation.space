@@ -14,6 +14,7 @@ import { ORBIT_DEFS, ORBIT_CLASSES } from '../orbits.js';
 import { bodyIcon } from '../icons.js';
 import { probePos } from '../scene/probes3d.js';
 import { esc } from '../ui.js';
+import { say } from '../words.js';
 
 /** The part of an orbit's label after its name: '400 km, 51.6°'. */
 export const orbitDetail = (o) => (o.label.includes(' · ') ? o.label.split(' · ').pop() : o.label);
@@ -49,13 +50,17 @@ export function installPlaces(app) {
     const probes = PROBES.map((p) => {
       const q = probePos(p.key, st.ms);
       const lh = lightHours(q, e);
-      return `<button type="button" class="pl-row" data-k="${p.key}"${q ? '' : ' disabled'} aria-current="${st.focus === p.key}"><span class="dot" style="background:${p.color}"></span><span class="pl-rn">${esc(p.name)}</span><span class="pl-rm">${q ? `${Math.hypot(...q).toFixed(1)} AU · ${lh.toFixed(1)} light-h` : 'not launched'}</span></button>`;
+      return `<button type="button" class="pl-row" data-k="${p.key}"${q ? '' : ' disabled'} aria-current="${st.focus === p.key}"><span class="dot" style="background:${p.color}"></span><span class="pl-rn">${esc(p.name)}</span><span class="pl-rm">${q ? say(`${Math.hypot(...q).toFixed(1)} AU · ${lh.toFixed(1)} light-hours`) : 'not launched'}</span></button>`;
     }).join('');
-    const orbits = ORBIT_DEFS.map((o) => {
+    const orbits = ORBIT_DEFS.map((o, i) => {
       const cls = ORBIT_CLASSES[o.cls];
+      const head =
+        ORBIT_DEFS[i - 1]?.cls === o.cls
+          ? ''
+          : `<h4 class="pl-cls"><i style="background:${cls.css}"></i>${esc(cls.name)}</h4>`;
       const on = st.orbit === o.key;
       const following = st.follow === o.key;
-      return `<div class="pl-orbit${on ? ' on' : ''}"><button type="button" class="pl-row" data-o="${o.key}" aria-current="${on}"><span class="pl-cls" style="--c:${cls.css}">${o.cls}</span><span class="pl-rn">${esc(o.name)}</span><span class="pl-rm">${esc(orbitDetail(o))}</span></button><button type="button" class="btn sm pl-follow" data-f="${o.key}" aria-pressed="${following}">${following ? 'Following' : 'Follow'}</button></div>`;
+      return `${head}<div class="pl-orbit${on ? ' on' : ''}"><button type="button" class="pl-row" data-o="${o.key}" aria-current="${on}"><span class="pl-rn">${say(o.name)}</span><span class="pl-rm">${esc(orbitDetail(o))}</span></button><button type="button" class="rs-btn pl-follow" data-f="${o.key}" aria-pressed="${following}">${following ? 'Following' : 'Follow'}</button></div>`;
     }).join('');
     list.innerHTML =
       `<div class="pl-grid" role="group" aria-label="Fly to">${grid}</div>` +

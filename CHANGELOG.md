@@ -8,6 +8,10 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- Tap, point at or tab to any unit or abbreviation with a dotted underline on the home page to read what it means in one sentence. A [glossary](https://radiation.space/wiki/glossary.html) in the wiki lists them all.
+
+- Open Learn (the primer) and Play (Fly to Mars) straight from the home page, on every screen size. The menu groups the site under Learn, Play and Labs. On Android the menu offers a full-screen view.
+
 - Read, copy and change the source at [Such-Software/radiation.space](https://github.com/Such-Software/radiation.space) on GitHub.
 
 - See the dose on the surface of the Moon and under 0.5, 1 or 2 m of soil. The Moon view now models the ground, which hides half the sky and sends neutrons back up. A new wiki page compares the result with the Chang'e 4 lander.
@@ -386,6 +390,10 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 - Link previews: a page can name its own card; the game's is `og-mission.jpg`.
 
 ### Changed
+
+- The home page speaks plain English. The weather card names each measurement ("Geomagnetic activity", "Radio blackouts"), the legend groups cosmic rays and radiation belts, and orbits and storms go by name and date instead of codes. Buttons share one calm style.
+
+- Share opens beside the Dose panel instead of over it. On a phone the panel steps aside and comes back.
 
 - The 3D view opens closer to Earth and brighter. It shows every energy band of cosmic rays and trapped electrons, and particles grow with the window, so a large screen looks as full as a small one. A shared link that leaves out the camera or the populations opens this new view. Doses and spectra are unchanged.
 

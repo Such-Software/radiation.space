@@ -68,3 +68,9 @@ export function eventDate(label) {
   const m = /(\d{1,2} )?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}/.exec(label || '');
   return m ? m[0] : label;
 }
+
+/** An event's name with its date first: "29 Sep 1989 storm (GLE 42)", "Aug 1972 storm". */
+export function eventName(label) {
+  const gle = /GLE ?(\d+)/.exec(label || '');
+  return `${eventDate(label)} storm${gle ? ` (GLE ${gle[1]})` : ''}`;
+}

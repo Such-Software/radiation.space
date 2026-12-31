@@ -62,7 +62,7 @@ export const ORBIT_DEFS = [
   },
   {
     key: 'geo',
-    name: 'GEO',
+    name: 'Geostationary',
     cls: 'GEO',
     label: 'Geostationary · 35 786 km, over 75° W',
     a: 42164.2,
@@ -88,7 +88,7 @@ export const ORBIT_DEFS = [
   },
   {
     key: 'gto',
-    name: 'GTO',
+    name: 'Transfer orbit',
     cls: 'HEO',
     label: 'Geostationary transfer · 300 × 35 786 km, 27°',
     a: R_E_KM + 18043,
@@ -105,8 +105,8 @@ export const ORBIT_DEFS = [
 export const ORBIT_CLASSES = {
   LEO: { name: 'Low Earth orbit', color: 0x5cc8ff, css: '#5cc8ff' },
   MEO: { name: 'Medium Earth orbit', color: 0xb49cff, css: '#b49cff' },
-  GEO: { name: 'Geostationary', color: 0xffc35c, css: '#ffc35c' },
-  HEO: { name: 'Highly elliptical', color: 0xff7f9e, css: '#ff7f9e' },
+  GEO: { name: 'Geostationary orbit', color: 0xffc35c, css: '#ffc35c' },
+  HEO: { name: 'Highly elliptical orbit', color: 0xff7f9e, css: '#ff7f9e' },
 };
 export const ORBIT_BY_KEY = Object.fromEntries(ORBIT_DEFS.map((o) => [o.key, o]));
 

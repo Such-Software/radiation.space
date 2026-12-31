@@ -29,7 +29,7 @@
     zoom: var(--z);
   }
   #drawer {
-    max-height: calc(100vh / var(--z) - 86px);
+    max-height: calc(100dvh / var(--z) - 86px);
   }
   .pop {
     max-height: calc(100dvh / var(--z) - 16px);

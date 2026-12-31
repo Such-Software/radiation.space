@@ -6,8 +6,8 @@
  *
  * openPop(el, anchor, { side, align, sheet, near, onClose }) shows `el` (position: fixed) above or
  * below `anchor` (or the element `near` names), aligned to its start, center or end and kept
- * inside the window, or, with `sheet`, where its styles put it (a phone's sheet); the anchor gets
- * aria-expanded. closePop() closes the open one and says whether there was one. The body's
+ * inside the window (and left of the open drawer `beside` names), or, with `sheet`, where its styles put it (a phone's sheet); the anchor gets
+ * aria-expanded. The panels in `yield` step out of sight until it closes. closePop() closes the open one and says whether there was one. The body's
  * data-pop names the open one, which the history (state/history.js) observes: on a touch screen
  * a popover is a Back step.
  */
@@ -17,8 +17,10 @@ const MARGIN = 8;
 const GAP = 8;
 
 /** Where a popover of size w x h goes beside rect r in a W x H window. Pure. */
-export function placePop(r, { w, h }, { W, H }, { side = 'top', align = 'center' } = {}) {
+export function placePop(r, { w, h }, { W, H }, { side = 'top', align = 'center', beside = null } = {}) {
   let x = align === 'start' ? r.left : align === 'end' ? r.right - w : r.left + r.width / 2 - w / 2;
+  // clear of an open drawer on the right, when the window has room to its left
+  if (beside && beside.left - GAP - w >= MARGIN) x = Math.min(x, beside.left - GAP - w);
   x = Math.max(MARGIN, Math.min(x, W - w - MARGIN));
   const above = r.top - GAP - h;
   const below = r.bottom + GAP;
@@ -36,7 +38,13 @@ function place(el, anchor, opts) {
   // A zoomed popover (css/zoom.css, large screens): its left and top are in its own zoomed pixels.
   const b = el.getBoundingClientRect();
   const z = el.offsetWidth ? b.width / el.offsetWidth : 1;
-  const { x, y } = placePop(r, { w: b.width, h: b.height }, { W: innerWidth, H: innerHeight }, opts);
+  const beside = opts.beside?.offsetWidth ? opts.beside.getBoundingClientRect() : null;
+  const { x, y } = placePop(
+    r,
+    { w: b.width, h: b.height },
+    { W: innerWidth, H: innerHeight },
+    { ...opts, beside },
+  );
   el.style.left = x / z + 'px';
   el.style.top = y / z + 'px';
 }
@@ -60,6 +68,8 @@ export function openPop(el, anchor, opts = {}) {
     el.style.left = '';
     el.style.top = '';
   }
+  const yielded = (opts.yield || []).filter((s) => s?.offsetWidth);
+  for (const s of yielded) s.classList.add('yielded');
   const outside = (e) => {
     if (el.contains(e.target) || anchor?.contains(e.target)) return;
     closePop();
@@ -75,6 +85,7 @@ export function openPop(el, anchor, opts = {}) {
       removeEventListener('resize', reflow);
       el.classList.remove('open');
       el.hidden = true;
+      for (const s of yielded) s.classList.remove('yielded');
       delete document.body.dataset.pop;
       anchor?.setAttribute('aria-expanded', 'false');
       opts.onClose?.();

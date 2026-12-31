@@ -66,10 +66,10 @@ test('the spectrum: a series per component, the total, ions per nucleon', () => 
   assert.ok(ids.includes('gcr') && ids.includes('trapped'));
   assert.equal(ids.at(-1), 'total');
   assert.ok(p.y.domain[0] > 0 && p.y.domain[1] > p.y.domain[0]);
-  assert.match(p.y.label, /MeV⁻¹$/);
+  assert.match(p.y.label, /per MeV$/);
   const fe = spectrumSpec(raw, 'Fe');
   assert.match(fe.x.label, /MeV\/n/);
-  assert.match(fe.y.label, /\(MeV\/n\)⁻¹/);
+  assert.match(fe.y.label, /per MeV\/n$/);
   const pi = spectrumSpec(raw, 'pi');
   assert.equal(pi.series.length, 0, 'no pions outside a wall');
 });

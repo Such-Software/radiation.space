@@ -42,7 +42,7 @@
 .sp-check input {
   flex: none;
   margin: 2px 0 0;
-  accent-color: var(--acc-ink);
+  accent-color: var(--mint);
 }
 .sp-opt > span {
   display: flex;
@@ -87,24 +87,15 @@
   text-overflow: ellipsis;
 }
 .sp-url:focus {
-  outline: 2px solid var(--acc);
+  outline: 2px solid var(--mint);
   outline-offset: -1px;
   color: var(--ink);
 }
 .sp-acts {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
-}
-.sp-acts .btn {
-  min-height: 32px;
-  padding: 0 12px;
-  border-radius: 8px;
-  font-size: 13px;
-}
-.sp-acts .btn[hidden] {
-  display: none;
+  gap: 8px;
+  margin-top: 12px;
 }
 .sp-msg {
   min-height: 16px;
@@ -138,9 +129,8 @@
   .sp-url {
     height: 40px;
   }
-  .sp-acts .btn {
+  .sp-acts .rs-btn {
     flex: 1 1 auto;
-    min-height: var(--touch-min);
   }
 }
 @media (max-height: 500px) and (orientation: landscape) {
@@ -160,9 +150,9 @@
   bottom: calc(var(--dock-top, 70px) + 16px);
   z-index: 60;
   padding: 8px 14px;
-  border: 1px solid #3d6da6;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(20, 34, 54, 0.96);
+  background: var(--control);
   color: var(--ink);
   font-size: 13px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);

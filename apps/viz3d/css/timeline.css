@@ -59,7 +59,7 @@ body.hide-panels #dock {
   color: var(--ink);
 }
 #timeline button:focus-visible {
-  outline: 2px solid var(--acc);
+  outline: 2px solid var(--mint);
   outline-offset: -2px;
 }
 #timeline button[aria-expanded='true'] {
@@ -75,7 +75,6 @@ body.hide-panels #dock {
   padding: 0 10px 0 8px;
   font-size: 12.5px;
   font-weight: 500;
-  letter-spacing: 0.01em;
   color: var(--ink);
   white-space: nowrap;
 }
@@ -234,7 +233,7 @@ body.hide-panels #dock {
   background: rgba(255, 138, 51, 0.12);
 }
 #evchip button:focus-visible {
-  outline: 2px solid var(--acc);
+  outline: 2px solid var(--mint);
   outline-offset: -2px;
 }
 
@@ -295,7 +294,7 @@ body.hide-panels #dock {
   border: 1px solid rgba(255, 207, 122, 0.4);
   border-radius: 999px;
   color: var(--warn);
-  font-size: 10.5px;
+  font-size: 14px;
   line-height: 1.6;
 }
 .ev-note .tag.ok {
@@ -354,9 +353,7 @@ body.hide-panels #dock {
   [data-mode='modeled'] .tl-date::after {
     order: -1;
     font-family: var(--font-sans);
-    font-size: 10px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: 14px;
     color: var(--muted);
   }
   [data-mode='recorded'] .tl-date::after {

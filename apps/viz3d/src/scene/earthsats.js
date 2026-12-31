@@ -63,7 +63,7 @@ export function installEarthSats(app) {
       d.className = 'lbl olbl';
       d.dataset.orbit = key;
       d.style.setProperty('--oc', ORBIT_CLASSES[ORBIT_BY_KEY[key].cls].css);
-      d.innerHTML = `${esc(ORBIT_BY_KEY[key].name)}<span class="cls">${ORBIT_BY_KEY[key].cls}</span>`;
+      d.innerHTML = `${esc(ORBIT_BY_KEY[key].name)}`;
       d.onclick = () => selectOrbit(key);
       d.ondblclick = () => app.follow(key);
       d.onpointerenter = () => {

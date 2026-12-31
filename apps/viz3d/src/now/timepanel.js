@@ -14,8 +14,9 @@
  * drawer is open). Replays show measured values and the magnetopause; the 3D view does not draw
  * measured solar protons, and the panel says so beside the list.
  */
+import { say } from '../words.js';
 import * as SR from '../../../../model/index.js';
-import { eventFlare, drawnFlare } from '../flares.js';
+import { eventFlare, drawnFlare, eventName } from '../flares.js';
 import { esc } from '../ui.js';
 import { openPop, closePop, isPopOpen, reflowPop } from './pop.js';
 import { rsApp } from './rsapp.js';
@@ -66,7 +67,7 @@ export const TRACKS = Object.freeze([
   {
     feed: 'protons',
     field: 'ge10',
-    label: 'Protons ≥10 MeV',
+    label: 'Solar protons',
     y: 'log',
     lo: 0.05,
     hi: 100,
@@ -76,14 +77,22 @@ export const TRACKS = Object.freeze([
   {
     feed: 'xrays',
     field: 'long',
-    label: 'X-rays',
+    label: 'Solar X-rays',
     y: 'log',
     lo: 1e-8,
     hi: 1e-4,
     ref: { v: R.levels[0].min, k: 'R1' },
     color: COMPONENTS.flare.color,
   },
-  { feed: 'kp', field: 'kp', label: 'Kp', y: 'bars', lo: 0, hi: 9, ref: { v: G.levels[0].min, k: 'G1' } },
+  {
+    feed: 'kp',
+    field: 'kp',
+    label: 'Kp index',
+    y: 'bars',
+    lo: 0,
+    hi: 9,
+    ref: { v: G.levels[0].min, k: 'G1' },
+  },
   {
     feed: 'wind',
     field: 'speed',
@@ -168,7 +177,7 @@ export function installTimePanel(app) {
     `<div class="tp-tracks" id="tp-tracks">` +
     `<div class="tp-lanes" aria-hidden="true">${TRACKS.map(
       (k) =>
-        `<div class="tp-lane" data-feed="${k.feed}"><span class="tp-ln">${esc(k.label)}</span><span class="tp-since"></span></div>`,
+        `<div class="tp-lane" data-feed="${k.feed}"><span class="tp-ln">${say(k.label)}</span><span class="tp-since"></span></div>`,
     ).join('')}</div>` +
     `<div class="tp-plot" id="tp-plot" role="slider" tabindex="0" aria-label="Clock time: drag to replay a moment, the right end is live" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">` +
     `<canvas id="tp-cv"></canvas><div class="tp-head" id="tp-head"><span id="tp-hl"></span></div>` +
@@ -182,11 +191,11 @@ export function installTimePanel(app) {
         const f = eventFlare(k);
         const E = SR.EVENTS[k];
         const sub = f ? (f.class ? `${f.class} flare at ${f.site}` : `flare at ${f.site}, before GOES`) : '';
-        return `<li><button type="button" data-k="${k}" title="${esc(sub)}">${esc(E.label.replace(/\s*\(.*\)$/, ''))}</button></li>`;
+        return `<li><button type="button" data-k="${k}" title="${esc(sub)}">${say(eventName(E.label))}</button></li>`;
       })
       .join('')}</ul>` +
     `<p class="tp-note">The model's version of each event: its measured proton spectrum, released by its recorded flare at the flare's date. Watch the flare, or skip to the wide view.</p></section>` +
-    `<section class="tp-sec"><h3>Any date</h3><form class="tp-date" id="tp-date"><input type="text" id="tp-when" autocomplete="off" spellcheck="false" placeholder="YYYY-MM-DD HH:MM" aria-label="Date and time, UTC, 24-hour: year-month-day hours:minutes" /><span class="tp-utc">UTC</span><button type="submit" class="btn sm">Go</button></form>` +
+    `<section class="tp-sec"><h3>Any date</h3><form class="tp-date" id="tp-date"><input type="text" id="tp-when" autocomplete="off" spellcheck="false" placeholder="YYYY-MM-DD HH:MM" aria-label="Date and time, UTC, 24-hour: year-month-day hours:minutes" /><span class="tp-utc">${say('UTC')}</span><button type="submit" class="btn sm">Go</button></form>` +
     `<p class="tp-note">1800 to 2050. Before our record and in the future: modeled only.</p></section>`;
   el.setAttribute('aria-labelledby', 'tp-title');
   const plot = $('tp-plot');

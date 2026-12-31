@@ -1,3 +1,5 @@
+import { fullscreenKind, fullscreenLabel, toggleFullscreen } from '../../shared/fullscreen.js';
+import { initTerms } from '../../shared/terms/terms.js';
 import { emblem } from '../../particles/src/guide/tiles.js';
 /**
  * The 3D explorer, wired together. Each module installs itself on the app context (app.js) in the
@@ -9,6 +11,7 @@ import { offerHook } from './testhook.js';
 import { createStore } from './state/store.js';
 import { createApp, expose } from './app.js';
 import { installTime } from './time.js';
+import { mountDetails } from './now/details.js';
 import { installTimeline } from './now/timeline.js';
 import { installTimePanel } from './now/timepanel.js';
 import { installControls } from './hud/controls.js';
@@ -45,6 +48,15 @@ import { createLoop } from './loop.js';
 import { deviceTier } from './scene/tier.js';
 
 const $ = (id) => document.getElementById(id);
+
+// The page's own parts first: they work without the 3D view.
+rsApp().provide('mountDetails', mountDetails);
+initTerms();
+const full = $('mm-full');
+full.hidden = fullscreenKind() !== 'button';
+document.addEventListener('fullscreenchange', () => (full.textContent = fullscreenLabel()));
+rsApp().actions.fullscreen = () => toggleFullscreen();
+for (const link of document.querySelectorAll('#moremenu [data-art]')) link.prepend(emblem(link.dataset.art));
 
 // ------------------------------------------------------------------ state
 // The address, decoded once (state/url.js): the initial state, the boot actions and the developer
@@ -191,5 +203,3 @@ offerHook(st, () => ({
   flight: !!app.flight,
   tier: app.tier,
 }));
-
-for (const link of document.querySelectorAll('#moremenu [data-art]')) link.prepend(emblem(link.dataset.art));

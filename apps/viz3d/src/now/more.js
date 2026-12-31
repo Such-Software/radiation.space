@@ -1,7 +1,7 @@
 /**
  * More (live-ux 8): everything that is not live data, a place, a population or the numbers about
- * a place, in one menu. The tour, the Mars game, the spectrum explorer, how it works, the sources,
- * the shortcuts, and the version and disclaimer at its foot. A popover from the toolbar on a
+ * a place, in one menu, under four headings: Learn, Play, Labs and This view (the tour, the storm
+ * replay, the shortcuts), with the version and disclaimer at its foot. A popover from the toolbar on a
  * desktop; on a phone, from the tab bar, a sheet above it. Its items are in index.html (the links
  * carry the site's root); the tour and the shortcuts are actions the scene registers.
  */
@@ -14,7 +14,6 @@ const $ = (id) => document.getElementById(id);
 export function mountMore(rs) {
   const menu = $('moremenu');
   const phone = matchMedia(PHONE);
-  menu.querySelector('.rs-menu-trigger')?.setAttribute('role', 'menuitem');
   function toggle(anchor) {
     if (isPopOpen(menu)) {
       closePop();
@@ -26,6 +25,7 @@ export function mountMore(rs) {
       side: sheet ? 'top' : 'bottom',
       align: 'end',
       sheet,
+      beside: $('drawer'),
       onClose: () => rs.emit('more', false),
     });
     rs.emit('more', true);

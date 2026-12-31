@@ -5,6 +5,7 @@
 import { ORBIT_BY_KEY } from '../orbits.js';
 import { PROBE_BY_KEY } from '../spacecraft.js';
 import { esc } from '../ui.js';
+import { say } from '../words.js';
 import { distTxt, fmtMag } from '../format.js';
 
 /** Install the scale line; its update(F) is frame step 18. */
@@ -24,7 +25,7 @@ export function installScale(app) {
           ? 'the view center · right-drag or Shift-drag moves'
           : (app.NAV.find((n) => n.key === st.focus) || PROBE_BY_KEY[st.focus] || { name: 'Earth' }).name;
       const scaleHtml =
-        `${esc(distTxt(camDist))} from ${esc(from)}` +
+        `${say(distTxt(camDist))} from ${esc(from)}` +
         `<span class="scx"> · ${sc.length ? esc(sc.join(', ')) + ', enlarged to stay visible' : 'true scale'}</span>`;
       if (scaleHtml !== lastScale) $('scale').innerHTML = lastScale = scaleHtml;
     }

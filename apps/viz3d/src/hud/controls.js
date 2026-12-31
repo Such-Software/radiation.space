@@ -13,6 +13,8 @@ import { bodyIcon } from '../icons.js';
 import { bandIntensity } from '../helio.js';
 import { hms } from '../format.js';
 import { rateLabel } from '../time.js';
+import { say } from '../words.js';
+import { term } from '../../../shared/terms/term.js';
 
 const GROUP_TIP = {
   Heliosphere:
@@ -23,6 +25,14 @@ const GROUP_TIP = {
     "<b>Earth</b><br>Earth's magnetosphere: the AP8/AE8 radiation belts, albedo neutrons from cosmic rays hitting the atmosphere, and where the field lets cosmic rays in.",
 };
 
+/** Populations the legend names as one family, and their names within it (HTML). */
+const FAMILY = {
+  gcr_p: ['Cosmic rays', 'protons'],
+  gcr_he: ['Cosmic rays', 'helium'],
+  gcr_hz: ['Cosmic rays', term('heavy', 'heavy ions')],
+  tp: ['Radiation belts', 'protons'],
+  te: ['Radiation belts', 'electrons'],
+};
 /**
  * Install the controls on the app: publishes buildUI, syncNav, syncUI, applyPreset, legend,
  * openGroup, simulateEvent, and the setters a link uses (setCtx, setEvent).
@@ -33,9 +43,12 @@ export function installControls(app) {
     const bd = row.bands[b];
     let q = '';
     if (row.kind === 'iso')
-      q = fmt(4 * Math.PI * bandIntensity(row.Z, bd.lo, bd.hi, st.phi, 1.0, row.src)) + ' cm⁻² s⁻¹ at 1 AU';
+      q =
+        fmt(4 * Math.PI * bandIntensity(row.Z, bd.lo, bd.hi, st.phi, 1.0, row.src)) +
+        ' per cm² per second at 1 AU';
     if (row.kind === 'jov')
-      q = fmt(4 * Math.PI * bandIntensity(0, bd.lo, bd.hi, st.phi, 1.0, 'jov')) + ' cm⁻² s⁻¹ at 1 AU';
+      q =
+        fmt(4 * Math.PI * bandIntensity(0, bd.lo, bd.hi, st.phi, 1.0, 'jov')) + ' per cm² per second at 1 AU';
     return (
       `<b>${esc(row.short || row.name)} · ${esc(bd.label)}</b>${bd.tip ? '<br>' + bd.tip : ''}${q ? '<br><span class="k">' + q + '</span>' : ''}` +
       `<br><span class="m">${app.seen.has(row.id) ? 'Click to toggle' : 'Click to show, with a short tour of this population'}</span>`
@@ -391,6 +404,19 @@ export function installControls(app) {
     clearPreview();
     app.spotlight(ROWS.find((r) => r.id === button.dataset.row));
   };
+  // One Tab stop: the arrow keys go from population to population, Enter opens its card.
+  legendBox.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    const from = e.target.closest('.ln');
+    if (!step || !from) return;
+    const all = [...legendBox.querySelectorAll('.ln')];
+    const to = all[(all.indexOf(from) + step + all.length) % all.length];
+    from.tabIndex = -1;
+    to.tabIndex = 0;
+    to.focus();
+    e.preventDefault();
+    e.stopPropagation();
+  });
   window.addEventListener('blur', clearPreview);
   window.addEventListener('resize', clearPreview);
   $('now-sheet').addEventListener('scroll', clearPreview);
@@ -400,12 +426,20 @@ export function installControls(app) {
     if (legendBox.dataset.ids !== ids) {
       clearPreview();
       legendBox.dataset.ids = ids;
-      legendBox.innerHTML = groups
-        .map(
-          ({ row }) =>
-            `<button type="button" class="ln" data-row="${row.id}" style="--dot:${row.color}" aria-label="${esc(row.name)}. ${esc(brief[row.id])}"><i></i>${esc(row.short || row.name)}</button>`,
-        )
+      // cosmic rays and the belts are named once, then their members
+      const parts = [];
+      for (const { row } of groups) {
+        const [family, name] = FAMILY[row.id] || [null, esc(row.short || row.name)];
+        const chip = `<button type="button" class="ln" tabindex="-1" data-row="${row.id}" style="--dot:${row.color}" aria-label="${esc(row.name)}. ${esc(brief[row.id])}"><i></i>${name}</button>`;
+        const last = parts.at(-1);
+        if (family && last?.family === family) last.html += chip;
+        else parts.push({ family, html: family ? `<span>${family}:</span>${chip}` : chip });
+      }
+      legendBox.innerHTML = parts
+        .map((p) => (p.family ? `<span class="lg">${p.html}</span>` : p.html))
         .join('');
+      const first = legendBox.querySelector('.ln');
+      if (first) first.tabIndex = 0;
     }
     $('legrow').classList.toggle('empty', !groups.length);
     if (isPopOpen($('legpop'))) fullLegend(groups);
@@ -415,20 +449,18 @@ export function installControls(app) {
     for (const { row, items } of groups) {
       items.sort((p, q) => p.b - q.b);
       let q = '';
-      if (items[0].info.flux1AU !== undefined)
-        q = items.map((i) => fmt(i.info.flux1AU)).join(' · ') + ' cm⁻² s⁻¹ @1 AU';
-      else if (items[0].info.jmax !== undefined)
-        q = 'peak ' + items.map((i) => fmt(i.info.jmax)).join(' · ') + ' cm⁻² s⁻¹';
+      if (items[0].info.flux1AU !== undefined) q = items.map((i) => fmt(i.info.flux1AU)).join(' · ');
+      else if (items[0].info.jmax !== undefined) q = 'peak ' + items.map((i) => fmt(i.info.jmax)).join(' · ');
       else if (items[0].info.note) q = items[0].info.note;
       else if (row.event) q = st.event.on ? 'T+' + hms((st.ms - st.event.t0) / 1000) : 'start an event';
       out.push(
-        `<div class="li" data-row="${row.id}" data-tip="<b>${esc(row.name)}</b><br>${esc(row.info.split('. ')[0])}.<br><span class='m'>Click to hide</span>"><span class="sw" style="background:${row.color}"></span><b>${row.short || row.name}</b><span class="bd">${items.map((i) => row.bands[i.b].label).join(', ')}</span><span class="q">${q}</span></div>`,
+        `<div class="li" data-row="${row.id}" data-tip="<b>${esc(row.name)}</b><br>${esc(row.info.split('. ')[0])}.<br><span class='m'>Click to hide</span>"><span class="sw" style="background:${row.color}"></span><b>${esc(row.short || row.name)}</b><span class="bd">${say(items.map((i) => row.bands[i.b].label).join(', '))}</span><span class="q">${say(q)}</span></div>`,
       );
     }
     const html =
       `<div class="pm-h">Legend</div>` +
       (out.length ? out.join('') : '<p class="lg-none">No population is shown. Pick one in Layers.</p>') +
-      `<p class="pm-note">Tracer density follows the log of intensity. Numbers are omnidirectional band fluxes. Hover a population to bring it forward; click to hide it.</p>`;
+      `<p class="pm-note">More dots mean more particles, on a log scale. Numbers are particles ${term('flux', 'per cm² per second')} from all directions, near Earth or at the belts' peak. Point at a population to bring it forward; click to hide it.</p>`;
     if ($('legpop').innerHTML !== html) $('legpop').innerHTML = html;
   }
   $('legbtn').onclick = () => {

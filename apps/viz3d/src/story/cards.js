@@ -3,6 +3,7 @@
  * the view that shows it best, and the flash that points at a part of the interface. The tour uses
  * the same card (story/tour.js).
  */
+import { eventName } from '../flares.js';
 import { bandIntensity } from '../helio.js';
 import { remember, fmt, esc, wikiLink } from '../ui.js';
 import { expose } from '../app.js';
@@ -40,7 +41,7 @@ export function installCards(app) {
                 `${bd.label}: ${fmt(4 * Math.PI * bandIntensity(row.Z, bd.lo, bd.hi, st.phi, 1.0, row.src))}`,
             )
             .join(' · ') +
-          ' cm⁻² s⁻¹ at 1 AU (φ = ' +
+          ' per cm² per second at 1 AU (φ ' +
           st.phi +
           ' MV)'
         );
@@ -50,10 +51,10 @@ export function installCards(app) {
             .map(
               (bd) => `${bd.label}: ${fmt(4 * Math.PI * bandIntensity(0, bd.lo, bd.hi, st.phi, 1.0, 'jov'))}`,
             )
-            .join(' · ') + ' cm⁻² s⁻¹ at 1 AU (13-month average)'
+            .join(' · ') + ' per cm² per second at 1 AU (13-month average)'
         );
       case 'sw':
-        return '~5 protons cm⁻³ and 2×10⁸ cm⁻² s⁻¹ at 1 AU, 400 km/s; density ∝ r⁻²';
+        return 'About 5 protons per cm³ at 1 AU, moving at 400 km/s';
       case 'trapped':
         return (
           'Peak equatorial flux (AP8/AE8 ' +
@@ -65,12 +66,12 @@ export function installCards(app) {
               return bd.label + (L ? ': ' + fmt(L.info.jmax) : '');
             })
             .join(' · ') +
-          ' cm⁻² s⁻¹'
+          ' per cm² per second'
         );
       case 'sep':
       case 'flare':
       case 'sn':
-        return `Event: ${SR.EVENTS[st.event.key].label}; flare ${st.event.flare} at ${st.event.west >= 0 ? 'W' : 'E'}${Math.abs(st.event.west)}`;
+        return `${eventName(SR.EVENTS[st.event.key].label)}; flare ${st.event.flare} at ${st.event.west >= 0 ? 'W' : 'E'}${Math.abs(st.event.west)}`;
       case 'albedo':
         return 'Yield from the OGO-6-anchored albedo model, scaled with the local cutoff and φ';
       case 'cutoff':

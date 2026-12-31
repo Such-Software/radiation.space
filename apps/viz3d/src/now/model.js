@@ -23,6 +23,8 @@ const LONG = {
   G: 'geomagnetic storm',
   R: 'radio blackout',
 };
+/** A scale as a row's label. */
+export const SCALE_NAME = { R: 'Radio blackouts', S: 'Radiation storms', G: 'Geomagnetic storms' };
 
 /** "None" for level 0, else the scale's word: Minor to Extreme. */
 export const levelWord = (k, n) => (n > 0 ? DEF[k].levels[n - 1].label : 'None');
@@ -122,7 +124,7 @@ export function headline(summary, now) {
       scale: null,
       level: 0,
       title: known ? 'Quiet' : 'No current measurements',
-      line: known ? 'No NOAA storm in progress.' : 'The live feeds are late; values below show their age.',
+      line: known ? 'No storm in progress.' : 'The live feeds are late; values below show their age.',
       known,
       levels: lv,
     };
@@ -189,9 +191,9 @@ export function chips(lv) {
 }
 
 /**
- * The five condition rows, protons first. Each: { id, label, value, unit, t, stale, age, spark }
- * where value is display text ('–' when the feed is absent) and spark names the summary.spark
- * series and how to draw it.
+ * The five condition rows, protons first. Each: { id, label, pre, value, unit, terms, t, stale, age },
+ * where pre and unit are the words before and after the value and terms names their glossary entries,
+ * and value is display text ('–' when the feed is absent).
  */
 export function rows(summary, now) {
   const at = (id) => entry(summary, id, now);
@@ -212,21 +214,31 @@ export function rows(summary, now) {
     ...extra,
   });
   return [
-    row('protons', 'Protons ≥10 MeV', p, (e) => pfu(e.ge10), 'pfu', {
+    row('protons', 'Solar protons', p, (e) => pfu(e.ge10), 'pfu', {
       level: p && !p.stale ? sLevel(p.e.ge10) : 0,
+      terms: { unit: 'pfu' },
     }),
-    row('xrays', 'X-rays', x, (e) => e.class || xrayClass(e.long) || '–', '', {
+    row('xrays', 'Solar X-rays', x, (e) => e.class || xrayClass(e.long) || '–', '', {
       level: x && !x.stale ? rLevel(x.e.long) : 0,
+      pre: 'class',
+      terms: { pre: 'xclass' },
     }),
-    row('kp', 'Kp', kp, (e) => kpText(e.kp), '', { level: kp && !kp.stale ? gLevel(kp.e.kp) : 0 }),
+    row('kp', 'Geomagnetic activity', kp, (e) => kpText(e.kp), '', {
+      level: kp && !kp.stale ? gLevel(kp.e.kp) : 0,
+      pre: 'Kp',
+      terms: { pre: 'kp' },
+    }),
     row(
       'speed',
-      'Solar wind',
+      'Solar wind speed',
       w,
       (e) => (Number.isFinite(e.speed) ? String(Math.round(e.speed)) : '–'),
       'km/s',
     ),
-    row('bz', 'Bz', m, (e) => signed(e.bz), 'nT'),
+    row('bz', 'Solar wind field', m, (e) => signed(e.bz), 'nT', {
+      pre: 'Bz',
+      terms: { pre: 'bz', unit: 'nt' },
+    }),
   ];
 }
 

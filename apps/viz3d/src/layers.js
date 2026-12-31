@@ -14,7 +14,7 @@ export const ROWS = [
     name: 'Solar wind plasma',
     short: 'Solar wind',
     color: '#e66767',
-    bands: [{ label: '~1 keV', tip: 'Protons, alphas and electrons at ~1 keV/nucleon' }],
+    bands: [{ label: 'about 1 keV', tip: 'Protons, alphas and electrons at ~1 keV/nucleon' }],
     info: 'Coronal outflow at 300–800 km/s. Tracers move radially from the Sun, so density falls as r⁻². The wind carries the solar magnetic field outward, which solar rotation winds into the Parker spiral (gray lines).',
     view: { focus: 'sun', dist: 4.5, az: 250, el: 38, rate: 86400 },
   },
@@ -26,7 +26,7 @@ export const ROWS = [
     src: 'gcr',
     Z: 1,
     name: 'Galactic cosmic-ray protons',
-    short: 'GCR protons',
+    short: 'Cosmic-ray protons',
     color: '#3987e5',
     bands: [
       { label: '10–100 MeV', lo: 10, hi: 100 },
@@ -44,7 +44,7 @@ export const ROWS = [
     src: 'gcr',
     Z: 2,
     name: 'Galactic cosmic-ray helium',
-    short: 'GCR He',
+    short: 'Cosmic-ray helium',
     color: '#7cc4ff',
     bands: [
       { label: '10–100 ' + MEVN, lo: 10, hi: 100 },
@@ -62,7 +62,7 @@ export const ROWS = [
     src: 'gcr',
     Z: 'heavy',
     name: 'Galactic heavy ions, Z = 3–28',
-    short: 'GCR Z≥3',
+    short: 'Heavy cosmic rays',
     color: '#9b8cff',
     bands: [
       { label: '10–100 ' + MEVN, lo: 10, hi: 100 },
@@ -80,7 +80,7 @@ export const ROWS = [
     src: 'acr',
     Z: 8,
     name: 'Anomalous cosmic rays (He, O)',
-    short: 'ACR',
+    short: 'Anomalous cosmic rays',
     color: '#2fc4b2',
     bands: [
       { label: '1–10 ' + MEVN, lo: 1, hi: 10 },
@@ -95,6 +95,7 @@ export const ROWS = [
     wiki: 'jovian-electrons',
     kind: 'jov',
     name: 'Jovian electrons',
+    short: 'Jupiter electrons',
     color: '#e8b23a',
     bands: [
       { label: '0.2–2 MeV', lo: 0.2, hi: 2 },
@@ -111,7 +112,7 @@ export const ROWS = [
     kind: 'sep',
     event: true,
     name: 'Solar energetic protons',
-    short: 'SEP protons',
+    short: 'Solar storm protons',
     color: '#ff7a3d',
     bands: [
       { label: '10 MeV', beta: 0.145, tip: '10 MeV protons travel at 0.145 c' },
@@ -145,7 +146,7 @@ export const ROWS = [
     kind: 'sn',
     event: true,
     name: 'Solar-flare neutrons',
-    short: 'Solar n',
+    short: 'Solar neutrons',
     color: '#e9f3ff',
     bands: [{ label: '1 MeV–2 GeV', tip: 'Chupp (1990) spectrum of the 1982 June 3 flare' }],
     info: 'Neutrons produced by flare-accelerated ions in the solar atmosphere propagate ballistically, each at its own speed. With a mean lifetime of about 15 minutes, slow neutrons decay in transit; only those above about 100 MeV reach Earth in significant numbers.',
@@ -158,7 +159,7 @@ export const ROWS = [
     kind: 'trapped',
     sp: 'p',
     name: 'Trapped protons (AP8)',
-    short: 'Trapped p',
+    short: 'Trapped protons',
     color: '#1fbf86',
     bands: [
       { label: '1–10 MeV', lo: 1, hi: 10 },
@@ -175,7 +176,7 @@ export const ROWS = [
     kind: 'trapped',
     sp: 'e',
     name: 'Trapped electrons (AE8)',
-    short: 'Trapped e⁻',
+    short: 'Trapped electrons',
     color: '#e86aa0',
     bands: [
       { label: '0.04–0.5 MeV', lo: 0.04, hi: 0.5 },
@@ -191,7 +192,7 @@ export const ROWS = [
     wiki: 'atmospheric-secondaries',
     kind: 'albedo',
     name: 'Albedo neutrons',
-    short: 'Albedo n',
+    short: 'Atmosphere neutrons',
     color: '#d9a640',
     bands: [{ label: 'thermal–GeV', tip: 'Neutrons leaking up from cosmic-ray showers in the atmosphere' }],
     info: 'Neutrons from cosmic-ray interactions in the upper atmosphere that escape upward. Production increases with magnetic latitude, where cutoffs are lower. Decay of these neutrons on closed field lines supplies the inner proton belt.',
@@ -203,7 +204,7 @@ export const ROWS = [
     wiki: 'geomagnetic-shielding',
     kind: 'cutoff',
     name: 'Cosmic-ray access',
-    short: 'CR access',
+    short: 'Cosmic-ray access',
     color: '#5aa0ff',
     bands: [
       { label: '>0.1 GV', R: 0.1, tip: 'Protons above ~5 MeV' },
@@ -241,7 +242,7 @@ export const VIEWS = [
   { preset: 'Everything', label: 'Everything' },
   { preset: 'Radiation belts', label: 'Radiation belts' },
   { preset: 'Inner heliosphere', label: 'Inner heliosphere' },
-  { preset: 'Jovian electrons', label: 'Jovian electrons' },
+  { preset: 'Jovian electrons', label: 'Jupiter electrons' },
   { preset: 'Cosmic rays near Earth', label: 'Cosmic rays near Earth' },
   { preset: 'Solar storm', label: 'Solar storm, simulated' },
 ];

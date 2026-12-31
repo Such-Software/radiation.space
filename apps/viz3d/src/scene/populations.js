@@ -64,7 +64,7 @@ export function installPopulations(app) {
       case 'sw':
         obj = solarWind({ count: n(60000), color, seed });
         heliosphere.add(obj);
-        info.note = 'n ∝ r⁻², 400 km/s';
+        info.note = '400 km/s, thins with distance';
         break;
       case 'jov':
         obj = jovianElectrons({ count: n(24000), color, seed, speed: 0.6 + 0.6 * b });

@@ -159,7 +159,12 @@ export function installSampling(app) {
     const note = document.createElement('p');
     note.textContent = baseline.units;
     host.append(note);
-    ['p >10 MeV', 'p >100 MeV', 'e⁻ >1 MeV', 'n >1 MeV'].forEach((key, i) => {
+    [
+      'Protons above 10 MeV',
+      'Protons above 100 MeV',
+      'Electrons above 1 MeV',
+      'Neutrons above 1 MeV',
+    ].forEach((key, i) => {
       line(key, formatFlux(baseline.values[i]));
     });
 
@@ -254,10 +259,10 @@ export function installSampling(app) {
     const value = rs.integ('H', 10, 1e5);
     drawer.classList.remove('no-sample');
     const period = ev.on ? 'Storm model' : 'Model estimate';
-    const wall = rs.shield ? rs.shield + ' g/cm² Al' : 'unshielded';
+    const wall = rs.shield ? 'inside ' + rs.shield + ' g/cm² aluminum' : 'no shielding';
     text($('sample-kind'), period);
-    const flux = ev.on ? (ev.average ? 'Average flux' : 'Peak flux') : 'Flux';
-    text($('sample-units'), flux + ' · ' + wall + ' · cm⁻² s⁻¹');
+    const flux = ev.on ? (ev.average ? 'Average particles' : 'Peak particles') : 'Particles';
+    text($('sample-units'), flux + ' per cm² per second, ' + wall);
     $('sample-flux').hidden = false;
     const values = [value, rs.integ('H', 100, 1e5), rs.integ('e-', 1, 1e5), rs.integ('n', 1, 1e5)];
     current = { name: selected.name, units: $('sample-units').textContent, values };
@@ -272,7 +277,10 @@ export function installSampling(app) {
     text($('sample-note'), limit);
     if (selected.value == null) {
       if (!baseline && last > 0 && value > 0)
-        text($('sample-delta'), Number((value / last).toPrecision(3)) + '× previous >10 MeV protons');
+        text(
+          $('sample-delta'),
+          Number((value / last).toPrecision(3)) + ' times the protons at the last point',
+        );
       selected.value = value;
       last = value;
     }

@@ -63,7 +63,7 @@ function storm() {
 test('quiet: the headline says so, and the chips read R0 S0 G0 None', () => {
   const h = headline(QUIET, NOW);
   assert.equal(h.title, 'Quiet');
-  assert.equal(h.line, 'No NOAA storm in progress.');
+  assert.equal(h.line, 'No storm in progress.');
   assert.deepEqual(
     chips(h.levels).map((c) => `${c.k}${c.level} ${c.word}`),
     ['R0 None', 'S0 None', 'G0 None'],
@@ -282,4 +282,16 @@ test('Space and Enter belong to a focused control, and every key to a field bein
   for (const t of ['INPUT', 'SELECT', 'TEXTAREA']) assert.equal(typing(el(t)), true, t);
   assert.equal(typing(el('DIV', null, { isContentEditable: true })), true);
   assert.equal(typing(el('BUTTON')), false);
+});
+
+test('each condition row says what it is in words and names its unit in the glossary', () => {
+  const glossary = JSON.parse(
+    fs.readFileSync(new URL('../../shared/terms/glossary.json', import.meta.url), 'utf8'),
+  );
+  const list = rows(QUIET, NOW);
+  assert.deepEqual(
+    list.map((r) => r.label),
+    ['Solar protons', 'Solar X-rays', 'Geomagnetic activity', 'Solar wind speed', 'Solar wind field'],
+  );
+  for (const r of list) for (const id of Object.values(r.terms || {})) assert.ok(glossary[id], id);
 });

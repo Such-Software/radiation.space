@@ -11,12 +11,14 @@
  * in a gap of every feed and in the future. While the series is still loading the files for that
  * time, modeOf judges from each feed's first and last day in the archive index.
  */
+import { say } from '../words.js';
+import { term } from '../../../shared/terms/term.js';
 import * as SR from '../../../../model/index.js';
 import { RATES, rateLabel } from '../time.js';
 import { FLARES } from '../state/registry.js';
 import { hms } from '../format.js';
 import { esc } from '../ui.js';
-import { eventFlare, drawnFlare, flareStatus, siteText, eventDate } from '../flares.js';
+import { eventFlare, drawnFlare, flareStatus, siteText, eventDate, eventName } from '../flares.js';
 import { openPop, closePop, isPopOpen, reflowPop } from './pop.js';
 import { rsApp } from './rsapp.js';
 
@@ -170,7 +172,7 @@ export function installTimeline(app) {
     const own = eventFlare(ev.key);
     pop.innerHTML =
       `<div class="pm-h">Simulated solar event</div>` +
-      `<p class="ev-name">${esc(E.label)}</p>` +
+      `<p class="ev-name">${say(eventName(E.label))}</p>` +
       `<p class="ev-what">Protons with this event's measured spectrum at its ${E.peak ? 'peak' : 'average'}, released by a flare on the simulation clock. A model of the event, not a recording of it.</p>` +
       `<div class="ev-flare"><div class="ev-own">${
         own
@@ -268,7 +270,7 @@ export function installTimeline(app) {
     if (force || full !== lastClock) {
       lastClock = full;
       // Keep the full timestamp accessible even when the clock sits beside the landscape tabs.
-      $('tl-date').textContent =
+      const shown =
         dockWidth >= 700
           ? full
           : clockText(st.ms, {
@@ -276,6 +278,10 @@ export function installTimeline(app) {
               short: true,
               timeOnly: dockWidth < 420,
             });
+      // only the digits change, so the term beside them stays put
+      if (!$('tl-clock'))
+        $('tl-date').innerHTML = `<span><span id="tl-clock"></span> ${term('utc', 'UTC')}</span>`;
+      $('tl-clock').textContent = shown.replace(/ UTC$/, '');
       $('tl-date').setAttribute('aria-label', `${full}. Open the time panel`);
     }
     if (st.event.on) {

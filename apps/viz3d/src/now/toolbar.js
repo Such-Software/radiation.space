@@ -1,5 +1,6 @@
 /**
- * The toolbar at the top right (live-ux 5.1): Layers, Dose and spectra, Share and More. It is in
+ * The toolbar at the top right (live-ux 5.1): Layers, Dose and spectra and Share, with the site
+ * group beside it (Learn and Play are links; More is a menu). It is in
  * the page's first script, so it is there with the Now card before the 3D scene has loaded; the
  * buttons call named actions on RS_APP that the scene registers (layers, dose, share), and their
  * pressed state follows the panels the scene reports ('panels'). Until an action exists its button

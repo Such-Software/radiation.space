@@ -1,13 +1,13 @@
 /**
  * The Now card: the measured space weather, the model's dose line and, one click away, Details.
  * On a desktop it is the top of the left column; Details expands it in place. On a phone it is a
- * two-line header, and the card with its Details opens as one scrolling sheet under it.
+ * two-row header (the site's name with Learn and Play, then the weather in one line), and the card with its Details opens as one scrolling sheet under it.
  *
  * Its words and rules are pure functions in model.js (conditions) and derived.js (dose); this file
  * puts them on the page: the static skeleton in index.html is filled from the live summary, the
  * sparklines are drawn by apps/shared/chart/spark.js, and Details charts use the chart component
  * the 3D scene provides once it has loaded (RS_APP 'createChart'), so this first script stays
- * small. docs/architecture/overview.md, "The Now card", has the honesty rules.
+ * small. Details (details.js) comes with the scene's script too. docs/architecture/overview.md, "The Now card", has the honesty rules.
  */
 import {
   headline,
@@ -23,12 +23,13 @@ import {
   offRows,
   REPLAY_NOTE,
   archiveSources,
+  SCALE_NAME,
 } from './model.js';
+import { term } from '../../../shared/terms/term.js';
 import { doseNow, dose2, doseLine, stormText } from './derived.js';
 import { gLevel } from '../../../shared/swpc-scales.js';
 import { drawSpark } from '../../../shared/chart/spark.js';
 import { levelColor, COMPONENTS } from '../../../shared/palette.js';
-import { mountDetails } from './details.js';
 import { PHONE } from './media.js';
 
 const $ = (id) => document.getElementById(id);
@@ -42,6 +43,11 @@ const SPARK_COLOR = {
   speed: COMPONENTS.solar_wind.color,
   bz: '#8fd0ff',
 };
+const TERM = { R: 'rscale', S: 'sscale', G: 'gscale' };
+/** A scale level's text and mark: a dot, then "R0 none" with the scale explained on tap. */
+const level = (c, word = true) =>
+  `<span class="sc l${c.level == null ? 'x' : c.level}"${c.level > 0 ? ` style="--lv:${levelColor(c.level)}"` : ''}>` +
+  `${c.level == null ? (word ? 'unknown' : '') : term(TERM[c.k], c.k + c.level) + (word ? ` ${esc(c.word.toLowerCase())}` : '')}</span>`;
 const SPARK_W = 84;
 const SPARK_H = 22;
 /** A wider gap than two buckets is drawn as a gap. */
@@ -57,7 +63,14 @@ export function mountNow(rs) {
   // The one-file offline copy has no wiki link in its head and no live directory beside it.
   const offlineCopy = !document.querySelector('meta[name="radiation-space-wiki"]');
   const state = { summary: null, status: 'pending', open: false, sheet: false, prevLv: null, values: {} };
-  const details = mountDetails(rs, state);
+  // Details is not part of the first paint: it comes with the scene's script (main.js), and until
+  // then an opened card waits for it.
+  let details = { open() {}, render() {}, full: null };
+  rs.when('mountDetails', (mount) => {
+    details = mount(rs, state);
+    details.onFull(() => render());
+    if (state.open || state.sheet) details.open();
+  });
 
   // ---------------------------------------------------------------- rendering
   function render() {
@@ -67,8 +80,9 @@ export function mountNow(rs) {
       card.dataset.mode = off || 'live';
       $('now-off').hidden = off !== 'modeled';
       if (!off) {
-        $('now-title').textContent = $('now-bar-title').textContent = 'Space weather now';
-        $('now-src').textContent = 'Last 24 h · NOAA SWPC';
+        $('now-title').textContent = 'Space weather now';
+        $('now-bar-title').textContent = 'Space weather:';
+        $('now-src').innerHTML = `Last 24 hours · ${term('noaa', 'NOAA')}`;
         $('now-replay').hidden = true;
       }
     }
@@ -80,8 +94,7 @@ export function mountNow(rs) {
       $('now-head').textContent = 'Offline copy';
       $('now-line').textContent = 'Live data are not part of this offline copy.';
       rs.emit('late', 'offline copy');
-      $('now-bar-head').textContent = 'Offline copy';
-      $('now-bar-age').textContent = '';
+      $('now-bar-head').textContent = 'offline copy';
       $('now-age').textContent = '';
       return;
     }
@@ -92,7 +105,7 @@ export function mountNow(rs) {
         rs.emit('late', 'the live feed did not answer');
         $('now-head').textContent = 'No live data';
         $('now-line').textContent = 'The live feed did not answer. Trying again every minute.';
-        $('now-bar-head').textContent = 'No live data';
+        $('now-bar-head').textContent = 'no live data';
       }
       return;
     }
@@ -136,18 +149,16 @@ export function mountNow(rs) {
               ? 'falls in a gap of every feed this site records'
               : 'has no record on this site';
       $('now-off-text').textContent = `${when} ${why}. The 3D view shows the model alone.`;
-      $('now-bar-title').textContent = '○ Modeled';
-      $('now-bar-age').textContent = whenText(c.t, { year: false });
-      $('now-bar-head').textContent = 'No measurements for this time';
-      $('now-bar-chips').innerHTML = $('now-bar-kp').textContent = '';
+      $('now-bar-title').textContent = '○ Modeled:';
+      $('now-bar-head').textContent = 'no measurements';
+      $('now-bar-chips').innerHTML = '';
       card.classList.remove('storm');
       if (state.open || state.sheet) details.render();
       return;
     }
     $('now-title').textContent = `Space weather at ${when}`;
-    $('now-bar-title').textContent = '◐ Recorded';
+    $('now-bar-title').textContent = '◐ Recorded:';
     const hl = paint(c.summary, c.t, offRows(c), c.spark, { text: '◐ Recorded', tone: 'recorded' });
-    $('now-bar-age').textContent = whenText(c.t, { year: false });
     $('now-src').textContent = c.archival
       ? `Archival · ${archiveSources(c.backfilled)}`
       : 'Recorded by this site · NOAA SWPC';
@@ -171,44 +182,37 @@ export function mountNow(rs) {
     $('now-line').textContent = hl.line;
     const cs = chips(hl.levels);
     $('now-chips').innerHTML = cs
-      .map(
-        (c) =>
-          `<li class="sc l${c.level == null ? 'x' : c.level}" data-k="${c.k}" title="${esc(`${c.k}: ${c.long}`)}"` +
-          `${c.level > 0 ? ` style="--lv:${levelColor(c.level)}"` : ''}>` +
-          `<b>${c.k}${c.level == null ? '?' : c.level}</b> ${esc(c.word)}</li>`,
-      )
+      .map((c) => `<li data-k="${c.k}">${SCALE_NAME[c.k]} ${level(c)}</li>`)
       .join('');
 
-    // the phone header: the chips and Kp when quiet, the short headline in a storm
-    const rs5 = list;
+    // the phone's and tablet's bar: the levels when quiet, the short headline in a storm
     const bar = barLine(s, now);
-    const kpRow = rs5.find((r) => r.id === 'kp');
-    $('now-bar-age').textContent = age.text;
-    $('now-bar-head').textContent = bar ? bar.text : hl.title;
+    $('now-bar-head').textContent = bar ? bar.text : hl.known ? hl.title : 'data late';
     card.classList.toggle('storm', !!bar);
-    $('now-bar-chips').innerHTML = bar
-      ? ''
-      : cs
-          .map(
-            (c) =>
-              `<b class="sc l${c.level == null ? 'x' : c.level}"${c.level > 0 ? ` style="--lv:${levelColor(c.level)}"` : ''}>${c.k}${c.level == null ? '?' : c.level}</b>`,
-          )
-          .join('');
-    // Kp only while it is current: a day-old Kp in the one-line header reads as now.
-    $('now-bar-kp').textContent = !bar && kpRow && !kpRow.missing && !kpRow.stale ? `Kp ${kpRow.value}` : '';
+    card.classList.toggle('late', !hl.known);
+    $('now-bar-chips').innerHTML =
+      bar || !hl.known
+        ? ''
+        : cs
+            .filter((c) => c.level != null)
+            .map((c) => level(c, false))
+            .join('');
 
-    renderRows(rs5, spark);
+    renderRows(list, spark);
     return hl;
   }
 
   function renderRows(list, spark) {
     const dl = $('now-rows');
-    if (dl.children.length !== list.length || !dl.querySelector('canvas')) {
+    const units = list.map((r) => r.unit).join();
+    if (dl.children.length !== list.length || !dl.querySelector('canvas') || dl.dataset.units !== units) {
+      dl.dataset.units = units;
       dl.innerHTML = list
         .map(
           (r) =>
             `<div class="nc-row" data-id="${r.id}"><dt><button type="button" aria-label="Plot ${esc(r.label)}">${esc(r.label)}<span class="nc-late"></span></button></dt>` +
-            `<dd><span class="v"></span><span class="u"></span></dd>` +
+            `<dd>${r.pre ? `<span class="u">${term(r.terms.pre, r.pre)}</span> ` : ''}<span class="v"></span>` +
+            `${r.unit ? ` <span class="u">${r.terms?.unit ? term(r.terms.unit, r.unit) : esc(r.unit)}</span>` : ''}</dd>` +
             `<canvas width="${SPARK_W}" height="${SPARK_H}" aria-hidden="true"></canvas></div>`,
         )
         .join('');
@@ -217,16 +221,10 @@ export function mountNow(rs) {
       const row = dl.querySelector(`[data-id="${r.id}"]`);
       row.classList.toggle('stale', r.stale);
       row.classList.toggle('norec', !!r.note);
-      row.querySelector('.nc-late').textContent =
-        r.stale && !r.note
-          ? r.missing
-            ? ' · no data'
-            : ` · ${r.age.replace(/ min ago$/, ' min').replace(/ ago$/, '')}`
-          : '';
+      row.querySelector('.nc-late').textContent = r.stale && !r.note ? (r.missing ? 'no data' : r.age) : '';
       const v = row.querySelector('.v');
       if (r.note) {
         v.textContent = r.note;
-        row.querySelector('.u').textContent = '';
         row.title = '';
         drawRowSpark(row.querySelector('canvas'), r, null);
         continue;
@@ -240,8 +238,9 @@ export function mountNow(rs) {
         v.textContent = r.value;
         state.values[r.id] = r.value;
       }
-      row.querySelector('.u').textContent = r.unit;
-      row.title = r.t ? `${r.label}: ${r.value} ${r.unit}, ${utcTime(r.t)}` : '';
+      row.title = r.t
+        ? `${r.label}: ${[r.pre, r.value, r.unit].filter(Boolean).join(' ')}, ${utcTime(r.t)}`
+        : '';
       drawRowSpark(row.querySelector('canvas'), r, spark);
     }
   }
@@ -326,7 +325,7 @@ export function mountNow(rs) {
               ? `<span class="nc-dl">likely</span> <b>${dose2(r[0])}–${dose2(r[1])}</b>`
               : `<b>${dose2(p.mSv_day)}</b>`;
           const tip = `${lead ? 'Quiet model' : 'Model'} ${dose2(p.mSv_day)} mSv/day${r ? `, likely ${dose2(r[0])} to ${dose2(r[1])}` : ''}`;
-          return `<div class="nc-drow${lead ? ' storm' : ''}" title="${esc(tip)}"><span>${esc(p.name)}</span><span class="nc-dv">${v} mSv/day${lead ? `<span class="nc-times">${line.times} quiet</span>` : ''}</span></div>`;
+          return `<div class="nc-drow${lead ? ' storm' : ''}" title="${esc(tip)}"><span>${esc(p.name)}</span><span class="nc-dv">${v} ${term('sv', 'mSv')}/day${lead ? `<span class="nc-times">${line.times} quiet</span>` : ''}</span></div>`;
         })
         .join('') + (storm ? `<p class="nc-storm">${esc(storm)}</p>` : '');
   }
@@ -338,7 +337,7 @@ export function mountNow(rs) {
     if (!list.length) return;
     $('now-announce').textContent = list.map((c) => c.text).join('. ') + '.';
     for (const c of list) {
-      const el = $('now-chips').querySelector(`[data-k="${c.k}"]`);
+      const el = $('now-chips').querySelector(`[data-k="${c.k}"] .sc`);
       if (!el) continue;
       el.classList.add('glow');
       setTimeout(() => el.classList.remove('glow'), 2000);
@@ -468,7 +467,6 @@ export function mountNow(rs) {
     state.status = st;
     render();
   });
-  details.onFull(() => render());
   // the conditions at the clock's time, from the scene (live/conditions.js): off live the card
   // shows what was recorded then
   rs.on('conditions', (c) => {

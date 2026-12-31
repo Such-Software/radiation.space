@@ -46,15 +46,10 @@ test('Places names each orbit by its altitude and inclination, and probes by lig
 
 test('the coach line speaks to a mouse or a finger', () => {
   assert.match(coachText({ touch: false, phone: false }).line, /scroll to zoom, click a planet/);
-  assert.match(coachText({ touch: true, phone: true }).line, /pinch to zoom, tap a planet/);
+  assert.match(coachText({ touch: true, phone: false }).line, /pinch to zoom, tap a planet/);
+  assert.equal(coachText({ touch: true, phone: true }).line, 'Drag to look around. Pinch to zoom.');
   assert.equal(coachText({ touch: false, phone: false }).tour, 'Take the tour');
   assert.equal(coachText({ touch: true, phone: true }).tour, 'Tour');
-  // a phone's first showing says what the site is and offers the primer
-  const first = coachText({ touch: true, phone: true, first: true });
-  assert.match(first.line, /radiation around Earth, measured now/);
-  assert.equal(first.learn, 'Basics');
-  assert.equal(coachText({ touch: true, phone: true }).learn, null);
-  assert.equal(coachText({ touch: false, phone: false, first: true }).learn, null);
 });
 
 test('a shared view is named by its preset, else by where it is', () => {
@@ -81,4 +76,15 @@ test('the stylesheets spell the phone queries as media.js does', () => {
     css,
     /@media \(min-width: 761px\)(?! and \(min-height: 501px\)| and \(max-width: \d+px\) and \(min-height: 501px\))/,
   );
+});
+
+test('Learn and Play are on the first screen of every layout, and the tabs are named in words', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const part = (from, to) => html.slice(html.indexOf(from), html.indexOf(to, html.indexOf(from)));
+  for (const nav of [part('class="nc-id"', '</div>'), part('id="sitebar"', '</nav>')]) {
+    assert.match(nav, /href="\{\{root\}\}particles\/"[^>]*>Learn</);
+    assert.match(nav, /href="\{\{root\}\}mission\/"[^>]*>Play</);
+  }
+  const tabs = [...part('id="tabbar"', '</nav>').matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1]);
+  assert.deepEqual(tabs, ['Layers', 'Places', 'Probe', 'Dose', 'More']);
 });

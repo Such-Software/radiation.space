@@ -135,7 +135,7 @@
   margin-left: auto;
   overflow: hidden;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -158,18 +158,21 @@
   border-color: var(--mint);
 }
 .pl-cls {
-  flex: none;
-  padding: 1px 5px;
-  border: 1px solid var(--c);
-  border-radius: 4px;
-  color: var(--c);
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  opacity: 0.9;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 -4px;
+  color: var(--ink2);
+  font: 500 14px/1.4 var(--font-sans);
+}
+.pl-cls i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }
 .pl-note {
   margin: -2px 0 6px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 .pl-mars {
@@ -178,15 +181,15 @@
   gap: 14px;
   margin: 0 0 2px;
   padding: 12px 14px 12px 16px;
-  border: 1px solid rgba(226, 123, 88, 0.38);
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: linear-gradient(100deg, rgba(193, 68, 14, 0.22), rgba(193, 68, 14, 0.05));
+  background: var(--control);
   color: var(--ink);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
 .pl-mars:active {
-  background: rgba(193, 68, 14, 0.3);
+  background: var(--mint-wash);
 }
 .pl-mars-i {
   flex: none;
@@ -204,7 +207,7 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.35;
   color: var(--ink2);
 }
@@ -216,7 +219,7 @@
 .pl-mars-go {
   flex: none;
   margin-left: auto;
-  color: #ffb38f;
+  color: var(--mint);
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
@@ -233,25 +236,22 @@
     display: flex;
   }
 
-  /* Share in the Now header, at its right, in place of the arrow (a tap anywhere else opens the
-     Now sheet) */
+  /* Share at the right of the header's second row */
   .now.can-share .nc-bar {
-    grid-template-columns: minmax(0, 1fr);
-    padding-right: 54px;
+    padding-right: 56px;
   }
   .now.can-share .nc-bar-go {
     display: none;
   }
   .now.can-share .nc-share {
     position: absolute;
-    top: 50%;
-    right: 7px;
+    right: 4px;
+    bottom: 0;
     z-index: 1;
     display: grid;
     place-items: center;
     width: var(--touch-min);
     height: var(--touch-min);
-    margin-top: calc(var(--touch-min) / -2);
     border: 0;
     border-radius: 11px;
     background: none;
@@ -285,7 +285,7 @@
   #left[data-detent='full'],
   #places[data-detent='full'],
   #drawer[data-detent='full'] {
-    top: calc(env(safe-area-inset-top) + 78px);
+    top: calc(env(safe-area-inset-top) + 112px);
     max-height: none;
   }
   #left,
@@ -339,28 +339,33 @@
     bottom: var(--row-b);
   }
 
-  /* the Now header in one line: Quiet · R0 S0 G0 · Kp 2-, then Share */
+  /* the header in one line: the mark, the weather, Learn, Play, Share */
   :root #nowcard {
     right: auto;
+    display: flex;
+    flex-direction: row;
     max-width: calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
-  :root .now .nc-bar {
-    display: flex;
-    align-items: center;
-    min-height: 48px;
-    padding: 0 12px;
+  :root .nc-id {
+    display: contents;
   }
-  :root .now.can-share .nc-bar {
-    padding-right: 50px;
+  :root .nc-id-name {
+    margin: 0;
+    padding-left: 12px;
   }
-  :root .now .nc-bar-top {
+  :root .nc-id-name span {
     display: none;
   }
-  :root .nc-bar-head {
-    font-size: 15px;
+  :root .now .nc-bar {
+    width: auto;
+    padding: 0 8px;
+  }
+  :root .nc-id a {
+    order: 1;
   }
   :root .now.can-share .nc-share {
-    right: 3px;
+    position: static;
+    order: 2;
   }
   /* the side panel leaves the header in view, Share with it */
   :root .now.sheet .nc-share {
@@ -415,8 +420,9 @@
   }
 }
 
-@media (max-height: 500px) and (orientation: landscape) and (max-width: 780px) {
-  body:is([data-left], [data-right], [data-pop='moremenu']) #nowcard:not(.sheet) {
-    visibility: hidden;
+/* beside an open panel the header keeps the mark, Learn, Play and Share */
+@media (max-height: 500px) and (orientation: landscape) and (max-width: 880px) {
+  :root body:is([data-left], [data-right], [data-pop='moremenu']) #nowcard:not(.sheet) .nc-bar {
+    display: none;
   }
 }

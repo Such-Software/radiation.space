@@ -1,44 +1,4 @@
 /* One instrument, accessible from every viewport and from the storm guide. */
-#tb-probe,
-#tabbar #tab-probe,
-#storm-guide #storm-probe {
-  color: #ffce83;
-}
-#tb-probe {
-  background: #ffba5c13;
-  width: auto;
-  padding: 0 10px;
-  font-weight: 600;
-  font-size: 15px;
-}
-#tb-probe span {
-  display: inline;
-}
-#tb-probe[aria-pressed='true'],
-#tabbar #tab-probe[aria-pressed='true'],
-#storm-guide #storm-probe[aria-pressed='true'] {
-  background: #ffca78;
-  color: #121418;
-  box-shadow: none;
-}
-#tabbar #tab-probe[aria-pressed='true'] svg {
-  color: inherit;
-}
-#tabbar #tab-probe {
-  font-size: 13px;
-  font-weight: 600;
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  :root #tabbar #tab-probe span {
-    position: static;
-    width: auto;
-    height: auto;
-    clip-path: none;
-  }
-  :root #tabbar #tab-probe svg {
-    display: none;
-  }
-}
 body.sampling #nowcard,
 body.sampling #spotcap,
 body.sampling #storm-copy,
@@ -68,8 +28,6 @@ body.sampling #scmark {
   color: #ffca78;
   font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 #sample-name {
   font-size: 19px;
