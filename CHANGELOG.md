@@ -8,6 +8,8 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- Leave a flight in Fly to Mars and come back to it. The title offers to resume on the same day with the same crew dose. Abandon now asks first.
+
 - A spectrum explorer link carries the whole scenario: species, place, wall, solar events and settings. Open it or reload the page and the chart comes back as it was.
 
 - Tap, point at or tab to any unit or abbreviation with a dotted underline on the home page to read what it means in one sentence. A [glossary](https://radiation.space/wiki/glossary.html) in the wiki lists them all.
@@ -392,6 +394,8 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 - Link previews: a page can name its own card; the game's is `og-mission.jpg`.
 
 ### Changed
+
+- Fly to Mars has one way to start, says "Launch day" while the ship leaves and keeps every label on a phone's screen.
 
 - The spectrum explorer, silicon lab, wiki and reference pages share one header, with Learn, Play and a menu, and one style of button. The explorer says how to read its chart and names each source in plain words. The silicon lab cites the Henke 1993 paper and an archived table in place of links that no longer answer.
 

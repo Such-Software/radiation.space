@@ -64,7 +64,11 @@ We use the browser’s local storage and cache for the following purposes.
 - The 3D explorer records whether this browser has visited, how many
   times the opening hints were shown, whether the introduction was dismissed, and which
   population cards have been opened.
-- The Mars game remembers the assist mode and the reduced-motion choice.
+- The Mars game remembers the assist mode, the reduced-motion choice and a flight in
+  progress, so you can resume it. A saved flight is kept for 30 days, until you land or
+  until you abandon it.
+- The particle primer keeps your place, the steps you have looked at and your quiz answers.
+- The collision lab remembers that you have seen its hint about viewpoints.
 - To open quickly and to work offline, the pages and their scripts are kept in the browser's
   cache by a service worker, and the measurements already downloaded for the charts are kept in
   cache storage.

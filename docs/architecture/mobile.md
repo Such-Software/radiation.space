@@ -99,7 +99,16 @@ preload link in the page) from its own origin, so a shell that serves the web ro
 origin serves it like the scripts. Browsers refuse that fetch from a `file:` page; the one-file
 copy carries the table inline instead.
 
+**Browser bars.** A phone's browser hides its bars only when the document scrolls. The explorer, the
+wiki and the reference pages scroll. The home view, the labs and a Mars flight fill the screen and
+do not, so on Android their menus offer Full screen (`apps/shared/fullscreen.js`). iPhone Safari has
+no such request for a page; the installed site opens without bars. Boxes that fill the height use
+`100dvh`.
+
 ## What is not done
+
+- **Browser bars on real phones.** Checked in desktop engines only; one pass on an iPhone and an
+  Android phone is still owed.
 
 - **Native shells.** No iOS or Android project exists yet. The web root for either is the
   output of `make site`.

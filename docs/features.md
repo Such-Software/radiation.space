@@ -29,6 +29,8 @@ and a guided demonstration. The quantum eraser compares detector patterns before
 | Feature              | What it does                                                                           | Owner                                                              |
 | -------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | 3D explorer          | Populations as tracers from the heliopause to low orbit; tour; presets                 | wiki: Using the explorers, What the 3D view draws                  |
+| Terms                | Every unit and abbreviation explains itself on tap, hover or focus; one glossary       | `apps/shared/terms/`; wiki: Glossary                               |
+| Full screen          | On Android, from the menu of a view that fills the screen                              | [architecture/mobile.md](architecture/mobile.md)                   |
 | Share                | Live or this moment, with or without the place; system share sheet; words with time    | [architecture/state-and-links.md](architecture/state-and-links.md) |
 | Coach line           | First visits: how to move around, and the tour; never back once dismissed              | wiki: Using the explorers                                          |
 | Probe                | Spectra at a body, on an orbit or at a pinned point                                    | wiki: Using the explorers                                          |
@@ -47,14 +49,15 @@ and a guided demonstration. The quantum eraser compares detector patterns before
 
 ## The Mars game
 
-| Feature             | What it does                                                                                    | Owner                                               |
-| ------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Fly to Mars         | Plan a crewed cruise (window, transit, wall), fly it through real storms, arrive by aerocapture | wiki: Fly to Mars: what is real                     |
-| Zero-g shelter dash | Push off rails, carry water panels to the shelter's thinnest sectors in a storm                 | wiki: Fly to Mars: what is real                     |
-| Course corrections  | Two trajectory-correction burns flown with one axis; fuel and accuracy feed the arrival         | wiki: Fly to Mars: what is real                     |
-| Launch now          | The Mars window open today, with the newest φ and storms drawn by the launch date               | wiki: Fly to Mars: what is real                     |
-| Result and card     | Dose against the career limit, stars, what-ifs, a Curiosity check, a shareable link and PNG     | wiki: Fly to Mars: what is real                     |
-| Mission data        | Doses, storms and transfers computed ahead of time, with a drift test                           | `tools/build-mission-data.mjs`; `data/mission.json` |
+| Feature             | What it does                                                                                    | Owner                                                              |
+| ------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Fly to Mars         | Plan a crewed cruise (window, transit, wall), fly it through real storms, arrive by aerocapture | wiki: Fly to Mars: what is real                                    |
+| Save and resume     | Close the page in flight and carry on from the same day, with the same dose                     | [architecture/state-and-links.md](architecture/state-and-links.md) |
+| Zero-g shelter dash | Push off rails, carry water panels to the shelter's thinnest sectors in a storm                 | wiki: Fly to Mars: what is real                                    |
+| Course corrections  | Two trajectory-correction burns flown with one axis; fuel and accuracy feed the arrival         | wiki: Fly to Mars: what is real                                    |
+| Launch now          | The Mars window open today, with the newest φ and storms drawn by the launch date               | wiki: Fly to Mars: what is real                                    |
+| Result and card     | Dose against the career limit, stars, what-ifs, a Curiosity check, a shareable link and PNG     | wiki: Fly to Mars: what is real                                    |
+| Mission data        | Doses, storms and transfers computed ahead of time, with a drift test                           | `tools/build-mission-data.mjs`; `data/mission.json`                |
 
 ## Trust and provenance
 

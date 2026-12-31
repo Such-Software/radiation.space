@@ -339,16 +339,17 @@ different wall).
 
 `tools/build-site.mjs` produces a folder of static files:
 
-| Output                | From                                                              |
-| --------------------- | ----------------------------------------------------------------- |
-| `index.html`          | the 3D explorer                                                   |
-| `explorer/index.html` | the spectrum explorer                                             |
-| `mission/index.html`  | the Fly to Mars game                                              |
-| `wiki/*.html`         | `site/wiki/*.md`, rendered by `tools/lib/wiki.mjs`                |
-| `download/*.html`     | each app as one self-contained file                               |
-| `assets/`             | scripts and styles with a content hash in the name, and the fonts |
-| `assets/engine-*.js`  | the model engine, `apps/shared/engine/entry.js`                   |
-| root files            | `site/static/`: icons, manifest, `robots.txt`, link-preview card  |
+| Output                                          | From                                                              |
+| ----------------------------------------------- | ----------------------------------------------------------------- |
+| `index.html`                                    | the 3D explorer                                                   |
+| `particles/`, `lab/`, `collisions/`, `silicon/` | the primer and the labs                                           |
+| `explorer/index.html`                           | the spectrum explorer                                             |
+| `mission/index.html`                            | the Fly to Mars game                                              |
+| `wiki/*.html`                                   | `site/wiki/*.md`, rendered by `tools/lib/wiki.mjs`                |
+| `download/*.html`                               | each app as one self-contained file                               |
+| `assets/`                                       | scripts and styles with a content hash in the name, and the fonts |
+| `assets/engine-*.js`                            | the model engine, `apps/shared/engine/entry.js`                   |
+| root files                                      | `site/static/`: icons, manifest, `robots.txt`, link-preview card  |
 
 Design choices, each with its reason:
 
@@ -365,8 +366,14 @@ Design choices, each with its reason:
   Not Track, and the privacy section of the wiki states what the build does. The one-file
   copies never carry it.
 - **Hashed asset names.** A host can cache assets forever and pages briefly.
-- **One set of design tokens.** `site/styles/tokens.css` is prepended to each surface's styles.
-- **No cookies.** The 3D explorer keeps four flags in local storage and the game two settings; a
+- **One set of design tokens, one header, one set of controls.** `site/styles/tokens.css` and
+  `site/styles/ui.css` are prepended to each surface's styles. `tools/lib/header.mjs` fills
+  `{{siteBrand}}` and `{{siteNav}}` from `site/templates/header.html`; a page writes its name and at
+  most two actions between them. A class names a role: one `rs-btn--primary` per screen.
+- **Terms explain themselves.** Every unit and abbreviation on screen is written with `term()`
+  (`apps/shared/terms/term.js`) and takes its sentence from `apps/shared/terms/glossary.json`, which
+  also makes the wiki's glossary. `tools/visual/terms.mjs` opens each page and lists any that are not.
+- **No cookies.** The 3D explorer keeps four flags in local storage and the game two settings and a flight in progress, the primer its progress and the lab one flag; a
   service worker caches the pages, and the series client caches downloaded measurements. The wiki's
   privacy section lists them.
 

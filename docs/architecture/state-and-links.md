@@ -147,6 +147,18 @@ promise, settled after boot), `navigate(address)` (a new entry, then the view: a
 link), `shareUrl()` (the link to the view now) and `snapshot()` (the share state). `?debug=1` adds
 `state`, `flyTo` and `ringProjection`.
 
+## Links of the other apps
+
+The [spectrum explorer](../../apps/explorer/src/link.js) and the [silicon lab](../../apps/silicon/src/link.js)
+keep their whole scenario in the address with `replaceState`, writing only what differs from the
+default, so the opening address is bare. A key or value they do not know is ignored. Links made
+before 2027 open as they did.
+
+[Fly to Mars](../../apps/mission/src/save.js) keeps a flight in progress in local storage
+(`mission.run`), not in the address. It saves at checkpoints and when the page closes, never during a
+storm, a course correction or arrival. A save from another data table, older than 30 days or altered
+is ignored.
+
 ## Tests
 
 - `apps/viz3d/test/url.test.js`: round trip of generated states against `normalize()`, one link
