@@ -624,18 +624,10 @@ function load(data) {
     projectiles[species] +
       ', ' +
       event.primary.energyMeV / 1000 +
-      ' GeV in all, ' +
-      (air
-        ? 'into the atmosphere from 40 km to sea level.'
-        : 'into 2 cm of aluminum, a model of the ISS wall.'),
+      ' GeV, ' +
+      (air ? 'from 40 km to sea level.' : 'into 2 cm of aluminum, a model of the ISS wall.'),
   );
-  say(
-    $('#details'),
-    lessonAt(event.impactNs).title +
-      ' at ' +
-      formatTime(event.impactNs) +
-      '. The replay draws selected tracks.',
-  );
+  say($('#details'), lessonAt(event.impactNs).title + ' at ' + formatTime(event.impactNs) + '.');
   $('#rail').style.setProperty('--impact', (100 * event.impactNs) / event.durationNs + '%');
   const types = counts(data);
   const traceName = air ? 'Trace pair production' : 'Trace fragments';

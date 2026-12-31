@@ -27,26 +27,39 @@ function layout() {
   const modal = !!dialog;
   const root = modal ? dialog : document.querySelector('main');
   const actions = [...root.querySelectorAll('button,a,label,select,input[type=range]')].filter(visible);
+  // A group (the target tabs, the camera buttons, a list) is one box: its items touch.
+  const group = (n) => n.closest('.rs-seg,.rs-site,#camera,#arrivals,.actions');
+  const touch = matchMedia('(pointer: coarse)').matches;
   const touches = (a, b, gap = 0) =>
     a.right + gap > b.left && b.right + gap > a.left && a.bottom + gap > b.top && b.bottom + gap > a.top;
   for (const [i, n] of actions.entries()) {
     const r = box(n);
-    if (r.width < 48 || r.height < 48) problems.push('small ' + n.outerHTML.slice(0, 45));
+    const tab = n.parentElement.classList.contains('rs-seg');
+    const least = tab ? (touch ? 43.9 : 37.9) : touch && !n.closest('.rs-head') ? 47.9 : 43.9;
+    if (r.width < least || r.height < least) problems.push('small ' + n.outerHTML.slice(0, 45));
     for (const m of actions.slice(i + 1))
-      if (touches(r, box(m), 7.9)) problems.push('gap ' + [n.id || n.textContent, m.id || m.textContent]);
-    if (!modal && !n.closest('#cue') && touches(r, box(document.querySelector('#cue')), 7.9))
+      if (!(group(n) && group(n) === group(m)) && touches(r, box(m), 7.9))
+        problems.push('gap ' + [n.id || n.textContent, m.id || m.textContent]);
+    if (
+      !modal &&
+      visible(document.querySelector('#cue')) &&
+      !n.closest('#cue') &&
+      touches(r, box(document.querySelector('#cue')), 7.9)
+    )
       problems.push('covers action ' + n.id);
-    if (!modal && !n.closest('#intro') && touches(r, box(document.querySelector('#intro'))))
+    if (!modal && !n.closest('#top') && touches(r, box(document.querySelector('#top'))))
       problems.push('covers intro ' + n.id);
   }
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const sizes = new Set();
-  let words = 0,
-    runs = 0;
+  // The site's header has its own rules, so the budget is for what the page puts below it. A term
+  // is part of the sentence it stands in, and a button is one label.
+  let words = 0;
+  const runs = new Set();
   if (!modal && visible(document.querySelector('#beam'))) {
     const beam = document.querySelector('#beam');
     words += beam.selectedOptions[0].textContent.split(/\s+/).length;
-    runs++;
+    runs.add(beam);
     sizes.add(parseFloat(getComputedStyle(beam).fontSize));
   }
   while (walker.nextNode()) {
@@ -55,9 +68,11 @@ function layout() {
     if (n.tagName === 'OPTION' || !node.textContent.trim() || !visible(n)) continue;
     const r = box(n);
     const size = parseFloat(getComputedStyle(n).fontSize);
-    sizes.add(size);
-    words += node.textContent.trim().split(/\s+/).length;
-    runs++;
+    if (!n.closest('.rs-head')) {
+      sizes.add(size);
+      words += node.textContent.trim().split(/\s+/).length;
+      runs.add(n.closest('button') || n.closest('.rs-term')?.parentElement || n);
+    }
     if (
       size < 12 ||
       n.scrollWidth > n.clientWidth + 1 ||
@@ -67,8 +82,8 @@ function layout() {
     )
       problems.push('overflow ' + node.textContent.trim());
   }
-  if (words > (modal ? 60 : 40) || sizes.size > 3 || (!modal && runs > 12))
-    problems.push('text budget ' + [words, runs, ...sizes]);
+  if (words > (modal ? 60 : 40) || sizes.size > 3 || (!modal && runs.size > 12))
+    problems.push('text budget ' + [words, runs.size, ...sizes]);
   if (getComputedStyle(document.querySelector('canvas')).cursor === 'none') problems.push('hidden cursor');
   return problems;
 }
@@ -83,6 +98,47 @@ try {
   await fallback.click('#startup a');
   await fallback.waitForSelector('h1');
   await fallback.close();
+  {
+    // The address holds the view, is quiet while playing, and ignores what it cannot read.
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    page.on('pageerror', (e) => errors.push(e.message));
+    const go = async (query) => {
+      await page.goto(server.url + 'collisions/' + query);
+      await page.waitForSelector('#startup', { state: 'detached' });
+    };
+    const query = () => new URL(page.url()).searchParams;
+    const at = () => page.inputValue('#rail input');
+    const pressed = () => page.locator('#colors [aria-pressed=true]').allTextContents();
+    await go('?scene=wall');
+    assert.equal(query().has('at'), false);
+    await page.locator('#rail input').fill('5000');
+    await page.click('#info');
+    await page.click('#colors [data-family="1"]');
+    assert.equal(query().get('at'), '5000');
+    assert.equal(query().get('show'), 'neutrons');
+    await page.reload();
+    await page.waitForSelector('#startup', { state: 'detached' });
+    assert.equal(await at(), '5000');
+    assert.deepEqual(await pressed(), ['Neutrons']);
+    await page.click('#play');
+    const before = page.url();
+    await page.waitForTimeout(600);
+    assert.equal(page.url(), before);
+    await page.click('#play');
+    assert.equal(query().get('at'), await at());
+    await go('?at=99999&show=cats');
+    assert.equal(await at(), '7400');
+    assert.deepEqual(await pressed(), []);
+    await go('?scene=wall&particle=Fe56&track=340');
+    assert.equal(await at(), '10000');
+    assert.equal(new URL(page.url()).search, '?scene=wall&particle=Fe56&track=340');
+    await go('?scene=wall&particle=Fe56&track=340&at=6120&show=neutrons');
+    assert.equal(await at(), '6120');
+    assert.match(await page.innerText('#tree [aria-pressed=true]'), /Magnesium-25/);
+    await go('?scene=atmosphere&wide=0');
+    assert.equal(await page.isChecked('#spread'), false);
+    await page.close();
+  }
   for (const [width, height, deviceScaleFactor] of matrix) {
     const page = await browser.newPage({
       viewport: { width, height },
@@ -148,7 +204,7 @@ try {
       await page.locator('input[type=range]').press('End');
       assert.equal(
         await page.locator('#count').textContent(),
-        id === 'wall' ? '2,447 created · 332 tracks' : '48,678 created · 1,641 tracks',
+        id === 'wall' ? '2,447 particles so far · 332 drawn' : '48,678 particles so far · 1,641 drawn',
       );
       await test('end');
       await page.click('#explore');

@@ -29,7 +29,8 @@
         </header>
         <div class="rs-bar">
           <div class="rs-seg" role="group" aria-label="Collision target">
-            <button id="wall" aria-pressed="true">ISS wall</button
+            <button id="wall" aria-pressed="true">
+              <span class="rs-term" data-term="iss">ISS</span>&nbsp;wall</button
             ><button id="atmosphere" aria-pressed="false">Atmosphere</button>
           </div>
           <select class="rs-select" aria-label="Incoming particle and its energy" id="beam"></select>
@@ -102,10 +103,10 @@
       </form>
       <h2 id="about">Track legend</h2>
       <div id="colors"></div>
-      <p>Tap a track for its history. Scroll or pinch to zoom. Shift-drag to pan.</p>
+      <p>Tap a track for its history. Pinch or scroll to zoom. Shift-drag to pan.</p>
       <p id="model"></p>
       <p id="details"></p>
-      <p>A recorded <span class="rs-term" data-term="geant4">Geant4</span> run, the same every time.</p>
+      <p><span class="rs-term" data-term="geant4">Geant4</span> replay, selected tracks.</p>
       <div class="actions">
         <!--online--><a id="guide" class="rs-btn rs-btn--quiet" href="{{root}}wiki/collisions.html"
           >Read the guide</a

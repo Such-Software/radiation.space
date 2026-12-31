@@ -61,6 +61,7 @@ main::before {
     radial-gradient(ellipse at left 28%, #030916cc, transparent 42%);
 }
 .film main > :not(canvas),
+.film :is(#camera, #stretch),
 .film main:before {
   display: none;
 }

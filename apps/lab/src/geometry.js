@@ -3,6 +3,7 @@ import { encounter, nuclei, motion } from '../../collisions/src/abrasion.js';
 import tally from '../../../site/static/tallies/wall.json';
 import { drawWall } from './wall.js';
 import { createView } from './scene.js';
+import { say } from '../../collisions/src/units.js';
 export function geometry() {
   const $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search);
@@ -13,7 +14,7 @@ export function geometry() {
   const offset = $('offset'),
     clock = $('clock'),
     energy = $('energy'),
-    dialog = document.querySelector('dialog');
+    dialog = $('panel');
   for (const field of [$('ion'), $('material')])
     for (const [key, ion] of Object.entries(nuclei)) field.add(new Option(ion.name, key));
   energy.value = String(numeric('energy', 1));
@@ -79,7 +80,7 @@ export function geometry() {
   $('navWall').onclick = (e) => {
     e.preventDefault();
     $('labNav').close();
-    $('wall').click();
+    openWall();
   };
   function save() {
     updateLinks(
@@ -219,9 +220,19 @@ export function geometry() {
     }
     const { projectile: p, target: q, offset: b } = model;
     const count = p.participants.a + q.participants.a;
-    $('setup').querySelector('span').textContent =
-      (symbol(p.key) + ' → ' + symbol(q.key)).replaceAll('-', '‑') + ' · ' + model.gevPerN + ' GeV/n';
-    $('distance').value = 'b=' + model.b.toFixed(2) + ' fm (' + b.toFixed(2) + '×)';
+    // Narrow phones leave the energy to the menu itself.
+    say(
+      $('setup').querySelector('span'),
+      (symbol(p.key) + ' → ' + symbol(q.key)).replaceAll('-', '‑') +
+        (innerWidth < 480 ? '' : ' · ' + model.gevPerN + ' GeV/n'),
+    );
+    say(
+      $('distance'),
+      model.b.toFixed(2) +
+        ' fm · ' +
+        b.toFixed(2) +
+        (innerWidth < 350 ? ' x touching' : ' x touching distance'),
+    );
     offset.setAttribute(
       'aria-valuetext',
       model.b.toFixed(2) + ' femtometers, ' + b.toFixed(2) + ' times the sum of radii',
@@ -232,13 +243,13 @@ export function geometry() {
     const instant = fraction === 1 ? end : begin + (end - begin) * fraction;
     const ys = (instant - (path.contactTime ?? 0)) * 1e24;
     for (const key of ['lab', 'cm']) $(key).setAttribute('aria-pressed', observer === key);
-    $('time').value = (ys > 0.05 ? '+' : '') + (Math.abs(ys) < 0.05 ? 0 : ys).toFixed(1) + ' ys';
+    const clockText = (ys > 0.05 ? '+' : '') + (Math.abs(ys) < 0.05 ? 0 : ys).toFixed(1) + ' ys';
+    say($('time'), split > 0 ? 'Diagram' : clockText);
     clock.setAttribute(
       'aria-valuetext',
       ys.toFixed(1) + ' yoctoseconds from ' + (b > 1 ? 'nominal closest approach' : 'contact'),
     );
     if (split > 0) {
-      $('time').value = 'Diagram';
       clock.setAttribute('aria-valuetext', 'Illustrative separation after first contact');
     }
     clock.style.setProperty('--contact', illustrate ? '40%' : '-10%');
@@ -246,13 +257,15 @@ export function geometry() {
       r.style.setProperty('--progress', (100 * r.valueAsNumber) / Number(r.max) + '%');
     $('counts').hidden = $('nucleonKey').hidden = path.curved;
     $('chargeKey').hidden = $('scaleToggle').hidden = $('scale').hidden = !path.curved;
-    $('scaleToggle').textContent = magnify ? 'Actual bend' : 'Magnify';
+    $('scaleToggle').textContent = magnify ? 'Show true bend' : 'Magnify bend';
     $('space').ariaLabel = path.curved
       ? 'Coulomb deflection. Drag to rotate, scroll to zoom.'
       : 'Nuclear geometry. Drag to rotate, scroll to zoom. Shift-drag to pan. Select a nucleon to follow it.';
-    $('counts').textContent = count + '/' + (p.a + q.a) + ' in overlap';
+    $('counts').textContent = count + ' of ' + (p.a + q.a) + ' overlap';
     const [title, hint] = describe(b, count, p, q, split);
-    $('phase').textContent = title;
+    if (b > 1) $('toAim').setAttribute('aria-current', 'page');
+    else $('toAim').removeAttribute('aria-current');
+    if ($('phase').textContent !== title) $('phase').textContent = title;
     $('hint').textContent =
       only === 'outside'
         ? 'Spectators only. Their final fragments are unknown.'
@@ -316,11 +329,11 @@ export function geometry() {
     dialog.close();
     save();
   };
-  $('limits').onclick = () => {
-    $('scale').textContent = magnify ? 'Show actual bend' : 'Magnify deflection';
+  $('how').onclick = () => {
+    $('scale').textContent = magnify ? 'Show true bend' : 'Magnify bend';
     $('holdFraming').hidden = !hasDiagram();
     $('holdFraming').textContent = hold ? 'Show separation' : 'Hold at contact';
-    modal('explain', 'Display settings');
+    modal('explain', 'How to read this view');
   };
   $('holdFraming').onclick = () => {
     // Keep the same instant on the approach. A diagram has no physical
@@ -345,7 +358,7 @@ export function geometry() {
     r.style.setProperty('--progress', u * 100 + '%');
     const t = drawWall($('slice'), u);
     r.setAttribute('aria-valuetext', t.toFixed(3) + ' nanoseconds');
-    $('wallTime').value = t.toFixed(3) + ' ns';
+    say($('wallTime'), t.toFixed(3) + ' ns');
     $('total').textContent =
       tally.timesNs.filter((v) => v <= t).length.toLocaleString('en-US') + ' secondaries so far';
     $('eventText').textContent =
@@ -376,13 +389,13 @@ export function geometry() {
     }
     wallTick = requestAnimationFrame(advance);
   }
-  $('wall').onclick = $('example').onclick = () => {
+  const openWall = ($('example').onclick = () => {
     modal('compare', 'ISS wall model');
     $('record').value = 0;
     wallFrame();
     save();
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) playWall();
-  };
+  });
   dialog.onclose = () => {
     pauseWall();
     if (params.get('replay') === 'wall' && params.get('return') === 'events' && !$('compare').hidden) {
@@ -481,7 +494,7 @@ export function geometry() {
   });
   stop();
   changeView();
-  if (params.get('replay') === 'wall') $('wall').click();
+  if (params.get('replay') === 'wall') openWall();
   else if (playPass && !reduced) toggle();
   document.fonts.ready.then(request);
 }

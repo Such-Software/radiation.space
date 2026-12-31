@@ -1,13 +1,15 @@
-import { eventOffset, impactRuns } from './impact-data.js';
+import { eventOffset } from './impact-data.js';
 import { reaction } from '../../collisions/src/reactions.js';
 import { energy, degrees, number, runKey, beamName } from './particles.js';
+import { say } from '../../collisions/src/units.js';
+import { termNode } from '../../shared/terms/term.js';
 
 const $ = (id) => document.getElementById(id);
 const metrics = {
   multiplicity: ['All products', () => true],
   neutrons: ['Free neutrons', (p) => p.species === 'neutron'],
   protons: ['Free protons', (p) => p.species === 'proton'],
-  fragments: ['Nuclei (A ≥ 2)', (p) => p.a >= 2],
+  fragments: ['Nuclei (2 or more nucleons)', (p) => p.a >= 2],
   photons: ['Photons', (p) => p.species === 'gamma'],
 };
 function noun(key, n) {
@@ -22,9 +24,16 @@ function noun(key, n) {
 }
 const el = (tag, str) => {
   const item = document.createElement(tag);
-  if (str !== undefined) item.textContent = str;
+  if (str !== undefined) say(item, str);
   return item;
 };
+const button = (str, role = '') => {
+  const item = el('button');
+  item.className = 'rs-btn ' + role;
+  if (str !== undefined) item.append(el('span', str));
+  return item;
+};
+const frameName = { lab: 'lab frame', cm: 'center of momentum' };
 // One plot per energy so even the widest distributions have a full bar per
 // integer count on a phone. Both use the same count and frequency scales.
 function histogram(canvas, rows, key, value, cursor) {
@@ -105,7 +114,11 @@ function table(rows) {
   const t = el('table');
   for (const [i, row] of rows.entries()) {
     const tr = t.insertRow();
-    for (const value of row) tr.append(el(i ? 'td' : 'th', value));
+    for (const value of row) {
+      const cell = el(i ? 'td' : 'th', value.nodeType ? '' : value);
+      if (value.nodeType) cell.append(value);
+      tr.append(cell);
+    }
   }
   return t;
 }
@@ -124,36 +137,32 @@ export function createReport(data, select, follow) {
   });
   let cursor, redraw;
   function offsetButton() {
-    const button = el('button');
-    button.className = 'reportOffset';
     const offset = eventOffset(runKey(run), run.events[index].id);
-    const label = el('b', 'Yields by offset');
-    if (tab === 'yields')
-      label.append(el('small', impactRuns.get(runKey(run)).n.toLocaleString('en-US') + ' reactions'));
-    button.append(label, el('span', offset.toFixed(2) + ' fm ↗'));
-    button.setAttribute(
+    const open = button('Yields for off-center hits · ' + offset.toFixed(2) + ' fm');
+    open.classList.add('reportOffset');
+    open.setAttribute(
       'aria-label',
-      'Explore yields by offset at event ' +
+      'Yields for off-center hits like event ' +
         (run.events[index].id + 1) +
         ', ' +
         offset.toFixed(2) +
         ' femtometers',
     );
-    button.onclick = () => {
+    open.onclick = () => {
       const link = $('impactLink');
       if (tab === 'yields') link.dataset.metric = key;
       modal.close();
       link.click();
       delete link.dataset.metric;
     };
-    return button;
+    return open;
   }
   function show(which) {
     tab = which;
     observer.disconnect();
     $('reportTitle').textContent =
       which === 'read'
-        ? 'Reading the display'
+        ? 'How to read this view'
         : which === 'yields'
           ? beamName(run) + ' on Al-27'
           : beamName(run) + ' · Event ' + (run.events[index].id + 1);
@@ -161,11 +170,11 @@ export function createReport(data, select, follow) {
       $(name).setAttribute('aria-pressed', which === name);
     body.replaceChildren();
     const help = (label, content) => {
-      const button = el('button', label);
-      button.id = 'explainReport';
-      button.onclick = () => {
+      const explain = button(label, 'rs-btn--quiet');
+      explain.id = 'explainReport';
+      explain.onclick = () => {
         observer.disconnect();
-        const back = el('button', 'Back to ' + $(which).textContent);
+        const back = button('Back to ' + $(which).textContent.toLowerCase());
         back.id = 'backReport';
         back.onclick = () => {
           show(which);
@@ -179,7 +188,7 @@ export function createReport(data, select, follow) {
         if (typeof content === 'function') write(content());
         else {
           const topics = el('div');
-          topics.className = 'reportTopics';
+          topics.className = 'rs-seg reportTopics';
           for (const [name, paragraphs] of Object.entries(content)) {
             const topic = el('button', name);
             topic.onclick = () => {
@@ -195,14 +204,14 @@ export function createReport(data, select, follow) {
         modal.scrollTop = 0;
         back.focus({ preventScroll: true });
       };
-      return button;
+      return explain;
     };
     if (which === 'particle') {
       const p = result.products[particle];
       const lab = reaction(run.events[index], 'lab').products[particle];
       const cm = reaction(run.events[index], 'cm').products[particle];
       const pair = (label, fn) => [label, fn(lab), fn(cm)];
-      $('reportTitle').textContent = p.name + ' · #' + (particle + 1);
+      $('reportTitle').textContent = p.name + ', product ' + (particle + 1);
       const identity =
         p.a >= 2
           ? p.z +
@@ -218,15 +227,15 @@ export function createReport(data, select, follow) {
       const nice = (n) => (n === 0 ? '0' : +n.toPrecision(5));
       body.append(
         el('strong', identity),
-        el('p', 'Charge ' + p.z + 'e, rest energy ' + nice(p.mass) + ' MeV'),
+        el('p', 'Charge ' + (p.z > 0 ? '+' : '') + p.z + ', rest energy ' + nice(p.mass) + ' MeV'),
         table([
-          ['Quantity', 'Lab', 'CM'],
-          pair('Kinetic (MeV)', (q) => nice(q.kinetic)),
-          pair('Speed (c)', (q) => nice(q.beta)),
+          ['Quantity', 'Lab', termNode('cm', 'Center')],
+          pair('Energy (MeV)', (q) => nice(q.kinetic)),
+          pair('Speed (% of light)', (q) => nice(100 * q.beta)),
           pair('Beam angle', (q) => (q.angle === null ? '—' : q.angle.toFixed(2) + '°')),
-          ...['px', 'py', 'pz'].map((axis) => pair(axis, (q) => nice(q[axis]))),
+          ...['px', 'py', 'pz'].map((axis) => pair('Momentum ' + axis[1], (q) => nice(q[axis]))),
         ]),
-        el('small', 'Momentum in MeV/c. Beam along +x.'),
+        el('small', 'Momentum in MeV/c, beam along +x.'),
         offsetButton(),
       );
     }
@@ -237,8 +246,8 @@ export function createReport(data, select, follow) {
           'p',
           'Ray length shows speed. Color identifies particle families. Larger dots mark fragments. Glow is decorative.',
         ),
-        el('small', 'Select a ray to compare Lab and center of momentum (CM).'),
-        Object.assign(el('button', 'Follow neutron #1 · event 1'), {
+        el('small', 'Select a ray to compare the lab frame with the center of momentum.'),
+        Object.assign(button('Follow neutron 1'), {
           onclick: () => {
             modal.close();
             follow();
@@ -248,6 +257,7 @@ export function createReport(data, select, follow) {
     }
     if (which === 'yields') {
       const selector = el('select');
+      selector.className = 'rs-select';
       selector.setAttribute('aria-label', 'Product count distribution');
       for (const [id, [name]] of Object.entries(metrics)) selector.add(new Option(name, id));
       selector.value = key;
@@ -280,15 +290,22 @@ export function createReport(data, select, follow) {
       stats.setAttribute('aria-label', 'Yield per reaction at each beam energy');
       const stepper = el('div');
       stepper.className = 'yieldStep';
-      const previous = el('button', '−');
-      const next = el('button', '+');
+      const previous = button('−', 'rs-btn--icon');
+      const next = button('+', 'rs-btn--icon');
       previous.setAttribute('aria-label', 'Decrease inspected count');
       next.setAttribute('aria-label', 'Increase inspected count');
-      const home = el(
-        'button',
-        '▼ Event ' + (run.events[index].id + 1) + ' · ' + count + ' at ' + run.gevPerN + ' GeV/n',
+      const home = button(
+        'Event ' +
+          (run.events[index].id + 1) +
+          ' · ' +
+          count +
+          ' ' +
+          noun(key, count) +
+          ' · ' +
+          run.gevPerN +
+          ' GeV/n',
       );
-      home.className = 'yieldEvent';
+      home.classList.add('yieldEvent');
       home.setAttribute('aria-label', 'Return to event ' + (run.events[index].id + 1) + ' at count ' + count);
       stepper.append(previous, home, next);
       let bins;
@@ -300,7 +317,7 @@ export function createReport(data, select, follow) {
         previous.disabled = cursor === 0;
         next.disabled = cursor === max;
         const matches = rows.map((r) => r.summary[key].histogram[cursor] || 0);
-        stats.rows[0].cells[3].textContent = 'Exactly ' + cursor;
+        stats.rows[0].cells[3].textContent = 'With ' + cursor + ' ' + noun(key, cursor);
         rows.forEach((r, i) => {
           stats.rows[i + 1].cells[3].textContent = matches[i] + '/' + r.reactions;
         });
@@ -399,7 +416,7 @@ export function createReport(data, select, follow) {
       const controls = el('div');
       controls.className = 'reportControls';
       controls.append(
-        el('strong', 'Conservation · ' + result.frame.toUpperCase()),
+        el('strong', 'Conservation, ' + frameName[result.frame]),
         help('Explain balance', {
           Counts: [
             'Incoming charge in proton units is ' + projectile.z + ' + ' + target.z + ' = ' + a.z + '.',
@@ -428,16 +445,16 @@ export function createReport(data, select, follow) {
           ],
           Momentum: [
             'We split momentum into components along the beam (x) and across it (y and z). Opposite directions cancel.',
-            'We compare each component in MeV/c. The incoming momenta cancel in CM.',
+            'We compare each component in MeV/c. The incoming momenta cancel in the center of momentum frame.',
           ],
         }),
       );
       const ledger = table([
         ['Quantity', 'In', 'Out', 'Residual'],
-        ['Charge (e)', a.z, b.z, z.z],
+        ['Charge', a.z, b.z, z.z],
         ['Baryons', a.a, b.a, z.a],
-        ['E (MeV)', a.energy.toFixed(2), b.energy.toFixed(2), f(z.energy)],
-        ...['px', 'py', 'pz'].map((k) => [k, rounded(a[k]), rounded(b[k]), f(z[k])]),
+        ['Energy (MeV)', a.energy.toFixed(2), b.energy.toFixed(2), f(z.energy)],
+        ...['px', 'py', 'pz'].map((k) => ['Momentum ' + k[1], rounded(a[k]), rounded(b[k]), f(z[k])]),
       ]);
       ledger.className = 'balanceLedger';
       ledger.setAttribute('aria-label', 'Conservation at this event. Momentum components in MeV per c.');
@@ -450,8 +467,7 @@ export function createReport(data, select, follow) {
       const items = el('div');
       items.className = 'products';
       for (const p of result.products.slice(n * page, n * page + n)) {
-        const row = el('button');
-        row.className = 'product';
+        const row = button(undefined, 'rs-btn--quiet product');
         row.style.setProperty('--swatch', p.color);
         row.append(
           el('span', p.index + 1 + ' ' + p.name),
@@ -467,19 +483,20 @@ export function createReport(data, select, follow) {
       const pager = el('div');
       pager.className = 'ePager';
       for (const [sign, name] of [
-        [-1, '‹'],
-        [1, '›'],
+        [-1, 'm14 6-6 6 6 6'],
+        [1, 'm10 6 6 6-6 6'],
       ]) {
-        const arrow = el('button', name);
+        const arrow = button(undefined, 'rs-btn--icon');
+        arrow.innerHTML = `<svg viewBox="0 0 24 24"><path d="${name}" /></svg>`;
         arrow.setAttribute('aria-label', sign === 1 ? 'Next products' : 'Previous products');
         arrow.onclick = () => {
           page = (page + last + sign) % last;
           show(tab);
         };
         pager.append(arrow);
-        if (sign === -1) pager.append(el('span', page + 1 + '/' + last));
+        if (sign === -1) pager.append(el('span', page + 1 + ' of ' + last));
       }
-      body.append(el('small', result.frame.toUpperCase() + ' · kinetic energy · beam angle'), items);
+      body.append(el('small', 'Kinetic energy and angle from the beam, ' + frameName[result.frame]), items);
       if (last > 1) body.append(pager);
     }
     modal.scrollTop = 0;

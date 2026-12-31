@@ -1,11 +1,12 @@
 import { bindNavigation, updateLinks } from './navigation.js';
+import { say } from '../../collisions/src/units.js';
 import { impactRuns, examples } from './impact-data.js';
 import { atlas } from './atlas.js';
 import data from '../../../site/static/reactions.json';
 import { reaction, atBoost } from '../../collisions/src/reactions.js';
 import { createScope } from './scope.js';
 import { createReport } from './report.js';
-import { beamName, runKey, describe, energy, degrees, number, impact } from './particles.js';
+import { beamName, runKey, describe, energy, degrees, speed, impact } from './particles.js';
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, n) => Math.max(0, Math.min(n, Number(v) || 0));
@@ -119,7 +120,7 @@ export function studio(params) {
     result.products = result.products.map(describe);
     choice.value = runKey(run);
     $('prior').disabled = $('nextEvent').disabled = run.events.length === 1;
-    $('serial').textContent = (run.events[index].id >= 128 ? '#' : 'Event ') + (run.events[index].id + 1);
+    $('serial').textContent = 'Event ' + (run.events[index].id + 1);
     $('observerLab').setAttribute('aria-pressed', frame === 'lab');
     $('observerCM').setAttribute('aria-pressed', frame === 'cm');
     const groups = new Map();
@@ -131,7 +132,7 @@ export function studio(params) {
       const button = document.createElement('button');
       button.dataset.group = name;
       button.style.setProperty('--swatch', result.products.find((p) => p.group === name).color);
-      button.style.setProperty('--portion', (100 * n) / result.products.length + '%');
+      button.className = 'rs-btn rs-btn--quiet';
       button.textContent = (n === 1 ? name.slice(0, -1) : name) + ' ' + n;
       mobile.add(new Option(button.textContent, name));
       button.onclick = () => {
@@ -225,7 +226,7 @@ export function studio(params) {
     stop();
   };
   play.onclick = start;
-  for (const id of ['analyze', 'inspectSmall', 'how'])
+  for (const id of ['analyze', 'how'])
     $(id).onclick = () => {
       stop();
       report(
@@ -236,6 +237,9 @@ export function studio(params) {
         selected,
       );
     };
+  const nucleus = { He4: 'A helium', C12: 'A carbon', Fe56: 'An iron' };
+  // The label above the headline names the viewpoint whenever it is not the laboratory's.
+  const label = (text) => (frame === 'cm' ? 'Center of momentum' : text);
   function narration(display) {
     const products = display.products,
       p = products[selected],
@@ -243,39 +247,46 @@ export function studio(params) {
     if (flight)
       return [
         'Moving observer',
-        number(display.observerBeta) + 'c',
+        speed(display.observerBeta),
         p ? p.name + ' · ' + energy(p.kinetic) + ' / ' + degrees(p) : 'Watch the forward velocities change.',
       ];
     if (t < impact)
       return [
-        'Approach · ' + frame.toUpperCase(),
+        label('Approach, lab frame'),
         beamName(run) + ' on Al-27',
-        energy(result.projectile.kinetic) + ' beam. What comes out?',
+        nucleus[run.projectile] +
+          (frame === 'cm' ? ' nucleus meets aluminum at ' : ' nucleus hits aluminum at ') +
+          energy(result.projectile.kinetic) +
+          '. What comes out?',
       ];
     if (p)
       return [
-        '#' + (p.index + 1) + '/' + total,
+        label('Product ' + (p.index + 1) + ' of ' + total),
         p.name,
         energy(p.kinetic) +
           ', ' +
-          number(p.beta) +
-          'c, ' +
+          speed(p.beta) +
+          ', ' +
           degrees(p) +
           (p.name.endsWith('*') ? ' (excited)' : ''),
       ];
     if (filter) {
       const group = products.filter((p) => p.group === filter);
       return [
-        'Isolated family',
+        label('One family'),
         group.length + ' ' + (group.length === 1 ? filter.slice(0, -1) : filter).toLowerCase(),
         energy(group.reduce((s, p) => s + p.kinetic, 0)) + ' combined kinetic energy.',
       ];
     }
-    if (angle.value === 'polar') return ['Speed vs angle', total + ' products', 'Select a ray.'];
-    if (angle.value === 'plot') return ['Energy vs angle', total + ' products', 'Select a point.'];
-    if (t < 0.47) return ['One collision', total + ' products', 'Each ray is one piece.'];
-    if (t < 0.76) return ['Velocity map', total + ' products', 'Rotate to see depth.'];
-    return [beamName(run) + '/Al-27', total + ' products', 'Ray length shows speed.'];
+    if (angle.value === 'polar') return [label('Speed and angle'), total + ' products', 'Select a ray.'];
+    if (angle.value === 'plot') return [label('Energy and angle'), total + ' products', 'Select a point.'];
+    if (t < 0.47) return [label('One collision'), total + ' products', 'Each ray is one piece.'];
+    if (t < 0.76) return [label('Velocity map'), total + ' products', 'Rotate to see depth.'];
+    return [
+      label(beamName(run) + ' on Al-27, ' + run.gevPerN + ' GeV/n'),
+      total + ' products',
+      'Ray length shows speed.',
+    ];
   }
   function render(now) {
     raf = 0;
@@ -307,36 +318,39 @@ export function studio(params) {
       words[2] =
         energy(p.kinetic) +
         ', ' +
-        number(p.beta) +
-        'c ' +
-        (p.vx < 0 ? 'backward' : p.vx > 0 ? 'forward' : p.beta ? 'transverse' : 'at rest');
+        speed(p.beta) +
+        (p.beta ? ', ' : '') +
+        (p.vx < 0 ? 'backward' : p.vx > 0 ? 'forward' : p.beta ? 'sideways' : '');
     }
     const key = words.join('|') + filter + selected;
     if (key !== previous) {
       previous = key;
       const probe = selected >= 0 && t >= impact;
-      $('analyze').textContent = $('inspectSmall').textContent = probe ? 'Inspect' : 'Analyze';
-      $('inspectSmall').setAttribute('aria-label', probe ? 'Inspect product' : 'Analyze reactions');
+      $('analyze').textContent = probe ? 'Inspect' : 'Analyze';
+      $('analyze').setAttribute('aria-label', probe ? 'Inspect product' : 'Analyze reactions');
       $('studio').classList.toggle('probing', probe);
       $('studio').classList.toggle('approaching', t < impact);
       $('studio').classList.toggle('moving', !!flight);
+      $('studio').classList.toggle('plotting', angle.value === 'plot');
       $('intro').textContent =
         frame === 'cm'
-          ? 'Center of momentum (CM). Momenta cancel.'
-          : 'In the laboratory frame, aluminum starts at rest.';
+          ? 'In this frame, the two momenta cancel.'
+          : 'In the lab frame, aluminum starts at rest.';
       if (probe && !flight) {
         const lab = reaction(run.events[index], 'lab').products[selected];
         const cm = reaction(run.events[index], 'cm').products[selected];
-        $('mobileAngles').textContent = 'Lab ' + degrees(lab) + ' · CM ' + degrees(cm);
+        $('mobileAngles').textContent = 'Lab ' + degrees(lab) + ' · Center ' + degrees(cm);
         for (const [id, particle] of [
           ['labReading', lab],
           ['cmReading', cm],
         ]) {
           const reading = $(id);
-          reading.textContent =
+          say(
+            reading,
             energy(particle.kinetic) +
-            ', ' +
-            (particle.angle === null ? 'at rest' : particle.angle.toFixed(2) + '°');
+              ', ' +
+              (particle.angle === null ? 'at rest' : particle.angle.toFixed(2) + '°'),
+          );
           reading.parentElement.style.setProperty('--x', 50 * (1 + particle.vx) + '%');
           reading.parentElement.style.setProperty(
             '--direction',
@@ -344,9 +358,11 @@ export function studio(params) {
           );
         }
         $('effect').textContent =
-          lab.vx > 0 && cm.vx < 0 ? 'Forward (Lab), backward (CM).' : 'Same particle.';
+          lab.vx > 0 && cm.vx < 0 ? 'Direction flips between frames.' : 'One particle, seen twice.';
       }
-      ['tag', 'headline', 'story'].forEach((id, i) => ($(id).textContent = words[i]));
+      say($('tag'), words[0]);
+      $('headline').textContent = words[1];
+      say($('story'), words[2]);
       $('mobileSpecies').value = filter;
       for (const b of $('species').children) b.setAttribute('aria-pressed', b.dataset.group === filter);
     }
