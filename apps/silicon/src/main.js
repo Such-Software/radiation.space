@@ -1,36 +1,39 @@
 import { energies } from '../../particles/src/attenuation.js';
 import { probePosition } from '../../particles/src/guide/wafer.js';
 import { spoken, fmtEnergy } from '../../particles/src/sweep.js';
-import { modes, inputs, fullDeposit } from './models.js';
+import { modes, fullDeposit } from './models.js';
+import { defaultT, readLink, writeLink } from './link.js';
+import { put } from './units.js';
+import { initTerms } from '../../shared/terms/terms.js';
 import { paint } from './paint.js';
 const $ = (id) => document.getElementById(id),
-  q = new URLSearchParams(location.search),
-  film = q.has('film'),
+  opened = readLink(location.search),
+  film = opened.film,
   canvas = document.querySelector('canvas'),
   dialog = document.querySelector('dialog');
 let mode,
   model,
   p,
   r,
-  u = Math.max(0, Math.min(1, Number(q.get('t') ?? 1) || 0)),
+  u = opened.u,
   frame = 0;
 if (film) document.body.classList.add('film');
-if (Object.hasOwn(modes, q.get('mode'))) $('mode').value = q.get('mode');
+$('mode').value = opened.mode;
 function url() {
   if (!film && location.protocol !== 'file:')
-    history.replaceState(null, '', '?' + new URLSearchParams({ mode, ...p, t: u.toFixed(4) }));
+    history.replaceState(null, '', location.pathname + writeLink({ mode, p, u }));
 }
 function runChoice() {
   const button = $('compare-run');
   button.hidden = mode !== 'sweep' && mode !== 'beam';
-  if (button.hidden) return;
+  if (button.hidden) return void ($('compare-note').hidden = true);
   const keV = mode === 'beam' ? p.energyKeV : r.energyEv / 1000;
   const energy = energies.reduce((best, next) =>
     Math.abs(Math.log(next / keV)) < Math.abs(Math.log(best / keV)) ? next : best,
   );
   button.dataset.energy = energy;
-  const label = mode === 'beam' ? 'Compare Geant4 (300 µm)' : 'Compare Geant4 · ' + energy + ' keV · 300 µm';
-  if (button.textContent !== label) button.textContent = label;
+  put($('compare-note'), 'Geant4 at ' + energy + ' keV, 300 µm');
+  $('compare-note').hidden = false;
 }
 $('compare-run').onclick = () => {
   const energyKeV = Number($('compare-run').dataset.energy);
@@ -46,21 +49,23 @@ function draw() {
     for (const [i, [name, value]] of rows.entries()) {
       const node = $('results').children[i];
       if (!node) continue;
-      if (node.firstChild.nodeValue !== name) node.firstChild.nodeValue = name;
-      if (node.lastChild.textContent !== value) node.lastChild.textContent = value;
+      put(node.firstChild, name);
+      put(node.lastChild, value);
     }
     canvas.setAttribute('aria-label', spoken(r) + '. ' + rows.flat().join(' '));
   }
   runChoice();
   $('time').value = Math.round(u * 1000);
-  $('elapsed').textContent =
+  put(
+    $('elapsed'),
     mode === 'sweep'
       ? fmtEnergy(r.energyEv)
       : mode === 'deposits'
         ? Math.min(20, 1 + Math.floor(u * 20)) + ' / 20'
         : mode === 'pulse'
           ? (u * r.durationNs).toFixed(1) + ' ns'
-          : Math.round(100 * u) + '%';
+          : Math.round(100 * u) + '%',
+  );
   if (mode === 'sweep') $('time').setAttribute('aria-valuetext', spoken(r));
   else if (mode === 'deposits') {
     const k = Math.min(19, Math.floor(u * 20)),
@@ -75,15 +80,16 @@ function draw() {
 function update() {
   r = model.calculate(p);
   $('deposit').hidden = mode !== 'beam';
-  if (mode === 'beam') $('deposit').textContent = 'Assume full deposit · ' + p.energyKeV + ' keV';
   if ($('lattice')) $('lattice').hidden = mode !== 'damage';
   const rows = model.readings(r);
   $('results').replaceChildren(
     ...rows.map(([name, value]) => {
       const el = document.createElement('div'),
+        n = document.createElement('span'),
         s = document.createElement('strong');
-      s.textContent = value;
-      el.append(name, s);
+      put(n, name);
+      put(s, value);
+      el.append(n, s);
       return el;
     }),
   );
@@ -115,8 +121,7 @@ function choose(first = false, transfer) {
   mode = $('mode').value;
   model = modes[mode];
   $('results').setAttribute('aria-live', mode === 'sweep' ? 'off' : 'polite');
-  if (mode === 'sweep' && (!first || !q.has('t'))) u = 0;
-  if (mode === 'deposits' && (!first || !q.has('t'))) u = 0;
+  if (!first) u = defaultT(mode);
   $('timelineLabel').textContent =
     mode === 'sweep'
       ? 'Photon energy'
@@ -128,14 +133,14 @@ function choose(first = false, transfer) {
   updatePlayLabel();
   $('time').step = mode === 'deposits' ? 50 : 1;
   canvas.style.cursor = mode === 'deposits' ? 'crosshair' : 'default';
-  p = transfer ?? inputs(mode, first ? q : new URLSearchParams());
+  p = transfer ?? (first ? opened.p : readLink('?mode=' + mode).p);
   if (previous?.energyKeV && p.energyKeV) p.energyKeV = previous.energyKeV;
   if (previous?.thicknessUm && p.thicknessUm) p.thicknessUm = previous.thicknessUm;
   $('controls').replaceChildren();
   $('question').textContent = model.question;
   $('note').textContent = model.note;
-  $('heading').textContent = $('mode').selectedOptions[0].label;
-  $('limits').textContent = model.limits;
+  put($('heading'), $('mode').selectedOptions[0].label);
+  put($('limits'), model.limits);
   $('refs').replaceChildren(
     ...model.sources.map(({ label, url }) => {
       const a = document.createElement('a');
@@ -147,19 +152,22 @@ function choose(first = false, transfer) {
     }),
   );
   for (const [key, [label, unit, , min, max, step]] of Object.entries(model.controls)) {
-    const l = document.createElement('label'),
+    const row = document.createElement('div'),
+      l = document.createElement('label'),
       v = document.createElement('output'),
       s = document.createElement('input'),
       list = Array.isArray(min);
     l.htmlFor = s.id = key;
-    l.append(label, v);
+    l.append(label);
+    row.append(l, v);
+    v.htmlFor = key;
     s.type = 'range';
     s.min = list ? 0 : min;
     s.max = list ? min.length - 1 : max;
     s.step = list ? 1 : step;
     s.value = list ? min.indexOf(p[key]) : p[key];
     const sync = () => {
-      v.textContent = p[key] + ' ' + unit;
+      put(v, p[key] + (unit === '%' ? '' : ' ') + unit);
       s.setAttribute('aria-valuetext', v.textContent);
     };
     sync();
@@ -168,7 +176,7 @@ function choose(first = false, transfer) {
       sync();
       update();
     };
-    $('controls').append(l, s);
+    $('controls').append(row, s);
   }
   update();
 }
@@ -226,6 +234,7 @@ $('play').onclick = () => {
   frame = requestAnimationFrame(tick);
 };
 choose(true);
+initTerms();
 new ResizeObserver(draw).observe(canvas);
 const ready = document.fonts.ready.then(draw);
 if (film)

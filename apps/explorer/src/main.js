@@ -307,14 +307,10 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
       dimColumns();
     },
   });
-  // Keep the chart's keyboard-accessible sample table with the other numeric views.
-  const samples = chart.el.querySelector('.rsc-table');
-  if (samples) {
-    samples.querySelector('summary').textContent = 'Values along each curve';
-    $('tiles').after(samples);
-    // the chart writes this table; its units become terms as it does
+  // The chart writes its own table and legend; their units become terms as it does.
+  function termsAsWritten(root, sel) {
     new MutationObserver(() => {
-      for (const el of samples.querySelectorAll('th')) {
+      for (const el of root.querySelectorAll(sel))
         for (const node of [...el.childNodes].flatMap((n) =>
           n.matches?.('.rs-term') ? [] : n.nodeType === 1 ? [...n.childNodes] : [n],
         )) {
@@ -324,8 +320,15 @@ const REVISION = typeof __REVISION__ !== 'undefined' ? __REVISION__ : 'local';
           t.innerHTML = html;
           node.replaceWith(t.content);
         }
-      }
-    }).observe(samples.querySelector('.rsc-table-body'), { childList: true, subtree: true });
+    }).observe(root, { childList: true, subtree: true });
+  }
+  termsAsWritten(chart.el.querySelector('.rsc-legend'), '.rsc-lgh');
+  // Keep the chart's keyboard-accessible sample table with the other numeric views.
+  const samples = chart.el.querySelector('.rsc-table');
+  if (samples) {
+    samples.querySelector('summary').textContent = 'Values along each curve';
+    $('tiles').after(samples);
+    termsAsWritten(samples.querySelector('.rsc-table-body'), 'th');
   }
   let chartTab = null;
   let hoverX = null;

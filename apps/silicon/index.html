@@ -10,15 +10,16 @@
   <body>
     <!-- radiation.space {{version}} ({{revision}}) -->
     <main>
-      <header>
-        <!--online-->{{siteMenu}}<!--/online-->
-        <h1>Silicon lab</h1>
-        <button id="learn">Methods</button>
+      <header class="rs-head">
+        <!--online-->{{siteBrand}}<!--/online-->
+        <h1 class="rs-page">Silicon lab</h1>
+        <button type="button" class="rs-btn rs-btn--quiet" id="learn">How it works</button>
+        <!--online-->{{siteNav}}<!--/online-->
       </header>
       <section>
         <div id="view"><canvas aria-label="Silicon experiment"></canvas></div>
         <div id="transport">
-          <button id="play">Play</button>
+          <button type="button" class="rs-btn rs-btn--primary" id="play">Play</button>
           <div id="timeline">
             <label for="time" id="timelineLabel">Progress</label>
             <output id="elapsed" for="time"></output>
@@ -27,31 +28,42 @@
         </div>
       </section>
       <aside>
-        <select id="mode" aria-label="Choose experiment">
+        <select class="rs-select" id="mode" aria-label="Choose experiment">
           <option value="sweep">Photon energy sweep</option>
           <option value="beam">Photon attenuation</option>
-          <option value="deposits">Geant4 deposits</option>
-          <option value="pulse">Induced charge</option>
-          <option value="damage">Atomic displacement</option>
+          <option value="deposits">Energy deposits (Geant4)</option>
+          <option value="pulse">Charge released</option>
+          <option value="damage">Atoms knocked loose</option>
           <option value="power">Battery power</option>
         </select>
-        <h2 id="question"></h2>
+        <div>
+          <h2 id="question"></h2>
+          <p id="note"></p>
+        </div>
         <div id="controls"></div>
         <div id="results" aria-live="polite"></div>
-        <p id="note"></p>
-        <button hidden id="compare-run"></button>
-        <button hidden id="deposit"></button>
-        <!--online--><a hidden id="lattice" href="{{root}}particles/?id=alpha&count=1&t=0.83"
-          >See one displacement ↗</a
-        ><!--/online-->
+        <div id="next">
+          <button type="button" class="rs-btn" hidden id="compare-run">Compare with a simulation</button>
+          <p hidden id="compare-note"></p>
+          <button type="button" class="rs-btn" hidden id="deposit">Assume a full deposit</button>
+          <!--online--><a class="rs-btn" hidden id="lattice" href="{{root}}particles/?id=alpha&count=1&t=0.83"
+            >See one atom move</a
+          ><!--/online-->
+        </div>
       </aside>
     </main>
     <dialog aria-labelledby="heading">
-      <form method="dialog"><button aria-label="Close">×</button></form>
-      <h2 id="heading"></h2>
+      <div class="dialog-head">
+        <h2 id="heading"></h2>
+        <form method="dialog">
+          <button class="rs-btn rs-btn--icon" aria-label="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
+          </button>
+        </form>
+      </div>
       <p id="limits"></p>
       <div id="refs"></div>
-      <!--online--><a href="{{root}}wiki/silicon.html">Read full methods ↗</a><!--/online-->
+      <!--online--><a class="rs-btn" href="{{root}}wiki/silicon.html">Read the full methods</a><!--/online-->
     </dialog>
     <script src="{{js}}"></script>
   </body>

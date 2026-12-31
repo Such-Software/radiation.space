@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import table from '../data/silicon-optics.json' with { type: 'json' };
-import { opticalRange, siliconOptics } from '../src/optics.js';
+import { opticalRange, opticalSources, siliconOptics } from '../src/optics.js';
 
 function close(value, expected, tol = 1e-12) {
   assert.ok(Math.abs(value - expected) <= tol, value + ' differs from ' + expected);
@@ -81,4 +81,8 @@ test('spot checks against independent visible and 1 keV references', () => {
 test('unsupported energies and nonphysical thicknesses fail explicitly', () => {
   for (const e of [NaN, Infinity, 0, 0.0999, 1000.1, '2']) assert.throws(() => siliconOptics(e), RangeError);
   for (const d of [NaN, Infinity, -1, 0, '300']) assert.throws(() => siliconOptics(1, d), RangeError);
+});
+test('the sources name no address on the server that stopped answering', () => {
+  for (const [label, url] of opticalSources) assert.notEqual(new URL(url).hostname, 'henke.lbl.gov', label);
+  assert.equal(opticalSources.length, 4);
 });

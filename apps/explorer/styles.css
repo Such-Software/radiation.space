@@ -127,6 +127,15 @@ details,
 #chart .rsc-li {
   min-height: 44px;
 }
+/* a storm's own unit group starts its own line, under its unit */
+#chart .rsc-lgroup + .rsc-lgroup {
+  flex-basis: 100%;
+  padding-left: 4px;
+  border: 0;
+}
+#chart .rsc-lgh {
+  font-size: var(--fs-label);
+}
 #chart .rsc-li:focus-visible {
   outline-color: var(--mint);
 }
@@ -146,7 +155,7 @@ details,
 }
 #chart-help {
   max-width: 60em;
-  margin-top: var(--s1);
+  margin-top: var(--s2);
   color: var(--ink2);
   font-size: var(--fs-label);
 }

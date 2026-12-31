@@ -41,6 +41,7 @@ try {
     await p.waitForSelector('#thicknessUm');
     assert.equal(await p.inputValue('#mode'), 'sweep');
     assert.equal(await p.innerText('#elapsed'), '0.1 eV');
+    assert.equal(await p.evaluate(() => location.search), '');
     if (rev)
       assert.ok(
         (await p.evaluate(async () => (await (await fetch('/version.json')).json()).revision)).startsWith(
@@ -52,10 +53,21 @@ try {
       const faults = await p.evaluate(() => {
         const root = document.querySelector('dialog[open]') ?? document.querySelector('main'),
           bad = [];
-        const nodes = [...root.querySelectorAll('button,select,input,a')].filter((el) => el.offsetWidth);
+        // The shared header has its own sizes and gaps (site/styles/ui.css): its edges are checked, no more.
+        const nodes = [...root.querySelectorAll('button,select,input,a')].filter(
+          (el) => el.offsetWidth && !el.closest('.rs-head'),
+        );
+        for (const n of root.querySelectorAll('.rs-head :is(a, button, h1)'))
+          if (
+            n.offsetWidth &&
+            (n.scrollWidth > n.clientWidth + 1 || n.getBoundingClientRect().right > innerWidth)
+          )
+            bad.push('header ' + n.textContent);
+        // 48 px under a finger, 44 px with a mouse
+        const least = matchMedia('(pointer: coarse)').matches ? 47.9 : 43.9;
         for (const [i, n] of nodes.entries()) {
           const a = n.getBoundingClientRect();
-          if (a.width < 47.9 || a.height < 47.9 || a.left < 0 || a.right > innerWidth + 0.5)
+          if (a.width < least || a.height < least || a.left < 0 || a.right > innerWidth + 0.5)
             bad.push(n.id + ' bounds');
           for (const m of nodes.slice(i + 1)) {
             const b = m.getBoundingClientRect();
@@ -69,7 +81,9 @@ try {
           }
         }
         if (root.scrollWidth > root.clientWidth + 1) bad.push('overflow');
-        let words = root.innerText;
+        const visible = root.innerText;
+        let words =
+          root.tagName === 'DIALOG' ? visible : visible.replace(root.querySelector('.rs-head').innerText, '');
         for (const el of root.querySelectorAll('select'))
           if (el.offsetWidth) words = words.replace(el.innerText, el.selectedOptions[0].label);
         const count = words.trim().split(/\s+/).length;
@@ -84,6 +98,7 @@ try {
     for (const mode of ['sweep', 'beam', 'pulse', 'damage', 'power', 'deposits']) {
       await p.selectOption('#mode', mode);
       await audit(mode, true);
+      assert.equal(await p.locator('.rs-btn--primary:visible').count(), 1);
       if (mode === 'sweep') {
         assert.match(await p.innerText('#results'), /Absorption length/);
         await p.locator('#time').press('End');

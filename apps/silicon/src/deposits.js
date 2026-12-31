@@ -29,7 +29,7 @@ export const deposits = {
     'All percentages describe first interactions per incident photon. We compare a simulated sample with predictions from two sets of cross sections. Zero includes uncollided photons. The bars show partial deposits only.',
   sources: [
     {
-      label: 'Geant4 · Livermore models',
+      label: 'Livermore physics models',
       url: 'https://geant4.web.cern.ch/documentation/dev/prm_html/PhysicsReferenceManual/electromagnetic/index.html',
     },
     { label: 'NIST · Silicon', url: 'https://physics.nist.gov/PhysRefData/XrayMassCoef/ElemTab/z14.html' },
@@ -38,13 +38,14 @@ export const deposits = {
 export function plotDeposits(
   { run, bins },
   u,
-  { w, h, s, pad, W, c, line, label, mint, blue, gold, white, muted },
+  { w, h, s, pad, W, c, line, label, thickness, mint, blue, gold, white, muted },
 ) {
   const { zero, partial, full } = run.deposit;
   const k = Math.min(bins.length - 1, Math.floor(u * bins.length)),
     step = run.energyKeV / bins.length;
-  label('Si · 300 μm', pad, h * 0.075, muted);
-  label(countText(run.primaries) + ' × ' + run.energyKeV + ' keV', w - pad, h * 0.075, white, 'right');
+  const photons = countText(run.primaries) + ' × ' + run.energyKeV + ' keV';
+  label(thickness(300, photons), pad, h * 0.075, muted);
+  label(photons, w - pad, h * 0.075, white, 'right');
   let x = pad;
   for (const [i, [name, n, col]] of [
     ['Zero', zero, blue],
