@@ -578,6 +578,10 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 
 ### Fixed
 
+- The solar wind, cosmic rays and other populations of the heliosphere now stay in place when the 3D view centers on Earth or any body other than the Sun. They were drawn offset by the distance from the Sun to that body. Doses and spectra were not affected.
+
+- In the collision lab, tracks below the ISS wall now pass behind it and show faintly through the glass, instead of being drawn over it.
+
 - The browser's shielding table keeps the simulation's 10 output bins per decade for incident
   protons and helium (the other species stay merged to 5). Against the Python fold the browser
   model now stays within 2 % behind a wall, from 6 %, for 60 kB more (33 kB gzip); the parity
