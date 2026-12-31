@@ -604,6 +604,10 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 
 ### Fixed
 
+- The glow around Earth has the same strength on every screen. On high-density screens it washed the view out to white.
+
+- A link to the 3D view with a mistyped preset opens the usual view instead of an empty one.
+
 - Continue on the primer's cover opens the lesson you left, not lesson 1.
 
 - The solar wind, cosmic rays and other populations of the heliosphere now stay in place when the 3D view centers on Earth or any body other than the Sun. They were drawn offset by the distance from the Sun to that body. Doses and spectra were not affected.

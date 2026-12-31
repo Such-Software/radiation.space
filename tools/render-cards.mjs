@@ -171,7 +171,16 @@ if (only.has('mission')) {
     resolveView({ name: 'og-mission', path: 'mission/', query: {}, viewport: { width: 1200, height: 630 } }),
     { deviceScaleFactor: 2 },
   );
-  await page.addStyleTag({ content: '.title-in { display: none !important; }' });
+  // The art alone, at the size of the card's right half; the labels are drawn with it.
+  await page.addStyleTag({
+    content: `.rs-head, .title-in > :not(.transfer), figcaption { display: none !important; }
+      .title-in { display: block !important; }
+.transfer { position: fixed !important; transform: none !important; inset: 0 auto auto 560px !important; margin: 0 !important;
+        width: 620px !important; height: 630px !important; max-width: none !important; }
+      #title-bg { position: static !important; display: block !important; width: 620px !important;
+        height: 630px !important; max-width: none !important; max-height: none !important; }`,
+  });
+  await page.evaluate(() => dispatchEvent(new Event('resize')));
   await page.clock.runFor(1500);
   const art = 'data:image/png;base64,' + (await page.screenshot({ type: 'png' })).toString('base64');
   await context.close();
@@ -184,9 +193,9 @@ if (only.has('mission')) {
   @font-face { font-family: Plex; src: url(${font(700)}); font-weight: 700; }
   html, body { margin: 0; width: 1200px; height: 630px; background: #05070b; overflow: hidden; }
   .bg { position: absolute; inset: 0; background: url(${art}) center / cover; }
-  .t { position: absolute; left: 72px; top: 132px; width: 680px; font-family: Plex; color: #f0efec; }
-  .k { font-size: 20px; letter-spacing: 0.14em; text-transform: uppercase; color: #8fd0ff; }
-  h1 { font-size: 92px; font-weight: 700; letter-spacing: -1.5px; line-height: 1; margin: 14px 0 22px; }
+  .t { position: absolute; left: 72px; top: 150px; width: 520px; font-family: Plex; color: #f0efec; }
+  .k { font-size: 20px; font-weight: 600; color: #83f6d7; }
+  h1 { font-size: 84px; font-weight: 700; letter-spacing: -1.5px; line-height: 1; margin: 14px 0 22px; }
   p { font-size: 27px; line-height: 1.4; margin: 0; color: #b9b7b0; max-width: 600px; }
   .s { margin-top: 30px; font-size: 20px; color: #ffcf7a; }
 </style>
@@ -195,7 +204,7 @@ if (only.has('mission')) {
   <div class="k">radiation.space</div>
   <h1>Fly to Mars</h1>
   <p>Get a crew to Mars through real solar storms without spending their careers on the way.</p>
-  <div class="s">Pick the window, the speed and the wall. Shelter the crew. Brake at Mars.</div>
+  <div class="s">Shelter them when a storm hits.</div>
 </div>`);
   await card.evaluate(() => document.fonts.ready);
   await card.screenshot({ path: path.join(out, 'og-mission.jpg'), type: 'jpeg', quality: 86 });
@@ -226,7 +235,7 @@ const APP_CARDS = [
     id: 'lab',
     path: 'lab/',
     query: {},
-    clip: { x: 540, y: 80, width: 680, height: 650 },
+    clip: { x: 640, y: 140, width: 640, height: 560 },
     title: 'Nuclear collision lab',
     text: 'Aim one nucleus at another and count what comes out.',
   },
@@ -234,7 +243,7 @@ const APP_CARDS = [
     id: 'silicon',
     path: 'silicon/',
     query: { mode: 'sweep' },
-    clip: { x: 80, y: 60, width: 820, height: 780 },
+    clip: { x: 60, y: 62, width: 910, height: 730 },
     title: 'Silicon lab',
     text: 'See how light and particles leave energy in a chip.',
   },
@@ -242,7 +251,8 @@ const APP_CARDS = [
     id: 'explorer',
     path: 'explorer/',
     query: {},
-    clip: { x: 40, y: 180, width: 960, height: 480 },
+    viewport: { width: 1000, height: 1100 },
+    clip: { x: 36, y: 175, width: 586, height: 460 },
     title: 'Spectrum explorer',
     text: 'Particle spectra for any orbit, outside or behind a spacecraft wall.',
   },
@@ -256,11 +266,13 @@ for (const spec of APP_CARDS) {
       name: `og-${spec.id}`,
       path: spec.path,
       query: spec.query,
-      viewport: { width: 1440, height: 900 },
+      viewport: spec.viewport || { width: 1440, height: 900 },
     }),
     { deviceScaleFactor: 2 },
   );
   await page.clock.runFor(1500);
+  if (process.env.CARD_DEBUG)
+    await page.screenshot({ path: path.join(out, `page-${spec.id}.png`), scale: 'css' });
   const art =
     'data:image/png;base64,' + (await page.screenshot({ type: 'png', clip: spec.clip })).toString('base64');
   await context.close();

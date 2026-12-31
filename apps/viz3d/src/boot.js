@@ -13,7 +13,7 @@
 import { legacyTourStop } from './state/legacy.js';
 import { EVENT_SLUGS } from './state/registry.js';
 import { ORBIT_DEFS } from './orbits.js';
-import { ROWS } from './layers.js';
+import { ROWS, PRESETS } from './layers.js';
 import { remember } from './ui.js';
 import { HOME_CAM, sameCam, sameLayers, layersOf } from './state/schema.js';
 import { rsApp } from './now/rsapp.js';
@@ -34,6 +34,8 @@ function bootLegacy(app, link) {
   const { boot } = link;
   app.buildUI();
   const focus0 = st.focus; // the preset flies to its own focus; an address that names one wins
+  // a name no preset has (a mistyped link) opens the usual view, not an empty one
+  if (!Object.hasOwn(PRESETS, boot.preset || '')) boot.preset = null;
   app.applyPreset(boot.preset || 'Everything', false);
   st.focus = focus0;
   // ?focus= names a body, a probe, or an orbit (by key or name: iss, geo, molniya); anything else is Earth.

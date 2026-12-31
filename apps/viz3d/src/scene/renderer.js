@@ -107,7 +107,7 @@ export function installRenderer(app) {
   const GLOW_TUNE = {
     s: +(app.link.dev.gS || (SMALL ? 1.1 : 1.4)),
     t: +(app.link.dev.gT || 0.05),
-    k: +(app.link.dev.gK || (SMALL ? 0.36 : 0.5)),
+    k: +(app.link.dev.gK || (SMALL ? 0.36 : 0.74)),
   };
   let composer = null,
     bloom = null,
@@ -168,6 +168,10 @@ export function installRenderer(app) {
       makeComposer(canvas.clientWidth, canvas.clientHeight);
       glowScene.add(glowQuad);
     }
+    // The glow's target is half the window in CSS pixels whatever the screen's density, while the
+    // particles are sized in device pixels: without the density here a dense screen glows white.
+    // The phone's glow was tuned at density 2.
+    const glowSize = (SMALL ? 1 : 0.5) / Math.min(window.devicePixelRatio || 1, 2);
     // The glow source is faint (a third of each population's opacity, points halved for the
     // half-size target), except a population in emphasis, which glows at full strength.
     const saved = [];
@@ -176,7 +180,7 @@ export function installRenderer(app) {
       if (!u.uSizeK) continue;
       saved.push([u, u.uOpacity.value, u.uSizeK.value]);
       u.uOpacity.value *= GLOW_TUNE.k * (1 + 0.2 * (L.glow || 0));
-      u.uSizeK.value *= 0.5;
+      u.uSizeK.value *= glowSize;
     }
     const mask = camera.layers.mask;
     camera.layers.set(GLOW);

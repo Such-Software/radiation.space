@@ -171,6 +171,44 @@ jobs.push(() =>
     },
   ),
 );
+// 5. The glow around Earth is as strong on a dense screen as on a plain one, and leaves the planet
+// visible. Measured from the picture: the nearly white pixels and the mean brightness around Earth.
+jobs.push(async () => {
+  const seen = {};
+  for (const density of [1, 2])
+    await view(
+      chrome,
+      `glow-density-${density}`,
+      { viewport: { width: 1440, height: 900 }, deviceScaleFactor: density },
+      async (p, shot) => {
+        await p.goto(base + '?v=2&shot=1', { waitUntil: 'domcontentloaded' });
+        await p.waitForSelector('#labels [data-object]', { state: 'attached' });
+        await p.waitForTimeout(4000);
+        const src = 'data:image/png;base64,' + (await shot()).toString('base64');
+        seen[density] = await p.evaluate(async (src) => {
+          const img = new Image();
+          img.src = src;
+          await img.decode();
+          const c = Object.assign(document.createElement('canvas'), { width: 400, height: 320 });
+          const g = c.getContext('2d');
+          g.drawImage(img, 520, 290, 400, 320, 0, 0, 400, 320);
+          const d = g.getImageData(0, 0, 400, 320).data;
+          let white = 0;
+          let sum = 0;
+          for (let i = 0; i < d.length; i += 4) {
+            white += Math.min(d[i], d[i + 1], d[i + 2]) > 215;
+            sum += (d[i] + d[i + 1] + d[i + 2]) / 3;
+          }
+          return { white: white / (d.length / 4), mean: sum / (d.length / 4) };
+        }, src);
+        const { white, mean } = seen[density];
+        console.log(`density ${density}: ${(white * 100).toFixed(1)}% white, mean ${mean.toFixed(0)}`);
+        assert.ok(white < 0.06, `${(white * 100).toFixed(1)}% of the view around Earth is white`);
+        if (density === 2 && seen[1])
+          assert.ok(Math.abs(mean / seen[1].mean - 1) < 0.2, 'the glow depends on the screen density');
+      },
+    );
+});
 try {
   let next = 0;
   const worker = async () => {
