@@ -27,7 +27,7 @@ import { radiation, spectrum, spectrumReading } from './radiation.js';
 import { matter, plasma } from './matter.js';
 import { light } from './light.js';
 import { ions } from './ions.js';
-import { course, promises, progress, stageOf } from './course.js';
+import { course, promises, progress, resumeAt, stageOf } from './course.js';
 const $ = (id) => document.getElementById(id);
 const icon = (path) => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + path + '"/></svg>';
 const paths = [
@@ -1277,7 +1277,7 @@ export function startGuide(query) {
     }
     draw();
   }
-  function go(index, restore) {
+  function go(index, restore, visit = true) {
     if (index === lessons.length) return finish();
     activity?.dispose();
     activity = undefined;
@@ -1312,7 +1312,7 @@ export function startGuide(query) {
     }
     stop();
     document.title = item.title + ' · Particle primer · radiation.space';
-    if (!film) store.visit(item.id);
+    if (!film && visit) store.visit(item.id);
     $('guide').dataset.lesson = item.id;
     $('time').setAttribute(
       'aria-label',
@@ -1517,6 +1517,8 @@ export function startGuide(query) {
         lessons.findIndex((x) => x.id === q.get('lesson')),
       ),
       q,
+      // The cover draws the first lesson behind it. That is not a visit, so the place is kept.
+      !landing(q),
     );
   }
   addEventListener('popstate', () => {
@@ -1569,14 +1571,15 @@ export function startGuide(query) {
     document.title = 'Particle primer · radiation.space';
     $('coverCount').textContent = lessons.length + ' hands-on lessons. About half an hour.';
     hero();
-    const resume = lessons.findIndex((l) => l.id === store.last());
+    const ids = lessons.map((l) => l.id);
+    const resume = resumeAt(ids, store.last(), solved);
     const begin = $('begin');
     begin.textContent = resume > 0 || solved.size ? 'Continue' : 'Start';
     const open = (index) => {
       cover(false);
       go(index);
     };
-    begin.onclick = () => open(Math.max(0, resume));
+    begin.onclick = () => open(resume);
     $('path').replaceChildren(
       ...chapters.map(([name, items], i) => {
         const done = items.filter((x) => solved.has(x.id)).length;

@@ -217,6 +217,18 @@ export function progress(storage = globalThis.localStorage, known = Object.keys(
   };
 }
 
+// The lesson Continue opens: the one last visited, or when its quiz is solved the next unsolved
+// one after it, then any unsolved one before it. With every quiz solved it stays where it was.
+export function resumeAt(ids, last, solved) {
+  const at = Math.max(0, ids.indexOf(last));
+  if (!solved.has(ids[at])) return at;
+  const open = (id) => !solved.has(id);
+  const after = ids.findIndex((id, i) => i > at && open(id));
+  if (after >= 0) return after;
+  const before = ids.findIndex(open);
+  return before >= 0 ? before : at;
+}
+
 // Where the learner stands in one lesson: steps left to look at, a quiz to
 // answer, or done. `next` is the first step not yet seen.
 export function stageOf(lesson, seen, solved) {

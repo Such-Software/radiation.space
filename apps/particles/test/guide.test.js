@@ -201,3 +201,13 @@ test('progress survives a reload, ignores damaged data and works without storage
   assert.deepEqual(stageOf(lesson, new Set([0, 1, 2]), false), { stage: 'check', next: -1 });
   assert.deepEqual(stageOf(lesson, new Set(), true), { stage: 'done', next: -1 });
 });
+
+test('Continue opens the lesson left off at, or the next one with an unsolved quiz', async () => {
+  const { resumeAt } = await import('../src/guide/course.js');
+  const ids = ['a', 'b', 'c', 'd'];
+  assert.equal(resumeAt(ids, null, new Set()), 0);
+  assert.equal(resumeAt(ids, 'c', new Set(['a'])), 2);
+  assert.equal(resumeAt(ids, 'b', new Set(['a', 'b'])), 2);
+  assert.equal(resumeAt(ids, 'd', new Set(['a', 'd'])), 1);
+  assert.equal(resumeAt(ids, 'c', new Set(ids)), 2);
+});
