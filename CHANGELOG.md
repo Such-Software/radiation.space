@@ -8,6 +8,8 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- A link to a cosmic ray collision holds the moment on the timeline and the particle families shown.
+
 - Leave a flight in Fly to Mars and come back to it. The title offers to resume on the same day with the same crew dose. Abandon now asks first.
 
 - A spectrum explorer link carries the whole scenario: species, place, wall, solar events and settings. Open it or reload the page and the chart comes back as it was.
@@ -394,6 +396,8 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 - Link previews: a page can name its own card; the game's is `og-mission.jpg`.
 
 ### Changed
+
+- The collision lab and the cosmic ray collisions put fewer controls on screen and name them in words: "52 products", "Center of momentum", "Off-center hits". One Experiment menu holds the lab's views.
 
 - Fly to Mars has one way to start, says "Launch day" while the ship leaves and keeps every label on a phone's screen.
 

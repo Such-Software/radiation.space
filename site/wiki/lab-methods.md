@@ -30,7 +30,7 @@ momenta cancel. The lighter aluminum nucleus has to move faster than the iron.
 | Aluminum length along the beam, relative to its rest length |     100% |    70.3% |
 
 Here **c** is the speed of light. Positive means along the incoming beam.
-Choose **Side** to see the shortening along the direction of motion. Each frame
+Choose **Side view** to see the shortening along the direction of motion. Each frame
 shows the two nuclei at one time according to that observer’s clocks.
 Turning the camera changes the viewing angle while keeping those clocks fixed.
 

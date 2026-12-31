@@ -22,12 +22,12 @@ break up the nuclei and create new particles.
 
 ## Four views of a nuclear reaction
 
-| Question                                             | Calculation                                                               | Observable                                                       |
-| ---------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Which nucleons lie in the path of the other nucleus? | [Projected geometry](../lab/?mode=geometry)                               | Number of sampled centers inside the opposite outline            |
-| Which particles emerge from one reaction?            | [Reaction sample](../lab/?mode=events)                                    | Identities, energies and momenta of the products                 |
-| How do yields vary with offset?                      | [Yields by offset](../lab/?mode=impact&run=Fe56-1&b=0.85&metric=neutrons) | Distribution of products in each interval of impact parameter    |
-| Which particles reach the cabin?                     | [Transport through a wall](../collisions/?scene=wall&moment=impact)       | Tracks crossing a surface after propagation through the material |
+| Question                                             | Calculation                                                              | Observable                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| Which nucleons lie in the path of the other nucleus? | [Projected geometry](../lab/?mode=geometry)                              | Number of sampled centers inside the opposite outline            |
+| Which particles emerge from one reaction?            | [Reaction sample](../lab/?mode=events)                                   | Identities, energies and momenta of the products                 |
+| How do yields vary with offset?                      | [Off-center hits](../lab/?mode=impact&run=Fe56-1&b=0.85&metric=neutrons) | Distribution of products in each interval of impact parameter    |
+| Which particles reach the cabin?                     | [Transport through a wall](../collisions/?scene=wall&moment=impact)      | Tracks crossing a surface after propagation through the material |
 
 The [geometry experiment](lab-methods.md#transverse-overlap) lets us choose
 the sideways offset, or **impact parameter** b. Start with a [near miss](../lab/?mode=geometry&b=1.15&view=side&play=1),
@@ -38,7 +38,7 @@ outlines overlap. We can count the nucleon centers inside that overlap.
 For the reaction sample we set the projectile, target and beam energy.
 Geant4 samples the offset internally. We [record the successful draw](impact.md#how-we-record-the-offset)
 and match it to the outgoing particles. Iron event 1 has b = 4.15 fm. In
-event 8 the offset is 7.12 fm. Select **Offset** to compare the event with
+event 8 the offset is 7.12 fm. Select **Off-center hits** to compare the event with
 other reactions in its interval. A product count alone cannot identify b.
 
 ## Sampling method
@@ -90,7 +90,7 @@ in the upper plot. [Yields by offset](impact.md) uses a larger
 sample of 16,384 reactions per beam setting, including the 128 replays.
 
 Open **Analyze → Yields** and select **Free neutrons** for iron at 1 GeV/n.
-Drag to 2 or use the **−** and **+** controls. The **Exactly 2**
+Drag to 2 or use the **−** and **+** controls. The **With 2**
 column shows that 16 of the 128 reactions released two free neutrons at this energy.
 The **Mean** column includes all 128 reactions, even the two that released none.
 
@@ -149,8 +149,8 @@ vertex even at high speed. Rotate the view or check the numerical values
 before comparing speeds. Color identifies the outgoing particle family. We draw
 larger dots for nuclear fragments and emphasize the selected product.
 Glow and line thickness carry no energy, dose or physical size scale.
-**Fixed 3D** holds the camera during playback. **Orbit** rotates the view.
-In **Angle**, the protractor preserves the measured angle. For small
+**3D view** holds the camera during playback. **Orbit** rotates the view.
+In the **Angle plot**, the protractor preserves the measured angle. For small
 forward angles a separate inset enlarges the angle by the factor shown.
 The URL parameter `t` is a fraction of playback. The
 [vertex](../lab/?mode=events&run=Fe56-1&event=1&frame=lab&view=side&t=0.28)
@@ -180,14 +180,14 @@ gives the transformation for the incoming nuclei.
 ### One neutron seen by two observers
 
 Choose **Follow neutron** or [select product 1 in the laboratory](../lab/?mode=events&run=Fe56-1&event=1&product=1&frame=lab&view=polar&t=1).
-**Angle** rotates the coordinate axes about the beam so the selected
+The **Angle plot** rotates the coordinate axes about the beam so the selected
 momentum lies in the screen plane. Its angle on the protractor is then the
 three-dimensional polar angle. Other products can still appear foreshortened.
 
 The first product in the saved list for iron event 1 is a neutron. Its
 laboratory kinetic energy is 562.05 MeV and its polar angle is 40.81°.
-The [same neutron in CM](../lab/?mode=events&run=Fe56-1&event=1&frame=cm&view=plot&t=1&product=1)
-has 299.43 MeV and an angle of 108.58°. The CM observer travels along
+The [same neutron in the center-of-momentum frame](../lab/?mode=events&run=Fe56-1&event=1&frame=cm&view=plot&t=1&product=1)
+has 299.43 MeV and an angle of 108.58°. That observer travels along
 the beam faster than the neutron’s forward velocity component. The neutron
 therefore moves backward along the beam axis in that frame.
 
@@ -195,7 +195,7 @@ The viewer opens in the laboratory frame with aluminum-27 at rest. Switch frames
 observers. We vary the observer speed along the beam, applying a Lorentz
 transformation to each recorded four-momentum at each step. This changes
 the viewpoint in velocity space. No additional force acts on the neutron.
-**Export JSON** always supplies the original laboratory record.
+**Export the data** always supplies the original laboratory record.
 
 ## Balance at the vertex
 

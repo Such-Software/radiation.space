@@ -46,25 +46,25 @@ The variation measures sensitivity to our sampling assumptions.
 
 ## Experiment 2. Change the observer
 
-Play the [side view in Lab](../lab/?view=side&b=0.60&t=0). Aluminum is initially at rest.
-Iron approaches at 87.6% of light speed. Switch to **CM**, the center-of-momentum
-frame. Both nuclei now move, and their momenta cancel. Their lengths along the
+Play the [side view in the lab frame](../lab/?view=side&b=0.60&t=0). Aluminum is initially at rest.
+Iron approaches at 87.6% of light speed. Switch to **Center of momentum**
+(**Center** on a phone). Both nuclei now move, and their momenta cancel. Their lengths along the
 beam change. The transverse overlap still contains 20 nucleons.
 
-Select **Display settings** and **Hold at contact** to keep the same framing
+Select **?** and **Hold at contact** to keep the same framing
 through first contact. **Show separation** restores the diagram of the
 projected overlap.
 
 The clock counts down to first contact in yoctoseconds (1 ys = 10⁻²⁴ s).
 For a miss, zero marks the closest approach along the original straight paths.
 In the [near miss](../lab/?b=1.15), electric repulsion turns the iron
-through an estimated 0.071° in Lab and 0.266° in CM. Dashed lines mark the incoming directions.
+through an estimated 0.071° in the lab frame and 0.266° in the center-of-momentum frame. Dashed lines mark the incoming directions.
 The luminous trails show the bend with a common magnification applied to each
-nucleus’s sideways displacement. Select **Display settings** and **Show actual bend**
+nucleus’s sideways displacement. Select **?** and **Show true bend**
 to [compare the same pass without magnification](../lab/?b=1.15&scale=true&view=side&t=1). The [methods page](lab-methods.md) derives
 the angles and contact times and describes the approximations near tangency.
 
-**Side**, **Top**, **Beam** and **Oblique** change only the camera. Drag to rotate,
+**Side view**, **Top view**, **Beam view** and **Oblique view** change only the camera. Drag to rotate,
 Shift-drag to pan and scroll or pinch to zoom. Changing the offset during playback
 restarts the approach with the same sampled positions. Pause to compare offsets
 at the same fraction of a pass. Copy the URL to share the settings and camera preset.
@@ -90,7 +90,7 @@ for an example of the additional reaction physics.
 
 ## Experiment 3. Compare yields at different offsets
 
-Open [Yields by offset](../lab/?mode=impact&run=Fe56-1&b=0.05&metric=neutrons).
+Open [Off-center hits](../lab/?mode=impact&run=Fe56-1&b=0.05&metric=neutrons).
 Keep the iron beam at 1 GeV per nucleon. Moving from 0.05× to
 [0.85×](../lab/?mode=impact&run=Fe56-1&b=0.85&metric=neutrons) changes the
 median free neutron count from 29 to 5. Each column groups simulated

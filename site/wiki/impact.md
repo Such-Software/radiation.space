@@ -19,7 +19,7 @@ We recorded the two transverse coordinates from the accepted simulation
 attempt and calculated the offset from them. The neutron count played no
 part in that calculation.
 
-Choose **Offset** in the reaction viewer to compare each example with other
+Choose **Off-center hits** in the reaction viewer to compare each example with other
 reactions at similar offsets.
 
 ## From a central collision to a grazing collision
@@ -62,7 +62,7 @@ flags fewer than 30 reactions. This is a warning about sample size, with no
 statistical confidence level attached. Hatching means the interval is empty.
 
 The diagram moves continuously. The statistics change when the slider enters
-another column. **Nearest replay** opens the saved example closest to the slider
+another column. **Replay event** opens the saved example closest to the slider
 within that column. We keep the first 128 events per beam setting, every
 event in columns with fewer than 30 reactions and the event nearest the
 midpoint of any remaining column without an example. This selection affects
@@ -98,7 +98,7 @@ deflection for two intact nuclei. It does not simulate these nine reactions.
 We count all outgoing particles for **multiplicity**. A bound nucleus counts
 once, regardless of its size. The separate counts cover free neutrons, free
 protons, photons and fragments with A ≥ 2. Other particles, including pions,
-can make the total exceed the sum of those four counts. **Largest A** includes
+can make the total exceed the sum of those four counts. **Largest nucleus** includes
 free nucleons, so it equals 1 if no bound nucleus survives.
 
 ## Beyond the nominal edge
