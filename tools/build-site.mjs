@@ -232,11 +232,7 @@ async function buildApp({
       `build: ${id}'s first script ${first} is ${(firstGzip / 1024).toFixed(1)} kB gzip, over its ` +
         `${FIRST_SCRIPT_GZIP / 1024} kB budget: move what the first paint does not need into the main script`,
     );
-  const template = siteHeader(
-    read(`${dir}/index.html`).replaceAll('{{siteMenu}}', siteMenu),
-    '{{root}}',
-    section,
-  );
+  const template = siteHeader(read(`${dir}/index.html`), '{{root}}', section);
   const values = { root, version: site.version, revision: site.revision, title };
   const engineMeta = usesEngine
     ? `\n<meta name="radiation-space-engine" content="${root}${engine.path}">`
@@ -274,7 +270,6 @@ async function buildApp({
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
-const siteMenu = read('site/templates/menu.html');
 const UI_CSS = ['site/styles/ui.css', 'apps/shared/terms/terms.css'];
 const navCss = emitHashed('navigation', 'css', read('site/styles/navigation.css'));
 const navJs = emitHashed('navigation', 'js', (await bundle('site/scripts/navigation.js')).text);
@@ -434,7 +429,6 @@ const wikiJs = emitHashed('wiki', 'js', (await bundle('site/scripts/wiki.js')).t
 const wiki = buildWiki({
   root: ROOT,
   site,
-  siteMenu,
   cssHref: wikiCss,
   jsHref: wikiJs,
   sharedHead,
@@ -452,7 +446,6 @@ const stormJs = emitHashed('storm', 'js', (await bundle('site/scripts/storm.js')
 const pages = buildPages({
   root: ROOT,
   site,
-  siteMenu,
   cssHref: pagesCss,
   stormJs,
   sharedHead,

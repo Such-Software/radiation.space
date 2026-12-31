@@ -122,7 +122,7 @@ function open() {
   sheet.showModal();
   sheet.scrollTop = 0;
 }
-document.querySelectorAll('.rs-menu-trigger, [data-site-menu]').forEach((button) => {
+document.querySelectorAll('[data-site-menu]').forEach((button) => {
   button.addEventListener('click', open);
 });
 sheet.addEventListener('click', (e) => {

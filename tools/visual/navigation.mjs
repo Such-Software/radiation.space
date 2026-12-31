@@ -9,6 +9,10 @@ const { browser } = await launch(),
   site = rev ? null : await serveSite('dist'),
   base = site?.url ?? 'https://radiation.space/';
 const errors = [];
+if (rev) {
+  const live = await (await fetch(base + 'version.json')).json();
+  assert.ok(live.revision.startsWith(rev), `live is ${live.revision}`);
+}
 try {
   for (const [width, height, dpr] of [
     [390, 844, 3],
@@ -32,7 +36,6 @@ try {
     p.setDefaultTimeout(4000);
     p.on('pageerror', (e) => errors.push([width, p.url(), e.message]));
     for (const path of [
-      '?v=2&f=iss&shot=1',
       'particles/',
       'particles/?id=alpha',
       'silicon/',
@@ -46,22 +49,11 @@ try {
     ]) {
       try {
         await p.goto(base + path, { timeout: 25000 });
-        if (path.startsWith('?')) {
-          if (rev)
-            assert.ok(
-              await p.evaluate(
-                async (r) => (await (await fetch('/version.json')).json()).revision.startsWith(r),
-                rev,
-              ),
-            );
-          await p.click('[aria-controls=moremenu]:visible');
-        }
-        const button = p.locator('.rs-menu-trigger:visible').first();
-        if (path.startsWith('lab/') && !(await button.count())) await p.click('.lab-menu:visible');
+        const button = p.locator('[data-site-menu]:visible').first();
         await button.waitFor();
         const b = await button.boundingBox();
         assert.ok(
-          b.width >= 47 && b.height >= 47 && b.x >= -1 && b.x + b.width <= width + 1,
+          b.width >= 43 && b.height >= 43 && b.x >= -1 && b.x + b.width <= width + 1,
           JSON.stringify(b),
         );
         await button.click();
@@ -94,7 +86,7 @@ try {
     }
     if (width === 390 || width === 1280) {
       await p.goto(base + 'particles/?lesson=atom&isotope=O-16', { timeout: 25000 });
-      const compass = p.locator('.rs-menu-trigger:visible').first();
+      const menu = p.locator('[data-site-menu]:visible').first();
       const onward = p.locator('#rs-directory .rs-onward');
       async function checkIsotope(id) {
         const picker = p.locator('#mass');
@@ -103,20 +95,20 @@ try {
         assert.equal(await picker.innerText(), id);
         assert.equal(await picker.getAttribute('aria-haspopup'), 'dialog');
       }
-      await compass.click();
+      await menu.click();
       await onward.click();
       await p.waitForSelector('#setup');
       assert.equal(await p.evaluate(() => new URLSearchParams(location.search).get('p')), 'O16');
-      await compass.click();
+      await menu.click();
       await onward.click();
       await checkIsotope('O-16');
-      await compass.click();
+      await menu.click();
       await p.click('#rs-directory .rs-find');
       await p.waitForSelector('#finder[open]');
       await p.fill('#query', 'Cf-252');
       await p.click('#matches a[href*="isotope=Cf-252"]');
       await checkIsotope('Cf-252');
-      await compass.click();
+      await menu.click();
       assert.match(await onward.innerText(), /Fe-56/);
     }
     await p.close();

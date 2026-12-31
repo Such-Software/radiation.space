@@ -8,6 +8,8 @@ Notable changes to radiation.space. The format follows
 
 ### Added
 
+- Every primer lesson, the photon bench included, shows its quiz in a box of its own. Answer it, or skip ahead; a skipped lesson stays uncounted. Steps are numbered in the order to take them.
+
 - A link to a cosmic ray collision holds the moment on the timeline and the particle families shown.
 
 - Leave a flight in Fly to Mars and come back to it. The title offers to resume on the same day with the same crew dose. Abandon now asks first.
@@ -397,6 +399,8 @@ services/ingest/backfill.mjs` fills a local live directory at once.
 
 ### Changed
 
+- The atom lesson has one Play tour button on every step, and the step shown follows the tour. The compass is gone; the menu button on every page takes its place.
+
 - The collision lab and the cosmic ray collisions put fewer controls on screen and name them in words: "52 products", "Center of momentum", "Off-center hits". One Experiment menu holds the lab's views.
 
 - Fly to Mars has one way to start, says "Launch day" while the ship leaves and keeps every label on a phone's screen.
@@ -599,6 +603,8 @@ services/ingest/backfill.mjs` fills a local live directory at once.
   engine.
 
 ### Fixed
+
+- Continue on the primer's cover opens the lesson you left, not lesson 1.
 
 - The solar wind, cosmic rays and other populations of the heliosphere now stay in place when the 3D view centers on Earth or any body other than the Sun. They were drawn offset by the distance from the Sun to that body. Doses and spectra were not affected.
 

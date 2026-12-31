@@ -165,7 +165,7 @@
   "mv": {
     "label": "MV",
     "name": "Megavolt",
-    "say": "The unit of the solar modulation φ.",
+    "say": "A million volts. Also the unit of the solar modulation φ.",
     "page": "reading-the-numbers"
   },
   "gv": {

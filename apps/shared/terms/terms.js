@@ -6,7 +6,8 @@
  * One tip serves the page. It opens on hover, on keyboard focus and on tap or click; the last pins
  * it until a tap elsewhere, a scroll or Escape. A term inside a button, link, label or menu row is
  * not a control of its own: the control carries the sentence for screen readers and opens the tip
- * when focused, and a tap on the word itself opens the tip without pressing the control.
+ * when focused, and a tap on the word itself opens the tip without pressing the control,
+ * except in a strip of choices (.rs-seg), where it does both.
  */
 import glossary from './glossary.json' with { type: 'json' };
 
@@ -147,6 +148,8 @@ export function initTerms(doc = document) {
       if (inTip(e.target)) return;
       const el = termAt(e);
       if (!el || !glossary[el.dataset.term]) return void (shown && hide());
+      // In a strip of choices the tap also makes the choice: "25 eV" is the step, not a side note.
+      if (el.closest('.rs-seg > button')) return void show(el, true);
       e.preventDefault();
       e.stopPropagation();
       if (shown === el && pinned) hide();

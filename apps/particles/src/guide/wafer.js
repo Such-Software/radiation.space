@@ -96,7 +96,7 @@ export function drawWafer(c, w, h, t, r, showLength = false) {
     mint = '#73f6d2',
     blue = '#a6bbff';
   label(fmtEnergy(r.energyEv), pad, h * 0.065, '#f1f8ff', 1.18, 'left');
-  label('Si ' + r.thicknessUm + ' µm', w - pad, h * 0.065, '#b9d7ed', 1, 'right');
+  label((w > 520 ? 'Silicon ' : 'Si ') + r.thicknessUm + ' µm', w - pad, h * 0.065, '#b9d7ed', 1, 'right');
   // The standalone silicon lab already reports this length in its results.
   if (showLength) label('1/e  ' + attenuationLength(r), w * 0.48, h * 0.065, amber, 0.95);
   const a = w * 0.395,
