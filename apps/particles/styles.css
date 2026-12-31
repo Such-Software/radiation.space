@@ -280,11 +280,13 @@ input[type='range']::-moz-range-thumb {
   grid-area: choices;
   padding-top: var(--s5);
 }
+/* A step keeps its number and name on one line, and the strip wraps between steps. */
 #variants {
   display: flex;
+  flex-wrap: wrap;
 }
 #variants button {
-  line-height: 1.15;
+  white-space: nowrap;
 }
 /* Five steps and more take two even rows. */
 #variants:has(> :nth-child(5)) {
@@ -1424,6 +1426,9 @@ button[aria-pressed='true'] small {
   }
 }
 @media (min-width: 741px) and (max-width: 1100px) {
+  #variants:has(> :nth-child(7)) {
+    grid-template-columns: repeat(3, auto);
+  }
   #guide {
     grid-template-columns: 340px minmax(0, 1fr);
     column-gap: var(--s5);
@@ -1607,9 +1612,6 @@ button[aria-pressed='true'] small {
   }
   .rs-page {
     white-space: nowrap;
-  }
-  #variants {
-    flex-wrap: wrap;
   }
   #variants:has(> :nth-child(7)) {
     grid-template-columns: repeat(3, auto);
